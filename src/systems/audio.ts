@@ -1,119 +1,128 @@
-/** Everything you hear, synthesised live with Tone.js: three original radio stations, engines, weather and the ding-ding. */
+/**
+ * Everything you hear. Music and gunfire are recordings; engines, weather and the tram bell are synthesised with Tone.js,
+ * because they have to follow the simulation from moment to moment.
+ */
 import * as Tone from 'tone';
 
+import { attachment } from '../core/attachment';
 import { clamp } from '../logic/math';
 
-export const STATIONS = [
-  { name: 'Harbour FM 88.1', zh: '海港電台 88.1', song: { name: 'Last Ferry West', zh: '西環尾班船' } },
-  { name: 'Rain Check 97.4', zh: '避雨電台 97.4', song: { name: 'Milk Tea at 3 a.m.', zh: '凌晨三點嘅奶茶' } },
-  { name: 'Dragon Boat Radio', zh: '龍舟電台', song: { name: 'Forty Paddles', zh: '四十枝槳' } },
-  { name: 'Radio off', zh: '熄咗收音機', song: { name: '', zh: '' } },
-] as const;
-
-interface Track {
-  bpm: number;
-  swing: number;
-  chords: string[][];
-  bass: string[];
-  lead: (string | null)[];
-  kick: string;
-  snare: string;
-  hat: string;
-  pad: number;
+interface Song {
+  file: string;
+  name: string;
+  zh: string;
 }
-/** Original compositions, written as step patterns. */
-const TRACKS: readonly Track[] = [
+const song = (file: string, name: string, by: string): Song => ({ file, name: `${name}, ${by}`, zh: `${name}，${by}` });
+export const STATIONS = [
   {
-    bpm: 104,
-    swing: 0,
-    chords: [
-      ['F3', 'A3', 'C4', 'E4'],
-      ['E3', 'G3', 'B3', 'D4'],
-      ['A3', 'C4', 'E4', 'G4'],
-      ['G3', 'B3', 'D4', 'A4'],
-    ],
-    bass: ['F1', 'E1', 'A1', 'G1'],
-    lead: ['C5', null, 'E5', null, 'G5', 'E5', null, 'C5', null, 'D5', null, 'A4', null, 'C5', null, null],
-    kick: 'x...x...x...x...',
-    snare: '....x.......x...',
-    hat: '..x...x...x...x.',
-    pad: -21,
+    name: 'Neon FM 88.1',
+    zh: '霓虹台 88.1',
+    songs: [song('neon-1', 'NIGHTDRIV3R', 'R0B B3RY'), song('neon-2', 'Synthwave House', 'Slampe')],
   },
   {
-    bpm: 74,
-    swing: 0.36,
-    chords: [
-      ['D3', 'F3', 'A3', 'C4', 'E4'],
-      ['G3', 'B3', 'F4', 'A4'],
-      ['C3', 'E3', 'G3', 'B3', 'D4'],
-      ['A2', 'C#3', 'G3', 'B3'],
-    ],
-    bass: ['D2', 'G1', 'C2', 'A1'],
-    lead: [null, null, 'A4', null, null, 'G4', 'E4', null, null, null, 'D4', 'E4', null, null, 'C4', null],
-    kick: 'x......x..x.....',
-    snare: '....x.......x..x',
-    hat: 'x.x.x.x.x.x.x.xx',
-    pad: -19,
+    name: 'Rain Check 97.4',
+    zh: '避雨電台 97.4',
+    songs: [song('lofi-1', 'Chill Lofi Inspired', 'omfgdude'), song('lofi-2', 'Funky Hip Hop Lofi Jam', 'omfgdude')],
   },
   {
-    bpm: 168,
-    swing: 0,
-    chords: [
-      ['A3', 'D4', 'E4'],
-      ['G3', 'C4', 'D4'],
-      ['F3', 'A3', 'C4'],
-      ['G3', 'B3', 'D4'],
-    ],
-    bass: ['A1', 'G1', 'F1', 'G1'],
-    lead: ['A4', null, 'C5', 'D5', null, 'E5', null, 'D5', 'C5', null, 'A4', null, 'G4', 'A4', null, null],
-    kick: 'x.........x.....',
-    snare: '....x.......x...',
-    hat: 'x.x.x.x.x.x.x.x.',
-    pad: -23,
+    name: 'Dragon Boat Radio',
+    zh: '龍舟電台',
+    songs: [song('street-1', 'My Street', 'congusbongus'), song('street-2', 'Midnight Drive', 'congusbongus')],
   },
-];
-const step = (p: string, i: number) => p[i % p.length] === 'x';
+  { name: 'Radio off', zh: '熄咗收音機', songs: [] },
+] satisfies { name: string; zh: string; songs: Song[] }[];
+
+/** What the scene calls for. Anything but `walk` drowns out the car radio. */
+export type Mood = 'title' | 'walk' | 'stealth' | 'fight' | 'chase' | 'none';
+const CUES = [
+  'pistol-1',
+  'pistol-2',
+  'smg-1',
+  'smg-2',
+  'rifle-1',
+  'rifle-2',
+  'shotgun-1',
+  'reload',
+  'rack',
+  'empty',
+  'metal-1',
+  'metal-2',
+  'step-1',
+  'step-2',
+  'step-3',
+  'hit',
+  'blast',
+  'door',
+] as const;
+export type Cue = (typeof CUES)[number];
+
+/** One recording at a time, streamed from memory and cross-faded into the next. */
+class Player {
+  private playing: { file: string; element: HTMLAudioElement; gain: Tone.Gain } | null = null;
+  private readonly links = new Map<string, Promise<string>>();
+  private wanted: string | null = null;
+
+  constructor(
+    private readonly out: Tone.ToneAudioNode,
+    /** Called when a recording has run its course and nothing else was asked for. */
+    private readonly onEnd: () => void,
+  ) {}
+
+  private link(file: string) {
+    const known = this.links.get(file);
+    if (known) return known;
+    const made = attachment(`audio/${file}.mp3`).then((b) => URL.createObjectURL(b));
+    this.links.set(file, made);
+    return made;
+  }
+  /** Fades to a recording, or to silence. Asking for the one already playing changes nothing. */
+  async play(file: string | null, fade = 1.6) {
+    if (file === this.wanted) return;
+    this.wanted = file;
+    const old = this.playing;
+    this.playing = null;
+    if (old) {
+      old.gain.gain.rampTo(0, fade);
+      setTimeout(() => {
+        old.element.pause();
+        old.gain.dispose();
+      }, fade * 1000 + 60);
+    }
+    if (!file) return;
+    const element = new Audio(await this.link(file));
+    if (this.wanted !== file) return;
+    const gain = new Tone.Gain(0).connect(this.out);
+    Tone.connect(Tone.getContext().createMediaElementSource(element), gain);
+    element.addEventListener('ended', () => {
+      if (this.playing?.element !== element) return;
+      this.wanted = null;
+      this.onEnd();
+    });
+    this.playing = { file, element, gain };
+    gain.gain.rampTo(1, old ? fade : 0.4);
+    await element.play().catch(() => undefined);
+  }
+  /** Lets the page go quiet while the game is paused. */
+  hold(paused: boolean) {
+    const e = this.playing?.element;
+    if (!e || e.paused === paused || e.ended) return;
+    if (paused) e.pause();
+    else void e.play().catch(() => undefined);
+  }
+}
 
 export class Sound {
   station = 0;
+  private song = 0;
+  private mood: Mood = 'title';
   private readonly music = new Tone.Volume(-60).toDestination();
   private readonly effects = new Tone.Volume(-6).toDestination();
   private readonly muffle = new Tone.Filter(18_000, 'lowpass').connect(this.music);
-  private readonly pad = new Tone.PolySynth(Tone.Synth, {
-    oscillator: { type: 'fatsawtooth', count: 3, spread: 22 },
-    envelope: { attack: 0.5, decay: 0.4, sustain: 0.6, release: 1.4 },
-    volume: -21,
+  private readonly deck = new Player(this.muffle, () => {
+    this.song += 1;
+    this.choose();
   });
-  private readonly bass = new Tone.MonoSynth({
-    oscillator: { type: 'square' },
-    filter: { Q: 2, type: 'lowpass' },
-    envelope: { attack: 0.01, decay: 0.2, sustain: 0.4, release: 0.1 },
-    filterEnvelope: { attack: 0.01, decay: 0.18, sustain: 0.2, release: 0.2, baseFrequency: 90, octaves: 2.6 },
-    volume: -15,
-  });
-  private readonly lead = new Tone.FMSynth({
-    harmonicity: 3.01,
-    modulationIndex: 7,
-    envelope: { attack: 0.002, decay: 0.42, sustain: 0.02, release: 0.5 },
-    modulationEnvelope: { attack: 0.001, decay: 0.16, sustain: 0, release: 0.2 },
-    volume: -17,
-  });
-  private readonly kick = new Tone.MembraneSynth({
-    pitchDecay: 0.03,
-    octaves: 6,
-    envelope: { attack: 0.001, decay: 0.28, sustain: 0, release: 0.1 },
-    volume: -9,
-  });
-  private readonly snare = new Tone.NoiseSynth({
-    noise: { type: 'white' },
-    envelope: { attack: 0.001, decay: 0.15, sustain: 0 },
-    volume: -19,
-  });
-  private readonly hat = new Tone.NoiseSynth({
-    noise: { type: 'white' },
-    envelope: { attack: 0.001, decay: 0.035, sustain: 0 },
-    volume: -27,
-  });
+  private readonly cues = new Tone.Players({ volume: 0 }).connect(this.effects);
   private readonly engine = new Tone.FatOscillator(55, 'sawtooth', 18);
   private readonly engineLow = new Tone.Oscillator(28, 'square');
   private readonly engineTone = new Tone.Filter(420, 'lowpass');
@@ -163,7 +172,6 @@ export class Sound {
     volume: -22,
   }).connect(this.effects);
   private readonly due = new Map<string, number>();
-  private beat = 0;
   private ready = false;
   private driving = false;
 
@@ -172,11 +180,6 @@ export class Sound {
     if (this.ready) return;
     await Tone.start();
     this.ready = true;
-    const room = new Tone.Reverb({ decay: 2.4, wet: 0.24 }).connect(this.muffle);
-    const wide = new Tone.Chorus(0.6, 3, 0.5).connect(room).start();
-    this.pad.connect(wide);
-    this.lead.connect(new Tone.FeedbackDelay('8n.', 0.34).connect(room));
-    for (const s of [this.bass, this.kick, this.snare, this.hat]) s.connect(this.muffle);
     this.engine.connect(this.engineTone);
     this.engineLow.connect(this.engineTone);
     this.engineTone.connect(this.engineGain);
@@ -186,48 +189,46 @@ export class Sound {
     this.tyres.connect(new Tone.Filter(1500, 'bandpass').connect(this.tyreGain));
     this.siren.connect(this.sirenGain);
     for (const s of [this.engine, this.engineLow, this.rain, this.wind, this.tyres, this.siren]) s.start();
-    let i = 0;
-    Tone.getTransport().scheduleRepeat((time) => {
-      this.play(i, time);
-      i += 1;
-    }, '16n');
-    this.tune(this.station);
-    Tone.getTransport().start();
+    await Promise.all(
+      CUES.map(async (name) => {
+        const sample = await Tone.getContext().decodeAudioData(await (await attachment(`audio/${name}.mp3`)).arrayBuffer());
+        this.cues.add(name, new Tone.ToneAudioBuffer(sample));
+      }),
+    );
+    this.choose();
   }
 
-  private play(i: number, time: number) {
-    // After a stall the clock delivers its backlog at once, and every late note would land on the same instant.
-    if (time <= this.beat || time < Tone.immediate()) return;
-    this.beat = time;
-    const t = TRACKS.at(this.station);
-    if (!t || this.station >= TRACKS.length) return;
-    const bar = Math.floor(i / 16);
-    const s = i % 16;
-    const chord = t.chords[bar % t.chords.length];
-    if (s === 0) this.pad.triggerAttackRelease(chord, '1m', time, 0.5);
-    const root = t.bass[bar % t.bass.length];
-    if (s % 4 === 0 || (s % 4 === 2 && bar % 2))
-      this.bass.triggerAttackRelease(
-        s % 8 === 6 ? Tone.Frequency(root).transpose(12).toNote() : root,
-        '16n',
-        time,
-        0.8,
-      );
-    const note = t.lead[(s + (bar % 4 === 3 ? 4 : 0)) % 16];
-    if (note && bar % 8 > 1) this.lead.triggerAttackRelease(note, '8n', time);
-    if (step(t.kick, s)) this.kick.triggerAttackRelease('C1', '8n', time);
-    if (step(t.snare, s)) this.snare.triggerAttackRelease('16n', time);
-    if (step(t.hat, s)) this.hat.triggerAttackRelease('32n', time, s % 4 ? 0.5 : 0.9);
+  /** Picks the recording that fits the scene, or the car radio if nothing more urgent is going on. */
+  private choose() {
+    if (!this.ready) return;
+    if (this.mood === 'none') void this.deck.play(null);
+    else if (this.mood === 'walk' && this.driving) {
+      const { songs } = STATIONS[this.station];
+      void this.deck.play(songs.length ? songs[this.song % songs.length].file : null, 0.5);
+    } else void this.deck.play(this.mood, this.mood === 'fight' ? 0.4 : 1.6);
   }
-
+  score(mood: Mood) {
+    if (mood === this.mood) return;
+    this.mood = mood;
+    this.choose();
+  }
   tune(n: number) {
     this.station = ((n % STATIONS.length) + STATIONS.length) % STATIONS.length;
-    const t = TRACKS.at(this.station);
-    if (!t || this.station >= TRACKS.length) return;
-    const clock = Tone.getTransport();
-    clock.bpm.value = t.bpm;
-    clock.swing = t.swing;
-    this.pad.volume.value = t.pad;
+    this.song = 0;
+    this.choose();
+  }
+  /** The song on air, if the radio is on. */
+  get onAir(): Song | null {
+    const { songs } = STATIONS[this.station];
+    return songs.length ? songs[this.song % songs.length] : null;
+  }
+  /** Plays a recorded effect. `near` runs from 0, out of earshot, to 1, in your hand. */
+  cue(name: Cue, near = 1, rate = 1) {
+    if (!this.ready || near < 0.02 || !this.cues.has(name)) return;
+    const p = this.cues.player(name);
+    p.playbackRate = rate * (0.97 + Math.random() * 0.06);
+    p.volume.value = Tone.gainToDb(clamp(near) ** 1.4);
+    p.start();
   }
   levels(music: number, effects: number) {
     if (!this.ready) return;
@@ -247,6 +248,7 @@ export class Sound {
     paused: boolean;
   }) {
     if (!this.ready) return;
+    this.deck.hold(s.paused);
     const f = 42 + s.rpm * 132;
     this.engine.frequency.rampTo(f, 0.06);
     this.engineLow.frequency.rampTo(f / 2, 0.06);
@@ -260,8 +262,7 @@ export class Sound {
     this.sirenGain.gain.rampTo(s.paused ? 0 : s.siren * 0.07, 0.2);
     if (s.riding !== this.driving) {
       this.driving = s.riding;
-      this.muffle.frequency.rampTo(s.riding ? 18_000 : 1400, 0.5); // on foot the city's radios leak through the walls
-      this.muffle.gain.value = 0;
+      this.choose();
     }
   }
   /**

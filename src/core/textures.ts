@@ -13,6 +13,7 @@ import {
   UnsignedByteType,
 } from 'three/webgpu';
 
+import { pixels } from './attachment';
 import { context2d } from './canvas';
 import { clamp, lerp, rng } from './rng';
 
@@ -116,111 +117,54 @@ const cell = (i: number, j: number, s: number) => {
   const v = Math.sin(i * 127.1 + j * 311.7 + s * 74.7) * 43758.5453;
   return v - Math.floor(v);
 };
-const edge = (f: number, w: number) => clamp(Math.min(f, 1 - f) / w);
 
-export function surfaces(size = 512) {
-  const nA = tileNoise(11, 6, 4),
-    nB = tileNoise(12, 32, 3),
-    nC = tileNoise(13, 64, 2);
+/** Photographed surfaces: how many metres one repeat covers, and how rough they are. */
+const PHOTOS = {
+  brick: [1.5, 0.82],
+  stone: [2.6, 0.82],
+  rubble: [2.8, 0.9],
+  paver: [1.8, 0.8],
+  concrete: [3, 0.86],
+  walk: [1.9, 0.84],
+  asphalt: [2.4, 0.86],
+  grass: [2.2, 0.95],
+  forest: [3, 0.95],
+} as const;
+export type Surfaces = Record<keyof typeof PHOTOS | 'tile' | 'roof', Surf>;
+
+/** Photographs for most of the city. The two patterns nobody has photographed, HKU's floor tiles and the pan-tiled roofs, are drawn. */
+export async function surfaces(size = 512): Promise<Surfaces> {
+  const photo = async (name: keyof typeof PHOTOS): Promise<Surf> => {
+    const [metres, rough] = PHOTOS[name];
+    const [colour, bumps] = await Promise.all([
+      pixels(`surfaces/${name}-color.webp`, size),
+      pixels(`surfaces/${name}-normal.webp`, size),
+    ]);
+    for (let i = 3; i < colour.length; i += 4) colour[i] = rough * 255;
+    return { map: data(size, colour, true), normal: data(size, bumps, false), metres, colour, bumps };
+  };
+  const [brick, stone, rubble, paver, concrete, walk, asphalt, grass, forest] = await Promise.all([
+    photo('brick'),
+    photo('stone'),
+    photo('rubble'),
+    photo('paver'),
+    photo('concrete'),
+    photo('walk'),
+    photo('asphalt'),
+    photo('grass'),
+    photo('forest'),
+  ]);
+  const nB = tileNoise(12, 32, 3);
   return {
-    // English-bond-ish red brick, 2.4 m tile
-    brick: bake(size, 2.4, 0.012, (u, v) => {
-      const R = 32,
-        C = 10,
-        j = Math.floor(v * R),
-        off = j % 2 ? 0.5 : 0,
-        x = u * C + off,
-        i = Math.floor(x) % C,
-        fx = x - Math.floor(x),
-        fy = v * R - j;
-      const m = Math.min(edge(fx, 0.035), edge(fy, 0.1)),
-        t = cell(i, j, 1),
-        g = nB(u, v),
-        d = nA(u, v);
-      const k = 0.78 + 0.34 * t + 0.16 * (g - 0.5) - 0.14 * d;
-      return [
-        m * (0.8 + 0.2 * g),
-        lerp(0.6, 0.5 * k, m),
-        lerp(0.54, 0.245 * k * (0.9 + 0.2 * t), m),
-        lerp(0.47, 0.19 * k, m),
-        lerp(0.95, 0.78 + 0.1 * g, m),
-      ];
-    }),
-    // banded, rusticated pale stone (Main Building ground floor), 2.4 m tile
-    stone: bake(size, 2.4, 0.03, (u, v) => {
-      const R = 4,
-        j = Math.floor(v * R),
-        fy = v * R - j,
-        x = u * 2 + (j % 2) * 0.5,
-        fx = x - Math.floor(x),
-        g = nB(u, v),
-        d = nA(u, v),
-        s = nC(u, v);
-      const m = Math.min(edge(fy, 0.06), edge(fx, 0.012)),
-        k = 0.86 + 0.1 * (g - 0.5) + 0.1 * (s - 0.5) - 0.13 * d * d;
-      return [m + s * 0.05, 0.93 * k, 0.87 * k, 0.815 * k, 0.82];
-    }),
-    // rough granite rubble for retaining walls, 4 m tile
-    rubble: bake(size, 4, 0.05, (u, v) => {
-      const N = 9;
-      let a = 9,
-        b = 9,
-        id = 0;
-      const x = u * N,
-        y = v * N * 1.25,
-        i0 = Math.floor(x),
-        j0 = Math.floor(y),
-        M = Math.round(N * 1.25);
-      for (let i = -1; i <= 1; i++)
-        for (let j = -1; j <= 1; j++) {
-          const ci = (((i0 + i) % N) + N) % N,
-            cj = (((j0 + j) % M) + M) % M,
-            d = Math.max(
-              Math.abs(i0 + i + 0.2 + 0.6 * cell(ci, cj, 5) - x),
-              Math.abs(j0 + j + 0.2 + 0.6 * cell(ci, cj, 6) - y) * 1.15,
-            );
-          if (d < a) {
-            b = a;
-            a = d;
-            id = cell(ci, cj, 7);
-          } else if (d < b) b = d;
-        }
-      const m = clamp((b - a) / 0.16),
-        g = nB(u, v),
-        d = nA(u, v),
-        k = (0.42 + 0.2 * id) * (0.85 + 0.3 * g),
-        moss = clamp(d * 1.8 - 0.85) * 0.6;
-      return [
-        m * (0.7 + 0.3 * id) + g * 0.12,
-        lerp(0.3, lerp(k * 1.04, 0.2, moss), m),
-        lerp(0.29, lerp(k, 0.29, moss), m),
-        lerp(0.27, lerp(k * 0.93, 0.13, moss), m),
-        0.92,
-      ];
-    }),
-    // brick-red forecourt pavers, 1.6 m tile
-    paver: bake(size, 1.6, 0.006, (u, v) => {
-      const N = 8,
-        x = u * N,
-        y = v * N,
-        i = Math.floor(x),
-        j = Math.floor(y),
-        k = (i + j) % 2,
-        fx = x - i,
-        fy = y - j;
-      const m = Math.min(edge(fx, 0.04), edge(fy, 0.04)),
-        t = cell(i, j, 3),
-        g = nB(u, v),
-        q = 0.9 + 0.2 * (t - 0.5) + 0.2 * (g - 0.5);
-      return [
-        m,
-        lerp(0.3, (k ? 0.6 : 0.68) * q, m),
-        lerp(0.28, (k ? 0.42 : 0.5) * q, m),
-        lerp(0.25, (k ? 0.34 : 0.4) * q, m),
-        0.84,
-      ];
-    }),
-    // encaustic corridor tiles — red, buff and black geometric, original pattern, 1.2 m tile
+    brick,
+    stone,
+    rubble,
+    paver,
+    concrete,
+    walk,
+    asphalt,
+    grass,
+    forest,
     tile: bake(size, 1.2, 0.003, (u, v) => {
       const N = 4,
         x = u * N,
@@ -251,31 +195,6 @@ export function surfaces(size = 512) {
                     : [0.7, 0.28, 0.17];
       return [q > 0.485 ? 0 : 1, C[0] * g, C[1] * g, C[2] * g, 0.42];
     }),
-    // board-marked concrete, 3 m tile
-    concrete: bake(size, 3, 0.006, (u, v) => {
-      const g = nB(u, v),
-        d = nA(u, v),
-        s = nC(u, v),
-        j = edge(u * 2 - Math.floor(u * 2), 0.008) * edge(v * 2 - Math.floor(v * 2), 0.008),
-        k = 0.8 + 0.14 * (g - 0.5) + 0.06 * s - 0.18 * d * d;
-      return [j + s * 0.2, k * lerp(0.75, 1, j), k * lerp(0.75, 0.985, j), k * lerp(0.75, 0.95, j), 0.86];
-    }),
-    // small HK pavement slabs, 2.4 m tile
-    walk: bake(size, 2.4, 0.005, (u, v) => {
-      const N = 8,
-        x = u * N,
-        y = v * N + (Math.floor(u * N) % 2) * 0.5,
-        i = Math.floor(x),
-        j = Math.floor(y) % N,
-        fx = x - i,
-        fy = y - Math.floor(y),
-        m = Math.min(edge(fx, 0.03), edge(fy, 0.03)),
-        t = cell(i, j, 9),
-        g = nB(u, v),
-        k = 0.5 + 0.1 * (t - 0.5) + 0.14 * (g - 0.5) - 0.1 * nA(u, v);
-      return [m, k * lerp(0.6, 1, m), k * lerp(0.6, 0.98, m), k * lerp(0.6, 0.94, m), 0.86];
-    }),
-    // Chinese pan-and-roll / terracotta roof, 2 m tile
     roof: bake(size, 2, 0.05, (u, v) => {
       const N = 8,
         x = u * N,

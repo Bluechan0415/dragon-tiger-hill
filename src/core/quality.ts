@@ -66,7 +66,7 @@ export const TIERS: Record<Tier, Quality> = {
     debris: 260,
     reflect: 6,
     interiors: true,
-    tex: 512,
+    tex: 1024,
     cars: 26,
     people: 28,
   },

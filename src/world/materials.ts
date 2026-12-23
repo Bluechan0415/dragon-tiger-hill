@@ -136,9 +136,9 @@ const person = (map: Texture, normal: Texture): Material => {
   return Object.assign(m, slots);
 };
 
-export function createMaterials(o: MatOptions) {
+export async function createMaterials(o: MatOptions) {
   const N = noiseTexture(256),
-    S = surfaces(o.texSize),
+    S = await surfaces(o.texSize),
     signs = signAtlas(),
     leaves = foliageAtlas(),
     streaks = neonStreaks(o.reflectSamples);
@@ -194,8 +194,10 @@ export function createMaterials(o: MatOptions) {
         .negate()
         .mul(3),
     ).mul(0.12);
-    const base = mix(vec3(0.085, 0.088, 0.094), vec3(0.15, 0.148, 0.145), b.r)
-      .mul(mix(0.78, 1.2, grain))
+    const tar = wp.xz.div(S.asphalt.metres);
+    const base = texture(S.asphalt.map, tar)
+      .rgb.mul(mix(0.75, 1.25, b.r))
+      .mul(mix(0.92, 1.08, grain))
       .mul(oneMinus(tyre))
       .add(a.b.mul(0.012));
     const patch = smoothstep(0.7, 0.72, nse(floor(wp.xz.div(vec2(3.4, 5.1))).mul(0.137)).a);
@@ -468,17 +470,16 @@ export function createMaterials(o: MatOptions) {
       b = nse(wp.xz.mul(0.19)),
       c = nse(wp.xz.mul(1.3)),
       up = normalWorld.y;
-    const wild = smoothstep(70, 100, wp.y);
-    const grass = mix(
-        mix(vec3(0.055, 0.1, 0.03), vec3(0.022, 0.042, 0.014), wild),
-        mix(vec3(0.15, 0.2, 0.06), vec3(0.062, 0.098, 0.03), wild),
-        b.r.mul(0.6).add(a.g.mul(0.4)),
-      ).mul(mix(0.65, 1.25, c.b)),
-      soil = mix(vec3(0.21, 0.13, 0.08), vec3(0.3, 0.2, 0.12), b.g).mul(mix(0.8, 1.15, c.r)),
-      paved = vec3(0.27, 0.262, 0.25).mul(mix(0.75, 1.1, b.b));
+    const wild = smoothstep(70, 100, wp.y.add(a.g.sub(0.5).mul(40)));
+    const lawnAt = wp.xz.add(vec2(wp.y.mul(0.6), 0)).div(S.grass.metres);
+    const woodsAt = wp.xz.add(vec2(wp.y.mul(0.6), 0)).div(S.forest.metres);
+    const lawn = texture(S.grass.map, lawnAt).rgb.mul(mix(0.6, 1.15, a.r));
+    const woods = texture(S.forest.map, woodsAt).rgb.mul(mix(0.55, 1.1, b.r));
+    const soil = texture(S.forest.map, woodsAt).rgb.mul(vec3(1.5, 1.05, 0.8));
+    const paved = texture(S.concrete.map, wp.xz.div(S.concrete.metres)).rgb.mul(mix(0.36, 0.52, b.b));
     const low = smoothstep(16, 11, wp.y),
       mixG = smoothstep(0.42, 0.7, up.add(b.b.sub(0.5).mul(0.25)));
-    const col = mix(mix(soil, grass, mixG), paved, low);
+    const col = mix(mix(soil, mix(lawn, woods, wild), mixG), paved, low);
     wetten(slots, col, float(0.95));
     slots.normalNode = transformNormalToView(
       normalize(normalWorld.add(vec3(c.r.sub(0.5), 0, c.g.sub(0.5)).mul(up.mul(up).mul(0.5)))),

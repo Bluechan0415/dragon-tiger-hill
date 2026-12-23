@@ -5,6 +5,8 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
+import { attachments } from './vite.attachments';
+
 // One command, one file: every script, style, font and the Rapier WASM are inlined.
 export default defineConfig({
   base: './',
@@ -18,6 +20,7 @@ export default defineConfig({
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     tailwind(),
+    attachments(['src/assets/audio', 'src/assets/surfaces', 'src/assets/people']),
     viteSingleFile({ removeViteModuleLoader: true }),
   ],
   build: { target: 'es2022', assetsInlineLimit: 100_000_000, chunkSizeWarningLimit: 20_000, cssCodeSplit: false },

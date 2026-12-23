@@ -21,6 +21,7 @@ import {
 } from 'three/webgpu';
 
 import motion from '../assets/people/motion.json';
+import { attachment } from '../core/attachment';
 import { simplifierReady, simplify } from '../core/lod';
 import { BONES, type BoneName, PARENT } from './skeleton';
 
@@ -39,7 +40,6 @@ const files = import.meta.glob<BakedBody>(
   '../assets/people/{kit,dot,lin,bing,sung,guard1,guard2,p1,p2,p3,p4,p5,p6,p7,p8}.json',
   { eager: true, import: 'default' },
 );
-const skins = import.meta.glob<string>('../assets/people/*.webp', { eager: true, import: 'default', query: '?inline' });
 const PATH = '../assets/people/';
 const CAST_NAMES = Object.keys(files).map((f) => f.slice(PATH.length, -5));
 export const CROWD = CAST_NAMES.filter((n) => /^p\d/.test(n));
@@ -116,11 +116,12 @@ export interface Look {
 }
 /** Decodes every body and texture once; individual people are cheap clones afterwards. */
 async function picture(file: string, srgb: boolean, most: number) {
-  const image = new Image();
-  image.src = skins[`${PATH}${file}.webp`];
-  await image.decode();
-  const small = image.width > most ? await createImageBitmap(image, { resizeWidth: most, resizeHeight: most }) : image;
-  return Object.assign(new Texture(small), {
+  const image = await createImageBitmap(await attachment(`people/${file}.webp`), {
+    resizeWidth: most,
+    resizeHeight: most,
+    resizeQuality: 'high',
+  });
+  return Object.assign(new Texture(image), {
     colorSpace: srgb ? SRGBColorSpace : NoColorSpace,
     flipY: false,
     anisotropy: 8,

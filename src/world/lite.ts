@@ -99,6 +99,8 @@ const haze = Fn(([c]: [Nd]) => {
 
 /** The far end of a shader: fog, grade, alpha. */
 const done = (c: Nd, alpha: Num = 1) => vec4(grade(haze(c)), alpha);
+/** Hong Kong's evergreens are duller and yellower than the leaf pictures. */
+const LEAF = vec3(1.05, 0.86, 0.8);
 /** Ambient light from the sky, by the direction a surface faces. */
 const ambient = (n: Nd) =>
   mix(U.horizon, U.zenith, n.y.mul(0.3).add(0.42))
@@ -121,12 +123,12 @@ const above = (bias: number) =>
 const basic = (nodes: Record<string, Nd>, p: MeshBasicMaterialParameters = {}): Material =>
   Object.assign(new MeshBasicNodeMaterial({ fog: false, ...p }), nodes);
 
-export function createLite(sun: DirectionalLight) {
+export async function createLite(sun: DirectionalLight, size: number) {
   const N = noiseTexture(256);
-  const S = surfaces(256);
+  const S = await surfaces(size);
   const signs = signAtlas();
   const leaves = foliageAtlas();
-  const panes = paneTexture(S);
+  const panes = paneTexture(S, size);
   const wp = positionWorld;
   const vc = attribute('color', 'vec4');
   const tag = attribute('tag', 'vec4');
@@ -209,7 +211,9 @@ export function createLite(sun: DirectionalLight) {
     const kerb = max(line(abs(x).sub(hw.sub(0.28)), 0.05), line(abs(x).sub(hw.sub(0.52)), 0.05));
     const rails = line(abs(abs(x).sub(1.5)).sub(0.53), 0.045).mul(tram);
     const bed = oneMinus(smoothstep(2.75, 2.82, abs(x))).mul(tram);
-    const tar = mix(vec3(0.085, 0.088, 0.094), vec3(0.15, 0.148, 0.145), b.r).mul(mix(0.78, 1.2, grain.g));
+    const tar = texture(panes, wp.xz.div(S.asphalt.metres))
+      .depth(float(PANES.asphalt.layer))
+      .rgb.mul(mix(0.75, 1.25, b.r));
     const white = max(centre, lane).mul(oneMinus(tram)).mul(clear).mul(wear);
     const slab = mix(tar, vec3(0.23, 0.225, 0.215).mul(mix(0.75, 1.1, b.g)), bed);
     const lined = mix(mix(slab, vec3(0.75, 0.74, 0.7), white), vec3(0.72, 0.5, 0.06), kerb.mul(clear).mul(wear));
@@ -247,20 +251,17 @@ export function createLite(sun: DirectionalLight) {
   const terrain = () => {
     const n = still;
     const b = nse(wp.xz.mul(0.09)).toVar();
-    const c = nse(wp.xz.mul(1.1)).toVar();
-    const wild = smoothstep(70, 100, wp.y);
-    const grass = mix(
-      mix(vec3(0.055, 0.1, 0.03), vec3(0.022, 0.042, 0.014), wild),
-      mix(vec3(0.15, 0.2, 0.06), vec3(0.062, 0.098, 0.03), wild),
-      b.r,
-    ).mul(mix(0.65, 1.25, c.b));
-    const soil = mix(vec3(0.21, 0.13, 0.08), vec3(0.3, 0.2, 0.12), b.g).mul(mix(0.8, 1.15, c.r));
-    const paved = vec3(0.27, 0.262, 0.25).mul(mix(0.75, 1.1, b.b));
-    const col = mix(
-      mix(soil, grass, smoothstep(0.42, 0.7, n.y.add(b.b.sub(0.5).mul(0.25)))),
-      paved,
-      smoothstep(16, 11, wp.y),
-    );
+    const c = nse(wp.xz.mul(0.7)).toVar();
+    // which photograph to use is decided per pixel, with noise along the seams, so it costs one texture read
+    const wild = step(85, wp.y.add(b.r.sub(0.5).mul(60)));
+    const flat = step(16, wp.y.add(b.b.mul(5)));
+    const bare = step(n.y.add(b.b.sub(0.5).mul(0.4)).add(c.b.sub(0.5).mul(0.3)), 0.5);
+    const layer = mix(PANES.concrete.layer, mix(PANES.grass.layer, PANES.forest.layer, max(wild, bare)), flat);
+    const photo = texture(panes, wp.xz.add(vec2(wp.y.mul(0.6), 0)).div(2.6)).depth(floor(layer.add(0.5))).rgb;
+    const col = photo
+      .mul(mix(0.75, 1.25, b.g))
+      .mul(mix(vec3(1), mix(vec3(0.62, 0.66, 0.6), vec3(1.25, 0.95, 0.72), bare), flat))
+      .mul(mix(0.62, 1, flat));
     const light = sunlight(n).mul(cast).add(ambient(n)).add(pools(wp, vec3(0, 1, 0), float(0)));
     return basic({ fragmentNode: done(col.mul(soaked(n)).mul(light)) });
   };
@@ -284,7 +285,7 @@ export function createLite(sun: DirectionalLight) {
   const leaf = () => {
     const t = texture(leaves, uv());
     const n = normalWorld;
-    const col = t.rgb.mul(vc.rgb).mul(mix(0.75, 1.3, nse(wp.xz.mul(0.05)).r));
+    const col = t.rgb.mul(vc.rgb).mul(LEAF).mul(mix(0.75, 1.3, nse(wp.xz.mul(0.05)).r));
     const back = saturate(dot(normalize(away), U.sunDir)).toVar();
     const light = sunlight(n, 0.4)
       .mul(cast)
@@ -393,7 +394,7 @@ export function createLite(sun: DirectionalLight) {
       .add(pools(wp, vec3(0, 1, 0), varying(tall)).mul(0.8));
     const alpha = saturate(t.a.sub(0.4).div(max(fwidth(t.a), 0.05)).add(0.5));
     const seen = t.rgb.div(max(t.a, 0.2));
-    const col = seen.mul(seen).mul(mix(0.75, 1.3, varying(nse(root.xz.mul(0.05)).level(0).r)));
+    const col = seen.mul(seen).mul(LEAF).mul(mix(0.75, 1.3, varying(nse(root.xz.mul(0.05)).level(0).r)));
     return basic(
       {
         positionNode: mix(vec3(0, -900, 0), at, show),

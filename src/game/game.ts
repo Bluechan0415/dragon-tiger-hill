@@ -602,9 +602,10 @@ export class Game {
       if (intent.pressed.radio) {
         this.sound.tune(this.sound.station + 1);
         const s = STATIONS[this.sound.station];
+        const { onAir } = this.sound;
         notify(
           () => nameOf(s),
-          () => nameOf(s.song),
+          () => (onAir ? nameOf(onAir) : blank()),
         );
       }
       if (intent.pressed.recover || v.position.y < -1) this.recover(v);

@@ -15,15 +15,15 @@ import {
 
 import { context2d } from './canvas';
 import { rng } from './rng';
-import type { Surf } from './textures';
+import type { Surfaces } from './textures';
 
+/** The drawings are laid out on a 256 grid, whatever size they are painted at. */
 const N = 256;
 type Brush = CanvasRenderingContext2D;
 /** `wall` is painted in greys that multiply the building's colour. `glass` paints both the colour and the glow mask. */
 interface Sheet {
   wall: (c: string, x: number, y: number, w: number, h: number) => void;
   glass: (c: string, x: number, y: number, w: number, h: number, glow?: number) => void;
-  pen: Brush;
 }
 type Rand = ReturnType<typeof rng>;
 const grey = (v: number) => `rgb(${v} ${v} ${v})`;
@@ -159,10 +159,13 @@ export const PANES = {
   concrete: { layer: 6, looks: 1 },
   walk: { layer: 7, looks: 1 },
   roof: { layer: 8, looks: 1 },
-  home: { layer: 9, looks: 5 },
-  office: { layer: 19, looks: 2 },
-  shop: { layer: 23, looks: 9 },
-  campus: { layer: 32, looks: 2 },
+  asphalt: { layer: 9, looks: 1 },
+  grass: { layer: 10, looks: 1 },
+  forest: { layer: 11, looks: 1 },
+  home: { layer: 12, looks: 5 },
+  office: { layer: 22, looks: 2 },
+  shop: { layer: 26, looks: 9 },
+  campus: { layer: 35, looks: 2 },
 } as const;
 const WINDOWS = [
   ...same(home(false), 5),
@@ -181,26 +184,29 @@ const WINDOWS = [
   ...same(campus(false), 2),
   ...same(campus(true), 2),
 ];
-const SURFACES = ['brick', 'stone', 'rubble', 'paver', 'tile', 'concrete', 'walk', 'roof'] as const;
+const SURFACES = ['brick', 'stone', 'rubble', 'paver', 'tile', 'concrete', 'walk', 'roof', 'asphalt', 'grass', 'forest'] as const;
 
-export function paneTexture(surfaces: Record<(typeof SURFACES)[number], Surf>): DataArrayTexture {
+export function paneTexture(surfaces: Surfaces, size: number): DataArrayTexture {
   const layers = 1 + SURFACES.length + WINDOWS.length;
-  const data = new Uint8Array(N * N * 4 * layers);
-  data.fill(255, 0, N * N * 4);
-  for (let i = 3; i < N * N * 4; i += 4) data[i] = 0;
+  const page = size * size * 4;
+  const data = new Uint8Array(page * layers);
+  data.fill(255, 0, page);
+  for (let i = 3; i < page; i += 4) data[i] = 0;
   for (const [i, name] of SURFACES.entries()) {
     const { colour, bumps } = surfaces[name];
-    const to = (i + 1) * N * N * 4;
+    const to = (i + 1) * page;
     // the relief is lit once, from above and to the left, because there is no normal map to do it live
-    for (let k = 0; k < N * N * 4; k += 4) {
-      const light = 1 + ((bumps[k] - 128) * 0.55 + (bumps[k + 1] - 128) * 0.8) / 128;
+    for (let k = 0; k < page; k += 4) {
+      const light = 1 + ((bumps[k] - 128) * 0.4 + (bumps[k + 1] - 128) * 0.6) / 128;
       for (let c = 0; c < 3; c++) data[to + k + c] = Math.min(255, colour[k + c] * light);
     }
   }
   const [colour, mask] = [0, 1].map(() => {
     const c = document.createElement('canvas');
-    c.width = c.height = N;
-    return context2d(c);
+    c.width = c.height = size;
+    const g = context2d(c);
+    g.scale(size / N, size / N);
+    return g;
   });
   const r = rng(2047);
   const fill = (g: Brush, c: string, x: number, y: number, w: number, h: number) => {
@@ -208,7 +214,6 @@ export function paneTexture(surfaces: Record<(typeof SURFACES)[number], Surf>): 
     g.fillRect(x, y, w, h);
   };
   const sheet: Sheet = {
-    pen: colour,
     wall: (c, x, y, w, h) => {
       fill(colour, c, x, y, w, h);
       fill(mask, '#000', x, y, w, h);
@@ -221,19 +226,19 @@ export function paneTexture(surfaces: Record<(typeof SURFACES)[number], Surf>): 
   for (const [i, paint] of WINDOWS.entries()) {
     sheet.wall(grey(246), 0, 0, N, N);
     paint(sheet, r);
-    const [c, m] = [colour, mask].map((g) => g.getImageData(0, 0, N, N).data);
-    const to = (1 + SURFACES.length + i) * N * N * 4;
+    const [c, m] = [colour, mask].map((g) => g.getImageData(0, 0, size, size).data);
+    const to = (1 + SURFACES.length + i) * page;
     // canvas rows run downwards and texture rows run upwards
-    for (let y = 0; y < N; y++)
-      for (let x = 0; x < N; x++) {
-        const [p, q] = [(y * N + x) * 4, to + ((N - 1 - y) * N + x) * 4];
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
+        const [p, q] = [(y * size + x) * 4, to + ((size - 1 - y) * size + x) * 4];
         data[q] = c[p];
         data[q + 1] = c[p + 1];
         data[q + 2] = c[p + 2];
         data[q + 3] = m[p];
       }
   }
-  const t = new DataArrayTexture(data, N, N, layers);
+  const t = new DataArrayTexture(data, size, size, layers);
   return Object.assign(t, {
     format: RGBAFormat,
     type: UnsignedByteType,

@@ -43,9 +43,9 @@ export async function buildWorld(
   progress(m.load_bricks, 0.08);
   await breathe();
   const sun = new DirectionalLight(0xffffff, 3);
-  const lite = q.lite ? createLite(sun) : null;
+  const lite = q.lite ? await createLite(sun, q.tex) : null;
   const { mats, noise, person } =
-    lite ?? createMaterials({ reflectSamples: q.reflect, interiors: q.interiors, texSize: q.tex });
+    lite ?? (await createMaterials({ reflectSamples: q.reflect, interiors: q.interiors, texSize: q.tex }));
   const root = new Group();
   const kit = new Kit();
   progress(m.load_roads, 0.22);
