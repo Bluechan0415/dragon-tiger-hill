@@ -31,7 +31,7 @@ export const SPOTS = {
   forecourt: { x: 98, y: 55, z: -36 },
   courtyard: { x: 117.1, y: 55, z: -8.75 },
   lilyPond: { x: 14, y: 60, z: 88 },
-  liftBase: { x: -204, y: 58, z: 64 },
+  liftBase: { x: -204, y: 58, z: 59.2 },
   liftRoof: { x: -213, y: 104.6, z: 84 },
   farm: { x: -213, y: 104.2, z: 105 },
   mtr: { x: -58, y: 56, z: -22 },
@@ -274,7 +274,7 @@ function centennial(k: Kit) {
   solid(k, -213, 104.2, 84, 14, 0.42, 12);
   rooftopFarm(k);
   // lift lobby
-  k.at(-204, 58, 62, 0, () => {
+  k.at(-204, 58, 62, Math.PI, () => {
     k.box(glassPane('#9fe8d8', 0.18, 0.12), 0, 0, 0, 4, 4.6, 3.4);
     k.box(paint('#d7ded9', 0.3, 0.8), 0, 4.6, 0, 4.4, 0.3, 3.8);
     k.box({ mat: 'neon', c: hex('#54ffd0'), a: [0, 0, 6, 0] }, 0, 4.1, 1.76, 1.6, 0.3, 0.06);

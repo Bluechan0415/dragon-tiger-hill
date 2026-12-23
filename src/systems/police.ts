@@ -28,7 +28,6 @@ export interface Guard {
   agent: CrowdAgent;
   heading: number;
   sees: boolean;
-  away: number;
   /** Seconds until they get back up, if they have been knocked down. */
   down: number;
   health: number;
@@ -65,6 +64,11 @@ export class Police {
     private readonly material: Material,
   ) {}
 
+  /** Where you were last seen, which is where they look for you. */
+  private readonly known = new Vector3();
+  /** Seconds since anyone last had eyes on you. */
+  private lost = 0;
+
   private sight(x: number, y: number, z: number, p: Vector3, range: number) {
     const [dx, dy, dz] = [p.x - x, p.y + 1 - y, p.z - z];
     const d = Math.hypot(dx, dy, dz);
@@ -91,7 +95,6 @@ export class Police {
       agent,
       heading: a + Math.PI,
       sees: false,
-      away: 0,
       down: 0,
       health: 100,
       wait: 1.5,
@@ -118,15 +121,21 @@ export class Police {
     this.timer -= dt;
     if (this.timer < 0) {
       this.timer = 0.4;
-      if (this.guards.length < force.foot && player.mode !== 'glide') this.addGuard(player.position);
-      if (this.units.length < force.cars) this.addUnit(player.position);
+      // nobody new turns up once they have lost you, and officers on foot only join when you are within running distance
+      const fresh = this.lost < 4;
+      if (fresh && this.guards.length < force.foot && player.mode !== 'glide' && player.speed < 9)
+        this.addGuard(player.position);
+      if (fresh && this.units.length < force.cars) this.addUnit(player.position);
     }
     this.nearest = Infinity;
+    if (force.foot === 0) this.lost = 0;
+    if (this.lost < 1.5) this.known.copy(player.position);
     const seen = [
       ...this.guards.map((g) => this.stepGuard(g, dt, player, force)),
       ...this.units.map((u) => this.stepUnit(u, dt, player, force.cars > 0, inputs)),
     ].some(Boolean);
     this.cull(player.position, force);
+    this.lost = seen ? 0 : this.lost + dt;
     return seen;
   }
 
@@ -146,14 +155,21 @@ export class Police {
     const [dx, dz] = [p.x - at.x, p.z - at.z];
     const d = Math.hypot(dx, dz);
     g.sees = active && this.sight(at.x, at.y + 1.6, at.z, p, 48);
-    g.away = g.sees ? 0 : g.away + dt;
     g.seen = g.sees ? g.seen + dt : 0;
     const shooting = force.armed && g.sees && d > 3.5 && d < 34;
     g.replan -= dt;
     if (g.replan < 0) {
       g.replan = 0.35;
       const close = shooting && d < 13;
-      if (active && !close && g.away < 9) g.agent.requestMoveTarget(p);
+      if (active && !close) {
+        if (g.sees) g.agent.requestMoveTarget(p);
+        else {
+          // spread out and search around the last place you were seen
+          g.replan = this.r.range(1.2, 2.6);
+          const spot = this.nav.wander(this.known, this.lost < 3 ? 2 : 16);
+          if (spot) g.agent.requestMoveTarget(spot);
+        }
+      }
       else if (!active || close) g.agent.resetMoveTarget();
       g.agent.maxSpeed = shooting ? 3 : 5.9;
     }
@@ -202,19 +218,23 @@ export class Police {
     u.sees = active && this.sight(car.position.x, car.position.y + 1.9, car.position.z, p, 75);
     u.replan -= dt;
     if (u.replan < 0) {
-      u.replan = 2.2;
-      const [a, b] = [nearestNode(NET, car.position.x, car.position.z), nearestNode(NET, p.x, p.z)];
+      u.replan = this.lost < 5 ? 2.2 : 9;
+      const stray = this.lost < 5 ? 0 : 90;
+      const goal = u.sees
+        ? p
+        : { x: this.known.x + this.r.range(-stray, stray), z: this.known.z + this.r.range(-stray, stray) };
+      const [a, b] = [nearestNode(NET, car.position.x, car.position.z), nearestNode(NET, goal.x, goal.z)];
       u.path = a && b && a !== b ? route(NET, a, b) : [];
     }
-    let [tx, tz] = [
-      p.x + (player.vehicle?.forward.x ?? 0) * player.speed * 0.35,
-      p.z + (player.vehicle?.forward.z ?? 0) * player.speed * 0.35,
-    ];
-    if (!(u.sees && d < 48) && u.path.length) {
-      // follow the planned streets, always aiming a little ahead of the nearest point on them
-      const ahead = this.ahead(car.position, u.path);
-      if (ahead) [tx, tz] = ahead;
-    }
+    const [fx, fz] = u.sees
+      ? [
+          p.x + (player.vehicle?.forward.x ?? 0) * player.speed * 0.35,
+          p.z + (player.vehicle?.forward.z ?? 0) * player.speed * 0.35,
+        ]
+      : [this.known.x, this.known.z];
+    // follow the planned streets, always aiming a little ahead of the nearest point on them
+    const ahead = !(u.sees && d < 48) && u.path.length ? this.ahead(car.position, u.path) : null;
+    const [tx, tz] = ahead ?? [fx, fz];
     const aim = wrapPi(Math.atan2(tx - car.position.x, tz - car.position.z) - car.heading);
     const steer = clamp(aim * 1.7, -1, 1);
     const fast = Math.abs(aim) > 0.7 ? 7 : u.sees && d < 14 ? Math.max(4, player.speed + 3) : 22;

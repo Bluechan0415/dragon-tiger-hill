@@ -22,7 +22,7 @@ describe('umbrella', () => {
   it('trades height for speed in a dive and speed for height in a flare', () => {
     const [dive, flare] = [settle({ pull: 1 }), settle({ pull: -1 })];
     expect(dive.vz).toBeCloseTo(17);
-    expect(dive.vy).toBeCloseTo(-7.6);
+    expect(dive.vy).toBeCloseTo(-5.8);
     expect(flare.vz).toBeCloseTo(6);
     expect(flare.vy).toBeCloseTo(-1.4);
   });

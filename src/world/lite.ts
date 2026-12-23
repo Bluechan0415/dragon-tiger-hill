@@ -54,7 +54,7 @@ import {
   type Texture,
 } from 'three/webgpu';
 
-import type { Packer, Part } from '../core/geo';
+import { type Packer, type Part, plain } from '../core/geo';
 import { dress } from '../core/dress';
 import { grade } from '../core/grade';
 import { PANES, paneTexture } from '../core/panes';
@@ -102,13 +102,20 @@ const haze = Fn(([c]: [Nd]) => {
 const done = (c: Nd, alpha: Num = 1) => vec4(grade(haze(c)), alpha);
 /** Hong Kong's evergreens are duller and yellower than the leaf pictures. */
 const LEAF = vec3(1.05, 0.86, 0.8);
+/** The one movable light, falling off smoothly from its middle to its rim. */
+const lantern = () => {
+  const d = positionWorld.sub(U.lantern.xyz).toVar();
+  const near = oneMinus(saturate(dot(d, d).mul(U.lantern.w))).toVar();
+  return U.lanternCol.mul(near.mul(near));
+};
 /** Ambient light from the sky, by the direction a surface faces. */
 const ambient = (n: Nd) =>
   mix(U.horizon, U.zenith, n.y.mul(0.3).add(0.42))
     .add(U.glow.mul(dot(n, U.sunDir).mul(0.09).add(0.09)))
     .add(vec3(0.4, 0.46, 0.6).mul(U.flash))
     .mul(U.ambient.mul(1.3))
-    .add(vec3(0.02, 0.026, 0.036).mul(U.night));
+    .add(vec3(0.05, 0.062, 0.088).mul(U.night))
+    .add(lantern());
 const pools = (wp: Nd, n: Nd, above: Nd) => {
   const fall = oneMinus(saturate(above.div(27))).toVar();
   return texture(glowTex, mapUV(wp.xz.add(n.xz.mul(2.2))))
@@ -497,7 +504,9 @@ function packer(S: Record<Surface, { metres: number }>): Packer {
   };
   return {
     bucket: (mat) => (inCity.has(mat) ? 'city' : mat),
-    build(parts) {
+    build(parts, bucket) {
+      // leaves use the same material as the trees, which sway by an attribute the packed layout leaves out
+      if (bucket === 'leaf') return plain.build(parts, bucket);
       const [pos, uvs, nor, col, tags, idx]: number[][] = [[], [], [], [], [], []];
       for (const p of parts) {
         const seen = new Map<number, number>();
@@ -512,8 +521,7 @@ function packer(S: Record<Surface, { metres: number }>): Packer {
             uvs.push(w.u, w.v);
             const high = Math.max(0, Math.min(127, y - terrainY(x, z)));
             nor.push(...[0, 1, 2].map((k) => Math.round(p.g.n[i * 3 + k] * 127)), Math.round(high));
-            // square root keeps dark paint from banding in eight bits
-            col.push(...[0, 1, 2].map((k) => byte(p.g.c[i * 3 + k] / 1.0)), byte(w.alpha));
+            col.push(...[0, 1, 2].map((k) => byte(p.g.c[i * 3 + k])), byte(w.alpha));
             tags.push(Math.round(w.layer), ...w.tag.map(byte));
           }
           idx.push(to);

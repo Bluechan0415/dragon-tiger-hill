@@ -277,7 +277,7 @@ export interface FinishOptions {
   reach?: Partial<Record<Size, number>>;
   pack?: Packer;
 }
-const plain: Packer = {
+export const plain: Packer = {
   bucket: (mat) => mat,
   build: (parts) => {
     const out = new Geo();

@@ -4,6 +4,7 @@ import { CylinderGeometry, Matrix4 } from 'three/webgpu';
 import type { Kit, Style, V3, V4 } from '../core/geo';
 import { hex } from '../core/geo';
 import { rng } from '../core/rng';
+import { banks } from '../logic/banks';
 import { solid, triQuad } from './colliders';
 import type { Road } from './layout';
 import { KERB, ROADS, STEP, naturalHeight, outranks, road, roadsNear, terrainY, verge } from './layout';
@@ -164,6 +165,64 @@ const LAMPS: { x: number; y: number; z: number; ry: number; h: number; warm: boo
 const heightOn = (slope: number) => (z: number) => z * slope + 0.02;
 const lift = (p: V3, y: number): V3 => [p[0], p[1] + y, p[2]];
 
+/** Whether a flyover touches down here, so nothing may be built across its mouth. */
+const underFlyover = (p: V3) => roadsNear(p[0], p[2], 12, true).some((n) => Math.abs(n.y - p[1]) < 4 && n.d < n.road.hw + 1.4);
+/** Retaining walls uphill and railings downhill, wherever the road is cut into the slope. */
+function hillside(k: Kit, r: Road, s: number) {
+  const e = verge(r) + 0.3;
+  const rise = Array.from({ length: r.n }, (_, i) => {
+    const p = at(r, i, s * e);
+    // on the inside of a tight bend this line would double back over the road itself
+    const folded = r.x.some((x, q) => Math.abs(q - i) > 1 && Math.hypot(x - p[0], r.z[q] - p[2]) < e - 0.04);
+    if (r.z[i] <= -186 || folded || other(r, p[0], p[2], 1.1, false, true) || underFlyover(p)) return null;
+    const probe = (o: number) => {
+      const q = at(r, i, s * o);
+      return naturalHeight(q[0], q[2]) - r.y[i];
+    };
+    return Math.max(probe(e + 6), probe(e + 3));
+  });
+  const list = banks(rise);
+  const rubble: Style = { mat: 'rubble' };
+  const coping: Style = { mat: 'concrete' };
+  const kerb: Style = { mat: 'concrete', c: [0.9, 0.88, 0.84] };
+  const steel: Style = { mat: 'prop', c: hex('#8f9a94'), a: [0.4, 0.8, 0, 0] };
+  const both = (st: Style, a: V3, b: V3, c: V3, d: V3, uv: V4 = [0, 0, 1, 1]) => {
+    k.quad(st, a, b, c, d, uv);
+    k.quad(st, b, a, d, c, uv);
+  };
+  for (const [i, here] of list.entries()) {
+    if (!here) continue;
+    const next = list.at(i + 1);
+    const w0 = at(r, i, s * e);
+    if (here.kind === 'rail' && i % 2 === 0) {
+      const turn = Math.atan2(r.tx[i], r.tz[i]);
+      k.at(w0[0], w0[1], w0[2], turn, () => k.box(steel, 0, 0.4, 0, 0.07, 0.72, 0.07));
+    }
+    const q0 = at(r, i, s * (e + 0.5));
+    const A = here.height;
+    // close the end of the wall, so nobody sees that it is hollow
+    if (here.kind === 'wall' && (list[i - 1]?.kind !== 'wall' || next?.kind !== 'wall'))
+      both(rubble, lift(w0, -0.6), lift(q0, -0.6), lift(q0, A), lift(w0, A), [0, 0, 0.5, A]);
+    if (here.kind === 'rail' && (list[i - 1]?.kind !== 'rail' || next?.kind !== 'rail'))
+      both(kerb, lift(w0, -1.2), lift(q0, -4), lift(q0, 0.42), lift(w0, 0.42));
+    if (!next || next.kind !== here.kind) continue;
+    const [w1, q1, B] = [at(r, i + 1, s * e), at(r, i + 1, s * (e + 0.5)), next.height];
+    if (here.kind === 'wall') {
+      both(rubble, lift(w1, -0.6), lift(w0, -0.6), lift(w0, A), lift(w1, B), [r.s[i + 1], 0, r.s[i], (A + B) / 2 + 0.6]);
+      both(coping, lift(w1, B), lift(w0, A), lift(q0, A), lift(q1, B), [0, 0, STEP, 0.5]);
+      both(rubble, lift(q1, B), lift(q0, A), lift(q0, A - 2.4), lift(q1, B - 2.4), [r.s[i + 1], 2.4, r.s[i], 0]);
+      triQuad(w0, w1, lift(w1, B), lift(w0, A));
+      triQuad(lift(q0, A - 2), lift(q1, B - 2), lift(q1, B), lift(q0, A));
+      continue;
+    }
+    both(kerb, lift(w1, -1.2), lift(w0, -1.2), lift(w0, 0.42), lift(w1, 0.42));
+    both(kerb, lift(q1, -4), lift(q0, -4), lift(q0, 0.42), lift(q1, 0.42));
+    both(kerb, lift(w1, 0.42), lift(w0, 0.42), lift(q0, 0.42), lift(q1, 0.42));
+    for (const y of [0.74, 1.05]) k.sheet(steel, lift(w0, y), lift(w1, y), lift(w1, y + 0.06), lift(w0, y + 0.06));
+    triQuad(w0, w1, lift(w1, 1.15), lift(w0, 1.15));
+  }
+}
+
 export function buildRoads(k: Kit) {
   const r0 = rng(42),
     post: Style = { mat: 'prop', c: hex('#5d6a66'), a: [0.55, 0.6, 0, 0] };
@@ -253,74 +312,9 @@ export function buildRoads(k: Kit) {
           }
           triQuad(at(r, i, s * hw, 0), at(r, j, s * hw, 0), b, a);
         }
-        // retaining walls: compare the uncut hillside with the cutting
-        const e = verge(r) + 0.3,
-          probe = (ii: number, o: number) => {
-            const p = at(r, ii, s * o);
-            return naturalHeight(p[0], p[2]) - r.y[ii];
-          };
-        const w0 = at(r, i, s * e),
-          w1 = at(r, j, s * e);
-        if (r.z[i] > -186 && !other(r, w0[0], w0[2], 0.4, false, true) && !other(r, w1[0], w1[2], 0.4, false, true)) {
-          const h0 = Math.max(probe(i, e + 6), probe(i, e + 3)),
-            h1 = Math.max(probe(j, e + 6), probe(j, e + 3)),
-            hm = (h0 + h1) / 2;
-          if (hm > 1.3) {
-            const A = Math.max(0.6, h0) + 0.75,
-              B = Math.max(0.6, h1) + 0.75,
-              mat = 'rubble',
-              q0 = at(r, i, s * (e + 0.5)),
-              q1 = at(r, j, s * (e + 0.5));
-            both(
-              { mat },
-              w1,
-              w0,
-              [w0[0], w0[1] + A, w0[2]],
-              [w1[0], w1[1] + B, w1[2]],
-              [r.s[j], 0, r.s[i], (A + B) / 2],
-            );
-            quad(
-              { mat: 'concrete' },
-              [w1[0], w1[1] + B, w1[2]],
-              [w0[0], w0[1] + A, w0[2]],
-              [q0[0], q0[1] + A, q0[2]],
-              [q1[0], q1[1] + B, q1[2]],
-              [0, 0, STEP, 0.5],
-            );
-            both(
-              { mat },
-              [q1[0], q1[1] + B, q1[2]],
-              [q0[0], q0[1] + A, q0[2]],
-              [q0[0], q0[1] + A - 2.4, q0[2]],
-              [q1[0], q1[1] + B - 2.4, q1[2]],
-              [r.s[j], 2.4, r.s[i], 0],
-            );
-            triQuad(w0, w1, [w1[0], w1[1] + B, w1[2]], [w0[0], w0[1] + A, w0[2]]);
-            triQuad(
-              q0.map((v, n) => v + (n === 1 ? A - 2 : 0)),
-              q1.map((v, n) => v + (n === 1 ? B - 2 : 0)),
-              [q1[0], q1[1] + B, q1[2]],
-              [q0[0], q0[1] + A, q0[2]],
-            );
-          } else if (hm < -1.2) {
-            // downhill side: steel rails on a low parapet
-            const c: Style = { mat: 'concrete', c: [0.9, 0.88, 0.84] },
-              H = 0.42;
-            quad(c, w1, w0, [w0[0], w0[1] + H, w0[2]], [w1[0], w1[1] + H, w1[2]]);
-            quad(c, w0, w1, [w1[0], w1[1] + H, w1[2]], [w0[0], w0[1] + H, w0[2]]);
-            for (const y of [0.72, 1.05]) {
-              const R: Style = { mat: 'prop', c: hex('#8f9a94'), a: [0.4, 0.8, 0, 0] };
-              const lo0 = lift(w0, y);
-              const lo1 = lift(w1, y);
-              const hi0 = lift(w0, y + 0.06);
-              const hi1 = lift(w1, y + 0.06);
-              k.sheet(R, lo0, lo1, hi1, hi0);
-            }
-            triQuad(w0, w1, [w1[0], w1[1] + 1.15, w1[2]], [w0[0], w0[1] + 1.15, w0[2]]);
-          }
-        }
       }
     }
+    if (!r.elevated) for (const s of [-1, 1]) hillside(k, r, s);
     // street lamps
     const gap = r.elevated ? 12 : r.hill ? 17 : r.lanes === 4 ? 14 : 13,
       warm = r.hill || ['PFL', 'UD', 'FLY', 'EGD', 'WES', 'CEN'].includes(r.id);

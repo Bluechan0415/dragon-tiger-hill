@@ -37,7 +37,7 @@ import { Blobs } from '../systems/blobs';
 import { CameraRig } from '../systems/camera';
 import { Combat, gunShapes } from '../systems/combat';
 import { Crowd } from '../systems/crowd';
-import { Effects, tigerGeometry } from '../systems/effects';
+import { Effects, GROW_LAMP, PLAIN, tigerGeometry } from '../systems/effects';
 import { Navigation } from '../systems/navigation';
 import { Gunmen, type Shot } from '../systems/gunmen';
 import { Input, type Intent } from '../systems/input';
@@ -48,12 +48,12 @@ import { groundY, placeAt, roadsNear, terrainY } from '../world/layout';
 import { JUNCTIONS, lanes } from '../world/roads';
 import { buildWorld, type World } from '../world/world';
 import { Director } from './director';
-import { LANDMARKS, SCENES, syncTargets, TARGETS, TIGERS } from './story';
+import { COURSES, LANDMARKS, SCENES, syncTargets, TARGETS, TIGERS } from './story';
 
 const FIXED = 1 / 60;
 const LIFTS = [
   { at: SPOTS.liftBase, to: { ...SPOTS.liftRoof, y: SPOTS.liftRoof.y + 0.2 }, text: m.lift_up },
-  { at: SPOTS.liftRoof, to: { x: SPOTS.liftBase.x, y: 58.1, z: 72 }, text: m.lift_down },
+  { at: SPOTS.liftRoof, to: { x: SPOTS.liftBase.x, y: 58.1, z: 57.4 }, text: m.lift_down },
 ];
 const STOPS = [
   { at: SPOTS.mtr, name: 'HKU', zh: '香港大學' },
@@ -276,7 +276,8 @@ export class Game {
   private readonly extras: Person[] = [];
 
   fade(then: () => void) {
-    this.fadeAt = 0.7;
+    // pressing the button again must not start the wait again
+    if (this.fadeAt <= 0) this.fadeAt = 0.7;
     this.afterFade = then;
   }
 
@@ -902,6 +903,9 @@ export class Game {
     sky.update(phase() === 'title' || phase() === 'loading' ? new Vector3(98, 55, -20) : this.player.position);
     U.player.value.copy(this.player.position);
     this.appear();
+    const farm = SPOTS.farm;
+    const inside = this.player.position.y > 100 && Math.hypot(this.player.position.x - farm.x, this.player.position.z - farm.z) < 26;
+    this.effects.hue.lerp(inside ? GROW_LAMP : PLAIN, 0.06);
     this.effects.light(this.player.position, this.camera.position, this.player.vehicle === null);
     for (const e of this.extras) if (e.root.position.distanceToSquared(this.camera.position) < 8000) e.update(dt);
     if (phase() === 'title' || phase() === 'loading') this.garage.sync(0, this.camera.position);
@@ -979,7 +983,17 @@ export class Game {
     if (v && p.y < terrainY(p.x, p.z) - 5) this.recover(v);
     if (p.y < terrainY(p.x, p.z) - 6 && !v && p.y > 0) player.teleport(p.x, groundY(p.x, p.z) + 0.5, p.z);
   }
-  readonly lanes = lanes;
+  /** Every path that has to stay clear: the streets, and the flight through the rings with a few metres to spare. */
+  lanes() {
+    const { farm } = SPOTS;
+    const line = [[farm.x, 109, 88] as const, ...COURSES['sky']];
+    const flight = [-4, 0, 4].map((off) => ({
+      name: 'flight',
+      heights: [1, 4.5, 8],
+      points: line.map(([x, y, z]): [number, number, number] => [x + off, y, z]),
+    }));
+    return [...lanes(), ...flight];
+  }
   /** Every solid triangle of the scenery, by material, for the clipping checker and the navigation bake. */
   survey() {
     return this.world.scenery().map((mesh) => {

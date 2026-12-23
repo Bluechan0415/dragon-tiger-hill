@@ -69,7 +69,7 @@ const bot = await game.page.evaluateHandle(() => {
   const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
   const clamp = (v: number) => Math.max(-1, Math.min(1, v));
   type Spot = { x: number; y: number; z: number };
-  const state = { way: [] as Point[], t: 0, stuck: 0, back: 0, tap: 0, downs: 0, corners: [] as Spot[], plan: 0 };
+  const state = { way: [] as Point[], t: 0, stuck: 0, back: 0, tap: 0, downs: 0, hide: 0, corners: [] as Spot[], plan: 0 };
   const walk = (i: ReturnType<typeof read>, to: Spot, sprint: boolean) => {
     const p = g.player.position;
     state.plan -= 1 / 30;
@@ -105,7 +105,7 @@ const bot = await game.page.evaluateHandle(() => {
       [x, z] = state.way[k];
     }
     const aim = wrap(Math.atan2(x - p.x, z - p.z) - v.heading);
-    const want = Math.abs(aim) > 0.5 ? 6 : Math.abs(aim) > 0.22 ? 12 : ram ? 24 : 19;
+    const want = Math.abs(aim) > 0.5 ? 6 : Math.abs(aim) > 0.22 ? 12 : ram || g.director.step?.kind === 'cool' ? 24 : 19;
     state.stuck = Math.abs(v.speed) < 0.8 ? state.stuck + 1 / 30 : 0;
     if (state.stuck > 1.4) [state.stuck, state.back] = [0, 1.3];
     state.back -= 1 / 30;
@@ -113,6 +113,12 @@ const bot = await game.page.evaluateHandle(() => {
     i.x = state.back > 0 ? turn : -turn;
     i.y = state.back > 0 ? 1 : -clamp((want - v.speed) * 0.4);
   };
+  const hideouts: Point[] = [
+    [-430, -190],
+    [-300, 8],
+    [330, -200],
+    [230, -80],
+  ];
   g.input.read = (riding) => {
     const i = read(riding);
     state.t += 1 / 30;
@@ -189,6 +195,13 @@ const bot = await game.page.evaluateHandle(() => {
       const a = wrap(Math.atan2(target.x - me.position.x, target.z - me.position.z) - g.rig.yaw);
       i.x = Math.sin(a);
       i.y = Math.cos(a);
+      if (me.mode === 'glide') {
+        // ease off the dive when the ring is no longer below the way down
+        const away = Math.hypot(target.x - me.position.x, target.z - me.position.z);
+        const spare = (me.position.y - target.y) / Math.max(away, 8);
+        const pull = Math.max(0.12, Math.min(1, spare * 4 + 0.1));
+        [i.x, i.y] = [i.x * pull, i.y * pull];
+      }
       if (me.mode === 'foot') {
         i.held.sprint = true;
         i.pressed.jump = !me.grounded ? tapped : me.speed > 5 && me.position.y > 60 && Math.floor(state.t * 30) % 45 === 0;
@@ -214,7 +227,9 @@ const bot = await game.page.evaluateHandle(() => {
       }
       const { director, player } = g;
       const { step, target } = director;
-      const goal: Point | null = step?.kind === 'cool' ? [-430, -220] : target ? [target.x, target.z] : null;
+      const hideout = hideouts[state.hide % hideouts.length];
+      if (Math.hypot(player.position.x - hideout[0], player.position.z - hideout[1]) < 35) state.hide += 1;
+      const goal: Point | null = step?.kind === 'cool' ? hideouts[state.hide % hideouts.length] : target ? [target.x, target.z] : null;
       state.way = goal && player.vehicle ? drive([player.position.x, player.position.z], goal) : [];
       return {
         ...g.stats(),
@@ -247,7 +262,7 @@ for (const chapter of values.chapters.split(',').map(Number)) {
         `  ${clock}s ${now.kind} ${now.progress} at ${now.x.toFixed(0)},${now.y.toFixed(0)},${now.z.toFixed(0)} ${now.car || now.mode} ${now.speed.toFixed(0)} m/s hp ${now.health} foes ${now.gunmen} heat ${now.level}\n`,
       );
     if (now.step !== step || now.mission !== `m${chapter}`) {
-      process.stdout.write(`m${chapter} step ${step + 1} done in ${clock - since} s, knocked out ${now.downs - falls} times\n`);
+      process.stdout.write(`m${chapter} step ${step + 1} ${now.mission === `m${chapter}` && now.step < step ? 'failed after' : 'done in'} ${clock - since} s, knocked out ${now.downs - falls} times\n`);
       [step, since, falls] = [now.step, clock, now.downs];
     }
     if (clock - since === 6) {

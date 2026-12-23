@@ -3,6 +3,7 @@ import { float, mix, oneMinus, positionLocal, sin, smoothstep, uv, vec3 } from '
 import {
   AdditiveBlending,
   CatmullRomCurve3,
+  Color,
   ConeGeometry,
   CylinderGeometry,
   DoubleSide,
@@ -112,6 +113,9 @@ interface Puff {
   life: number;
   size: number;
 }
+export const PLAIN = new Color(0.13, 0.135, 0.15);
+export const GROW_LAMP = new Color(0.62, 0.2, 0.52);
+const HEADLIGHT = new Color(0.62, 0.56, 0.45);
 export class Effects {
   readonly group = new Group();
   readonly beacon = new Mesh(
@@ -126,6 +130,9 @@ export class Effects {
   readonly lamp = new SpotLight(0xfff0d4, 0, 60, 0.52, 0.55, 1.5);
   /** Keeps faces readable after dark, from just over the camera's shoulder. */
   private readonly fill = new PointLight(0xffe2c0, 0, 13, 1.4);
+  /** Colour of the light around you on foot. The farm's lamps turn it pink. */
+  readonly hue = PLAIN.clone();
+  private readonly subject = new Vector3();
   private readonly smoke: InstancedMesh;
   private readonly puffs: Puff[] = Array.from({ length: PUFFS }, () => ({
     p: new Vector3(),
@@ -203,6 +210,7 @@ export class Effects {
     this.pointer.rotation.y = performance.now() / 700;
   }
   light(subject: Vector3, eye: Vector3, on: boolean) {
+    this.subject.copy(subject);
     this.fill.intensity = on ? U.night.value * 5 : 0;
     this.fill.position.subVectors(eye, subject).setY(0).setLength(1.7);
     this.fill.position.add(subject).setY(subject.y + 2.5);
@@ -224,6 +232,24 @@ export class Effects {
     this.rings.instanceMatrix.needsUpdate = true;
   }
 
+  /** Colours the phone renderer's single light: a muzzle flash first, then headlights, then a little light to see by. */
+  private kindle(ride: Vehicle | null) {
+    const night = U.night.value;
+    const flash = this.burst.intensity / 26;
+    const [ahead, reach] = ride ? [ride.model.half[2] + 8, 17] : [0, 15];
+    const at = U.lantern.value;
+    at.set(this.subject.x, this.subject.y + 0.8, this.subject.z, 1 / (reach * reach));
+    if (ride) {
+      at.x += ride.forward.x * ahead;
+      at.y += ride.forward.y * ahead;
+      at.z += ride.forward.z * ahead;
+    }
+    const base = ride ? HEADLIGHT : this.hue;
+    U.lanternCol.value.copy(base).multiplyScalar(night);
+    U.lanternCol.value.r += flash * 0.9;
+    U.lanternCol.value.g += flash * 0.62;
+    U.lanternCol.value.b += flash * 0.26;
+  }
   /** The streak of a shot, and the flash where it left the barrel. */
   shot(from: Vector3, to: Vector3) {
     this.line(from, to, 0.028, 0.07);
@@ -255,6 +281,7 @@ export class Effects {
     }
     this.smoke.instanceMatrix.needsUpdate = true;
     this.burst.intensity = Math.max(0, this.burst.intensity - dt * 420);
+    this.kindle(ride);
     for (const [i, s] of this.streaks.entries()) {
       s.left -= dt;
       if (s.left <= 0) {

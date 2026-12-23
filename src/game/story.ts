@@ -81,13 +81,14 @@ export const COURSES: Record<string, readonly (readonly [number, number, number]
     [330, 4, -280],
     [150, 3.6, -312],
   ],
+  // straight down the gap over the Hill Road Flyover, the one line off the roof that clears every building
   sky: [
-    [-200, 98, 20],
-    [-176, 88, -44],
-    [-140, 74, -112],
-    [-96, 58, -186],
-    [-40, 42, -246],
-    [16, 22, -300],
+    [-212, 98, 22],
+    [-212, 87, -34],
+    [-211, 75, -92],
+    [-208, 61, -160],
+    [-204, 46, -226],
+    [-204, 31, -292],
   ],
 };
 
@@ -197,7 +198,7 @@ export const MISSIONS: readonly Mission[] = [
         storm: 0.86,
       },
       { kind: 'enter', vehicle: 'coupe', text: m.m5_steal },
-      { kind: 'reach', at: 'stone', radius: 32, text: m.m5_climb, say: 'm5b', storm: 1 },
+      { kind: 'reach', at: 'stone', radius: 46, text: m.m5_climb, say: 'm5b', storm: 1 },
       {
         kind: 'clear',
         at: 'battery',

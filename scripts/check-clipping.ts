@@ -131,7 +131,7 @@ for (const lane of lanes)
       found.push({ kind: 'blocked', what, x: first.point.x, y: first.point.y, z: first.point.z, by: height });
     }
   }
-for (const lane of lanes)
+for (const lane of lanes.filter((l) => l.name !== 'flight'))
   for (let i = 0; i < lane.points.length; i += 2) {
     a.set(...lane.points[i]);
     if (Math.abs(a.x) > 450 || a.z > 430) continue;

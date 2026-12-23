@@ -1,6 +1,6 @@
 import { uniform } from 'three/tsl';
 /** Uniforms shared by every material: weather, light and time of day. */
-import { Color, Vector2, Vector3 } from 'three/webgpu';
+import { Color, Vector2, Vector3, Vector4 } from 'three/webgpu';
 export const U = {
   night: uniform(0),
   wet: uniform(0),
@@ -17,6 +17,9 @@ export const U = {
   /** Strength of the sun or moon, and of the sky's own light. */
   sunPower: uniform(3),
   ambient: uniform(1),
+  /** One soft light for the phone renderer, which has no lamps: your surroundings, headlights or a muzzle flash. */
+  lantern: uniform(new Vector4(0, 0, 0, 0.004)),
+  lanternCol: uniform(new Color(0, 0, 0)),
   zenith: uniform(new Color(0x3b6fae)),
   horizon: uniform(new Color(0xffb98a)),
   glow: uniform(new Color(0xff7a4a)),

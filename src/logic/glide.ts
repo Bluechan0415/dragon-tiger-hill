@@ -19,7 +19,7 @@ export interface Air {
 export function glide(f: Flight, a: Air, dt: number): Flight {
   const cruise = 11.5 + a.pull * 5.5;
   const gust = a.storm * 5.5;
-  const sink = -2.6 - Math.max(0, a.pull) * 5 + Math.max(0, -a.pull) * 1.2 + a.storm * 0.9 + a.lift;
+  const sink = -2.6 - Math.max(0, a.pull) * 3.2 + Math.max(0, -a.pull) * 1.2 + a.storm * 0.9 + a.lift;
   return {
     vx: damp(f.vx, Math.sin(a.heading) * cruise + a.windX * gust, 1.9, dt),
     vz: damp(f.vz, Math.cos(a.heading) * cruise + a.windZ * gust, 1.9, dt),

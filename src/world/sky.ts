@@ -180,7 +180,7 @@ export class Sky {
     U.exposure.value = day.exposure;
     U.fogDensity.value = 0.00062 + this.storm * 0.0021;
     this.ambient = day.ambient;
-    this.scene.environmentIntensity = day.ambient * 1.05;
+    this.scene.environmentIntensity = day.ambient * 1.05 + day.night * 0.9;
     this.sun.color.copy(U.sunCol.value);
     const dip = clamp(Math.abs(alt + 5) / 2); // fade while the key swaps from sun to moon
     this.sun.intensity = day.keyIntensity * dip;
