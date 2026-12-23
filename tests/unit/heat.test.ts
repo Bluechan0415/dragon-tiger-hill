@@ -84,13 +84,15 @@ describe('storm', () => {
 
 describe('arrest', () => {
   it('fills only when an officer is close and you are slow', () => {
-    expect(arrest(0.2, 0.28, 2, 0)).toBeCloseTo(0.3);
-    expect(arrest(0.5, 0.11, 2.4, 0)).toBeCloseTo(0.4);
-    expect(arrest(0.5, 0.11, 1, 3)).toBeCloseTo(0.4);
+    const still = { distance: 2, speed: 0, riding: false };
+    expect(arrest(0.2, 0.28, still)).toBeCloseTo(0.3);
+    expect(arrest(0.5, 0.11, { ...still, distance: 2.4 })).toBeCloseTo(0.4);
+    expect(arrest(0.5, 0.11, { ...still, speed: 3 })).toBeCloseTo(0.4);
+    expect(arrest(0.2, 0.56, { ...still, riding: true })).toBeCloseTo(0.3);
   });
   it('stays between empty and full', () => {
-    expect(arrest(0.9, 5, 0, 0)).toBe(1);
-    expect(arrest(0.1, 5, 99, 0)).toBe(0);
+    expect(arrest(0.9, 5, { distance: 0, speed: 0, riding: false })).toBe(1);
+    expect(arrest(0.1, 5, { distance: 99, speed: 0, riding: false })).toBe(0);
   });
   it('agrees with heatLevel at zero', () => {
     expect(heatLevel(0)).toBe(0);

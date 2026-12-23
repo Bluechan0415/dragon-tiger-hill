@@ -168,7 +168,7 @@ export const MISSIONS: readonly Mission[] = [
       {
         kind: 'clear',
         at: 'farm',
-        count: 5,
+        count: 4,
         radius: 12,
         armed: ['shotgun', 'smg', 'pistol'],
         gives: 'shotgun',

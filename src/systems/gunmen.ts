@@ -205,7 +205,7 @@ export class Gunmen {
     if (g.burst <= 0) g.burst = g.gun === 'pistol' ? this.r.int(1, 3) : g.gun === 'shotgun' ? 1 : this.r.int(3, 6);
     g.burst -= 1;
     g.wait = g.burst > 0 ? Math.max(GUNS[g.gun].interval, 0.13) : this.r.range(0.8, 1.9);
-    const skill = (g.boss ? 0.72 : 0.5) / (GUNS[g.gun].auto ? 1.7 : 1);
+    const skill = (g.boss ? 0.65 : 0.43) / (GUNS[g.gun].auto ? 1.7 : 1);
     const hit = this.r.chance(threat({ distance, speed: mark.speed, seconds: g.seen, skill }));
     const from = g.person.muzzle(new Vector3());
     const to = new Vector3(mark.position.x, mark.position.y + 1.1, mark.position.z);

@@ -43,10 +43,12 @@ const bot = await game.page.evaluateHandle(() => {
   const state = {
     way: [] as Point[],
     t: 0,
+    ticks: 0,
     stuck: 0,
     back: 0,
     tap: 0,
     downs: 0,
+    last: '',
     hide: 0,
     corners: [] as Spot[],
     plan: 0,
@@ -68,7 +70,7 @@ const bot = await game.page.evaluateHandle(() => {
   };
   const look = (i: ReturnType<typeof read>, to: Spot) => {
     const p = g.player.position;
-    i.lookX = -clamp(wrapPi(Math.atan2(to.x - p.x, to.z - p.z) + Math.PI - g.rig.yaw) * 0.5) * 0.4;
+    i.lookX = -clamp(wrapPi(Math.atan2(to.x - p.x, to.z - p.z) + Math.PI - g.rig.yaw) * 0.5, -1, 1) * 0.4;
   };
   const steer = (i: ReturnType<typeof read>, to: Spot, ram: boolean) => {
     const v = g.player.vehicle;
@@ -90,9 +92,9 @@ const bot = await game.page.evaluateHandle(() => {
     state.stuck = Math.abs(v.speed) < 0.8 ? state.stuck + 1 / 30 : 0;
     if (state.stuck > 1.4) [state.stuck, state.back] = [0, 1.8];
     state.back -= 1 / 30;
-    const turn = clamp(aim * 1.8);
+    const turn = clamp(aim * 1.8, -1, 1);
     i.x = state.back > 0 ? turn : -turn;
-    i.y = state.back > 0 ? 1 : -clamp((want - v.speed) * 0.6);
+    i.y = state.back > 0 ? 1 : -clamp((want - v.speed) * 0.6, -1, 1);
   };
   const hideouts: Point[] = [
     [-430, -190],
@@ -116,6 +118,7 @@ const bot = await game.page.evaluateHandle(() => {
   g.input.read = (riding) => {
     const i = read(riding);
     state.t += 1 / 30;
+    state.ticks += 1;
     state.tap = (state.tap + 1) % 9;
     const tapped = state.tap === 0;
     const { player: me, director } = g;
@@ -167,7 +170,7 @@ const bot = await game.page.evaluateHandle(() => {
       if (d > 14) walk(i, target, false);
       else {
         look(i, target);
-        const n = Math.floor(state.t * 30) % 90;
+        const n = state.ticks % 90;
         i.pressed.photo = n === 0;
         i.pressed.jump = n === 60;
       }
@@ -185,9 +188,7 @@ const bot = await game.page.evaluateHandle(() => {
       }
       if (me.mode === 'foot') {
         i.held.sprint = true;
-        i.pressed.jump = !me.grounded
-          ? tapped
-          : me.speed > 5 && me.position.y > 60 && Math.floor(state.t * 30) % 45 === 0;
+        i.pressed.jump = !me.grounded ? tapped : me.speed > 5 && me.position.y > 60 && state.ticks % 45 === 0;
       }
     } else if (target) {
       if (me.vehicle) steer(i, target, false);
@@ -203,7 +204,9 @@ const bot = await game.page.evaluateHandle(() => {
     return i;
   };
   flow.subscribe((s) => {
-    if (s.value === 'down') state.downs += 1;
+    if (s.value !== 'down') return;
+    state.downs += 1;
+    state.last = s.context.how;
   });
   return {
     run(seconds: number) {
@@ -229,6 +232,7 @@ const bot = await game.page.evaluateHandle(() => {
         car: player.vehicle?.kind ?? '',
         health: Math.round(g.stats().health),
         downs: state.downs,
+        last: state.last,
       };
     },
   };
@@ -261,7 +265,7 @@ const play = async (chapter: number, was: Progress): Promise<boolean> => {
     shots.push({ image: await game.picture(), caption: `m${chapter} step ${now.step + 1} ${now.kind}` });
   if (over || now.step !== was.step) {
     say(
-      `${name} ${!over && now.step < was.step ? 'failed after' : 'done in'} ${spent} s, knocked out ${now.downs - was.falls} times`,
+      `${name} ${!over && now.step < was.step ? 'failed after' : 'done in'} ${spent} s, down ${now.downs - was.falls} times ${now.downs > was.falls ? now.last : ''}`,
     );
     return over || play(chapter, { step: now.step, clock, since: clock, falls: now.downs });
   }

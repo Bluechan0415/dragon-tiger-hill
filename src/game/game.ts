@@ -744,7 +744,11 @@ export class Game {
     const cooled = cool(heat, dt, seen);
     const storm = stormFor(cooled.points, this.director.forecast);
     state.set(HeatState, { ...cooled, storm });
-    const held = arrest(vit.arrest, dt, heat.points > 0 ? this.police.nearest : Infinity, player.speed);
+    const held = arrest(vit.arrest, dt, {
+      distance: heat.points > 0 ? this.police.nearest : Infinity,
+      speed: player.speed,
+      riding: v !== null,
+    });
     const drowned = player.position.y < -1.2;
     if (health < 100 && this.unhurt > 5) health = Math.min(100, health + dt * 9);
     U.hurt.value = damp(U.hurt.value, clamp((60 - health) / 60) + held * 0.4, 5, dt);

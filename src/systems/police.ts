@@ -121,10 +121,9 @@ export class Police {
     this.timer -= dt;
     if (this.timer < 0) {
       this.timer = 0.4;
-      // nobody new turns up once they have lost you, and officers on foot only join when you are within running distance
+      // nobody new turns up once they have lost you, and officers on foot only come for people on foot
       const fresh = this.lost < 4;
-      if (fresh && this.guards.length < force.foot && player.mode !== 'glide' && player.speed < 9)
-        this.addGuard(player.position);
+      if (fresh && this.guards.length < force.foot && player.mode === 'foot') this.addGuard(player.position);
       if (fresh && this.units.length < force.cars) this.addUnit(player.position);
     }
     this.nearest = Infinity;
