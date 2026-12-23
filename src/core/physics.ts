@@ -11,11 +11,8 @@ export const EVERYTHING = 0xffff;
 
 export type PhysicsWorld = World;
 
-export async function createPhysics(): Promise<PhysicsWorld> {
-  await init();
-  const world = new World({ x: 0, y: -16, z: 0 });
-  const g = groups(GROUP.world, EVERYTHING);
-  const fixed = (d: ColliderDesc) => world.createCollider(d.setCollisionGroups(g).setFriction(0.9));
+/** The terrain grid as triangles. */
+function hillside() {
   const v = new Float32Array(HNX * HNZ * 3);
   const idx = new Uint32Array((HNX - 1) * (HNZ - 1) * 6);
   let q = 0;
@@ -31,6 +28,45 @@ export async function createPhysics(): Promise<PhysicsWorld> {
       }
     }
   }
+  return { v, idx };
+}
+/** Every static collision shape as one list of triangles, with a number that changes when any of them does. */
+export function collisionMesh() {
+  const { v, idx } = hillside();
+  const positions = [...v];
+  const indices = [...idx];
+  const add = (p: readonly number[], t: readonly number[]) => {
+    const base = positions.length / 3;
+    for (const n of p) positions.push(n);
+    for (const n of t) indices.push(base + n);
+  };
+  add(tri.v, tri.i);
+  for (const b of boxes) {
+    const [c, s] = [Math.cos(b.ry), Math.sin(b.ry)];
+    const corners = [-1, 1].flatMap((y) =>
+      [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ].flatMap(([x, z]) => [
+        b.x + x * b.hx * c + z * b.hz * s,
+        b.y + y * b.hy,
+        b.z - x * b.hx * s + z * b.hz * c,
+      ]),
+    );
+    add(corners, [4, 6, 5, 4, 7, 6, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]);
+  }
+  const stamp = Math.round(positions.reduce((sum, n, k) => (sum * 31 + n * (1 + (k % 97))) % 1e9, 7));
+  return { positions: Float32Array.from(positions), indices: Uint32Array.from(indices), stamp };
+}
+
+export async function createPhysics(): Promise<PhysicsWorld> {
+  await init();
+  const world = new World({ x: 0, y: -16, z: 0 });
+  const g = groups(GROUP.world, EVERYTHING);
+  const fixed = (d: ColliderDesc) => world.createCollider(d.setCollisionGroups(g).setFriction(0.9));
+  const { v, idx } = hillside();
   fixed(ColliderDesc.trimesh(v, idx));
   fixed(ColliderDesc.trimesh(Float32Array.from(tri.v), Uint32Array.from(tri.i)));
   for (const b of boxes)

@@ -36,6 +36,7 @@ import { Blobs } from '../systems/blobs';
 import { CameraRig } from '../systems/camera';
 import { Crowd } from '../systems/crowd';
 import { Effects, tigerGeometry } from '../systems/effects';
+import { Navigation } from '../systems/navigation';
 import { Input, type Intent } from '../systems/input';
 import { Police } from '../systems/police';
 import { SPOTS } from '../world/campus';
@@ -137,6 +138,7 @@ export class Game {
       if (!l) throw new Error(`No look ${n}`);
       return l;
     };
+    const nav = await Navigation.load();
     const garage = new Garage(physics, w.mats['body'], q.lite);
     const player = new Player(physics, look('kit'), w.mats['body']);
     const effects = new Effects();
@@ -151,7 +153,7 @@ export class Game {
       w,
       garage,
       new Traffic(garage, q.cars),
-      new Crowd(scene, cast, q.people),
+      new Crowd(scene, cast, nav, camera, q.people),
       new Police(scene, physics, garage, cast),
       player,
       new CameraRig(camera, physics),
@@ -648,9 +650,10 @@ export class Game {
     if (intent.pressed.kick && player.grounded && player.busy <= 0) {
       player.act('kick', 0.75);
       const [fx, fz] = [Math.sin(player.heading), Math.cos(player.heading)];
-      const hit = this.crowd.walks.find(
-        (w) => w.down <= 0 && Math.hypot(w.agent.position.x - p.x - fx, w.agent.position.z - p.z - fz) < 1.3,
-      );
+      const hit = this.crowd.walks.find((w) => {
+        const at = w.person.root.position;
+        return w.down <= 0 && Math.hypot(at.x - p.x - fx, at.z - p.z - fz) < 1.3;
+      });
       if (hit) {
         hit.down = 2.6;
         hit.person.play('knock', 1, 0.08);

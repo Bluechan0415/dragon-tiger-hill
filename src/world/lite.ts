@@ -261,7 +261,7 @@ export async function createLite(sun: DirectionalLight, size: number) {
     const col = photo
       .mul(mix(0.75, 1.25, b.g))
       .mul(mix(vec3(1), mix(vec3(0.62, 0.66, 0.6), vec3(1.25, 0.95, 0.72), bare), flat))
-      .mul(mix(0.62, 1, flat));
+      .mul(mix(0.3, 1, flat));
     const light = sunlight(n).mul(cast).add(ambient(n)).add(pools(wp, vec3(0, 1, 0), float(0)));
     return basic({ fragmentNode: done(col.mul(soaked(n)).mul(light)) });
   };

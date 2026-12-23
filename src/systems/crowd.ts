@@ -1,210 +1,238 @@
-/** Pedestrians. Yuka steers them along pavements and campus paths; they scatter from cars and storms thin them out. */
-import type { Scene, Vector3 } from 'three/webgpu';
-import {
-  EntityManager,
-  FleeBehavior,
-  FollowPathBehavior,
-  Path,
-  SeparationBehavior,
-  Vector3 as YVector,
-  Vehicle as Agent,
-} from 'yuka';
+/**
+ * Pedestrians. Each one strolls from landmark to landmark or along the pavement, stops now and then for a chat or a look
+ * at the phone, and runs from cars and gunfire. They come and go out of sight, never in front of you.
+ */
+import type { CrowdAgent } from 'recast-navigation';
+import { type PerspectiveCamera, type Scene, Vector3 } from 'three/webgpu';
 
 import { CROWD, type Look, Person } from '../actors/people';
 import type { Vehicle } from '../actors/vehicle';
 import { rng } from '../core/rng';
 import { damp, wrapPi } from '../logic/math';
-import { isFree, occupiedByBuilding } from '../world/city';
-import { groundY, ROADS } from '../world/layout';
+import { stroll, type Way, ways } from '../logic/stroll';
+import { KERB, ROADS, roadsNear } from '../world/layout';
+import type { Navigation, Spot } from './navigation';
 
-const CAMPUS: readonly (readonly [number, number][])[] = [
-  [
-    [-190, 42],
-    [-120, 44],
-    [-60, 41],
-    [0, 43],
-    [34, 40],
-    [0, 34],
-    [-80, 33.5],
-    [-180, 34],
-  ],
-  [
-    [62, -39],
-    [98, -34],
-    [136, -39],
-    [120, -42],
-    [80, -42],
-  ],
-  [
-    [-30, 82],
-    [-4, 82],
-    [2, 90],
-    [0, 106],
-    [-8, 100],
-    [-34, 96],
-  ],
-  [
-    [-250, 63],
-    [-200, 60],
-    [-160, 63],
-    [-205, 66],
-  ],
-  [
-    [152, -14],
-    [158, 10],
-    [152, 34],
-    [146, 10],
-  ],
-  [
-    [70, 40],
-    [100, 44],
-    [130, 40],
-    [100, 38],
-  ],
-];
+/** Places on campus worth walking to. Streets are added from the road survey. */
+const CAMPUS: readonly Spot[] = [
+  [62, 55, -34],
+  [80, 55, -38],
+  [98, 55, -34],
+  [116, 55, -38],
+  [134, 55, -34],
+  [98, 55, -24],
+  [79, 55, -19],
+  [117, 55, -19],
+  [79, 55, -9],
+  [117, 55, -9],
+  [69, 55, -9],
+  [127, 55, -9],
+  [79, 55, 4],
+  [117, 55, 4],
+  [79, 55, 15],
+  [117, 55, 15],
+  [154, 55, -20],
+  [154, 55, 4],
+  [154, 55, 28],
+  [130, 55, 42],
+  [98, 55, 42],
+  [66, 55, 42],
+  [40, 56, 40],
+  [10, 56, 44],
+  [-20, 56, 36],
+  [-50, 56, 44],
+  [-80, 56, 37],
+  [-110, 56, 44],
+  [-140, 56, 40],
+  [-170, 56, 44],
+  [-200, 58, 62],
+  [-170, 58, 63],
+  [-235, 58, 62],
+  [-265, 58, 63],
+  [-30, 60, 84],
+  [-6, 60, 84],
+  [2, 60, 94],
+  [-20, 60, 98],
+  [-45, 60, 92],
+  [185, 162, 372],
+  [205, 162, 380],
+  [175, 162, 384],
+].map(([x, y, z]) => ({ x, y, z }));
+
+const pavements = (): Spot[][] =>
+  ROADS.filter((r) => r.walk > 1.8 && !r.elevated).flatMap((r) =>
+    [-1, 1].map((side) =>
+      Array.from({ length: Math.floor((r.n - 8) / 10) }, (_, q) => {
+        const i = 4 + q * 10;
+        const o = side * (r.hw + r.walk * 0.55);
+        return { x: r.x[i] - r.tz[i] * o, y: r.y[i] + KERB, z: r.z[i] + r.tx[i] * o };
+      }).filter((p) => roadsNear(p.x, p.z, 12).every((n) => n.road.id === r.id || n.d > n.road.hw + 0.6)),
+    ),
+  );
+
 interface Walk {
-  agent: Agent;
   person: Person;
-  flee: FleeBehavior;
-  y: number;
+  agent: CrowdAgent;
+  at: number;
+  from: number;
   heading: number;
+  /** Seconds left standing about. */
   still: number;
   down: number;
-  campus: boolean;
+  scared: number;
+  pace: number;
 }
+const NEAR = 42;
+const FAR = 105;
 
 export class Crowd {
   readonly walks: Walk[] = [];
   /** Fires when the player's vehicle knocks someone over. */
   onBump: () => void = () => undefined;
-  private readonly manager = new EntityManager();
+  private readonly map: readonly Way[];
   private readonly r = rng(3);
   private timer = 0;
+  private shadow: CrowdAgent | null = null;
+  private readonly look = new Vector3();
 
   constructor(
     private readonly scene: Scene,
     private readonly looks: ReadonlyMap<string, Look>,
+    private readonly nav: Navigation,
+    private readonly camera: PerspectiveCamera,
     private readonly max: number,
-  ) {}
+  ) {
+    const placed = (list: readonly Spot[]) => list.flatMap((p) => nav.stand(p) ?? []);
+    this.map = ways([placed(CAMPUS), ...pavements().map(placed)], (a, b) => nav.reaches(a, b));
+  }
 
+  /** Whether a place is on screen and close enough for someone popping up there to be noticed. */
+  private noticed(x: number, y: number, z: number) {
+    const eye = this.camera.position;
+    this.look.set(x - eye.x, y + 1 - eye.y, z - eye.z);
+    const d = this.look.length();
+    if (d < NEAR * 0.6) return true;
+    return d < FAR && this.look.divideScalar(d).dot(this.camera.getWorldDirection(new Vector3())) > 0.55;
+  }
   private spawn(focus: Vector3) {
-    const campus = focus.y > 50 && this.r.chance(0.75);
-    let points: [number, number][];
-    if (campus)
-      points = this.r
-        .pick(CAMPUS)
-        .map(([x, z]): [number, number] => [x + this.r.range(-1.6, 1.6), z + this.r.range(-1.2, 1.2)]);
-    else {
-      const q = this.r.pick(ROADS.filter((o) => o.walk > 1.8 && !o.elevated));
-      const s = this.r.pick([-1, 1]);
-      const i0 = this.r.int(4, q.n - 44);
-      points = Array.from({ length: 10 }, (_, n): [number, number] => {
-        const i = i0 + n * 4;
-        const o = s * (q.hw + q.walk * this.r.range(0.35, 0.8));
-        return [q.x[i] - q.tz[i] * o, q.z[i] + q.tx[i] * o];
-      });
-      points.push(...points.slice(1, -1).toReversed());
-    }
-    const at = this.r.int(0, points.length - 1);
-    const [x, z] = points[at];
+    const at = this.r.int(0, this.map.length - 1);
+    const { x, y, z, next } = this.map[at];
     const d = Math.hypot(x - focus.x, z - focus.z);
-    if (d < 26 || d > 105 || Math.abs(groundY(x, z) - focus.y) > 22) return;
+    if (d < NEAR * 0.5 || d > FAR || Math.abs(y - focus.y) > 24 || !next.length || this.noticed(x, y, z)) return;
     const look = this.looks.get(this.r.pick(CROWD));
-    if (!look) return;
-    const path = new Path();
-    path.loop = true;
-    for (let n = 0; n < points.length; n++) {
-      const [px, pz] = points[(at + n) % points.length];
-      path.add(new YVector(px, 0, pz));
-    }
-    const agent = new Agent();
-    agent.maxSpeed = this.r.range(1.15, 1.6);
-    agent.maxForce = 9;
-    agent.position.set(x, 0, z);
-    agent.updateNeighborhood = true;
-    agent.neighborhoodRadius = 2.2;
-    const flee = new FleeBehavior(new YVector(), 9);
-    flee.active = false;
-    flee.weight = 6;
-    const apart = new SeparationBehavior();
-    apart.weight = 0.35;
-    agent.steering.add(new FollowPathBehavior(path, 1.1)).add(flee).add(apart);
-    this.manager.add(agent);
+    const from = this.nav.wander({ x, y, z }, 1.6);
+    const pace = this.r.range(1.05, 1.55);
+    const agent = look && from ? this.nav.enter(from, pace) : null;
+    if (!look || !agent) return;
     const person = new Person(look);
     this.scene.add(person.root);
-    this.walks.push({
-      agent,
-      person,
-      flee,
-      y: groundY(x, z),
-      heading: 0,
-      still: this.r.chance(0.2) ? this.r.range(4, 16) : 0,
-      down: 0,
-      campus,
-    });
+    const w: Walk = { person, agent, at, from: at, heading: this.r.range(0, 6.28), still: 0, down: 0, scared: 0, pace };
+    this.walks.push(w);
+    this.go(w);
   }
   private remove(i: number) {
     const [w] = this.walks.splice(i, 1);
-    this.manager.remove(w.agent);
+    this.nav.leave(w.agent);
     w.person.dispose();
   }
+  /** Sets off for the next place along. */
+  private go(w: Walk) {
+    const to = stroll(this.map, w.at, w.from, this.r());
+    w.from = w.at;
+    w.at = to;
+    const way = this.map[to];
+    w.agent.requestMoveTarget(this.nav.wander(way, 1.4) ?? way);
+  }
+  /** Everyone within earshot of a gunshot or crash runs the other way. */
+  scare(x: number, y: number, z: number, radius: number) {
+    for (const w of this.walks) {
+      const p = w.agent.position();
+      const d = Math.hypot(p.x - x, p.z - z);
+      if (d > radius || Math.abs(p.y - y) > 12) continue;
+      w.scared = 7 + this.r.range(0, 4);
+      w.still = 0;
+      const k = 26 / Math.max(d, 1);
+      const away = this.nav.wander({ x: p.x + (p.x - x) * k, y: p.y, z: p.z + (p.z - z) * k }, 5) ?? this.nav.wander(p, 22);
+      if (away) w.agent.requestMoveTarget(away);
+    }
+  }
 
-  update(dt: number, focus: Vector3, cars: Iterable<Vehicle>, driven: Vehicle | null, storm: number) {
+  update(dt: number, player: Vector3, cars: Iterable<Vehicle>, driven: Vehicle | null, storm: number) {
     this.timer -= dt;
     if (this.timer < 0) {
-      this.timer = 0.1;
-      if (this.walks.length < this.max * (1 - storm * 0.7)) this.spawn(focus);
+      this.timer = 0.08;
+      if (this.walks.length < this.max * (1 - storm * 0.7)) this.spawn(player);
     }
+    this.shadow = this.nav.shadow(this.shadow, player);
+    this.nav.update(dt);
     const threats = Array.from(cars).filter((c) => Math.abs(c.speed) > 4 && (c.simulated || c === driven));
-    for (const w of this.walks) {
-      const p = w.agent.position;
-      const danger = threats.find(
-        (c) =>
-          Math.hypot(c.position.x + c.forward.x * 4 - p.x, c.position.z + c.forward.z * 4 - p.z) <
-            5 + Math.abs(c.speed) * 0.4 && Math.abs(c.position.y - w.y) < 3,
-      );
-      w.flee.active = danger !== undefined;
-      if (danger) {
-        w.flee.target.set(danger.position.x, 0, danger.position.z);
-        w.agent.maxSpeed = 5.4;
-        w.still = 0;
-        const [dx, dz] = [p.x - danger.position.x, p.z - danger.position.z];
-        const along = dx * danger.forward.x + dz * danger.forward.z;
-        const across = Math.abs(dx * danger.forward.z - dz * danger.forward.x);
-        if (w.down <= 0 && Math.abs(along) < danger.model.half[2] + 0.4 && across < danger.model.half[0] + 0.35) {
-          w.down = 2.6;
-          w.person.play('knock', 1, 0.05);
-          if (danger === driven) this.onBump();
-        }
-      } else w.agent.maxSpeed = damp(w.agent.maxSpeed, 1.4 + storm * 1.6, 0.6, dt);
-    }
-    this.manager.update(dt);
     for (let i = this.walks.length - 1; i >= 0; i--) {
       const w = this.walks[i];
-      const p = w.agent.position;
-      if (Math.hypot(p.x - focus.x, p.z - focus.z) > 130) {
+      const p = w.agent.position();
+      const d = Math.hypot(p.x - player.x, p.z - player.z);
+      if (d > FAR + 25 || (d > NEAR * 1.6 && !this.noticed(p.x, p.y, p.z) && this.r.chance(dt * 0.05))) {
         this.remove(i);
         continue;
       }
-      w.down -= dt;
-      w.still -= dt;
-      const v = w.agent.velocity;
-      if (w.down > 0 || w.still > 0) v.set(0, 0, 0);
-      if (occupiedByBuilding(p.x, p.z) && !isFree(p.x, p.z)) {
-        p.x -= v.x * dt * 1.5;
-        p.z -= v.z * dt * 1.5;
-      }
-      const speed = Math.hypot(v.x, v.z);
-      if (speed > 0.2) w.heading += wrapPi(Math.atan2(v.x, v.z) - w.heading) * Math.min(1, dt * 7);
-      w.y = damp(w.y, w.campus ? Math.max(groundY(p.x, p.z), w.y - 0.4) : groundY(p.x, p.z), 12, dt);
-      w.person.root.position.set(p.x, w.y + 0.02, p.z);
-      w.person.root.rotation.y = w.heading;
-      if (w.down <= 0) {
-        if (w.still > 0) w.person.play(w.person.look.female ? 'talkF' : i % 2 ? 'phone' : 'look', 1, 0.3);
-        else w.person.move(speed);
-      }
-      const near = Math.hypot(p.x - focus.x, p.z - focus.z);
-      if (near < 55 || i % 3 === Math.floor(performance.now() / 33) % 3) w.person.update(near < 55 ? dt : dt * 3);
+      this.step(w, dt, p, threats, driven, storm, i);
     }
+  }
+
+  private step(
+    w: Walk,
+    dt: number,
+    p: Spot,
+    threats: readonly Vehicle[],
+    driven: Vehicle | null,
+    storm: number,
+    i: number,
+  ) {
+    w.down -= dt;
+    w.scared -= dt;
+    for (const c of threats) {
+      const [dx, dz] = [p.x - c.position.x, p.z - c.position.z];
+      if (Math.abs(c.position.y - p.y) > 3 || Math.hypot(dx, dz) > 7 + Math.abs(c.speed) * 0.5) continue;
+      const along = dx * c.forward.x + dz * c.forward.z;
+      const across = dx * c.forward.z - dz * c.forward.x;
+      if (w.down <= 0 && Math.abs(along) < c.model.half[2] + 0.4 && Math.abs(across) < c.model.half[0] + 0.35) {
+        w.down = 2.6;
+        w.person.play('knock', 1, 0.05);
+        if (c === driven) this.onBump();
+      } else if (along * Math.sign(c.speed) > 0 && w.scared < 1.5) {
+        // jump sideways, out of the car's path
+        w.scared = 2.4;
+        w.still = 0;
+        const side = Math.sign(across) || 1;
+        const safe = this.nav.wander({ x: p.x + c.forward.z * side * 6, y: p.y, z: p.z - c.forward.x * side * 6 }, 2);
+        if (safe) w.agent.requestMoveTarget(safe);
+      }
+    }
+    const goal = this.map[w.at];
+    const there = w.agent.target();
+    const arrived = Math.hypot(p.x - there.x, p.z - there.z) < 0.9;
+    if (w.still > 0) {
+      w.still -= dt;
+      if (w.still <= 0) this.go(w);
+    } else if (arrived && w.scared <= 0) {
+      // most people walk straight on; some stop first
+      if (goal && this.r.chance(0.3 * (1 - storm))) {
+        w.still = this.r.range(4, 13);
+        w.agent.resetMoveTarget();
+      } else this.go(w);
+    }
+    const running = w.scared > 0;
+    w.agent.maxSpeed = w.down > 0 || w.still > 0 ? 0.01 : running ? 5.2 : w.pace + storm * 1.5;
+    const v = w.agent.velocity();
+    const speed = Math.hypot(v.x, v.z);
+    if (speed > 0.25) w.heading += wrapPi(Math.atan2(v.x, v.z) - w.heading) * Math.min(1, dt * 6);
+    const { root } = w.person;
+    root.position.set(p.x, damp(root.position.y || p.y, p.y, 14, dt), p.z);
+    root.rotation.y = w.heading;
+    if (w.down <= 0) {
+      if (w.still > 0) w.person.play(w.person.look.female ? 'talkF' : i % 2 ? 'phone' : 'look', 1, 0.3);
+      else w.person.move(speed);
+    }
+    const from = root.position.distanceTo(this.camera.position);
+    if (from < 45 || i % 3 === Math.floor(performance.now() / 33) % 3) w.person.update(from < 45 ? dt : dt * 3);
   }
 }

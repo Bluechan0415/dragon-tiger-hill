@@ -20,7 +20,7 @@ export default defineConfig({
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     tailwind(),
-    attachments(['src/assets/audio', 'src/assets/surfaces', 'src/assets/people']),
+    attachments(['src/assets/audio', 'src/assets/surfaces', 'src/assets/people', 'src/assets/navigation']),
     viteSingleFile({ removeViteModuleLoader: true }),
   ],
   build: { target: 'es2022', assetsInlineLimit: 100_000_000, chunkSizeWarningLimit: 20_000, cssCodeSplit: false },

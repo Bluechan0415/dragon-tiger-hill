@@ -22,12 +22,16 @@ export const SPOTS: Record<string, readonly [number, number, number, number]> = 
   hill: [150, 120, 250, 0],
 };
 
-export async function openGame(o: Opening = {}) {
-  const site = Bun.serve({ port: 0, fetch: () => new Response(Bun.file(o.page ?? 'dist/index.html')) });
-  const browser = await chromium.launch({
+/** A browser that draws WebGL on the CPU, so it works on a machine without a graphics card. */
+export const launch = () =>
+  chromium.launch({
     executablePath: process.env['CHROMIUM_PATH'] || undefined,
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
   });
+
+export async function openGame(o: Opening = {}) {
+  const site = Bun.serve({ port: 0, fetch: () => new Response(Bun.file(o.page ?? 'dist/index.html')) });
+  const browser = await launch();
   const [width, height] = (o.size ?? '844x390').split('x').map(Number);
   const context = await browser.newContext({
     viewport: { width, height },

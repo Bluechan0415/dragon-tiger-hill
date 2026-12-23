@@ -25,6 +25,7 @@
     "tour": "bun scripts/tour.ts",
     "bench": "bun scripts/bench.ts",
     "clipping": "bun scripts/check-clipping.ts",
+    "navigation": "bun scripts/bake-navigation.ts",
     "messages": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy globalVariable baseLocale --silent",
     "assets": "bun scripts/bake-trees.ts && bun scripts/bake-people.ts && bun scripts/bake-car.ts && bun scripts/subset-fonts.ts",
     "fonts": "bun scripts/subset-fonts.ts",
@@ -57,7 +58,6 @@
     "three": "^0.188.0",
     "tone": "^15.1.22",
     "xstate": "^5.33.5",
-    "yuka": "^0.7.8",
     "zod": "^4.6.7",
     "zustand": "^5.1.1"
   },
@@ -78,7 +78,6 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.188.0",
-    "@types/yuka": "latest",
     "@vitejs/plugin-react": "^6.4.0",
     "@vitest/coverage-v8": "^5.1.2",
     "babel-plugin-react-compiler": "^1.0.0",

@@ -11,7 +11,7 @@ export function attachments(folders: readonly string[]): Plugin {
       async handler() {
         const files = await Promise.all(
           folders.map(async (folder) =>
-            (await readdir(folder)).filter((f) => /\.(mp3|webp)$/.test(f)).map((f) => `${folder}/${f}`),
+            (await readdir(folder)).filter((f) => /\.(mp3|webp|bin)$/.test(f)).map((f) => `${folder}/${f}`),
           ),
         );
         return Promise.all(

@@ -1,0 +1,77 @@
+/** Where people can walk, and how they get past one another. Recast and Detour do the work; this is the game's side of it. */
+import { Crowd, type CrowdAgent, importNavMesh, init, NavMeshQuery } from 'recast-navigation';
+import type { Vector3 } from 'three/webgpu';
+
+import { attachment } from '../core/attachment';
+
+export interface Spot {
+  x: number;
+  y: number;
+  z: number;
+}
+const REACH = { x: 2.5, y: 3, z: 2.5 };
+
+export class Navigation {
+  private readonly crowd: Crowd;
+  private readonly query: NavMeshQuery;
+
+  private constructor(mesh: ConstructorParameters<typeof Crowd>[0]) {
+    this.query = new NavMeshQuery(mesh);
+    this.crowd = new Crowd(mesh, { maxAgents: 96, maxAgentRadius: 0.6 });
+  }
+  static async load(): Promise<Navigation> {
+    const [data] = await Promise.all([attachment('navigation/mesh.bin').then((b) => b.arrayBuffer()), init()]);
+    return new Navigation(importNavMesh(new Uint8Array(data)).navMesh);
+  }
+
+  /** The closest place to stand, or null if there is none within a couple of metres. */
+  stand(p: Spot): Spot | null {
+    const { success, point } = this.query.findClosestPoint(p, { halfExtents: REACH });
+    return success ? point : null;
+  }
+  /** Somewhere reachable within `radius` metres. Detour may answer with a spot further off, so it is asked again. */
+  wander(p: Spot, radius: number): Spot | null {
+    for (let tries = 0; tries < 6; tries++) {
+      const { success, randomPoint: q } = this.query.findRandomPointAroundCircle(p, radius, { halfExtents: REACH });
+      if (success && Math.hypot(q.x - p.x, q.z - p.z) <= radius) return q;
+    }
+    return this.stand(p);
+  }
+  /** Whether there is a way on foot from one place to another. */
+  reaches(from: Spot, to: Spot): boolean {
+    const { success, path } = this.query.computePath(from, to, { halfExtents: REACH });
+    const end = path.at(-1);
+    return success && end !== undefined && Math.hypot(end.x - to.x, end.z - to.z) < 2.5;
+  }
+  enter(p: Spot, speed: number, radius = 0.34): CrowdAgent | null {
+    const at = this.stand(p);
+    return at
+      ? this.crowd.addAgent(at, {
+          radius,
+          height: 1.8,
+          maxAcceleration: 7,
+          maxSpeed: speed,
+          collisionQueryRange: 4,
+          pathOptimizationRange: 14,
+          separationWeight: 1.1,
+        })
+      : null;
+  }
+  leave(agent: CrowdAgent) {
+    this.crowd.removeAgent(agent);
+  }
+  update(dt: number) {
+    this.crowd.update(dt);
+  }
+  /** Lets the crowd know about the player, so that people step around them. */
+  shadow(agent: CrowdAgent | null, p: Vector3): CrowdAgent | null {
+    const at = this.stand(p);
+    if (!at) {
+      if (agent) this.leave(agent);
+      return null;
+    }
+    if (!agent) return this.enter(p, 0.01, 0.45);
+    agent.teleport(at);
+    return agent;
+  }
+}

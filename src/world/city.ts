@@ -183,7 +183,7 @@ function shopfront(k: Kit, r: Rng, w: number, d: number, first?: number) {
       [x - sw / 2 + 0.15, 4.45, z],
       u,
     );
-    k.box(metal('#33302c'), x, 3.32, d / 2 + 0.17, sw - 0.24, 1.18, 0.34, 's');
+    k.box(metal('#33302c'), x, 3.32, d / 2 + 0.17, sw - 0.24, 1.18, 0.34);
     if (r.chance(0.55)) {
       const c = r.pick(['#1f6e54', '#b23a26', '#d9b13b', '#2b5f94', '#e6e0d0']),
         A: Style = { mat: 'prop', c: hex(c), a: [0.8, 0, 0.02, 0] };
