@@ -187,19 +187,12 @@ function shopfront(k: Kit, r: Rng, w: number, d: number, first?: number) {
     if (r.chance(0.55)) {
       const c = r.pick(['#1f6e54', '#b23a26', '#d9b13b', '#2b5f94', '#e6e0d0']),
         A: Style = { mat: 'prop', c: hex(c), a: [0.8, 0, 0.02, 0] };
-      k.quad(
+      k.sheet(
         A,
         [x - sw / 2 + 0.3, 2.75, d / 2 + 1.9],
         [x + sw / 2 - 0.3, 2.75, d / 2 + 1.9],
         [x + sw / 2 - 0.3, 3.3, d / 2 + 0.3],
         [x - sw / 2 + 0.3, 3.3, d / 2 + 0.3],
-      );
-      k.quad(
-        A,
-        [x + sw / 2 - 0.3, 2.74, d / 2 + 1.9],
-        [x - sw / 2 + 0.3, 2.74, d / 2 + 1.9],
-        [x - sw / 2 + 0.3, 3.28, d / 2 + 0.3],
-        [x + sw / 2 - 0.3, 3.28, d / 2 + 0.3],
       );
     }
     if (r.chance(0.6))
@@ -306,7 +299,7 @@ function scaffold(k: Kit, w: number, H: number, d: number) {
   for (let i = 0; i <= n; i++) for (const q of [0, 0.7]) k.box(b, -w / 2 + (i * w) / n, 0, z + q, 0.07, H + 1.2, 0.07);
   for (let y = 1.6; y < H + 1; y += 1.7) for (const q of [0, 0.7]) k.box(b, 0, y, z + q, w + 0.4, 0.06, 0.06);
   const net: Style = { mat: 'glass', c: hex('#3fae78'), a: [0.34, 0, 0, 0] };
-  k.quad(net, [-w / 2, 5, z + 0.8], [w / 2, 5, z + 0.8], [w / 2, H, z + 0.8], [-w / 2, H, z + 0.8]);
+  k.sheet(net, [-w / 2, 5, z + 0.8], [w / 2, 5, z + 0.8], [w / 2, H, z + 0.8], [-w / 2, H, z + 0.8]);
 }
 
 function tower(k: Kit, r: Rng, w: number, d: number, floors: number, y0: number, lux = false) {

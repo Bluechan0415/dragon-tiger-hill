@@ -42,8 +42,8 @@ export function pressTerrain(paving: Iterable<[material: string, geometry: Geo]>
       const [nx, ny, nz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
       const size = Math.hypot(nx, ny, nz);
       if (size < 1e-6 || ny / size < 0.7) continue;
-      const across = Math.max(1, Math.ceil(Math.hypot(ux, uz) / 0.5));
-      const along = Math.max(1, Math.ceil(Math.hypot(vx, vz) / 0.5));
+      const across = Math.max(1, Math.ceil(Math.hypot(ux, uz) / 0.3));
+      const along = Math.max(1, Math.ceil(Math.hypot(vx, vz) / 0.3));
       for (let i = 0; i <= across; i++)
         for (let j = 0; j <= along * (1 - i / across); j++) {
           const [u, v] = [i / across, j / along];

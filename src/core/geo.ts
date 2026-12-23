@@ -139,6 +139,12 @@ export class Kit {
     const size = this.current ?? sizeOf(thin, thin);
     g.size.push(size, size);
   }
+  /** A thin sheet, such as netting or an awning, that can be seen from both sides. */
+  sheet(s: Style, a: V3, b: V3, c: V3, d: V3) {
+    this.quad(s, a, b, c, d);
+    // starting from the opposite corner folds a twisted sheet along the same diagonal
+    this.quad(s, c, b, a, d);
+  }
   /** Box centred on x/z, sitting on y. UVs are in metres so materials tile physically. `skip`: any of 'tbnsew'. */
   box(s: Style, x: number, y: number, z: number, sx: number, sy: number, sz: number, skip = '', v0 = 0) {
     const a = x - sx / 2,

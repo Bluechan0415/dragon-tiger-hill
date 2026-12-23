@@ -206,7 +206,7 @@ export function steps(k: Kit, w: number, rise: number, run: number, s: Style = C
   for (const q of [-1, 1]) {
     const x = q * (w / 2 + 0.06);
     for (let i = 0; i <= 3; i++) k.box(IRON, x, (rise * i) / 3, (-run * i) / 3, 0.06, 1, 0.06);
-    k.quad(IRON, [x - 0.04, 1, 0], [x + 0.04, 1, 0], [x + 0.04, rise + 1, -run], [x - 0.04, rise + 1, -run]);
+    k.sheet(IRON, [x - 0.04, 1, 0], [x + 0.04, 1, 0], [x + 0.04, rise + 1, -run], [x - 0.04, rise + 1, -run]);
   }
 }
 

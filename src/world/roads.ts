@@ -186,6 +186,11 @@ export function buildRoads(k: Kit) {
       for (const s of [-1, 1]) {
         const quad = (st: Style, a: V3, b: V3, c: V3, d: V3, uv?: V4) =>
           s > 0 ? k.quad(st, a, b, c, d, uv) : k.quad(st, d, c, b, a, uv ? [uv[0], uv[3], uv[2], uv[1]] : undefined);
+        /** Drawn on both faces, for sheets whose open ends can be seen from behind at a crossing. */
+        const both = (st: Style, a: V3, b: V3, c: V3, d: V3, uv?: V4) => {
+          quad(st, a, b, c, d, uv);
+          quad(st, b, a, d, c, uv);
+        };
         if (r.elevated) {
           // parapet + soffit
           const inP = [at(r, i, s * hw), at(r, j, s * hw), at(r, j, s * hw, 1), at(r, i, s * hw, 1)],
@@ -197,9 +202,9 @@ export function buildRoads(k: Kit) {
           )
             continue;
           const c: Style = { mat: 'concrete' };
-          quad(c, inP[1], inP[0], inP[3], inP[2], [0, 0, STEP, 1]);
+          both(c, inP[1], inP[0], inP[3], inP[2], [0, 0, STEP, 1]);
           quad(c, at(r, i, s * hw, 1), at(r, i, o, 1), at(r, j, o, 1), at(r, j, s * hw, 1), [0, 0, 0.35, STEP]);
-          quad(c, at(r, i, o, -1.3), at(r, j, o, -1.3), at(r, j, o, 1), at(r, i, o, 1), [r.s[i], 0, r.s[j], 2.3]);
+          both(c, at(r, i, o, -1.3), at(r, j, o, -1.3), at(r, j, o, 1), at(r, i, o, 1), [r.s[i], 0, r.s[j], 2.3]);
           if (s > 0)
             k.quad(
               c,
@@ -213,7 +218,7 @@ export function buildRoads(k: Kit) {
           continue;
         }
         if (!r.walk)
-          quad({ mat: 'concrete' }, at(r, j, s * hw), at(r, i, s * hw), at(r, i, s * hw, -1.6), at(r, j, s * hw, -1.6), [
+          both({ mat: 'concrete' }, at(r, j, s * hw), at(r, i, s * hw), at(r, i, s * hw, -1.6), at(r, j, s * hw, -1.6), [
             r.s[j],
             1.6,
             r.s[i],
@@ -233,8 +238,8 @@ export function buildRoads(k: Kit) {
             c = at(r, j, s * W, KERB),
             d = at(r, i, s * W, KERB);
           const kb: Style = { mat: 'concrete', c: [0.82, 0.8, 0.77] };
-          quad(kb, b, a, at(r, i, s * hw, -0.05), at(r, j, s * hw, -0.05));
-          quad({ mat: 'concrete' }, d, c, at(r, j, s * W, -2), at(r, i, s * W, -2), [r.s[i], 2, r.s[j], 0]);
+          both(kb, a, b, at(r, j, s * hw, -0.05), at(r, i, s * hw, -0.05));
+          both({ mat: 'concrete' }, d, c, at(r, j, s * W, -2), at(r, i, s * W, -2), [r.s[i], 2, r.s[j], 0]);
           triQuad(a, b, c, d);
           // the pavement runs right up to (and just under) the buildings on built-up streets
           const e = at(r, i, s * (W + 1.9), KERB - 0.01);
@@ -266,7 +271,7 @@ export function buildRoads(k: Kit) {
               mat = 'rubble',
               q0 = at(r, i, s * (e + 0.5)),
               q1 = at(r, j, s * (e + 0.5));
-            quad(
+            both(
               { mat },
               w1,
               w0,
@@ -282,7 +287,7 @@ export function buildRoads(k: Kit) {
               [q1[0], q1[1] + B, q1[2]],
               [0, 0, STEP, 0.5],
             );
-            quad(
+            both(
               { mat },
               [q1[0], q1[1] + B, q1[2]],
               [q0[0], q0[1] + A, q0[2]],
@@ -309,8 +314,7 @@ export function buildRoads(k: Kit) {
               const lo1 = lift(w1, y);
               const hi0 = lift(w0, y + 0.06);
               const hi1 = lift(w1, y + 0.06);
-              k.quad(R, lo0, lo1, hi1, hi0);
-              k.quad(R, lo1, lo0, hi0, hi1);
+              k.sheet(R, lo0, lo1, hi1, hi0);
             }
             triQuad(w0, w1, [w1[0], w1[1] + 1.15, w1[2]], [w0[0], w0[1] + 1.15, w0[2]]);
           }

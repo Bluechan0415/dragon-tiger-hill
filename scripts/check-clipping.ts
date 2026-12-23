@@ -1,10 +1,11 @@
 /**
- * Looks for ground that clips. It pulls the finished geometry out of a build and asks three questions with
+ * Looks for ground that clips. It pulls the finished geometry out of a build and asks four questions with
  * three-mesh-bvh, half a metre at a time:
  *
  *   poke      does the hillside show through a road, pavement or floor?
  *   flicker   do two surfaces lie so close together that the depth buffer cannot separate them?
  *   blocked   does anything solid stand in a traffic lane or on the mission routes?
+ *   hole      looking around from the road, is the nearest face one that points away, and so is not drawn?
  *
  *   bun run clipping              report, and fail if anything is found
  *   bun run clipping --list 40    show more places
@@ -56,9 +57,11 @@ const join = (keep: (name: string) => boolean) => {
 const land = join((n) => n === 'terrain');
 const cover = join((n) => COVER.has(n));
 const built = join((n) => n !== 'terrain' && !SOFT.has(n));
+/** Shop signs are lettered on both sides, so they hide the open front of the box they hang on. */
+const visible = join((n) => n !== 'terrain' && (n === 'sign' || !SOFT.has(n)));
 
 interface Finding {
-  kind: 'poke' | 'flicker' | 'blocked';
+  kind: 'poke' | 'flicker' | 'blocked' | 'hole';
   what: string;
   x: number;
   y: number;
@@ -128,8 +131,28 @@ for (const lane of lanes)
       found.push({ kind: 'blocked', what, x: first.point.x, y: first.point.y, z: first.point.z, by: height });
     }
   }
+for (const lane of lanes)
+  for (let i = 0; i < lane.points.length; i += 2) {
+    a.set(...lane.points[i]);
+    if (Math.abs(a.x) > 450 || a.z > 430) continue;
+    for (let turn = 0; turn < 12; turn++)
+      for (const pitch of [-0.45, -0.2, -0.04]) {
+        const angle = (turn / 12) * Math.PI * 2;
+        ray.origin.copy(a).setY(a.y + 1.6);
+        ray.direction.set(Math.sin(angle) * Math.cos(pitch), Math.sin(pitch), Math.cos(angle) * Math.cos(pitch));
+        const hit = visible.bvh.raycastFirst(ray, DoubleSide, 0, 45);
+        if (!hit || visible.owner[hit.faceIndex ?? 0] === 'sign') continue;
+        // railings and parapets are drawn as two faces back to back, and either one will do
+        const near = visible.bvh.raycast(ray, DoubleSide, hit.distance - 0.01, hit.distance + 0.02);
+        if (near.some((h) => (h.face?.normal.dot(ray.direction) ?? -1) < 0.02)) continue;
+        const hill = land.bvh.raycastFirst(ray, DoubleSide, 0, hit.distance);
+        if (hill) continue;
+        const what = `${visible.owner[hit.faceIndex ?? 0]} seen from ${lane.name}`;
+        found.push({ kind: 'hole', what, x: hit.point.x, y: hit.point.y, z: hit.point.z, by: hit.distance });
+      }
+  }
 const most = Number(values.list);
-for (const kind of ['poke', 'flicker', 'blocked'] as const) {
+for (const kind of ['poke', 'flicker', 'blocked', 'hole'] as const) {
   const list = found.filter((f) => f.kind === kind);
   process.stdout.write(`${kind}: ${list.length}\n`);
   const groups = Map.groupBy(list, (f) => `${f.what} near ${Math.round(f.x / 25) * 25},${Math.round(f.z / 25) * 25}`);

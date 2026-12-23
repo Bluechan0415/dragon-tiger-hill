@@ -254,7 +254,7 @@ export async function createLite(sun: DirectionalLight, size: number) {
     const c = nse(wp.xz.mul(0.7)).toVar();
     // which photograph to use is decided per pixel, with noise along the seams, so it costs one texture read
     const wild = step(85, wp.y.add(b.r.sub(0.5).mul(60)));
-    const flat = step(16, wp.y.add(b.b.mul(5)));
+    const flat = step(16, wp.y.add(b.b.mul(2)).add(c.g.mul(4)));
     const bare = step(n.y.add(b.b.sub(0.5).mul(0.4)).add(c.b.sub(0.5).mul(0.3)), 0.5);
     const layer = mix(PANES.concrete.layer, mix(PANES.grass.layer, PANES.forest.layer, max(wild, bare)), flat);
     const photo = texture(panes, wp.xz.add(vec2(wp.y.mul(0.6), 0)).div(2.6)).depth(floor(layer.add(0.5))).rgb;
