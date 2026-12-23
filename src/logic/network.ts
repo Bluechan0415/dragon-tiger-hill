@@ -60,21 +60,46 @@ export function turns(g: Network, edge: string, allowed: (road: string) => boole
   return g.outEdges(node).filter((e) => g.target(e) !== from && allowed(g.getEdgeAttribute(e, 'road')));
 }
 
-export function nearestNode(g: Network, x: number, z: number): string | null {
-  let best: string | null = null;
-  let d = Infinity;
-  g.forEachNode((id, a) => {
-    const q = (a.x - x) ** 2 + (a.z - z) ** 2;
-    if (q < d) [d, best] = [q, id];
-  });
-  return best;
+/** A spot on a street: sample `i` of a road. */
+export interface OnStreet {
+  road: string;
+  i: number;
 }
-/** Shortest drive between two junctions, as the stretches to follow. */
-export function route(g: Network, from: string, to: string): Stretch[] {
-  const path = bidirectional(g, from, to, 'length');
-  if (!path) return [];
-  return path.slice(1).flatMap((id, i) => {
-    const e = g.directedEdge(path[i], id);
-    return e ? [g.getEdgeAttributes(e)] : [];
+/** Shortest drive from one spot on the streets to another, as the stretches to follow, cut to start and end there. */
+export function route(g: Network, from: OnStreet, to: OnStreet): Stretch[] {
+  const through = (p: OnStreet) =>
+    g.edges().filter((id) => {
+      const e = g.getEdgeAttributes(id);
+      return e.road === p.road && Math.min(e.from, e.to) <= p.i && p.i <= Math.max(e.from, e.to);
+    });
+  const cut = (s: Stretch, a: number, b: number): Stretch => ({
+    road: s.road,
+    from: a,
+    to: b,
+    length: (s.length * Math.abs(b - a)) / Math.max(1, Math.abs(s.to - s.from)),
   });
+  const total = (list: readonly Stretch[]) => list.reduce((sum, s) => sum + s.length, 0);
+  let best: Stretch[] = [];
+  const offer = (list: Stretch[]) => {
+    if (!best.length || total(list) < total(best)) best = list;
+  };
+  const ends = through(to);
+  for (const first of through(from)) {
+    const a = g.getEdgeAttributes(first);
+    for (const last of ends) {
+      const b = g.getEdgeAttributes(last);
+      if (first === last && (to.i - from.i) * (a.to - a.from) >= 0) {
+        offer([cut(a, from.i, to.i)]);
+        continue;
+      }
+      const path = bidirectional(g, g.target(first), g.source(last), 'length');
+      if (!path) continue;
+      const between = path.slice(1).flatMap((id, k) => {
+        const e = g.directedEdge(path[k], id);
+        return e ? [g.getEdgeAttributes(e)] : [];
+      });
+      offer([cut(a, from.i, a.to), ...between, cut(b, b.from, to.i)]);
+    }
+  }
+  return best;
 }

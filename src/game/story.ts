@@ -145,7 +145,7 @@ export const MISSIONS: readonly Mission[] = [
     outro: 'm3c',
     steps: [
       { kind: 'enter', vehicle: 'minibus', text: m.m3_wheel, minutes: 19 * 60 + 40, storm: 0.3 },
-      { kind: 'rings', course: 'drops', count: 12, by: 'vehicle', limit: 235, text: m.m3_drops, storm: 0.42 },
+      { kind: 'rings', course: 'drops', count: 12, by: 'vehicle', limit: 270, text: m.m3_drops, storm: 0.42 },
       {
         kind: 'clear',
         at: 'yard',

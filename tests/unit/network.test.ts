@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildNetwork, nearestNode, route, turns } from '../../src/logic/network';
+import { buildNetwork, route, turns } from '../../src/logic/network';
 
 /**
  * a and b are joined by a short road and a long one. b also has a one-way street to c, and `lane` ends in a dead end.
@@ -83,20 +83,31 @@ describe('driving', () => {
     expect(turns(g, edge, () => true).map((e) => g.target(e))).toEqual(['c']);
     expect(turns(g, edge, (r) => r !== 'oneway')).toEqual([]);
   });
-  it('finds the nearest junction', () => {
-    expect(nearestNode(g, 90, 80)).toBe('c');
-    expect(nearestNode(g, 8, -3)).toBe('a');
-    expect(
-      nearestNode(
-        buildNetwork([], [], () => ({ x: 0, z: 0 })),
-        0,
-        0,
-      ),
-    ).toBeNull();
+  it('starts and stops part of the way along a street', () => {
+    expect(route(g, { road: 'short', i: 20 }, { road: 'oneway', i: 10 })).toEqual([
+      { road: 'short', from: 20, to: 50, length: 60 },
+      { road: 'oneway', from: 0, to: 10, length: 20 },
+    ]);
   });
-  it('routes along the stretches to follow', () => {
-    expect(route(g, 'a', 'c').map((s) => s.road)).toEqual(['short', 'oneway']);
-    expect(route(g, 'c', 'a')).toEqual([]);
+  it('stays on one street when both spots are on it, whichever way round', () => {
+    expect(route(g, { road: 'short', i: 5 }, { road: 'short', i: 45 })).toEqual([
+      { road: 'short', from: 5, to: 45, length: 80 },
+    ]);
+    expect(route(g, { road: 'short', i: 45 }, { road: 'short', i: 5 })).toEqual([
+      { road: 'short', from: 45, to: 5, length: 80 },
+    ]);
+  });
+  it('drives through a street in the middle', () => {
+    const drive = route(g, { road: 'lane', i: 10 }, { road: 'oneway', i: 50 });
+    expect(drive.map((s) => [s.road, s.from, s.to])).toEqual([
+      ['lane', 10, 0],
+      ['short', 0, 50],
+      ['oneway', 0, 50],
+    ]);
+  });
+  it('gives up when a one-way street leaves no way back', () => {
+    expect(route(g, { road: 'oneway', i: 25 }, { road: 'short', i: 10 })).toEqual([]);
+    expect(route(g, { road: 'nowhere', i: 0 }, { road: 'short', i: 10 })).toEqual([]);
   });
   it('takes the shorter way round', () => {
     const h = buildNetwork(
@@ -136,6 +147,6 @@ describe('driving', () => {
       ],
       () => ({ x: 0, z: 0 }),
     );
-    expect(route(h, 's', 't').map((e) => e.road)).toEqual(['p', 'q']);
+    expect(route(h, { road: 'p', i: 0 }, { road: 'q', i: 50 }).map((e) => e.road)).toEqual(['p', 'q']);
   });
 });

@@ -189,14 +189,14 @@ export class Director {
       this.quarry.car.pinned = false;
       this.quarry = null;
     }
-    if (step.kind === 'cool') this.s.heat(56);
+    if (step.kind === 'cool') this.s.heat(44);
     if (step.gives) this.s.arm(step.gives);
     if (step.kind === 'clear' && this.posted !== this.run.step) {
       this.posted = this.run.step;
       this.s.gunmen.clear();
       this.s.gunmen.post(TARGETS[step.at], step.count, step.radius, step.armed, step.boss === true);
     }
-    if (this.mission.id === 'm5' && step.kind === 'reach') this.s.heat(82);
+    if (this.mission.id === 'm5' && step.kind === 'reach') this.s.heat(62);
     if (this.mission.id === 'm5' && step.kind === 'clear' && step.boss) {
       this.s.heat(0);
       this.s.clearPolice();

@@ -71,6 +71,24 @@ export class Traffic {
     });
   }
 
+  /** Cars knocked off their route or taken by the player. Nobody drives them away, so they are cleared once out of sight. */
+  private readonly strays: Vehicle[] = [];
+  adopt(car: Vehicle) {
+    if (!this.strays.includes(car)) this.strays.push(car);
+  }
+  private tidy(focus: Vector3, player: Vehicle | null) {
+    const far = (v: Vehicle) => v.position.distanceTo(focus);
+    this.strays.sort((a, b) => far(b) - far(a));
+    for (let i = this.strays.length - 1; i >= 0; i--) {
+      const car = this.strays[i];
+      const crowded = this.strays.length > 8 && i === 0;
+      if (!this.garage.has(car)) this.strays.splice(i, 1);
+      else if (car !== player && !car.pinned && far(car) > (crowded ? 40 : 95)) {
+        this.garage.remove(car);
+        this.strays.splice(i, 1);
+      }
+    }
+  }
   private spawn(focus: Vector3, near: number) {
     const edge = this.r.pick(this.edges);
     const a = NET.getEdgeAttributes(edge);
@@ -107,6 +125,7 @@ export class Traffic {
     const count = Math.round(this.max * (1 - storm * 0.55));
     if (this.timer <= 0) {
       this.timer = 0.12;
+      this.tidy(focus, player);
       if (this.drivers.length - 4 < count) this.spawn(focus, 85);
     }
     for (let i = this.drivers.length - 1; i >= 0; i--) {
@@ -114,6 +133,7 @@ export class Traffic {
       const gone = Math.hypot(d.x - focus.x, d.z - focus.z) > 240 && !d.tram;
       if (gone || d.car.simulated) {
         if (gone && !d.car.pinned && d.car !== player) this.garage.remove(d.car);
+        else this.adopt(d.car);
         this.drivers.splice(i, 1);
         continue;
       }

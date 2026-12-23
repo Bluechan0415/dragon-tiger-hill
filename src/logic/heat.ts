@@ -60,5 +60,5 @@ export function stormFor(points: number, forecast: number): number {
 /** The arrest meter: fills while an officer is on top of you and you are not moving. */
 export function arrest(meter: number, dt: number, officerDistance: number, speed: number): number {
   const caught = officerDistance < 2.4 && speed < 3;
-  return clamp(meter + (caught ? dt / 1.8 : -dt / 1.1));
+  return clamp(meter + (caught ? dt / 2.8 : -dt / 1.1));
 }

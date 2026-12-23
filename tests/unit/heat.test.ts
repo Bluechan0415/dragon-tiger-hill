@@ -84,7 +84,7 @@ describe('storm', () => {
 
 describe('arrest', () => {
   it('fills only when an officer is close and you are slow', () => {
-    expect(arrest(0.2, 0.18, 2, 0)).toBeCloseTo(0.3);
+    expect(arrest(0.2, 0.28, 2, 0)).toBeCloseTo(0.3);
     expect(arrest(0.5, 0.11, 2.4, 0)).toBeCloseTo(0.4);
     expect(arrest(0.5, 0.11, 1, 3)).toBeCloseTo(0.4);
   });

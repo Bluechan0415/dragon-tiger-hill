@@ -1,14 +1,33 @@
-import { lerp } from '../logic/math';
 /** The drivable graph of the map, built once from the survey. */
-import { buildNetwork } from '../logic/network';
-import { road, ROADS, STEP } from '../world/layout';
+import { lerp } from '../logic/math';
+import { buildNetwork, type OnStreet, route, type Stretch } from '../logic/network';
+import { road, ROADS, roadsNear, STEP } from '../world/layout';
 import { JUNCTIONS } from '../world/roads';
 
+interface Spot {
+  x: number;
+  y: number;
+  z: number;
+}
 export const NET = buildNetwork(
   ROADS.map((r) => ({ id: r.id, n: r.n, step: STEP, oneWay: r.elevated })),
   JUNCTIONS.map((j, i) => ({ id: `j${i}`, x: j.x, z: j.z, stops: j.links.map((l) => ({ road: l.road.id, i: l.i })) })),
   (id, i) => ({ x: road(id).x[i], z: road(id).z[i] }),
 );
+/** The spot on the streets closest to a place, minding which level it is on. */
+function locate(x: number, y: number, z: number): OnStreet | null {
+  const far = (n: { d: number; y: number }) => n.d + Math.abs(n.y - y) * 2;
+  for (const reach of [40, 160]) {
+    const [near] = [...roadsNear(x, z, reach), ...roadsNear(x, z, reach, true)].toSorted((a, b) => far(a) - far(b));
+    if (near) return { road: near.road.id, i: near.i };
+  }
+  return null;
+}
+/** The quickest way by road between two places. */
+export function directions(a: Spot, b: Spot): Stretch[] {
+  const [from, to] = [locate(a.x, a.y, a.z), locate(b.x, b.y, b.z)];
+  return from && to ? route(NET, from, to) : [];
+}
 /** Point on a road at fractional sample `s`, offset sideways by `o` metres. */
 export function onRoad(id: string, s: number, o: number) {
   const r = road(id);

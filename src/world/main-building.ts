@@ -93,7 +93,7 @@ function courtyard(k: Kit, [x0, x1, z0, z1]: Rect, seed: number) {
       [0.2, 1.6, 0.7],
     ])
       k.box(PLASTER, cx, y, cz, r * 1.5, h, r * 1.5);
-    solid(k, cx, 0, cz, 2.5, 1.6, 2.5);
+    solid(k, cx, 0, cz, 2, 1.6, 2);
   }
 }
 

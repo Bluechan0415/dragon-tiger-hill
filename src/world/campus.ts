@@ -283,6 +283,7 @@ function centennial(k: Kit) {
 
 function streetAndPond(k: Kit) {
   k.box({ mat: 'paver', c: [0.94, 0.97, 1] }, -92, 55.22, 41, 278, 0.85, 20, 'b');
+  solid(k, -92, 55.4, 41, 278, 0.67, 20);
   // the driveway cuts into the ground here, so the forecourt carries its own collision and a ramp for cars
   k.box({ mat: 'paver' }, 94, 54.22, -36, 88, 0.85, 15, 'b');
   solid(k, 94, 54.35, -36, 88, 0.7, 15);
@@ -292,6 +293,7 @@ function streetAndPond(k: Kit) {
   solid(k, 92, 54.9, -43.2, 84, 1, 0.5);
   ramp(144, 54.7, -36, 137.6, 55.05, -36, 7.5);
   k.box({ mat: 'paver' }, 154, 54.22, 4, 18, 0.85, 66, 'b');
+  solid(k, 154, 54.4, 4, 18, 0.67, 66);
   k.box({ mat: 'paver', c: [0.9, 0.95, 0.98] }, -16, 59.22, 88, 60, 0.85, 24, 'b');
   k.box({ mat: 'paver', c: [0.95, 0.95, 1] }, -213, 57.22, 62, 160, 0.85, 11, 'b');
   // covered walkway down University Street
@@ -304,10 +306,10 @@ function streetAndPond(k: Kit) {
   }
   k.box(paint('#cfd6d2', 0.35, 0.5), -90, 59.46, 37.2, 226, 0.14, 6);
   // grand stair up to Sun Yat-sen Place and the Lily Pond
-  k.at(8, 56, 66.4, Math.PI, () => steps(k, 14, 4.05, 9, { mat: 'concrete', c: hex('#e6d9c4') }));
+  k.at(8, 56, 66.4, Math.PI, () => steps(k, 14, 4.05, 9, { mat: 'walk', c: [1.06, 1, 0.9] }));
   ramp(8, 56, 65.8, 8, 60.1, 75.4, 7);
-  k.at(-118, 56, 53, Math.PI, () => steps(k, 8, 2.05, 5));
-  ramp(-140, 56, 40, -152, 58.05, 60, 5);
+  k.at(-146, 56, 51.5, Math.PI, () => steps(k, 10, 2.05, 5.2, { mat: 'walk', c: [1.06, 1, 0.9] }));
+  ramp(-146, 56, 51, -146, 58.08, 56.8, 5.8);
   // pond
   const stone: Style = { mat: 'rubble', c: [1.1, 1.08, 1.02] };
   const [px, pz, rx, rz] = [22, 100, 15, 9];
@@ -417,6 +419,7 @@ function battery(k: Kit) {
   const old: Style = { mat: 'concrete', c: hex('#8f8a72') };
   k.at(190, 162, 370, 0, () => {
     k.box({ mat: 'walk', c: [0.9, 0.88, 0.8] }, -4, 0.02, -12, 34, 0.06, 18, 'b');
+    solid(k, -4, -0.5, -12, 34, 0.58, 18);
     for (const [x, z] of [
       [-24, 8],
       [2, 10],

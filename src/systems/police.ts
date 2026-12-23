@@ -6,13 +6,13 @@ import { type BufferGeometry, type Material, type Scene, Vector3 } from 'three/w
 import type { Garage } from '../actors/garage';
 import { type Look, Person } from '../actors/people';
 import type { Player } from '../actors/player';
-import { NET, onRoad } from '../actors/roadnet';
+import { directions, NET, onRoad } from '../actors/roadnet';
 import type { Controls, Vehicle } from '../actors/vehicle';
 import { castWorld } from '../core/physics';
 import { rng } from '../core/rng';
 import { threat } from '../logic/arms';
 import { clamp, damp, wrapPi } from '../logic/math';
-import { nearestNode, route, type Stretch } from '../logic/network';
+import type { Stretch } from '../logic/network';
 import { STEP } from '../world/layout';
 import type { Shot } from './gunmen';
 import type { Navigation } from './navigation';
@@ -222,9 +222,12 @@ export class Police {
       const stray = this.lost < 5 ? 0 : 90;
       const goal = u.sees
         ? p
-        : { x: this.known.x + this.r.range(-stray, stray), z: this.known.z + this.r.range(-stray, stray) };
-      const [a, b] = [nearestNode(NET, car.position.x, car.position.z), nearestNode(NET, goal.x, goal.z)];
-      u.path = a && b && a !== b ? route(NET, a, b) : [];
+        : {
+            x: this.known.x + this.r.range(-stray, stray),
+            y: this.known.y,
+            z: this.known.z + this.r.range(-stray, stray),
+          };
+      u.path = directions(car.position, goal);
     }
     const [fx, fz] = u.sees
       ? [
@@ -290,6 +293,11 @@ export class Police {
         this.units.splice(i, 1);
       }
     }
+  }
+  /** Forgets a patrol car that somebody else is about to drive. */
+  surrender(car: Vehicle) {
+    const i = this.units.findIndex((u) => u.car === car);
+    if (i >= 0) this.units.splice(i, 1);
   }
   clear() {
     for (const g of this.guards) {

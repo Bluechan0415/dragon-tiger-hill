@@ -4,7 +4,7 @@ import { Mesh, PerspectiveCamera, Quaternion, Scene, Vector3 } from 'three/webgp
 import { Garage } from '../actors/garage';
 import { loadCast, type Look, Person } from '../actors/people';
 import { Player } from '../actors/player';
-import { NET } from '../actors/roadnet';
+import { directions } from '../actors/roadnet';
 import { Traffic } from '../actors/traffic';
 import type { Controls, Vehicle } from '../actors/vehicle';
 import { castWorld, createPhysics } from '../core/physics';
@@ -16,7 +16,7 @@ import { type Gun, GUNS, ORDER, UNARMED } from '../logic/arms';
 import { arrest, cool, type Crime, forceFor, heatLevel, offend, stormFor } from '../logic/heat';
 import { clamp, damp } from '../logic/math';
 import type { Text } from '../logic/mission';
-import { nearestNode, route, type Stretch } from '../logic/network';
+import type { Stretch } from '../logic/network';
 import { collect } from '../logic/save';
 import { flow, phase } from '../state/flow';
 import { useStore } from '../state/settings';
@@ -596,10 +596,21 @@ export class Game {
   }
   private readonly trodden = new Vector3();
   private struggle = 0;
-  /** Lifts you out of a gap between the scenery once you have pushed against it for a few seconds, or at once with T. */
+  /** Gets you, or your vehicle, out of a gap you have been pushing against for a few seconds, or at once with T. */
   private unwedge(dt: number, intent: Intent) {
     const { player } = this;
-    if (player.vehicle || player.mode === 'glide') return;
+    if (player.mode === 'glide') return;
+    if (player.vehicle) {
+      this.struggle = Math.abs(intent.y) + Math.abs(intent.gas) > 0.5 ? this.struggle + dt : 0;
+      if (player.position.distanceTo(this.trodden) > 2.5) {
+        this.trodden.copy(player.position);
+        this.struggle = 0;
+      }
+      if (this.struggle < 6) return;
+      this.struggle = 0;
+      this.recover(player.vehicle);
+      return;
+    }
     const pushing = Math.hypot(intent.x, intent.y) > 0.5;
     this.struggle = pushing && player.busy <= 0 ? this.struggle + dt : 0;
     if (player.position.distanceTo(this.trodden) > 0.8) {
@@ -831,6 +842,8 @@ export class Game {
     car.release();
     if (car.occupied) this.crime('joyride');
     car.occupied = true;
+    this.police.surrender(car);
+    this.traffic.adopt(car);
     this.player.board(car);
     this.director.signal({ type: 'entered', vehicle: car.kind });
     notify(() => nameOf(car.model));
@@ -967,8 +980,7 @@ export class Game {
     if (this.gpsTimer < 0) {
       this.gpsTimer = 1.2;
       const t = this.director.target;
-      const [a, b] = t && v ? [nearestNode(NET, p.x, p.z), nearestNode(NET, t.x, t.z)] : [null, null];
-      this.gps = a && b && a !== b ? route(NET, a, b) : [];
+      this.gps = t && v ? directions(p, t) : [];
     }
     this.tock -= dt;
     if (

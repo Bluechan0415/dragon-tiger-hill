@@ -148,8 +148,9 @@ export class Vehicle {
         ? 0
         : input.throttle *
           model.power *
-          Math.max(0, 1 - ratio ** 2) *
-          (input.throttle < 0 ? 0.5 : 1) *
+          // reverse gear pulls nearly as hard, which hills need, but runs out at a third of the speed
+          Math.max(0, 1 - (input.throttle < 0 ? ratio * 3.2 : ratio) ** 2) *
+          (input.throttle < 0 ? 0.9 : 1) *
           (v < 9 ? 1.45 : 1);
     this.steer = damp(this.steer, input.steer * lerp(0.6, 0.11, clamp(ratio * 1.15)), 9, dt);
     const idle = !input.throttle ? model.mass * 0.0042 : 0;

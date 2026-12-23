@@ -1,11 +1,13 @@
 /**
- * Looks for ground that clips. It pulls the finished geometry out of a build and asks four questions with
+ * Looks for ground that clips. It pulls the finished geometry out of a build and asks six questions with
  * three-mesh-bvh, half a metre at a time:
  *
  *   poke      does the hillside show through a road, pavement or floor?
  *   flicker   do two surfaces lie so close together that the depth buffer cannot separate them?
  *   blocked   does anything solid stand in a traffic lane or on the mission routes?
  *   hole      looking around from the road, is the nearest face one that points away, and so is not drawn?
+ *   snag      does an invisible collision shape stand in a lane, where a car would stop dead?
+ *   uneven    is the ground you stand on more than a step above or below the paving you see?
  *
  *   bun run clipping              report, and fail if anything is found
  *   bun run clipping --list 40    show more places
@@ -21,7 +23,7 @@ const { values } = parseArgs({
   options: { page: { type: 'string', default: 'dist/index.html' }, list: { type: 'string', default: '12' } },
 });
 const game = await openGame({ page: values.page, tier: 'high', title: true, size: '320x180' });
-const { meshes, lanes } = await game.page.evaluate(() => {
+const { meshes, lanes, solid } = await game.page.evaluate(() => {
   const encode = (a: ArrayBufferView) => {
     const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
     let s = '';
@@ -31,6 +33,7 @@ const { meshes, lanes } = await game.page.evaluate(() => {
   return {
     meshes: window.game.survey().map((m) => ({ name: m.name, p: encode(m.position), i: encode(m.index) })),
     lanes: window.game.lanes(),
+    solid: { p: encode(window.collision().positions), i: encode(window.collision().indices) },
   };
 });
 await game.close();
@@ -54,14 +57,19 @@ const join = (keep: (name: string) => boolean) => {
   g.setIndex(i);
   return { bvh: new MeshBVH(g, { indirect: true }), owner, g };
 };
+const shapes = new BufferGeometry();
+shapes.setAttribute('position', new BufferAttribute(new Float32Array(bytes(solid.p)), 3));
+shapes.setIndex(new BufferAttribute(new Uint32Array(bytes(solid.i)), 1));
+const physical = new MeshBVH(shapes, { indirect: true });
 const land = join((n) => n === 'terrain');
 const cover = join((n) => COVER.has(n));
 const built = join((n) => n !== 'terrain' && !SOFT.has(n));
 /** Shop signs are lettered on both sides, so they hide the open front of the box they hang on. */
 const visible = join((n) => n !== 'terrain' && (n === 'sign' || !SOFT.has(n)));
 
+const KINDS = ['poke', 'flicker', 'blocked', 'hole', 'snag', 'uneven'] as const;
 interface Finding {
-  kind: 'poke' | 'flicker' | 'blocked' | 'hole';
+  kind: (typeof KINDS)[number];
   what: string;
   x: number;
   y: number;
@@ -102,6 +110,14 @@ for (let t = 0; t < cover.owner.length; t++) {
         found.push({ kind: 'poke', what: cover.owner[t], x: q.x, y: q.y, z: q.z, by: 1.6 - ground.distance });
       else if (ground && ground.distance < 1.6 + 0.035)
         found.push({ kind: 'flicker', what: `${cover.owner[t]} on terrain`, x: q.x, y: q.y, z: q.z, by: ground.distance - 1.6 });
+      const floor = physical.raycastFirst(ray, DoubleSide);
+      const step = floor ? 1.6 - floor.distance : -9;
+      // a bench or planter standing on the paving is drawn at the height it is felt, which is fine
+      const top = built.bvh.raycastFirst(ray, DoubleSide);
+      const furniture = floor && top && Math.abs(top.distance - floor.distance) < 0.35;
+      // the Main Building's upper floor has no stairs, so nobody ever stands on it
+      if (Math.abs(step) > 0.3 && !furniture && !(cover.owner[t] === 'tile' && q.y > 60))
+        found.push({ kind: 'uneven', what: `${cover.owner[t]} against its collision`, x: q.x, y: q.y, z: q.z, by: step });
       ray.origin.y = q.y + 0.05;
       for (const hit of built.bvh.raycast(ray, DoubleSide, 0, 0.1)) {
         const other = built.owner[hit.faceIndex ?? 0];
@@ -123,6 +139,8 @@ for (const lane of lanes)
     ray.direction.subVectors(b, a).normalize();
     for (const height of lane.heights) {
       ray.origin.copy(a).setY(a.y + height);
+      const snag = physical.raycastFirst(ray, DoubleSide, 0, length);
+      if (snag) found.push({ kind: 'snag', what: lane.name, x: snag.point.x, y: snag.point.y, z: snag.point.z, by: height });
       const hit = built.bvh.raycastFirst(ray, DoubleSide, 0, length);
       const hill = land.bvh.raycastFirst(ray, DoubleSide, 0, length);
       const first = hit ?? hill;
@@ -152,12 +170,12 @@ for (const lane of lanes.filter((l) => l.name !== 'flight'))
       }
   }
 const most = Number(values.list);
-for (const kind of ['poke', 'flicker', 'blocked', 'hole'] as const) {
+for (const kind of KINDS) {
   const list = found.filter((f) => f.kind === kind);
   process.stdout.write(`${kind}: ${list.length}\n`);
   const groups = Map.groupBy(list, (f) => `${f.what} near ${Math.round(f.x / 25) * 25},${Math.round(f.z / 25) * 25}`);
   for (const [name, spots] of [...groups].toSorted((p, r) => r[1].length - p[1].length).slice(0, most)) {
-    const worst = spots.reduce((p, r) => (r.by > p.by ? r : p));
+    const worst = spots.reduce((p, r) => (Math.abs(r.by) > Math.abs(p.by) ? r : p));
     process.stdout.write(
       `  ${name}: ${spots.length}, worst ${worst.by.toFixed(3)} m at ${worst.x.toFixed(1)}, ${worst.y.toFixed(1)}, ${worst.z.toFixed(1)}\n`,
     );

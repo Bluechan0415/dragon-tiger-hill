@@ -41,6 +41,12 @@ export function triQuad(a: number[], b: number[], c: number[], d: number[]) {
   tri.v.push(...a, ...b, ...c, ...d);
   tri.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
 }
+/** Makes a flat shape solid, corner by corner. */
+export function triFan(corners: readonly number[][]) {
+  const o = tri.v.length / 3;
+  for (const c of corners) tri.v.push(...c);
+  for (let n = 2; n < corners.length; n++) tri.i.push(o, o + n - 1, o + n);
+}
 /** Ramp from (x0,y0,z0) to (x1,y1,z1) with a given half-width — used under every staircase. */
 export function ramp(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, hw: number) {
   const dx = x1 - x0,

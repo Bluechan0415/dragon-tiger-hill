@@ -5,7 +5,7 @@ import type { Kit, Style, V3, V4 } from '../core/geo';
 import { hex } from '../core/geo';
 import { rng } from '../core/rng';
 import { banks } from '../logic/banks';
-import { solid, triQuad } from './colliders';
+import { solid, triFan, triQuad } from './colliders';
 import type { Road } from './layout';
 import { KERB, ROADS, STEP, naturalHeight, outranks, road, roadsNear, terrainY, verge } from './layout';
 import { addLight } from './lightmap';
@@ -61,9 +61,8 @@ function surface(
   high: number,
   allowed: Room,
   clear: readonly number[],
-): boolean {
+): void {
   const strips = Math.ceil(to - from);
-  let any = false;
   for (let q = 0; q < strips; q++) {
     const [o0, o1] = [from + ((to - from) * q) / strips, from + ((to - from) * (q + 1)) / strips];
     const corners: (Corner & { f: number })[] = [
@@ -92,7 +91,6 @@ function surface(
       return out;
     });
     if (kept.length < 3) continue;
-    any = true;
     const g = k.geo(mat, corners[0].p[0], corners[0].p[2]);
     const o = g.count;
     for (const c of kept)
@@ -108,8 +106,8 @@ function surface(
         [r.elevated ? 1 : 0, 0, 0, 0],
       );
     for (let n = 2; n < kept.length; n++) g.idx.push(o, o + n - 1, o + n);
+    triFan(kept.map((c) => c.p));
   }
-  return any;
 }
 
 export interface Junction {
@@ -240,8 +238,7 @@ export function buildRoads(k: Kit) {
       const j = i + 1,
         mx = (r.x[i] + r.x[j]) / 2,
         mz = (r.z[i] + r.z[j]) / 2;
-      if (surface(k, r, i, 'road', -hw, hw, 0, street, clear))
-        triQuad(at(r, i, -hw), at(r, i, hw), at(r, j, hw), at(r, j, -hw));
+      surface(k, r, i, 'road', -hw, hw, 0, street, clear);
       for (const s of [-1, 1]) {
         const quad = (st: Style, a: V3, b: V3, c: V3, d: V3, uv?: V4) =>
           s > 0 ? k.quad(st, a, b, c, d, uv) : k.quad(st, d, c, b, a, uv ? [uv[0], uv[3], uv[2], uv[1]] : undefined);
@@ -299,17 +296,6 @@ export function buildRoads(k: Kit) {
           const kb: Style = { mat: 'concrete', c: [0.82, 0.8, 0.77] };
           both(kb, a, b, at(r, j, s * hw, -0.05), at(r, i, s * hw, -0.05));
           both({ mat: 'concrete' }, d, c, at(r, j, s * W, -2), at(r, i, s * W, -2), [r.s[i], 2, r.s[j], 0]);
-          triQuad(a, b, c, d);
-          // the pavement runs right up to (and just under) the buildings on built-up streets
-          const e = at(r, i, s * (W + 1.9), KERB - 0.01);
-          const f = at(r, j, s * (W + 1.9), KERB - 0.01);
-          if (
-            r.walk > 2.3 &&
-            Math.abs(naturalHeight(e[0], e[2]) - r.y[i]) < 1.7 &&
-            !other(r, e[0], e[2], 0.2, false, true)
-          ) {
-            triQuad(d, c, f, e);
-          }
           triQuad(at(r, i, s * hw, 0), at(r, j, s * hw, 0), b, a);
         }
       }
