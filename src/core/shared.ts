@@ -10,6 +10,8 @@ export const U = {
   wind: uniform(new Vector2(1, 0.3)),
   gust: uniform(0.2),
   player: uniform(new Vector3()),
+  /** Where the near trees were last picked from, so pictures and real trees swap at the same distance. */
+  grove: uniform(new Vector3()),
   sunDir: uniform(new Vector3(0.3, 0.4, 0.2)),
   sunCol: uniform(new Color(1, 0.8, 0.6)),
   /** Strength of the sun or moon, and of the sky's own light. */

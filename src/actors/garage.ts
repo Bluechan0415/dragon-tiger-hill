@@ -1,24 +1,26 @@
 /** Owns every vehicle in the world, their shared wheels, and the moment ambient traffic becomes physical. */
 import type { World } from '@dimforge/rapier3d-compat';
-import { DynamicDrawUsage, Group, InstancedMesh, type Material, Matrix4 } from 'three/webgpu';
+import { DynamicDrawUsage, Group, InstancedMesh, type Material, type Vector3 } from 'three/webgpu';
 
+import { simplify } from '../core/lod';
 import { buildFleet, type Kind, wheelGeometry } from './fleet';
 import { type Controls, IDLE, Vehicle } from './vehicle';
 
-const HIDDEN = new Matrix4().makeScale(0, 0, 0);
 const WHEELS = 260;
 
 export class Garage {
   readonly group = new Group();
   readonly all: Vehicle[] = [];
-  private readonly fleet = buildFleet();
+  private readonly fleet: ReturnType<typeof buildFleet>;
   private readonly wheels: InstancedMesh;
 
   constructor(
     private readonly world: World,
     private readonly material: Material,
+    lite: boolean,
   ) {
-    this.wheels = new InstancedMesh(wheelGeometry(), material, WHEELS);
+    this.fleet = buildFleet(lite);
+    this.wheels = new InstancedMesh(simplify(wheelGeometry(), lite ? 0.14 : 0.5, 0.05), material, WHEELS);
     this.wheels.instanceMatrix.setUsage(DynamicDrawUsage);
     this.wheels.frustumCulled = false;
     this.wheels.castShadow = true;
@@ -78,13 +80,17 @@ export class Garage {
     );
   }
 
-  sync(dt: number) {
+  sync(dt: number, eye: Vector3) {
     let slot = 0;
     for (const v of this.all) {
       v.sync(dt);
+      const from = v.position.distanceTo(eye);
+      v.mesh.geometry = from > 40 ? v.model.far : v.model.geometry;
+      v.mesh.visible = from < 420;
+      if (from > 130) continue;
       if (slot + 4 <= WHEELS) slot = v.writeWheels(this.wheels, slot);
     }
-    for (let i = slot; i < WHEELS; i++) this.wheels.setMatrixAt(i, HIDDEN);
+    this.wheels.count = slot;
     this.wheels.instanceMatrix.needsUpdate = true;
   }
 }

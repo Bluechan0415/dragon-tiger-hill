@@ -16,6 +16,7 @@ import {
 
 import carAsset from '../assets/car.json';
 import { hex, Kit, type RGB, type Style, type V3 } from '../core/geo';
+import { simplify } from '../core/lod';
 
 const KINDS = ['taxi', 'sedan', 'coupe', 'patrol', 'van', 'minibus', 'bus', 'tram', 'scooter'] as const;
 export type Kind = (typeof KINDS)[number];
@@ -437,7 +438,30 @@ function baked(b: { p: string; a: string; i: string }): BufferGeometry {
   return g;
 }
 
-export function buildFleet(): Record<Kind, Model> {
+/** Every model, plus a lighter copy of each body for when it is far from the camera. */
+export function buildFleet(lite: boolean): Record<Kind, Model & { far: BufferGeometry }> {
+  const models = design();
+  const light = (m: Model) => {
+    const tris = (m.geometry.index?.count ?? 0) / 3;
+    return {
+      ...m,
+      geometry: lite && tris > 9000 ? simplify(m.geometry, 9000 / tris, 0.01) : m.geometry,
+      far: tris > 1500 ? simplify(m.geometry, 1500 / tris, 0.05) : m.geometry,
+    };
+  };
+  return {
+    taxi: light(models.taxi),
+    sedan: light(models.sedan),
+    coupe: light(models.coupe),
+    patrol: light(models.patrol),
+    van: light(models.van),
+    minibus: light(models.minibus),
+    bus: light(models.bus),
+    tram: light(models.tram),
+    scooter: light(models.scooter),
+  };
+}
+function design(): Record<Kind, Model> {
   const saloon = { half: [0.87, 0.5, 2.3] as V3, centre: 0.78, seat: [-0.36, 0.02, 0.05] as V3, mass: 1350, grip: 2.1 };
   return {
     taxi: {

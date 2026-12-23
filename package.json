@@ -22,6 +22,8 @@
     "test:e2e": "playwright test",
     "lighthouse": "bun scripts/lighthouse.ts",
     "shot": "bun scripts/shot.ts",
+    "tour": "bun scripts/tour.ts",
+    "bench": "bun scripts/bench.ts",
     "messages": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy globalVariable baseLocale --silent",
     "assets": "bun scripts/bake-trees.ts && bun scripts/bake-people.ts && bun scripts/bake-car.ts && bun scripts/subset-fonts.ts",
     "fonts": "bun scripts/subset-fonts.ts",

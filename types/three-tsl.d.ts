@@ -9,7 +9,7 @@ import type { Color, DirectionalLight, LightShadow, Texture, Vector2, Vector3, V
 
 type C = 'x' | 'y' | 'z' | 'w';
 type K = 'r' | 'g' | 'b' | 'a';
-type Swizzle = C | K | `${C}${C}` | `${C}${C}${C}` | `${K}${K}` | `${K}${K}${K}`;
+type Swizzle = C | K | 'xyz' | `${C}${C}` | `${C}${C}${C}` | `${K}${K}` | `${K}${K}${K}`;
 type Unary =
   | 'negate'
   | 'length'

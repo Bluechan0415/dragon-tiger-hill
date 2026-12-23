@@ -1,6 +1,7 @@
 /** Assembles every static part of the world. */
-import { Group, type Material, type Scene, type Texture, Vector3 } from 'three/webgpu';
+import { DirectionalLight, Group, type Material, type Scene, type Texture, Vector3 } from 'three/webgpu';
 
+import { Detail } from '../core/detail';
 import { Kit } from '../core/geo';
 import type { Quality } from '../core/quality';
 import type { Graphics } from '../core/renderer';
@@ -10,8 +11,9 @@ import { buildCampus } from './campus';
 import { buildCity } from './city';
 import { Harbour } from './harbour';
 import { commitLights } from './lightmap';
+import { createLite } from './lite';
 import { createMaterials } from './materials';
-import { buildNature } from './nature';
+import { buildNature, Grove } from './nature';
 import { buildRoads } from './roads';
 import { Sky } from './sky';
 import { buildTerrain } from './terrain';
@@ -23,6 +25,8 @@ export interface World {
   weather: Weather;
   harbour: Harbour;
   person: (map: Texture, normal: Texture) => Material;
+  /** Hides what is too far away to see and swaps trees for pictures of trees. */
+  focus(eye: Vector3): void;
 }
 const NO_CAST = new Set(['road', 'walk', 'decal', 'neon', 'glass', 'terrain', 'tile', 'paver', 'sign']);
 const breathe = () =>
@@ -38,11 +42,10 @@ export async function buildWorld(
 ): Promise<World> {
   progress(m.load_bricks, 0.08);
   await breathe();
-  const { mats, noise, person } = createMaterials({
-    reflectSamples: q.reflect,
-    interiors: q.interiors,
-    texSize: q.tex,
-  });
+  const sun = new DirectionalLight(0xffffff, 3);
+  const lite = q.lite ? createLite(sun) : null;
+  const { mats, noise, person } =
+    lite ?? createMaterials({ reflectSamples: q.reflect, interiors: q.interiors, texSize: q.tex });
   const root = new Group();
   const kit = new Kit();
   progress(m.load_roads, 0.22);
@@ -54,18 +57,30 @@ export async function buildWorld(
   progress(m.load_main, 0.5);
   await breathe();
   buildCampus(kit);
-  root.add(kit.finish(mats, { cast: (name) => q.shadows > 0 && !NO_CAST.has(name) }), buildTerrain(mats['terrain']));
+  const town = kit.finish(mats, {
+    cast: (name) => q.shadows > 0 && !NO_CAST.has(name),
+    reach: lite ? { 0: 55, 1: 190 } : { 0: 160, 1: 520 },
+    ...(lite ? { pack: lite.pack } : {}),
+  });
+  const detail = new Detail();
+  detail.collect(town);
+  root.add(town, buildTerrain(mats['terrain']));
   progress(m.load_hill, 0.64);
   await breathe();
-  root.add(buildNature(mats, q.trees));
+  const grove = lite ? new Grove(gfx.renderer, mats, q.trees, lite.leaves, lite.impostor) : null;
+  root.add(grove ? grove.group : buildNature(mats, q.trees));
   progress(m.load_harbour, 0.74);
   await breathe();
   commitLights();
-  const harbour = new Harbour(mats, noise);
+  const harbour = new Harbour(mats, noise, lite);
   const weather = new Weather({ rain: q.rain, splash: q.splash, debris: q.debris });
   root.add(harbour.group, weather.group);
   scene.add(root);
-  const sky = new Sky(gfx.renderer, scene, noise, q.shadows);
+  const sky = new Sky(gfx.renderer, sun, scene, noise, { shadows: q.shadows, lite: q.lite });
   sky.update(new Vector3(98, 55, -40), true);
-  return { mats, sky, weather, harbour, person };
+  const focus = (eye: Vector3) => {
+    detail.update(eye);
+    grove?.update(eye);
+  };
+  return { mats, sky, weather, harbour, person, focus };
 }

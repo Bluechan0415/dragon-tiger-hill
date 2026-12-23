@@ -12,6 +12,8 @@ export const hex = (h: number | string): RGB => {
   tmpColor.set(h);
   return [tmpColor.r, tmpColor.g, tmpColor.b];
 };
+/** Layer of everything that never moves. The phone's cached shadow map draws only this. */
+export const STILL = 1;
 const WHITE: RGB = [1, 1, 1],
   ZERO: V4 = [0, 0, 0, 0];
 
@@ -231,6 +233,7 @@ export class Kit {
       mesh.name = id;
       mesh.matrixAutoUpdate = false;
       mesh.castShadow = b.size > 0 && (o.cast ? o.cast(b.bucket) : true);
+      if (mesh.castShadow) mesh.layers.enable(STILL);
       mesh.receiveShadow = true;
       const reach = o.reach?.[b.size];
       if (reach !== undefined && this.chunk) mesh.userData['reach'] = reach;

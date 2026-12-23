@@ -75,6 +75,9 @@ export interface Surf {
   map: Texture;
   normal: Texture;
   metres: number;
+  /** The same pixels as `map` and `normal`, for whoever wants to bake them into something else. */
+  colour: Uint8Array;
+  bumps: Uint8Array;
 }
 type Texel = [h: number, r: number, g: number, b: number, rough: number];
 /** Bakes albedo+roughness and a tangent-space normal map from one height/colour function. */
@@ -105,7 +108,7 @@ function bake(size: number, metres: number, bump: number, fn: (u: number, v: num
       n[i + 2] = (l * 0.5 + 0.5) * 255;
       n[i + 3] = 255;
     }
-  return { map: data(size, c, true), normal: data(size, n, false), metres };
+  return { map: data(size, c, true), normal: data(size, n, false), metres, colour: c, bumps: n };
 }
 
 /** Cheap per-cell hash for brick and tile variation. */

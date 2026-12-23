@@ -19,6 +19,8 @@ import {
 /** WebGPU renderer (with automatic WebGL 2 fallback), post-processing stack and resolution governor. */
 import {
   ACESFilmicToneMapping,
+  LinearSRGBColorSpace,
+  NoToneMapping,
   PCFShadowMap,
   type PerspectiveCamera,
   RenderPipeline,
@@ -28,11 +30,13 @@ import {
 } from 'three/webgpu';
 
 import { clamp } from '../logic/math';
+import { gradeAll } from './grade';
 import type { Quality } from './quality';
 import { U } from './shared';
 
 export class Graphics {
   private pipeline: RenderPipeline | null = null;
+  private direct: (() => void) | null = null;
   private scale = 1;
   private slow = 0;
   private readonly frames: number[] = [];
@@ -49,9 +53,11 @@ export class Graphics {
       forceWebGL,
       powerPreference: 'high-performance',
     });
+    // phone materials grade themselves, so the canvas takes their output untouched and no second pass is needed
+    renderer.toneMapping = quality.lite ? NoToneMapping : ACESFilmicToneMapping;
+    renderer.outputColorSpace = quality.lite ? LinearSRGBColorSpace : SRGBColorSpace;
+    // set before init: the canvas only gets its own multisampling if nothing has to be copied into it
     await renderer.init();
-    renderer.toneMapping = ACESFilmicToneMapping;
-    renderer.outputColorSpace = SRGBColorSpace;
     renderer.shadowMap.enabled = quality.shadows > 0;
     renderer.shadowMap.type = PCFShadowMap;
     renderer.domElement.setAttribute('role', 'img');
@@ -67,6 +73,13 @@ export class Graphics {
   }
 
   compose(scene: Scene, camera: PerspectiveCamera) {
+    if (this.quality.lite) {
+      gradeAll(scene);
+      this.direct = () => {
+        this.renderer.render(scene, camera);
+      };
+      return;
+    }
     const main = pass(scene, camera, { samples: this.quality.msaa });
     let color: Nd = main.getTextureNode('output').rgb;
     if (this.quality.ao) {
@@ -105,7 +118,8 @@ export class Graphics {
   }
 
   render() {
-    this.pipeline?.render();
+    if (this.direct) this.direct();
+    else this.pipeline?.render();
   }
 
   /** Drops internal resolution when frames run long and restores it when there is headroom. */
@@ -118,7 +132,7 @@ export class Graphics {
     this.slow = fps < 42 ? this.slow + 1 : fps > 57 ? this.slow - 1 : 0;
     const step = this.slow >= 2 ? -0.12 : this.slow <= -4 ? 0.08 : 0;
     if (!step) return;
-    const next = clamp(this.scale + step, 0.5, 1);
+    const next = clamp(this.scale + step, this.quality.lite ? 0.7 : 0.6, 1);
     this.slow = 0;
     if (next !== this.scale) {
       this.scale = next;

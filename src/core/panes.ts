@@ -189,10 +189,13 @@ export function paneTexture(surfaces: Record<(typeof SURFACES)[number], Surf>): 
   data.fill(255, 0, N * N * 4);
   for (let i = 3; i < N * N * 4; i += 4) data[i] = 0;
   for (const [i, name] of SURFACES.entries()) {
-    const { data: from } = surfaces[name].map.image as { data: Uint8Array };
+    const { colour, bumps } = surfaces[name];
     const to = (i + 1) * N * N * 4;
-    data.set(from, to);
-    for (let k = to + 3; k < to + N * N * 4; k += 4) data[k] = 0;
+    // the relief is lit once, from above and to the left, because there is no normal map to do it live
+    for (let k = 0; k < N * N * 4; k += 4) {
+      const light = 1 + ((bumps[k] - 128) * 0.55 + (bumps[k + 1] - 128) * 0.8) / 128;
+      for (let c = 0; c < 3; c++) data[to + k + c] = Math.min(255, colour[k + c] * light);
+    }
   }
   const [colour, mask] = [0, 1].map(() => {
     const c = document.createElement('canvas');

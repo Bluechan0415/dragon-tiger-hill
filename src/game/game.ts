@@ -32,6 +32,7 @@ import {
   world as state,
 } from '../state/traits';
 import { Sound, STATIONS } from '../systems/audio';
+import { Blobs } from '../systems/blobs';
 import { CameraRig } from '../systems/camera';
 import { Crowd } from '../systems/crowd';
 import { Effects, tigerGeometry } from '../systems/effects';
@@ -90,6 +91,7 @@ export class Game {
     readonly input: Input,
     readonly physics: Awaited<ReturnType<typeof createPhysics>>,
     readonly cast: Map<string, Look>,
+    private readonly blobs: Blobs | null,
   ) {
     this.director = new Director({
       garage: this.garage,
@@ -129,16 +131,18 @@ export class Game {
     progress(m.load_physics, 0.8);
     const physics = await createPhysics();
     progress(m.load_people, 0.88);
-    const cast = await loadCast(w.person);
+    const cast = await loadCast(w.person, q.lite);
     const look = (n: string): Look => {
       const l = cast.get(n);
       if (!l) throw new Error(`No look ${n}`);
       return l;
     };
-    const garage = new Garage(physics, w.mats['body']);
+    const garage = new Garage(physics, w.mats['body'], q.lite);
     const player = new Player(physics, look('kit'), w.mats['body']);
     const effects = new Effects();
     scene.add(garage.group, player.group, effects.group);
+    const blobs = q.lite ? new Blobs(w.mats['blob']) : null;
+    if (blobs) scene.add(blobs.mesh);
     const camera = new PerspectiveCamera(60, 1, 0.2, 5200);
     const game = new Game(
       scene,
@@ -156,6 +160,7 @@ export class Game {
       new Input(gfx.renderer.domElement),
       physics,
       cast,
+      blobs,
     );
     game.populate(w.mats['body'], look);
     gfx.compose(scene, camera);
@@ -420,7 +425,7 @@ export class Game {
       this.physics.step();
       this.accumulator -= FIXED;
     }
-    this.garage.sync(dt);
+    this.garage.sync(dt, this.camera.position);
   }
 
   private play(dt: number, intent: Intent) {
@@ -723,11 +728,36 @@ export class Game {
     weather.update(dt, sky.storm, this.time, this.camera.position);
     harbour.update(this.time, sky.storm);
     sky.dome.position.copy(this.camera.position);
+    this.world.focus(this.camera.position);
     sky.update(phase() === 'title' || phase() === 'loading' ? new Vector3(98, 55, -20) : this.player.position);
     U.player.value.copy(this.player.position);
+    this.appear();
     this.effects.light(this.player.position, this.camera.position, this.player.vehicle === null);
     for (const e of this.extras) if (e.root.position.distanceToSquared(this.camera.position) < 8000) e.update(dt);
-    if (phase() === 'title' || phase() === 'loading') this.garage.sync(0);
+    if (phase() === 'title' || phase() === 'loading') this.garage.sync(0, this.camera.position);
+  }
+
+  /** Level of detail for people, and contact shadows for everyone and everything that moves. */
+  private appear() {
+    const eye = this.camera.position;
+    const { player, garage, crowd, police, blobs } = this;
+    const people = [...this.extras, ...crowd.walks.map((w) => w.person), ...police.guards.map((g) => g.person)];
+    for (const p of people) {
+      const from = p.root.position.distanceTo(eye);
+      p.seen(from);
+      if (from < 60) blobs?.lay(p.root.position.x, p.root.position.y, p.root.position.z, p.root.rotation.y, 0.95, 0.8);
+    }
+    if (!blobs) return;
+    if (!player.vehicle) {
+      const lift = Math.max(0, player.position.y - groundY(player.position.x, player.position.z));
+      const y = lift > 1.2 ? player.position.y - lift : player.position.y;
+      blobs.lay(player.position.x, y, player.position.z, player.heading, 0.95 + lift * 0.08, 0.8 + lift * 0.08);
+    }
+    for (const c of garage.all) {
+      if (c.position.distanceTo(eye) > 75) continue;
+      blobs.under(c.position, c.rotation, c.model.half[0] * 2.5, c.model.half[2] * 2.35);
+    }
+    blobs.commit();
   }
 
   private report(dt: number) {

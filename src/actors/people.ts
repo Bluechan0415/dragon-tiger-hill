@@ -21,6 +21,7 @@ import {
 } from 'three/webgpu';
 
 import motion from '../assets/people/motion.json';
+import { simplifierReady, simplify } from '../core/lod';
 import { BONES, type BoneName, PARENT } from './skeleton';
 
 export type ClipName = keyof typeof motion;
@@ -107,16 +108,19 @@ const clip = (name: ClipName) => {
 
 export interface Look {
   geometry: BufferGeometry;
+  /** The same body for when it is a few dozen pixels tall. */
+  far: BufferGeometry;
   material: Material;
   rest: number[];
   female: boolean;
 }
 /** Decodes every body and texture once; individual people are cheap clones afterwards. */
-async function picture(file: string, srgb: boolean) {
+async function picture(file: string, srgb: boolean, most: number) {
   const image = new Image();
   image.src = skins[`${PATH}${file}.webp`];
   await image.decode();
-  return Object.assign(new Texture(image), {
+  const small = image.width > most ? await createImageBitmap(image, { resizeWidth: most, resizeHeight: most }) : image;
+  return Object.assign(new Texture(small), {
     colorSpace: srgb ? SRGBColorSpace : NoColorSpace,
     flipY: false,
     anisotropy: 8,
@@ -125,14 +129,24 @@ async function picture(file: string, srgb: boolean) {
     needsUpdate: true,
   });
 }
-export async function loadCast(material: (map: Texture, normal: Texture) => Material): Promise<Map<string, Look>> {
+export async function loadCast(
+  material: (map: Texture, normal: Texture) => Material,
+  lite: boolean,
+): Promise<Map<string, Look>> {
+  await simplifierReady;
   const looks = await Promise.all(
     CAST_NAMES.map(async (name): Promise<[string, Look]> => {
       const body = files[`${PATH}${name}.json`];
-      const [map, normal] = await Promise.all([picture(`${name}-color`, true), picture(`${name}-normal`, false)]);
+      const most = lite ? 512 : 1024;
+      const [map, normal] = await Promise.all([
+        picture(`${name}-color`, true, most),
+        picture(`${name}-normal`, false, lite ? 4 : most),
+      ]);
+      const whole = decode(body);
+      const geometry = lite ? simplify(whole, 0.45, 0.01) : whole;
       return [
         name,
-        { geometry: decode(body), material: material(map, normal), rest: body.rest, female: WOMEN.has(name) },
+        { geometry, far: simplify(whole, 0.14, 0.04), material: material(map, normal), rest: body.rest, female: WOMEN.has(name) },
       ];
     }),
   );
@@ -144,6 +158,7 @@ const at = (b: BoneName) => BONES.indexOf(b) * 3;
 export class Person {
   readonly root = new Object3D();
   readonly bones: ReadonlyMap<BoneName, Bone>;
+  private readonly mesh: SkinnedMesh;
   private readonly mixer: AnimationMixer;
   private readonly actions = new Map<ClipName, AnimationAction>();
   private current: ClipName | null = null;
@@ -168,6 +183,7 @@ export class Person {
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     this.root.add(mesh);
+    this.mesh = mesh;
     this.mixer = new AnimationMixer(mesh);
   }
 
@@ -204,6 +220,11 @@ export class Person {
 
   update(dt: number) {
     this.mixer.update(dt);
+  }
+  /** Picks how much detail to draw, given the distance to the camera in metres. */
+  seen(from: number) {
+    this.mesh.geometry = from > 22 ? this.look.far : this.look.geometry;
+    this.mesh.visible = from < 140;
   }
 
   dispose() {

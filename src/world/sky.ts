@@ -39,6 +39,7 @@ import {
   type WebGPURenderer,
 } from 'three/webgpu';
 
+import { STILL } from '../core/geo';
 import { U } from '../core/shared';
 import { daylight, type Rgb } from '../logic/daylight';
 import { clamp, smooth } from '../logic/math';
@@ -102,7 +103,6 @@ function domeColor(noise: Texture, full: boolean) {
 const set = (u: { value: Color }, c: Rgb) => u.value.setRGB(...c, 'srgb');
 
 export class Sky {
-  readonly sun = new DirectionalLight(0xffffff, 3);
   readonly dome: Mesh;
   /** Minutes since midnight, Hong Kong time. */
   minutes = 17 * 60 + 38;
@@ -113,20 +113,24 @@ export class Sky {
   private lastBake = { minutes: -99, storm: -9 };
   private envTarget: { texture: Texture; dispose(): void } | null = null;
   private readonly dir = new Vector3();
+  private readonly drawn = { at: new Vector3(1e6, 0, 0), dir: new Vector3() };
 
   constructor(
     renderer: WebGPURenderer,
+    readonly sun: DirectionalLight,
     private readonly scene: Scene,
     noise: Texture,
-    shadowSize: number,
+    private readonly o: { shadows: number; lite: boolean },
   ) {
+    const { shadows: shadowSize, lite } = o;
     const make = (full: boolean) => {
       const m = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false, fog: false });
       return Object.assign(m, { colorNode: domeColor(noise, full) });
     };
     this.dome = new Mesh(new SphereGeometry(2600, 48, 24), make(true));
     this.dome.frustumCulled = false;
-    this.dome.renderOrder = -10;
+    // drawn after everything solid, so hidden sky costs nothing
+    this.dome.renderOrder = 10;
     scene.add(this.dome, this.sun, this.sun.target);
     this.probe.add(new Mesh(new SphereGeometry(50, 32, 16), make(false)));
     this.pmrem = new PMREMGenerator(renderer satisfies Renderer);
@@ -138,6 +142,8 @@ export class Sky {
     s.bias = -0.0004;
     s.normalBias = 0.05;
     s.radius = 2.4;
+    s.autoUpdate = !lite;
+    if (lite) s.camera.layers.set(STILL);
     const dist = positionWorld.sub(cameraPosition).length();
     const view = normalize(positionWorld.sub(cameraPosition));
     const low = exp(max(positionWorld.y, 0).mul(-0.0085)).mul(0.75).add(0.4);
@@ -180,6 +186,10 @@ export class Sky {
     this.sun.intensity = day.keyIntensity * dip;
     U.sunPower.value = this.sun.intensity;
     U.ambient.value = day.ambient;
+    if (this.o.lite) {
+      this.refresh(focus);
+      return;
+    }
     // snap the shadow camera to texels so edges never crawl
     const texel = 156 / this.sun.shadow.mapSize.x;
     const [fx, fy, fz] = [focus.x, focus.y, focus.z].map((v) => Math.round(v / (texel * 8)) * texel * 8);
@@ -191,6 +201,17 @@ export class Sky {
       Math.abs(this.storm - this.lastBake.storm) > 0.16
     )
       this.bake();
+  }
+
+  /** Phones keep one shadow map of everything that stands still and redraw it only when the view has moved on. */
+  private refresh(focus: Vector3) {
+    const { at, dir } = this.drawn;
+    if (at.distanceToSquared(focus) < 18 * 18 && dir.dot(this.dir) > 0.9998) return;
+    at.copy(focus);
+    dir.copy(this.dir);
+    this.sun.target.position.copy(focus);
+    this.sun.position.copy(this.dir).multiplyScalar(210).add(focus);
+    this.sun.shadow.needsUpdate = true;
   }
 
   private bake() {

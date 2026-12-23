@@ -7,7 +7,7 @@ import {
   type RigidBody,
   type World,
 } from '@dimforge/rapier3d-compat';
-import { type InstancedMesh, type Material, Matrix4, Mesh, Quaternion, Vector3 } from 'three/webgpu';
+import { type BufferGeometry, type InstancedMesh, type Material, Matrix4, Mesh, Quaternion, Vector3 } from 'three/webgpu';
 
 import { EVERYTHING, GROUP, groups } from '../core/physics';
 import { clamp, damp, lerp } from '../logic/math';
@@ -47,7 +47,7 @@ export class Vehicle {
 
   constructor(
     readonly kind: Kind,
-    readonly model: Model,
+    readonly model: Model & { far: BufferGeometry },
     private readonly world: World,
     material: Material,
     x: number,

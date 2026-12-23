@@ -66,7 +66,7 @@ test('every vehicle climbs a kerb', async ({ page, play }) => {
       for (let i = 0; i < 210; i++) {
         garage.step(1 / 60, 0, new Map([[car, { throttle: 1, steer: 0, handbrake: false }]]));
         physics.step();
-        garage.sync(1 / 60);
+        garage.sync(1 / 60, window.game.camera.position);
       }
       const { z } = car.position;
       garage.remove(car);
@@ -141,7 +141,7 @@ test('the forecourt is solid where it is paved, and cars can drive onto it', asy
     for (let i = 0; i < 240; i++) {
       game.garage.step(1 / 60, 0, new Map([[car, { throttle: 0.7, steer: 0, handbrake: false }]]));
       game.physics.step();
-      game.garage.sync(1 / 60);
+      game.garage.sync(1 / 60, window.game.camera.position);
     }
     return { feet: heights, end: car.position.toArray() };
   });

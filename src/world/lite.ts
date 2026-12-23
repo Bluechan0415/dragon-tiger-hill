@@ -26,12 +26,10 @@ import {
   normalWorld,
   type Num,
   oneMinus,
-  output,
   positionLocal,
   positionWorld,
   reflect,
   saturate,
-  screenUV,
   select,
   shadow,
   sin,
@@ -51,14 +49,13 @@ import {
   type DirectionalLight,
   DoubleSide,
   type Material,
-  Mesh,
   MeshBasicNodeMaterial,
   type MeshBasicMaterialParameters,
-  type Object3D,
   type Texture,
 } from 'three/webgpu';
 
 import type { Packer, Part } from '../core/geo';
+import { grade } from '../core/grade';
 import { PANES, paneTexture } from '../core/panes';
 import { U } from '../core/shared';
 import { foliageAtlas, noiseTexture, surfaces } from '../core/textures';
@@ -67,23 +64,6 @@ import { glowTex, heightTex, sparkTex } from './lightmap';
 import { signAtlas } from './signs';
 
 const mapUV = (xz: Nd) => vec2(xz.x.sub(BOUNDS.minX).div(SIZE.x), xz.y.sub(BOUNDS.minZ).div(SIZE.z));
-const LUMA = vec3(0.299, 0.587, 0.114);
-
-/** Exposure, filmic curve, saturation, vignette and the sRGB curve, all without a second pass over the screen. */
-const grade = Fn(([linear]: [Nd]) => {
-  const x = linear.mul(U.exposure).mul(0.62).toVar();
-  const film = saturate(x.mul(x.mul(2.51).add(0.03)).div(x.mul(x.mul(2.43).add(0.59)).add(0.14))).toVar();
-  const a = sqrt(film).toVar();
-  const b = sqrt(a).toVar();
-  const srgb = a.mul(0.662).add(b.mul(0.684)).sub(sqrt(b).mul(0.3235)).sub(film.mul(0.0225)).toVar();
-  const luma = dot(srgb, LUMA);
-  const toned = srgb.add(mix(vec3(-0.008, 0.008, 0.016), vec3(0.016, 0.006, -0.012), luma));
-  const d = screenUV.sub(0.5).toVar();
-  const edge = dot(d, d).mul(2);
-  const out = mix(vec3(luma), toned, mix(1.12, 0.94, U.storm)).mul(oneMinus(edge.mul(mix(0.3, 0.5, U.storm))));
-  return saturate(out.add(vec3(0.5, 0.04, 0.02).mul(U.hurt).mul(edge)));
-});
-
 /** Sky colour in a direction, with the powers unrolled into multiplications. */
 export const skyLite = Fn(([d]: [Nd]) => {
   const h = saturate(d.y);
@@ -119,30 +99,21 @@ const haze = Fn(([c]: [Nd]) => {
 
 /** The far end of a shader: fog, grade, alpha. */
 const done = (c: Nd, alpha: Num = 1) => vec4(grade(haze(c)), alpha);
-/** Grades a material that was written for the desktop chain, such as the rain or the skyline. */
-export function gradeAll(root: Object3D) {
-  root.traverse((o) => {
-    if (!(o instanceof Mesh)) return;
-    const list: Material[] = Array.isArray(o.material) ? o.material : [o.material];
-    for (const m of list) {
-      if ('fragmentNode' in m && m.fragmentNode) continue;
-      if ('outputNode' in m && !m.outputNode) m.outputNode = vec4(grade(output.rgb), output.a);
-    }
-  });
-}
-
 /** Ambient light from the sky, by the direction a surface faces. */
 const ambient = (n: Nd) =>
-  mix(U.horizon, U.zenith, n.y.mul(0.3).add(0.32))
+  mix(U.horizon, U.zenith, n.y.mul(0.3).add(0.42))
     .add(U.glow.mul(dot(n, U.sunDir).mul(0.09).add(0.09)))
     .add(vec3(0.4, 0.46, 0.6).mul(U.flash))
-    .mul(U.ambient);
+    .mul(U.ambient.mul(1.3))
+    .add(vec3(0.02, 0.026, 0.036).mul(U.night));
 const pools = (wp: Nd, n: Nd, above: Nd) => {
   const fall = oneMinus(saturate(above.div(27))).toVar();
   return texture(glowTex, mapUV(wp.xz.add(n.xz.mul(2.2))))
     .rgb.mul(fall.mul(fall).mul(fall))
-    .mul(U.night.mul(6));
+    .mul(U.night.mul(7));
 };
+/** Scenery never turns, so its normals need none of the usual matrix work. */
+const still = varying(attribute('normal', 'vec4').xyz);
 /** Height above the ground below, worked out per vertex. */
 const above = (bias: number) =>
   varying(max(positionWorld.y.sub(texture(heightTex, mapUV(positionWorld.xz)).level(0).r), 0).mul(bias));
@@ -186,7 +157,7 @@ export function createLite(sun: DirectionalLight) {
 
   // Everything built: walls, windows, shops, paving, street furniture and neon
   const city = () => {
-    const n = normalWorld;
+    const n = still;
     const layer = floor(tag.x.mul(255).add(0.5));
     const looks = floor(tag.y.mul(255).add(0.5));
     const pane = step(1.5, looks);
@@ -211,7 +182,10 @@ export function createLite(sun: DirectionalLight) {
     );
     const high = varying(normalAbove());
     const light = sunlight(n).mul(cast).add(ambient(n)).add(pools(wp, n, high));
-    const mirror = sheen(n, glassy.mul(oneMinus(glow)).mul(0.55).add(U.wet.mul(saturate(n.y)).mul(0.5)));
+    const facing = oneMinus(abs(dot(normalize(away), n)));
+    const mirror = mix(U.horizon, U.zenith, 0.4)
+      .mul(facing.mul(facing).mul(facing).add(0.05))
+      .mul(glassy.mul(oneMinus(glow)).mul(0.6).add(U.wet.mul(saturate(n.y)).mul(0.45)));
     return basic({ fragmentNode: done(paint.mul(soaked(n)).mul(light).add(self).add(mirror)) });
   };
 
@@ -242,7 +216,7 @@ export function createLite(sun: DirectionalLight) {
     const col = mix(lined, vec3(0.42, 0.4, 0.37), rails).toVar();
     const puddle = smoothstep(0.62, 0.42, b.r.mul(0.75).add(grain.b.mul(0.25)).add(oneMinus(U.wet).mul(0.55)));
     const rough = mix(0.09, 0.015, puddle);
-    const n = normalize(normalWorld.add(vec3(grain.r.sub(0.5).mul(rough), 0, grain.g.sub(0.5).mul(rough)))).toVar();
+    const n = normalize(still.add(vec3(grain.r.sub(0.5).mul(rough), 0, grain.g.sub(0.5).mul(rough)))).toVar();
     const V = normalize(away);
     const R = reflect(V, n).toVar();
     const f1 = oneMinus(saturate(dot(V, n).negate())).toVar();
@@ -258,7 +232,7 @@ export function createLite(sun: DirectionalLight) {
         .rgb.mul(reach.mul(high / 18).add(1).min(3))
         .mul(power);
     const neon = tap(3.2, 6).add(tap(8, 4.6)).mul(U.night);
-    const light = sunlight(normalWorld).mul(cast).add(ambient(normalWorld)).add(pools(wp, vec3(0, 1, 0), vc.a.mul(27)));
+    const light = sunlight(still).mul(cast).add(ambient(still)).add(pools(wp, vec3(0, 1, 0), vc.a.mul(27)));
     return basic({
       fragmentNode: done(
         col
@@ -271,7 +245,7 @@ export function createLite(sun: DirectionalLight) {
   };
 
   const terrain = () => {
-    const n = normalWorld;
+    const n = still;
     const b = nse(wp.xz.mul(0.09)).toVar();
     const c = nse(wp.xz.mul(1.1)).toVar();
     const wild = smoothstep(70, 100, wp.y);
@@ -397,8 +371,8 @@ export function createLite(sun: DirectionalLight) {
   const impostor = (atlas: Texture): Material => {
     const [root, turn] = [attribute('root', 'vec4'), attribute('turn', 'vec4')];
     const to = root.xz.sub(cameraPosition.xz);
-    const gap = to.length();
-    const side = vec2(to.y.negate(), to.x).div(max(gap, 0.001));
+    const gap = root.xz.sub(U.grove.xz).length();
+    const side = vec2(to.y.negate(), to.x).div(max(to.length(), 0.001));
     const p = positionLocal;
     const wide = p.x.mul(turn.z).mul(root.w);
     const tall = p.y.mul(turn.w).mul(root.w);
@@ -409,7 +383,7 @@ export function createLite(sun: DirectionalLight) {
       root.y.add(tall),
       root.z.add(side.y.mul(wide)).add(U.wind.y.mul(bend)),
     );
-    const cell = vec2(uv().x.add(floor(turn.x.mul(4.99))).div(5), uv().y);
+    const cell = vec2(uv().x.add(floor(turn.x.mul(4.99))).div(5), oneMinus(uv().y));
     const t = texture(atlas, cell);
     const lean = varying(vec3(side.x.mul(p.x).mul(1.5), p.y.mul(0.9).add(0.15), side.y.mul(p.x).mul(1.5)));
     const n = normalize(lean);
@@ -418,7 +392,8 @@ export function createLite(sun: DirectionalLight) {
       .add(ambient(n).mul(0.8))
       .add(pools(wp, vec3(0, 1, 0), varying(tall)).mul(0.8));
     const alpha = saturate(t.a.sub(0.4).div(max(fwidth(t.a), 0.05)).add(0.5));
-    const col = t.rgb.div(max(t.a, 0.2)).mul(mix(0.75, 1.3, varying(nse(root.xz.mul(0.05)).level(0).r)));
+    const seen = t.rgb.div(max(t.a, 0.2));
+    const col = seen.mul(seen).mul(mix(0.75, 1.3, varying(nse(root.xz.mul(0.05)).level(0).r)));
     return basic(
       {
         positionNode: mix(vec3(0, -900, 0), at, show),
@@ -478,7 +453,7 @@ export function createLite(sun: DirectionalLight) {
     body: body(),
     blob: blob(),
   };
-  return { mats, noise: N, person, impostor, water, pack: packer(S) };
+  return { mats, noise: N, leaves, person, impostor, water, pack: packer(S) };
 }
 /** Distance to the ground is stored in the spare byte of each normal, 127 metres at full scale. */
 const normalAbove = () => attribute('normal', 'vec4').w.mul(127);

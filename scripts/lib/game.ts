@@ -1,0 +1,91 @@
+/** Opens a build of the game in a headless browser, ready to be stepped by hand. Shared by every script that looks at it. */
+import { chromium } from '@playwright/test';
+
+export interface Opening {
+  page?: string;
+  tier?: string;
+  size?: string;
+  dpr?: number;
+  touch?: boolean;
+  /** Stay on the title screen. */
+  title?: boolean;
+}
+/** Places worth looking at: x, y, z and heading. */
+export const SPOTS: Record<string, readonly [number, number, number, number]> = {
+  street: [60, 12.4, -187, 1.57],
+  campus: [98, 55.3, -40, 0],
+  battery: [200, 162.3, 392, 3.14],
+  pier: [20, 3.6, -326, 1.57],
+  bonham: [120, 48, -48, 1.57],
+  courtyard: [78.7, 55.3, 3, 0],
+  centennial: [-200, 60, 40, 1.57],
+  hill: [150, 120, 250, 0],
+};
+
+export async function openGame(o: Opening = {}) {
+  const site = Bun.serve({ port: 0, fetch: () => new Response(Bun.file(o.page ?? 'dist/index.html')) });
+  const browser = await chromium.launch({
+    executablePath: process.env['CHROMIUM_PATH'] || undefined,
+    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  });
+  const [width, height] = (o.size ?? '844x390').split('x').map(Number);
+  const context = await browser.newContext({
+    viewport: { width, height },
+    deviceScaleFactor: o.dpr ?? 1,
+    hasTouch: o.touch ?? false,
+    isMobile: o.touch ?? false,
+  });
+  const page = await context.newPage();
+  const complaints: string[] = [];
+  page.on('pageerror', (e) => complaints.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error' || m.type() === 'warning') complaints.push(m.text());
+  });
+  await page.addInitScript((tier) => {
+    localStorage.setItem('dragon-tiger-hill', JSON.stringify({ state: { settings: { tier } }, version: 0 }));
+  }, o.tier ?? 'medium');
+  await page.goto(`${site.url.href}?webgl&e2e`);
+  await page.waitForFunction(() => 'game' in window, null, { timeout: 240_000 });
+  await page.evaluate(() => window.game.gfx.renderer.setAnimationLoop(null));
+  if (!o.title) {
+    await page.getByRole('button').first().click();
+    await page.waitForFunction(() => window.game.stats().phase !== 'title');
+  }
+  return {
+    page,
+    complaints,
+    /** Puts the player somewhere and lets the camera, traffic and crowd settle. */
+    async stand([x, y, z, heading]: readonly [number, number, number, number], minutes?: number, storm?: number) {
+      await page.evaluate(
+        ([px, py, pz, h, time, weather]) => {
+          const { game, flow } = window;
+          for (let i = 0; i < 10; i++) {
+            if (game.stats().phase === 'scene') flow.send({ type: 'SKIP' });
+            game.tick(1 / 30);
+          }
+          if (time !== null) game.world.sky.minutes = time;
+          if (weather !== null) game.world.sky.storm = weather;
+          game.player.teleport(px, py, pz, h);
+          game.rig.snap(game.player.position, h);
+          for (let i = 0; i < 60; i++) game.tick(1 / 30);
+        },
+        [x, y, z, heading, minutes ?? null, storm ?? null] as const,
+      );
+    },
+    /** Draws one frame and returns it as a JPEG. */
+    async picture() {
+      const url = await page.evaluate(async () => {
+        await new Promise((done) => {
+          requestAnimationFrame(done);
+        });
+        window.game.gfx.render();
+        return window.game.gfx.renderer.domElement.toDataURL('image/jpeg', 0.9);
+      });
+      return Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
+    },
+    async close() {
+      await browser.close();
+      await site.stop(true);
+    },
+  };
+}

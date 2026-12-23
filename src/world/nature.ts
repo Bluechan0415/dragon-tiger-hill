@@ -1,18 +1,35 @@
 /** Trees, palms and undergrowth. Trees were grown by ez-tree at build time; palms are swept here. */
+import KDBush from 'kdbush';
+import { attribute, sqrt, texture, uv, vec4 } from 'three/tsl';
 import {
+  Box3,
   BufferAttribute,
   BufferGeometry,
+  DoubleSide,
+  DynamicDrawUsage,
   Group,
+  InstancedBufferAttribute,
+  InstancedBufferGeometry,
   InstancedMesh,
+  LinearMipmapLinearFilter,
   type Material,
   Matrix4,
+  Mesh,
+  MeshBasicNodeMaterial,
+  OrthographicCamera,
+  PlaneGeometry,
   Quaternion,
+  type Renderer,
+  RenderTarget,
+  Scene,
+  type Texture,
   Vector3,
 } from 'three/webgpu';
 
 import trees from '../assets/trees.json';
-import { Geo, hex, type RGB, type V4 } from '../core/geo';
+import { Geo, hex, type RGB, STILL, type V4 } from '../core/geo';
 import { rng } from '../core/rng';
+import { U } from '../core/shared';
 import { FOOTPRINTS, isFree } from './city';
 import { BOUNDS, groundY, PADS, road, roadsNear, terrainY, verge } from './layout';
 
@@ -129,7 +146,8 @@ interface Plant {
   r: number;
 }
 
-export function buildNature(mats: Record<string, Material>, density: number): Group {
+/** Decides where every plant stands, and grows one of each species. */
+function plant(density: number) {
   const r = rng(1998);
   const plants: Record<Species, Plant[]> = { banyan: [], street: [], forest: [], shrub: [], palm: [] };
   const put = (kind: Species, x: number, z: number, s = 1, y = groundY(x, z)) =>
@@ -215,16 +233,25 @@ export function buildNature(mats: Record<string, Material>, density: number): Gr
     shrub: grown('shrub', '#d8f0a8'),
     palm: palm(),
   };
+  return { plants, parts };
+}
+
+const KINDS = ['banyan', 'street', 'forest', 'shrub', 'palm'] as const;
+const UP = new Vector3(0, 1, 0);
+const [m4, turn, spot, size] = [new Matrix4(), new Quaternion(), new Vector3(), new Vector3()];
+const stand = (p: Plant) =>
+  m4.compose(spot.set(p.x, p.y, p.z), turn.setFromAxisAngle(UP, p.r), size.setScalar(p.s));
+
+export function buildNature(mats: Record<string, Material>, density: number): Group {
+  const { plants, parts } = plant(density);
   const group = new Group();
-  const [m, q, v, sc, up] = [new Matrix4(), new Quaternion(), new Vector3(), new Vector3(), new Vector3(0, 1, 0)];
   const SECTOR = 210;
-  for (const kind of ['banyan', 'street', 'forest', 'shrub', 'palm'] as const) {
+  for (const kind of KINDS) {
     const sectors = Map.groupBy(plants[kind], (p) => `${Math.floor(p.x / SECTOR)}|${Math.floor(p.z / SECTOR)}`);
     for (const list of sectors.values())
       for (const part of ['wood', 'leaf'] as const) {
         const mesh = new InstancedMesh(parts[kind][part], part === 'wood' ? mats['prop'] : mats['leaf'], list.length);
-        for (const [i, p] of list.entries())
-          mesh.setMatrixAt(i, m.compose(v.set(p.x, p.y, p.z), q.setFromAxisAngle(up, p.r), sc.setScalar(p.s)));
+        for (const [i, p] of list.entries()) mesh.setMatrixAt(i, stand(p));
         mesh.castShadow = kind !== 'shrub';
         mesh.receiveShadow = true;
         mesh.name = `${kind}-${part}`;
@@ -232,4 +259,111 @@ export function buildNature(mats: Record<string, Material>, density: number): Gr
       }
   }
   return group;
+}
+
+/** How close a plant has to be before it is drawn as real branches instead of a picture. */
+const NEAR: Record<Species, number> = { banyan: 60, street: 44, forest: 44, shrub: 26, palm: 60 };
+const POOL = 90;
+const CELL = 512;
+
+/** The same trees for phones: real ones nearby, pictures of them further away, in a dozen draws all told. */
+export class Grove {
+  readonly group = new Group();
+  private readonly species: { near: InstancedMesh[]; plants: Plant[]; index: KDBush; reach: number }[] = [];
+  private readonly last = new Vector3(1e6, 0, 0);
+
+  constructor(
+    renderer: Renderer,
+    mats: Record<string, Material>,
+    density: number,
+    leaves: Texture,
+    impostor: (t: Texture) => Material,
+  ) {
+    const { plants, parts } = plant(density);
+    const shots = photograph(renderer, parts, leaves);
+    const all = KINDS.flatMap((kind, k) => plants[kind].map((p) => ({ p, k, ...shots.sizes[k], reach: NEAR[kind] })));
+    const far = new InstancedBufferGeometry();
+    const card = new PlaneGeometry(1, 1).translate(0, 0.5, 0);
+    far.setIndex(card.index);
+    for (const [name, a] of Object.entries(card.attributes)) far.setAttribute(name, a);
+    far.setAttribute(
+      'root',
+      new InstancedBufferAttribute(new Float32Array(all.flatMap(({ p }) => [p.x, p.y, p.z, p.s])), 4),
+    );
+    far.setAttribute(
+      'turn',
+      new InstancedBufferAttribute(new Float32Array(all.flatMap((t) => [t.k / 5 + 0.05, t.reach / 255, t.wide, t.tall])), 4),
+    );
+    far.instanceCount = all.length;
+    const cards = new Mesh(far, impostor(shots.texture));
+    cards.frustumCulled = false;
+    this.group.add(cards);
+    for (const kind of KINDS) {
+      const near = (['wood', 'leaf'] as const).map((part) => {
+        const mesh = new InstancedMesh(parts[kind][part], part === 'wood' ? mats['prop'] : mats['leaf'], POOL);
+        mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+        mesh.frustumCulled = false;
+        mesh.castShadow = kind !== 'shrub';
+        if (mesh.castShadow) mesh.layers.enable(STILL);
+        this.group.add(mesh);
+        return mesh;
+      });
+      const index = new KDBush(plants[kind].length);
+      for (const p of plants[kind]) index.add(p.x, p.z);
+      index.finish();
+      this.species.push({ near, plants: plants[kind], index, reach: NEAR[kind] });
+    }
+  }
+
+  update(eye: Vector3) {
+    if (Math.hypot(eye.x - this.last.x, eye.z - this.last.z) < 4) return;
+    this.last.copy(eye);
+    U.grove.value.copy(eye);
+    for (const s of this.species) {
+      const close = s.index.within(eye.x, eye.z, s.reach).slice(0, POOL);
+      for (const mesh of s.near) {
+        for (const [i, id] of close.entries()) mesh.setMatrixAt(i, stand(s.plants[id]));
+        mesh.count = close.length;
+        mesh.instanceMatrix.needsUpdate = true;
+      }
+    }
+  }
+}
+
+/** Takes one picture of each species, side by side on one texture. */
+function photograph(renderer: Renderer, parts: ReturnType<typeof plant>['parts'], leaves: Texture) {
+  const target = new RenderTarget(CELL * KINDS.length, CELL, { generateMipmaps: true });
+  target.texture.minFilter = LinearMipmapLinearFilter;
+  const scene = new Scene();
+  const paint = attribute('color', 'vec3');
+  const bark = Object.assign(new MeshBasicNodeMaterial(), { fragmentNode: vec4(sqrt(paint), 1) });
+  const t = texture(leaves, uv());
+  const foliage = Object.assign(new MeshBasicNodeMaterial({ side: DoubleSide, alphaTest: 0.42 }), {
+    colorNode: vec4(sqrt(t.rgb.mul(paint)), t.a),
+  });
+  const sizes = KINDS.map((kind, k) => {
+    const box = new Box3();
+    for (const part of ['wood', 'leaf'] as const) {
+      const g = parts[kind][part];
+      g.computeBoundingBox();
+      if (g.boundingBox) box.union(g.boundingBox);
+      const mesh = new Mesh(g, part === 'wood' ? bark : foliage);
+      mesh.frustumCulled = false;
+      scene.add(mesh);
+      mesh.userData['cell'] = k;
+    }
+    const half = Math.max(-box.min.x, box.max.x);
+    for (const mesh of scene.children)
+      if (mesh.userData['cell'] === k) {
+        mesh.scale.set(0.98 / (2 * half), 1 / box.max.y, 0.01);
+        mesh.position.set(k + 0.5, 0, 0);
+      }
+    return { wide: 2 * half, tall: box.max.y };
+  });
+  const camera = new OrthographicCamera(0, KINDS.length, 1, 0, -2, 2);
+  renderer.setRenderTarget(target);
+  renderer.setClearColor(0x000000, 0);
+  renderer.render(scene, camera);
+  renderer.setRenderTarget(null);
+  return { texture: target.texture, sizes };
 }

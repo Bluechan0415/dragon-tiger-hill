@@ -1,6 +1,8 @@
 /** Graphics tiers. `auto` picks one from the device and the frame-rate governor adjusts resolution from there. */
 export type Tier = 'low' | 'medium' | 'high' | 'ultra';
 export interface Quality {
+  /** The phone renderer: one short shader per surface, straight to the canvas, with level of detail everywhere. */
+  lite: boolean;
   dpr: number;
   shadows: number;
   msaa: number;
@@ -18,12 +20,13 @@ export interface Quality {
 }
 export const TIERS: Record<Tier, Quality> = {
   low: {
-    dpr: 1,
-    shadows: 0,
-    msaa: 0,
+    lite: true,
+    dpr: 1.5,
+    shadows: 1024,
+    msaa: 4,
     bloom: false,
     ao: false,
-    trees: 0.35,
+    trees: 0.6,
     rain: 1400,
     splash: 120,
     debris: 60,
@@ -34,13 +37,14 @@ export const TIERS: Record<Tier, Quality> = {
     people: 10,
   },
   medium: {
-    dpr: 1.35,
-    shadows: 1024,
+    lite: true,
+    dpr: 2,
+    shadows: 2048,
     msaa: 4,
-    bloom: true,
+    bloom: false,
     ao: false,
     trees: 0.6,
-    rain: 3200,
+    rain: 2400,
     splash: 320,
     debris: 120,
     reflect: 4,
@@ -50,6 +54,7 @@ export const TIERS: Record<Tier, Quality> = {
     people: 16,
   },
   high: {
+    lite: false,
     dpr: 1.75,
     shadows: 2048,
     msaa: 4,
@@ -66,6 +71,7 @@ export const TIERS: Record<Tier, Quality> = {
     people: 28,
   },
   ultra: {
+    lite: false,
     dpr: 2,
     shadows: 4096,
     msaa: 0,

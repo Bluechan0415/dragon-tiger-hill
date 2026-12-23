@@ -34,7 +34,7 @@ import {
   type Texture,
 } from 'three/webgpu';
 
-import { Geo, hex, Kit, type Style } from '../core/geo';
+import { Geo, hex, Kit, type Packer, type Style } from '../core/geo';
 import { rng } from '../core/rng';
 import { U } from '../core/shared';
 import { canvas } from '../core/textures';
@@ -119,6 +119,7 @@ function farSkyline(tex: Texture) {
   });
 }
 
+const PLANE = { far: FAR_Z, span: SPAN, tall: TALL };
 function waterMaterial(noise: Texture, sky: Texture) {
   const m = new MeshStandardNodeMaterial({ metalness: 0 });
   const p = positionWorld.xz;
@@ -252,9 +253,17 @@ export class Harbour {
   readonly group = new Group();
   private readonly boats: { mesh: Group; z: number; speed: number; phase: number }[] = [];
 
-  constructor(mats: Record<string, Material>, noise: Texture) {
+  constructor(
+    mats: Record<string, Material>,
+    noise: Texture,
+    lite: { pack: Packer; water: (sky: Texture, plane: typeof PLANE) => Material } | null,
+  ) {
     const sky = skylineTexture();
-    const water = new Mesh(new PlaneGeometry(5200, 2600, 1, 1).rotateX(-Math.PI / 2), waterMaterial(noise, sky));
+    const water = new Mesh(
+      new PlaneGeometry(5200, 2600, 1, 1).rotateX(-Math.PI / 2),
+      lite ? lite.water(sky, PLANE) : waterMaterial(noise, sky),
+    );
+    const how = { cast: () => false, ...(lite ? { pack: lite.pack } : {}) };
     water.position.set(0, SEA_Y, -342 - 1300);
     water.receiveShadow = false;
     const far = new Mesh(new PlaneGeometry(SPAN, TALL), farSkyline(sky));
@@ -264,7 +273,7 @@ export class Harbour {
     east.rotation.y = -Math.PI / 2.3;
     const kit = new Kit(0);
     const land = new Mesh(horizonLand(kit), mats['terrain']);
-    this.group.add(water, far, east, land, kit.finish(mats, { cast: () => false }));
+    this.group.add(water, far, east, land, kit.finish(mats, how));
     const fleet: [number, string, number, number, number][] = [
       [30, '#1c5f4a', 2, -430, 5],
       [30, '#1c5f4a', 2, -520, -4.4],
@@ -274,7 +283,7 @@ export class Harbour {
     for (const [i, [long, color, decks, z, speed]] of fleet.entries()) {
       const bk = new Kit(0);
       boat(bk, long, color, decks);
-      const mesh = bk.finish(mats, { cast: () => false });
+      const mesh = bk.finish(mats, how);
       this.boats.push({ mesh, z, speed, phase: i * 230 });
       this.group.add(mesh);
     }
