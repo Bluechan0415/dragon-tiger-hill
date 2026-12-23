@@ -1,0 +1,275 @@
+/**
+ * The Main Building (1910–12, Leigh & Orange), rebuilt from photographs: rusticated granite ground
+ * floor, giant Ionic loggia in front of red brick, four turrets, clock tower, four palm courtyards
+ * and tiled arcades you can walk through. Local frame: front face at z = 0, building runs to z = -62.
+ */
+import { ExtrudeGeometry, Shape, Vector2 } from 'three/webgpu';
+
+import { hex, type Kit } from '../core/geo';
+import {
+  arcade,
+  balustrade,
+  BRICK,
+  column,
+  cornice,
+  hipRoof,
+  IRON,
+  move,
+  paint,
+  PLASTER,
+  sash,
+  STONE,
+  turret,
+} from './arch';
+import { solid } from './colliders';
+import { addLight } from './lightmap';
+import { signUV } from './signs';
+
+const G = 5.6;
+const F1 = 11.1;
+const TOP = 16.6;
+type Rect = [x0: number, x1: number, z0: number, z1: number];
+
+const block = (k: Kit, [x0, x1, z0, z1]: Rect, y0: number, y1: number, stone: boolean) => {
+  const [cx, cz, w, d] = [(x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0];
+  k.box(stone ? STONE : BRICK, cx, y0, cz, w, y1 - y0, d, 'tb', y0);
+  solid(k, cx, y0, cz, w, y1 - y0, d);
+};
+
+function courtyard(k: Kit, [x0, x1, z0, z1]: Rect, seed: number) {
+  const cx = (x0 + x1) / 2;
+  const cz = (z0 + z1) / 2;
+  const sides: [number, number, number, number, number][] = [
+    [cx, z1, Math.PI, x1 - x0, 5],
+    [cx, z0, 0, x1 - x0, 5],
+    [x0, cz, Math.PI / 2, z1 - z0, 4],
+    [x1, cz, -Math.PI / 2, z1 - z0, 4],
+  ];
+  for (const [x, z, ry, len, bays] of sides) {
+    k.at(x, 0, z, ry, () => {
+      const h = len / 2;
+      arcade(k, PLASTER, -h, h, 0, 0, G - 0.2, bays, 0.75, 2.9, true);
+      arcade(k, PLASTER, -h, h, G + 0.1, 0, F1 - G - 0.3, bays, 0.75, 2.8);
+      balustrade(k, -h, h, G + 0.1, 0.02, 0.5);
+      balustrade(k, -h, h, F1 + 0.1, 0.02, 0.5);
+      for (let i = 0; i <= bays; i++) column(k, -h + (len * i) / bays, F1 + 0.1, 0, TOP - F1 - 0.1, 0.24);
+      cornice(k, -h, h, TOP, 0.1, 0.7);
+      // corridor lanterns and doors along the brick back wall
+      for (let i = 0; i < bays; i++) {
+        const lx = -h + (len * (i + 0.5)) / bays;
+        for (const y of [0, G + 0.1, F1 + 0.1]) {
+          k.box(paint('#4a2413', 0.5), lx, y, -2.52, 1.5, 2.9, 0.1);
+          k.box(PLASTER, lx, y + 2.9, -2.5, 2, 0.26, 0.2);
+          k.box({ mat: 'neon', c: hex('#ffc27a'), a: [0, 0, 5, 0] }, lx, y + 4.1, -1.3, 0.24, 0.34, 0.24);
+          k.box(IRON, lx, y + 4.44, -1.3, 0.05, 0.8, 0.05);
+        }
+        const p = k.world(lx, 0, -1.3);
+        addLight(p[0], p[2], 7, '#ffb060', 0.75);
+      }
+    });
+  }
+  k.box({ mat: 'walk', c: [1.15, 1.08, 1] }, cx, 0.02, cz, x1 - x0, 0.05, z1 - z0, 'b');
+  for (const [dx, dz] of [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ]) {
+    k.box(PLASTER, cx + dx * 4.6, 0, cz + dz * 3.9, 6, 0.4, 4.6);
+    k.box({ mat: 'terrain' }, cx + dx * 4.6, 0.3, cz + dz * 3.9, 5.5, 0.2, 4.1);
+    solid(k, cx + dx * 4.6, 0, cz + dz * 3.9, 6, 0.45, 4.6);
+  }
+  if (seed === 0) {
+    // the fountain court
+    for (const [r, y, h] of [
+      [1.7, 0, 0.6],
+      [0.35, 0.5, 1.1],
+      [0.95, 1.5, 0.16],
+      [0.2, 1.6, 0.7],
+    ])
+      k.box(PLASTER, cx, y, cz, r * 1.5, h, r * 1.5);
+    solid(k, cx, 0, cz, 2.5, 1.6, 2.5);
+  }
+}
+
+function northFront(k: Kit) {
+  for (const s of [-1, 1]) {
+    const x0 = s < 0 ? -29 : 8.2;
+    const x1 = s < 0 ? -8.2 : 29;
+    const bays = 6;
+    const bay = (x1 - x0) / bays;
+    for (let i = 0; i < bays; i++) {
+      const x = x0 + bay * (i + 0.5);
+      sash(k, x, 1.5, 0, 1.5, 2.3, i * 0.13 + s, true);
+      sash(k, x, G + 0.35, -2.9, 1.5, 3.1, i * 0.17 + s, false);
+      sash(k, x, F1 + 0.6, -2.9, 1.5, 2.9, i * 0.19 + s, false);
+      balustrade(k, x0 + bay * i + 0.55, x0 + bay * (i + 1) - 0.55, G + 0.1, -0.5);
+      balustrade(k, x0 + bay * i + 0.55, x0 + bay * (i + 1) - 0.55, F1 + 0.1, -0.5);
+    }
+    for (let i = 0; i <= bays; i++) column(k, x0 + bay * i, G + 0.05, -0.55, TOP - G - 0.05, 0.46);
+    k.box(PLASTER, (x0 + x1) / 2, F1 - 0.15, -1.45, x1 - x0, 0.28, 2.9);
+    k.box({ mat: 'tile' }, (x0 + x1) / 2, G, -1.45, x1 - x0, 0.06, 2.9, 'b');
+    cornice(k, x0 - 0.4, x1 + 0.4, TOP, 0, 1.15);
+    balustrade(k, x0, x1, TOP + 1, -0.1);
+  }
+}
+
+function plainSide(k: Kit, len: number, bays: number, seed: number) {
+  const h = len / 2;
+  const bay = len / bays;
+  k.box(STONE, 0, 0, -0.2, len, G, 0.62, 'b');
+  k.box(PLASTER, 0, G - 0.1, 0.1, len, 0.34, 0.5);
+  k.box(PLASTER, 0, F1, 0.05, len, 0.24, 0.36);
+  for (let i = 0; i < bays; i++) {
+    const x = -h + bay * (i + 0.5);
+    sash(k, x, 1.5, 0.1, 1.5, 2.3, seed + i * 0.11, true);
+    sash(k, x, G + 0.8, 0, 1.6, 2.8, seed + i * 0.13, true);
+    sash(k, x, F1 + 0.8, 0, 1.6, 2.7, seed + i * 0.17);
+    k.box(PLASTER, x - bay / 2, G, 0.05, 0.5, TOP - G, 0.24);
+  }
+  cornice(k, -h, h, TOP, 0, 1.15);
+  balustrade(k, -h, h, TOP + 1, -0.1, 0.55);
+}
+
+function cornerTower(k: Kit, x: number, z: number, seed: number) {
+  k.at(x, 0, z, 0, () => {
+    const w = 10.4;
+    const h = 19.4;
+    k.box(STONE, 0, 0, 0, w, h, w, 'b');
+    solid(k, 0, 0, 0, w, h + 0.6, w);
+    for (let i = 0; i < 4; i++)
+      k.at(0, 0, 0, (i * Math.PI) / 2, () => {
+        const z1 = w / 2;
+        sash(k, 0, 1.4, z1, 2, 2.6, seed + i, true);
+        sash(k, 0, G + 0.6, z1, 1.9, 3.1, seed + i * 0.3, false);
+        for (const q of [-1.7, 0, 1.7]) sash(k, q, F1 + 0.9, z1, q ? 0.7 : 1.3, 2.7, seed + i + q, true);
+        for (const q of [-1, 1]) k.box(BRICK, q * 3.7, G + 0.5, z1 + 0.02, 1.3, TOP - G - 0.6, 0.1);
+        k.box(PLASTER, 0, G - 0.1, z1 + 0.06, w + 0.3, 0.36, 0.3);
+        cornice(k, -w / 2, w / 2, TOP + 0.2, z1, 1.1);
+        const gable = new Shape([
+          new Vector2(-2.7, 0),
+          new Vector2(2.7, 0),
+          new Vector2(1.5, 1.5),
+          new Vector2(0, 2.1),
+          new Vector2(-1.5, 1.5),
+        ]);
+        k.add(PLASTER, new ExtrudeGeometry(gable, { depth: 0.5, bevelEnabled: false }), move(0, h, z1 - 0.5));
+      });
+    turret(k, 0, h, 0, 2.35, 4.4, 3.4);
+  });
+}
+
+function clockTower(k: Kit) {
+  k.at(0, TOP, -4.7, 0, () => {
+    k.box(STONE, 0, 0, 0, 9.4, 7.4, 9.4, 'b');
+    solid(k, 0, 0, 0, 9.4, 14, 9.4);
+    for (let i = 0; i < 4; i++)
+      k.at(0, 0, 0, (i * Math.PI) / 2, () => {
+        for (const q of [-2.4, 0, 2.4]) sash(k, q, 1.4, 4.7, 1.2, 3.2, i + q * 0.1, true);
+        cornice(k, -4.7, 4.7, 6.6, 4.7);
+        for (const q of [-1, 1]) column(k, q * 3.4, 7.7, 3.35, 5.4, 0.32);
+        k.quad(
+          { mat: 'sign', a: [0, 0, 1.5, 0] },
+          [-1.9, 8.3, 3.07],
+          [1.9, 8.3, 3.07],
+          [1.9, 12.1, 3.07],
+          [-1.9, 12.1, 3.07],
+          signUV('clock'),
+        );
+        k.box(PLASTER, 0, 12.2, 3.1, 4.4, 0.3, 0.4);
+        cornice(k, -3.4, 3.4, 13.1, 3.3, 0.9);
+      });
+    k.box(STONE, 0, 7.4, 0, 6.1, 6.2, 6.1, 'b');
+    turret(k, 0, 14, 0, 2.7, 5.2, 5);
+  });
+}
+
+function entrance(k: Kit) {
+  k.at(0, 0, 3.2, 0, () => {
+    arcade(k, STONE, -7, 7, 0, 0, G, 3, 1.3, 2.7, true);
+    for (const s of [-1, 1])
+      k.at(s * 7, 0, -1.6, (s * Math.PI) / 2, () => arcade(k, STONE, -1.6, 1.6, 0, 0, G, 1, 1, 2.7));
+    k.box(PLASTER, 0, G, -1.6, 14.8, 0.4, 4);
+    balustrade(k, -7, 7, G + 0.4, 0.1);
+    for (const x of [-6.6, -2.4, 2.4, 6.6]) column(k, x, G + 0.4, -2.4, TOP - G - 0.5, 0.42);
+    for (const x of [-4.5, 0, 4.5]) {
+      sash(k, x, G + 0.9, -3.2, 1.8, 3, x, true);
+      sash(k, x, F1 + 0.9, -3.2, 1.8, 2.8, x + 2);
+    }
+    cornice(k, -7.4, 7.4, TOP, -2.2, 1.15);
+    const ped = new Shape([new Vector2(-7.6, 0), new Vector2(7.6, 0), new Vector2(0, 3)]);
+    k.add(PLASTER, new ExtrudeGeometry(ped, { depth: 0.7, bevelEnabled: false }), move(0, TOP + 1.1, -2.7));
+    const uv = signUV('p', 1);
+    k.quad(
+      { mat: 'sign', a: [0, 0, 0.9, 0] },
+      [-2.6, G - 0.95, 0.26],
+      [2.6, G - 0.95, 0.26],
+      [2.6, G - 0.05, 0.26],
+      [-2.6, G - 0.05, 0.26],
+      uv,
+    );
+    for (let i = 0; i < 3; i++) k.box(PLASTER, 0, 0, 0.9 + (2 - i) * 0.38, 15.4, 0.05 + i * 0.05, 0.4);
+  });
+}
+
+export function mainBuilding(k: Kit) {
+  // ground-floor rooms
+  block(k, [-39, -4.5, -9.4, 0], 0, G, true);
+  block(k, [4.5, 39, -9.4, 0], 0, G, true);
+  for (const s of [-1, 1]) {
+    const m = (a: number, b: number): [number, number] => (s < 0 ? [-b, -a] : [a, b]);
+    block(k, [...m(30.6, 39), -52.6, -9.4], 0, TOP, false);
+    block(k, [...m(10.6, 28), -33.5, -29.1], 0, TOP, false);
+    block(k, [...m(4.5, 39), -9.4, -2.9], G, TOP, false);
+    for (const [z0, z1, seed] of [
+      [-26.5, -12, s < 0 ? 0 : 1],
+      [-50, -36.1, 2],
+    ])
+      courtyard(k, [...m(10.6, 28), z0, z1], seed);
+    // tiled corridors around the courts, with slabs above
+    for (const [x0, x1, z0, z1] of [
+      [8, 30.6, -12, -9.4],
+      [8, 30.6, -29.1, -26.5],
+      [8, 30.6, -36.1, -33.5],
+      [8, 30.6, -52.6, -50],
+      [8, 10.6, -50, -12],
+      [28, 30.6, -50, -12],
+    ]) {
+      const [a, b] = m(x0, x1);
+      const [cx, cz, w, d] = [(a + b) / 2, (z0 + z1) / 2, b - a, z1 - z0];
+      k.box({ mat: 'tile' }, cx, 0.02, cz, w, 0.05, d, 'b');
+      for (const y of [G - 0.2, F1 - 0.2, TOP - 0.1]) k.box(PLASTER, cx, y, cz, w, 0.3, d);
+      for (const y of [G + 0.1, F1 + 0.1]) k.box({ mat: 'tile' }, cx, y, cz, w, 0.03, d, 'b');
+      solid(k, cx, TOP - 0.1, cz, w, 0.4, d);
+    }
+  }
+  block(k, [-39, 39, -62, -52.6], 0, TOP, false);
+  block(k, [-8, 8, -52.6, -12], 0, TOP + 2.4, false); // Loke Yew Hall
+  k.box({ mat: 'tile' }, 0, 0.02, -4.4, 9, 0.05, 15.4, 'b');
+  k.box({ mat: 'tile' }, 0, 0.02, -10.7, 16, 0.05, 2.6, 'b');
+  k.box(BRICK, 0, G, -4.7, 9, TOP - G, 9.4, 'b');
+  solid(k, 0, G, -4.7, 78, TOP - G, 9.4);
+  k.box(PLASTER, 0, G - 0.25, -4.7, 9, 0.3, 9.4);
+  for (const x of [-2.6, 2.6])
+    for (const z of [-2, -7]) {
+      k.box({ mat: 'neon', c: hex('#ffcf8a'), a: [0, 0, 6, 0] }, x, 4.2, z, 0.3, 0.45, 0.3);
+      const p = k.world(x, 0, z);
+      addLight(p[0], p[2], 8, '#ffb868', 0.9);
+    }
+  northFront(k);
+  for (const s of [-1, 1]) k.at(s * 39, 0, -31, (s * Math.PI) / 2, () => plainSide(k, 42, 9, s));
+  k.at(0, 0, -62, Math.PI, () => plainSide(k, 58, 13, 3));
+  for (const x of [-34.6, 34.6]) for (const z of [-4.4, -57.6]) cornerTower(k, x, z, x + z);
+  entrance(k);
+  clockTower(k);
+  hipRoof(k, -30, -5, -9.4, -1.5, TOP + 0.6, 2.4);
+  hipRoof(k, 5, 30, -9.4, -1.5, TOP + 0.6, 2.4);
+  for (const s of [-1, 1]) hipRoof(k, s < 0 ? -38.6 : 30.8, s < 0 ? -30.8 : 38.6, -52, -10, TOP + 0.6, 2.4);
+  hipRoof(k, -29, 29, -61.6, -52.8, TOP + 0.6, 2.4);
+  hipRoof(k, -8.4, 8.4, -52.6, -11, TOP + 2.4, 3.6);
+  // floodlighting for the evening
+  for (let x = -36; x <= 36; x += 6) {
+    const p = k.world(x, 0, 2.6);
+    addLight(p[0], p[2], 8, '#ffb469', 0.5);
+  }
+}

@@ -1,0 +1,12 @@
+node_modules
+dist
+reports
+test-results
+.lighthouseci
+src/paraglide
+project.inlang/cache
+.stryker-tmp
+*.tsbuildinfo
+release
+.env*
+!.env.example

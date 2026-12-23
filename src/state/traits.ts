@@ -1,0 +1,47 @@
+/** Koota traits: the live state of the simulation. React reads the singletons, systems write them. */
+import { createWorld, trait } from 'koota';
+
+import { blank, m } from '../i18n';
+import { COLD } from '../logic/heat';
+import type { Text } from '../logic/mission';
+
+export const Vitals = trait({ health: 100, arrest: 0, cash: 0 });
+export const HeatState = trait({ ...COLD, storm: 0 });
+export const Clock = trait({ minutes: 17 * 60 + 38 });
+export const Ride = trait({ name: '', zh: '', kind: '', speed: 0, health: 100, tuned: 0 });
+export const Whereabouts = trait({ id: '', name: '', zh: '' });
+export const Objective = trait({
+  text: () => blank,
+  seconds: -1,
+  progress: 0,
+  total: 0,
+  metres: -1,
+});
+export const Prompt = trait({ text: () => blank });
+export const Camera35 = trait({ active: false, hint: () => blank });
+export const Notice = trait({ title: () => blank, body: () => blank, tone: 'info', seconds: 0 });
+export const Boot = trait({ label: () => m.load_signal as Text, amount: 0 });
+
+export const world = createWorld(
+  Vitals,
+  HeatState,
+  Clock,
+  Ride,
+  Whereabouts,
+  Objective,
+  Prompt,
+  Camera35,
+  Notice,
+  Boot,
+);
+
+/** Shows a message long enough to read it, then clears it on the game clock. */
+export function notify(title: Text, body: Text = blank, tone: 'info' | 'good' | 'bad' = 'info') {
+  world.set(Notice, { title, body, tone, seconds: 2.6 + body().length * 0.07 });
+}
+export function fadeNotice(dt: number) {
+  const n = world.get(Notice);
+  if (!n || n.seconds <= 0) return;
+  const seconds = n.seconds - dt;
+  world.set(Notice, seconds > 0 ? { seconds } : { title: blank, body: blank, seconds: 0 });
+}

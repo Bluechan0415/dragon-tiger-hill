@@ -1,0 +1,16 @@
+name: Set up
+description: Install Bun and the locked dependencies, and optionally a browser.
+inputs:
+  browser:
+    description: Set to true to install Chromium for Playwright.
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      with: { bun-version-file: package.json }
+    - run: bun install --frozen-lockfile
+      shell: bash
+    - if: inputs.browser == 'true'
+      run: bunx playwright install --with-deps chromium
+      shell: bash

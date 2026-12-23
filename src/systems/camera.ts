@@ -1,0 +1,123 @@
+/** Third-person camera on yomotsu's camera-controls, with Rapier handling wall collision. */
+import type { World } from '@dimforge/rapier3d-compat';
+import CameraControls from 'camera-controls';
+import {
+  Box3,
+  Matrix4,
+  type PerspectiveCamera,
+  Quaternion,
+  Raycaster,
+  Sphere,
+  Spherical,
+  Vector2,
+  Vector3,
+  Vector4,
+} from 'three/webgpu';
+
+import { castWorld } from '../core/physics';
+import { damp, wrapPi } from '../logic/math';
+
+CameraControls.install({
+  THREE: { Box3, Matrix4, Quaternion, Raycaster, Sphere, Spherical, Vector2, Vector3, Vector4 },
+});
+
+export interface Framing {
+  target: Vector3;
+  distance: number;
+  height: number;
+  fov: number;
+  behind: number | null;
+  speed: number;
+}
+
+export class CameraRig {
+  private readonly controls: CameraControls;
+  private readonly focus = new Vector3();
+  private readonly dir = new Vector3();
+  private reach = 5;
+  private idle = 9;
+  private shake = 0;
+
+  constructor(
+    readonly camera: PerspectiveCamera,
+    private readonly world: World,
+  ) {
+    this.controls = new CameraControls(camera);
+    Object.assign(this.controls, {
+      minPolarAngle: 0.32,
+      maxPolarAngle: 1.86,
+      smoothTime: 0.09,
+      minDistance: 0.4,
+      maxDistance: 60,
+    });
+  }
+  get yaw() {
+    return this.controls.azimuthAngle;
+  }
+  /** Camera kick, 0–1. */
+  jolt(power: number) {
+    this.shake = Math.max(this.shake, Math.min(1, power));
+  }
+
+  /** Brings the view up to the horizon. */
+  level() {
+    void this.controls.rotatePolarTo(1.54, false);
+  }
+  snap(target: Vector3, heading: number) {
+    this.focus.copy(target);
+    void this.controls.moveTo(target.x, target.y, target.z, false);
+    void this.controls.rotateTo(heading + Math.PI, 1.32, false);
+  }
+
+  /** A fixed film shot of someone's face, moved closer if a wall is in the way. */
+  film(eye: Vector3, at: Vector3, fov: number) {
+    this.dir.copy(eye).sub(at);
+    const reach = this.dir.length();
+    this.dir.normalize();
+    const hit = castWorld(this.world, at, this.dir, reach + 0.3);
+    this.camera.position.copy(at).addScaledVector(this.dir, hit === null ? reach : Math.max(0.6, hit - 0.3));
+    this.camera.lookAt(at);
+    this.camera.fov = fov;
+    this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld();
+  }
+
+  update(dt: number, look: { x: number; y: number }, f: Framing, shakeOn: boolean) {
+    const moved = Math.abs(look.x) + Math.abs(look.y) > 0.0004;
+    this.idle = moved ? 0 : this.idle + dt;
+    if (moved) void this.controls.rotate(-look.x, -look.y, true);
+    // after a moment without input the camera swings back behind a moving vehicle
+    if (f.behind !== null && this.idle > 0.9 && f.speed > 3) {
+      const want = f.behind + Math.PI;
+      const pull = wrapPi(want - this.controls.azimuthAngle) * Math.min(1, dt * 2.6);
+      const tilt = (1.3 - this.controls.polarAngle) * Math.min(1, dt * 1.6);
+      void this.controls.rotate(pull, tilt, false);
+    }
+    const stiff = f.behind === null ? 16 : 24;
+    this.focus.set(
+      damp(this.focus.x, f.target.x, stiff, dt),
+      damp(this.focus.y, f.target.y + f.height, 14, dt),
+      damp(this.focus.z, f.target.z, stiff, dt),
+    );
+    const [az, po] = [this.controls.azimuthAngle, this.controls.polarAngle];
+    this.dir.set(Math.sin(po) * Math.sin(az), Math.cos(po), Math.sin(po) * Math.cos(az));
+    const hit = castWorld(this.world, this.focus, this.dir, f.distance + 0.4);
+    const free = hit === null ? f.distance : Math.max(0.5, hit - 0.35);
+    this.reach = free < this.reach ? damp(this.reach, free, 30, dt) : damp(this.reach, free, 4, dt);
+    void this.controls.moveTo(this.focus.x, this.focus.y, this.focus.z, false);
+    void this.controls.dollyTo(this.reach, false);
+    this.controls.update(dt);
+    this.shake = damp(this.shake, 0, 5, dt);
+    if (shakeOn && this.shake > 0.01) {
+      const s = this.shake * 0.16;
+      this.camera.position.x += (Math.random() - 0.5) * s;
+      this.camera.position.y += (Math.random() - 0.5) * s;
+    }
+    const fov = damp(this.camera.fov, f.fov, 5, dt);
+    if (Math.abs(fov - this.camera.fov) > 0.01) {
+      this.camera.fov = fov;
+      this.camera.updateProjectionMatrix();
+    }
+    this.camera.updateMatrixWorld();
+  }
+}

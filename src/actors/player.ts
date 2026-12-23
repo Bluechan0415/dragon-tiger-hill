@@ -1,0 +1,213 @@
+/** Kit Mak: on foot, behind a wheel, or hanging from an umbrella over Sai Ying Pun. */
+import { ColliderDesc, type Collider, type KinematicCharacterController, type World } from '@dimforge/rapier3d-compat';
+import { Group, Matrix4, Mesh, type Material, Vector3, CylinderGeometry, SphereGeometry } from 'three/webgpu';
+
+import { hex, Kit } from '../core/geo';
+import { EVERYTHING, GROUP, groups } from '../core/physics';
+import { fallDamage, glide, type Flight } from '../logic/glide';
+import { damp, wrapPi } from '../logic/math';
+import type { Mode } from '../logic/mission';
+import type { Intent } from '../systems/input';
+import type { Look } from './people';
+import { Person } from './people';
+import type { Vehicle } from './vehicle';
+
+const HALF = 0.55;
+const RADIUS = 0.3;
+export interface Weather {
+  windX: number;
+  windZ: number;
+  storm: number;
+  lift: number;
+}
+
+/** Delivery umbrella: eight jade panels and a hooked handle. */
+function umbrella(material: Material) {
+  const k = new Kit(0);
+  for (let i = 0; i < 8; i++)
+    k.add(
+      { mat: 'body', c: hex(i % 2 ? '#1f8f72' : '#e9dcbc'), a: [0.6, 0, 0.05, 0] },
+      new SphereGeometry(1.05, 3, 6, (i * Math.PI) / 4, Math.PI / 4, 0, Math.PI * 0.36),
+    );
+  const steel = { mat: 'body', c: hex('#3a3f41'), a: [0.4, 0.8, 0, 0] as [number, number, number, number] };
+  k.add(steel, new CylinderGeometry(0.014, 0.014, 1.15, 6), new Matrix4().makeTranslation(0, 0.5, 0));
+  k.add(
+    { mat: 'body', c: hex('#6b3f22'), a: [0.5, 0, 0, 0] },
+    new CylinderGeometry(0.024, 0.024, 0.2, 8),
+    new Matrix4().makeTranslation(0, -0.06, 0),
+  );
+  const g = k.geo('body', 0, 0).build();
+  const mesh = new Mesh(g, material);
+  mesh.castShadow = true;
+  mesh.visible = false;
+  return mesh;
+}
+
+export class Player {
+  readonly group = new Group();
+  readonly position = new Vector3();
+  readonly velocity = new Vector3();
+  readonly person: Person;
+  heading = Math.PI;
+  mode: Mode = 'foot';
+  vehicle: Vehicle | null = null;
+  grounded = true;
+  /** Set while a one-shot animation owns the body. */
+  busy = 0;
+  private readonly body: Collider;
+  private readonly kcc: KinematicCharacterController;
+  private readonly canopy: Mesh;
+  private air = 0;
+
+  constructor(world: World, look: Look, material: Material) {
+    this.person = new Person(look);
+    this.canopy = umbrella(material);
+    this.group.add(this.person.root, this.canopy);
+    this.body = world.createCollider(
+      ColliderDesc.capsule(HALF, RADIUS).setCollisionGroups(groups(GROUP.player, EVERYTHING)),
+    );
+    this.kcc = world.createCharacterController(0.03);
+    this.kcc.enableAutostep(0.42, 0.15, false);
+    this.kcc.enableSnapToGround(0.45);
+    this.kcc.setMaxSlopeClimbAngle(0.95);
+    this.kcc.setApplyImpulsesToDynamicBodies(true);
+    this.kcc.setCharacterMass(75);
+  }
+  get speed() {
+    return this.vehicle ? Math.abs(this.vehicle.speed) : Math.hypot(this.velocity.x, this.velocity.z);
+  }
+
+  teleport(x: number, y: number, z: number, heading = this.heading) {
+    this.position.set(x, y + 0.05, z);
+    this.velocity.set(0, 0, 0);
+    this.heading = heading;
+    this.mode = 'foot';
+    this.air = 0;
+    this.body.setTranslation({ x, y: y + HALF + RADIUS + 0.05, z });
+  }
+
+  board(v: Vehicle) {
+    this.vehicle = v;
+    this.mode = 'vehicle';
+    this.body.setEnabled(false);
+    this.canopy.visible = false;
+  }
+  /** Steps out on the side with room. Returns the vehicle left behind. */
+  leave(blocked: (x: number, z: number) => boolean): Vehicle | null {
+    const v = this.vehicle;
+    if (!v) return null;
+    this.vehicle = null;
+    this.body.setEnabled(true);
+    const side = v.model.half[0] + 0.75;
+    const spot = [1, -1].map(
+      (s) =>
+        new Vector3(v.position.x + v.forward.z * side * s, v.position.y + 0.3, v.position.z - v.forward.x * side * s),
+    );
+    const p = spot.find((q) => !blocked(q.x, q.z)) ?? spot[0].setY(v.position.y + v.model.half[1] * 2 + 1);
+    this.teleport(p.x, p.y, p.z, v.heading);
+    this.velocity.copy(v.forward).multiplyScalar(v.speed * 0.5);
+    return v;
+  }
+
+  /** @returns damage taken from falling this step */
+  step(dt: number, intent: Intent, yaw: number, w: Weather): number {
+    if (this.vehicle) return 0;
+    this.busy = Math.max(0, this.busy - dt);
+    const amount = this.busy > 0 ? 0 : Math.min(1, Math.hypot(intent.x, intent.y));
+    const aim = Math.atan2(intent.x, intent.y) + yaw;
+    if (this.mode === 'glide') this.fly(dt, intent, yaw, w);
+    else {
+      const top = intent.held.sprint ? 7.8 : amount < 0.55 ? 1.6 : 4.3;
+      const [vx, vz] = [Math.sin(aim) * top * amount, Math.cos(aim) * top * amount];
+      const grip = this.grounded ? 11 : 2;
+      this.velocity.x = damp(this.velocity.x, vx, grip, dt);
+      this.velocity.z = damp(this.velocity.z, vz, grip, dt);
+      if (amount > 0.05) this.heading += wrapPi(aim - this.heading) * Math.min(1, dt * 11);
+      this.velocity.y = this.grounded ? -2 : this.velocity.y - 19 * dt;
+      if (this.grounded && intent.pressed.jump && this.busy <= 0) {
+        this.velocity.y = 7.1;
+        this.grounded = false;
+        this.air = 0.05;
+      } else if (!this.grounded && intent.pressed.jump && this.air > 0.18) {
+        this.mode = 'glide';
+        this.canopy.visible = true;
+      }
+    }
+    const falling = -this.velocity.y;
+    const d = this.velocity.clone().multiplyScalar(dt);
+    this.kcc.computeColliderMovement(this.body, d, undefined, groups(GROUP.player, EVERYTHING ^ GROUP.player));
+    const m = this.kcc.computedMovement();
+    const p = this.body.translation();
+    this.body.setTranslation({ x: p.x + m.x, y: p.y + m.y, z: p.z + m.z });
+    this.position.set(p.x + m.x, p.y + m.y - HALF - RADIUS - 0.03, p.z + m.z);
+    const was = this.grounded;
+    this.grounded = this.kcc.computedGrounded() && this.velocity.y <= 0.5;
+    this.air = this.grounded ? 0 : this.air + dt;
+    if (this.mode === 'glide' && Math.hypot(m.x, m.z) < Math.hypot(d.x, d.z) * 0.35) this.velocity.multiplyScalar(0.5);
+    if (this.grounded && !was) {
+      const soft = this.mode === 'glide';
+      this.mode = 'foot';
+      this.canopy.visible = false;
+      if (falling > 6) {
+        this.person.play('land', 1.6, 0.05);
+        this.busy = 0.28;
+      }
+      return soft ? 0 : fallDamage(falling);
+    }
+    return 0;
+  }
+
+  private fly(dt: number, intent: Intent, yaw: number, w: Weather) {
+    const steer = intent.x;
+    this.heading += (wrapPi(yaw + Math.PI - this.heading) * 0.9 - steer * 1.5) * dt * 1.6;
+    const f: Flight = glide(
+      { vx: this.velocity.x, vy: this.velocity.y, vz: this.velocity.z },
+      { heading: this.heading, pull: -intent.y, windX: w.windX, windZ: w.windZ, storm: w.storm, lift: w.lift },
+      dt,
+    );
+    this.velocity.set(f.vx, f.vy, f.vz);
+    if (intent.pressed.jump) {
+      this.mode = 'foot';
+      this.canopy.visible = false;
+    }
+  }
+
+  /** Plays a one-shot such as a kick; movement is locked meanwhile. */
+  act(clip: 'kick' | 'knock', seconds: number) {
+    this.busy = seconds;
+    this.person.play(clip, 1.25, 0.06);
+  }
+
+  animate(dt: number, photo: boolean) {
+    const { root } = this.person;
+    if (this.vehicle) {
+      const v = this.vehicle;
+      this.position.copy(v.position);
+      this.heading = v.heading;
+      const open = v.kind === 'scooter';
+      this.person.root.visible = true;
+      const [sx, sy, sz] = v.model.seat;
+      root.position
+        .set(sx, sy - (open ? 0.12 : 0.42), sz)
+        .applyQuaternion(v.rotation)
+        .add(v.position);
+      root.quaternion.copy(v.rotation);
+      this.person.play(open ? 'ride' : 'drive', 1, 0.05);
+    } else {
+      root.visible = true;
+      root.position.copy(this.position);
+      root.rotation.set(0, this.heading, 0);
+      if (this.mode === 'glide') {
+        this.person.play('hang', 1, 0.15);
+        this.canopy.position.copy(this.position).add(new Vector3(0, 2.02, 0));
+        this.canopy.rotation.set(0.22, this.heading, 0, 'YXZ');
+      } else if (this.busy <= 0) {
+        if (photo) this.person.play('photo', 1, 0.12);
+        else if (!this.grounded && this.air > 0.14) this.person.play('air', 1, 0.15);
+        else this.person.move(this.speed);
+      }
+    }
+    if (photo) this.person.root.visible = false;
+    this.person.update(dt);
+  }
+}

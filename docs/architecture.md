@@ -1,0 +1,40 @@
+# Architecture
+
+```mermaid
+flowchart LR
+  messages[messages/*.json] --> i18n
+  logic[src/logic: rules] --> game
+  world[src/world: the place] --> game
+  actors[src/actors: people and vehicles] --> game
+  systems[src/systems: input, camera, police, sound] --> game
+  game[src/game: director and frame loop] --> state
+  state[src/state] --> ui[src/ui]
+  i18n --> game
+  i18n --> ui
+```
+
+`src/logic` is pure and has no imports from the rest of the game, so it is where rules are tested and mutated. The engine never imports the interface. `rules/no-suppressions.yml` enforces both.
+
+## Where state lives
+
+| Kind                                                | Library                 | Why                                                                                                                                           |
+| --------------------------------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| What may happen now (title, playing, scene, paused) | XState                  | Impossible transitions are impossible. The finale once stalled because a choice was requested during a scene, and the chart made that visible |
+| Live values (health, heat, objective)               | koota                   | Systems write them 60 times a second and React reads only what it shows                                                                       |
+| Settings and saves                                  | Zustand, checked by Zod | Persistence, and a corrupt save becomes a new game                                                                                            |
+
+React components have no effects. Canvas and joystick code attaches through ref callbacks that return their cleanup, and anything timed runs from `Game.onDisplay`.
+
+## One frame
+
+`Game.tick(dt)` reads input, moves physics in fixed 1/60 second steps, runs traffic, crowd, police and mission checks, then weather and light. `Graphics.render` draws. They are separate so tests can run minutes of play in seconds.
+
+## The place
+
+Coordinates are in metres with north at negative z. `src/world/layout.ts` is the survey: streets, terraces and heights. The terrain mesh and the physics use the same height grid. Buildings are generated from footprints, the Main Building is modelled by hand from photographs and drawings, and signs are painted onto one atlas.
+
+Static geometry is merged by material and tile. A chase at signal 9 takes about 330 draw calls.
+
+## Text
+
+Paraglide compiles each message to a function. Text that is stored, such as an objective, is stored as the function and called when shown, so changing language mid-mission works. To add a language, add its tag to `project.inlang/settings.json`, copy a file in `messages/`, and add its own name to `LANGUAGES` in `src/i18n.ts`.

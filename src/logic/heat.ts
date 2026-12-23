@@ -1,0 +1,58 @@
+/**
+ * Heat is weather. Hong Kong's tropical cyclone signals run 1, 3, 8, 9, 10 — so does the trouble you are in.
+ * Every notch raises both the pursuit and the storm.
+ */
+import { clamp, lerp } from './math';
+
+export const SIGNALS = [0, 1, 3, 8, 9, 10] as const;
+export type Signal = (typeof SIGNALS)[number];
+const THRESHOLDS = [0, 8, 26, 48, 70, 90] as const;
+const STORM = [0, 0.14, 0.4, 0.68, 0.86, 1] as const;
+/** Officers dispatched on foot and by car at each level. */
+const FORCE = [
+  { foot: 0, cars: 0 },
+  { foot: 2, cars: 0 },
+  { foot: 2, cars: 1 },
+  { foot: 3, cars: 2 },
+  { foot: 3, cars: 3 },
+  { foot: 4, cars: 4 },
+] as const;
+
+export const CRIMES = { bump: 5, joyride: 9, shove: 7, wreck: 12, ram: 14 } as const;
+export type Crime = keyof typeof CRIMES;
+
+export interface Heat {
+  points: number;
+  /** Seconds since anyone in uniform last saw you. */
+  unseen: number;
+}
+export const COLD: Heat = { points: 0, unseen: 0 };
+/** Seconds out of sight before heat begins to fall. */
+export const COOL_DELAY = 7;
+const COOL_RATE = 4.5;
+
+export const heatLevel = (points: number): number => THRESHOLDS.findLastIndex((t) => points >= t);
+export const signalFor = (points: number): Signal => SIGNALS[heatLevel(points)];
+export const forceFor = (points: number) => FORCE[heatLevel(points)];
+
+export function offend(h: Heat, crime: Crime): Heat {
+  return { points: clamp(h.points + CRIMES[crime], 0, 100), unseen: 0 };
+}
+export function cool(h: Heat, dt: number, seen: boolean): Heat {
+  if (h.points <= 0) return COLD;
+  if (seen) return { points: h.points, unseen: 0 };
+  const unseen = h.unseen + dt;
+  return { unseen, points: unseen > COOL_DELAY ? Math.max(0, h.points - COOL_RATE * dt) : h.points };
+}
+/** Storm strength 0–1: whichever is worse, the forecast the story demands or the one you earned. */
+export function stormFor(points: number, forecast: number): number {
+  const i = heatLevel(points);
+  const next = Math.min(i + 1, STORM.length - 1);
+  const [lo, hi] = [THRESHOLDS[i], i === next ? 100 : THRESHOLDS[next]];
+  return Math.max(forecast, lerp(STORM[i], STORM[next], clamp((points - lo) / (hi - lo)) * 0.5));
+}
+/** The arrest meter: fills while an officer is on top of you and you are not moving. */
+export function arrest(meter: number, dt: number, officerDistance: number, speed: number): number {
+  const caught = officerDistance < 2.4 && speed < 3;
+  return clamp(meter + (caught ? dt / 1.8 : -dt / 1.1));
+}

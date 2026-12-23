@@ -1,0 +1,235 @@
+/** Trees, palms and undergrowth. Trees were grown by ez-tree at build time; palms are swept here. */
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Group,
+  InstancedMesh,
+  type Material,
+  Matrix4,
+  Quaternion,
+  Vector3,
+} from 'three/webgpu';
+
+import trees from '../assets/trees.json';
+import { Geo, hex, type RGB, type V4 } from '../core/geo';
+import { rng } from '../core/rng';
+import { FOOTPRINTS, isFree } from './city';
+import { BOUNDS, groundY, PADS, road, roadsNear, terrainY, verge } from './layout';
+
+type Part = (typeof trees)['banyan']['wood'];
+type Species = 'banyan' | 'street' | 'forest' | 'shrub' | 'palm';
+
+const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.codePointAt(0) ?? 0).buffer;
+function decode(part: Part, leaf: boolean, tint: RGB): BufferGeometry {
+  const p = Float32Array.from(new Int16Array(bytes(part.p)), (v) => v / 1000);
+  const n = Float32Array.from(new Int8Array(bytes(part.n)), (v) => v / 127);
+  const t = Float32Array.from(new Uint8Array(bytes(part.t)), (v, i) =>
+    i % 2 ? v / 255 : leaf ? (v / 255) * 0.49 : v / 255,
+  );
+  const count = p.length / 3;
+  const color = new Float32Array(count * 3);
+  const aux = new Float32Array(count * 4);
+  let top = 0;
+  for (let i = 0; i < count; i++) top = Math.max(top, p[i * 3 + 1]);
+  for (let i = 0; i < count; i++) {
+    const h = p[i * 3 + 1] / top;
+    const shade = leaf ? 0.55 + 0.6 * h : 1;
+    for (let c = 0; c < 3; c++) color[i * 3 + c] = tint[c] * shade;
+    aux[i * 4] = leaf ? h * h : 0.92;
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(p, 3));
+  g.setAttribute('normal', new BufferAttribute(n, 3));
+  g.setAttribute('uv', new BufferAttribute(t, 2));
+  g.setAttribute('color', new BufferAttribute(color, 3));
+  g.setAttribute('aux', new BufferAttribute(aux, 4));
+  g.setIndex(new BufferAttribute(new Uint16Array(bytes(part.i)), 1));
+  return g;
+}
+
+/** Royal palm: ringed trunk, green crownshaft, arching fronds. */
+function palm(): { wood: BufferGeometry; leaf: BufferGeometry } {
+  const wood = new Geo();
+  const leaf = new Geo();
+  const H = 9.5;
+  const rings = 9;
+  const seg = 9;
+  const trunk = hex('#b6aa98');
+  const crown = hex('#5f8a3c');
+  for (let i = 0; i <= rings; i++) {
+    const t = i / rings;
+    const r = t > 0.86 ? 0.17 : 0.25 - 0.1 * t + 0.05 * Math.exp(-((t - 0.45) ** 2) * 18) + (t === 0 ? 0.08 : 0);
+    for (let j = 0; j <= seg; j++) {
+      const a = (j / seg) * Math.PI * 2;
+      wood.vert(
+        Math.cos(a) * r,
+        t * H,
+        Math.sin(a) * r,
+        Math.cos(a),
+        0,
+        Math.sin(a),
+        0,
+        0,
+        t > 0.84 ? crown : trunk,
+        [0.85, 0, 0, 0],
+        [0, 0, 0, 0],
+      );
+      if (i < rings && j < seg) {
+        const o = i * (seg + 1) + j;
+        wood.idx.push(o, o + seg + 1, o + 1, o + 1, o + seg + 1, o + seg + 2);
+      }
+    }
+  }
+  const r = rng(6);
+  const fronds = 15;
+  for (let f = 0; f < fronds; f++) {
+    const a = (f / fronds) * Math.PI * 2 * 2.4;
+    const lift = 1.15 - (f / fronds) * 1.5;
+    const L = r.range(2.9, 3.6);
+    const [dx, dz] = [Math.cos(a), Math.sin(a)];
+    const o = leaf.count;
+    const cuts = 5;
+    for (let i = 0; i <= cuts; i++) {
+      const t = i / cuts;
+      const out = L * t * (1 - 0.14 * t);
+      const y = H + 0.1 + lift * t * 1.6 - t * t * 2.1;
+      for (const s of [-1, 0, 1]) {
+        const w = s * 0.62 * Math.sin(Math.PI * (0.16 + 0.8 * t));
+        const tint: RGB = [0.95 + 0.25 * t, 1.05 + 0.2 * t, 0.85];
+        const aux: V4 = [0.5 + t, 0, 0, 0];
+        leaf.vert(
+          dx * out - dz * w,
+          y - Math.abs(w) * 0.45,
+          dz * out + dx * w,
+          dx * 0.3,
+          0.9,
+          dz * 0.3,
+          0.505 + t * 0.48,
+          0.5 + s * 0.48,
+          tint,
+          aux,
+          [0, 0, 0, 0],
+        );
+      }
+      if (i < cuts)
+        for (const s of [0, 1]) {
+          const q = o + i * 3 + s;
+          leaf.idx.push(q, q + 3, q + 1, q + 1, q + 3, q + 4);
+        }
+    }
+  }
+  return { wood: wood.build(), leaf: leaf.build() };
+}
+
+interface Plant {
+  x: number;
+  y: number;
+  z: number;
+  s: number;
+  r: number;
+}
+
+export function buildNature(mats: Record<string, Material>, density: number): Group {
+  const r = rng(1998);
+  const plants: Record<Species, Plant[]> = { banyan: [], street: [], forest: [], shrub: [], palm: [] };
+  const put = (kind: Species, x: number, z: number, s = 1, y = groundY(x, z)) =>
+    plants[kind].push({ x, y: y - 0.08, z, s: s * r.range(0.86, 1.16), r: r.range(0, 6.28) });
+  // palms in the four courtyards and along the Main Building forecourt
+  for (const cx of [78.7, 117.3])
+    for (const cz of [-8.75, 15.05])
+      for (const [dx, dz] of [
+        [-4.6, -3.9],
+        [4.6, -3.9],
+        [-4.6, 3.9],
+        [4.6, 3.9],
+      ])
+        put('palm', cx + dx, cz + dz, 1.12, 55.4);
+  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) put('palm', 98 + s * (11 + i * 3.6), -30.4, 0.86);
+  // wall trees: banyans gripping the masonry of Bonham and Pok Fu Lam Road
+  const pfl = road('PFL');
+  for (let i = 40; i < pfl.n - 60; i += 11) {
+    const o = verge(pfl) + 2.6;
+    const x = pfl.x[i] - pfl.tz[i] * -o;
+    const z = pfl.z[i] + pfl.tx[i] * -o;
+    if (x < 215 && x > -320 && roadsNear(x, z, 14).every((n) => n.road === pfl || n.d > verge(n.road) + 3))
+      put('banyan', x, z, 0.8);
+  }
+  for (const [x, z, s] of [
+    [-26, 78, 1.05],
+    [38, 78, 0.8],
+    [44, 108, 0.9],
+    [158, -8, 0.75],
+    [158, 30, 0.8],
+    [-124, 62, 0.8],
+    [186, 42, 0.8],
+    [52, 44, 0.7],
+    [-292, 62, 0.9],
+    [-140, 58, 0.7],
+  ])
+    put('banyan', x, z, s);
+  for (let x = -222; x < 40; x += 13)
+    for (const z of [31.4, 50]) if (r.chance(0.8) && Math.abs(x + 118) > 9) put('street', x + r.range(-2, 2), z, 0.82);
+  for (const p of PADS)
+    for (let i = 0; i < 34; i++) {
+      const edge = r.chance(0.5);
+      const x = edge ? r.range(p.x0, p.x1) : r.pick([p.x0 + 1, p.x1 - 1]);
+      const z = edge ? r.pick([p.z0 + 1, p.z1 - 1]) : r.range(p.z0, p.z1);
+      if (roadsNear(x, z, 12).every((n) => n.d > verge(n.road) + 1.5)) put('shrub', x, z, r.range(0.55, 0.95));
+    }
+  // street trees along the harbour road
+  for (const id of ['CRW', 'QRW']) {
+    const q = road(id);
+    for (let i = 14; i < q.n - 10; i += 13) {
+      const o = -(q.hw + 1.4);
+      const x = q.x[i] - q.tz[i] * o;
+      const z = q.z[i] + q.tx[i] * o;
+      if (id === 'CRW' && roadsNear(x, z, 20).every((n) => n.road === q || n.d > verge(n.road) + 4))
+        put('street', x, z, 0.78);
+    }
+  }
+  // forest on the slopes of Lung Fu Shan and every unbuilt bank below it
+  const gap = 11.5 / Math.sqrt(density);
+  for (let z = -120; z < BOUNDS.maxZ - 4; z += gap)
+    for (let x = BOUNDS.minX + 6; x < BOUNDS.maxX - 6; x += gap) {
+      const [px, pz] = [x + r.range(-0.45, 0.45) * gap, z + r.range(-0.45, 0.45) * gap];
+      if (!isFree(px, pz) || PADS.some((p) => px > p.x0 - 3 && px < p.x1 + 3 && pz > p.z0 - 3 && pz < p.z1 + 3))
+        continue;
+      if (
+        roadsNear(px, pz, 16).some((n) => n.d < verge(n.road) + 3.4) ||
+        FOOTPRINTS.some((f) => Math.hypot(f.x - px, f.z - pz) < Math.max(f.w, f.d) * 0.72)
+      )
+        continue;
+      if (pz < 60 && r.chance(0.35)) continue;
+      put(r.chance(0.16) ? 'street' : 'forest', px, pz, r.range(0.95, 1.6), terrainY(px, pz));
+      if (r.chance(0.35 * density)) put('shrub', px + 3, pz + 2, r.range(0.9, 1.5), terrainY(px + 3, pz + 2));
+    }
+  const bark = hex('#5b4a3a');
+  const grown = (kind: Exclude<Species, 'palm'>, tint: string) => ({
+    wood: decode(trees[kind].wood, false, bark),
+    leaf: decode(trees[kind].leaf, true, hex(tint)),
+  });
+  const parts = {
+    banyan: grown('banyan', '#d6e6b4'),
+    street: grown('street', '#e6f2b0'),
+    forest: grown('forest', '#c4dba6'),
+    shrub: grown('shrub', '#d8f0a8'),
+    palm: palm(),
+  };
+  const group = new Group();
+  const [m, q, v, sc, up] = [new Matrix4(), new Quaternion(), new Vector3(), new Vector3(), new Vector3(0, 1, 0)];
+  const SECTOR = 210;
+  for (const kind of ['banyan', 'street', 'forest', 'shrub', 'palm'] as const) {
+    const sectors = Map.groupBy(plants[kind], (p) => `${Math.floor(p.x / SECTOR)}|${Math.floor(p.z / SECTOR)}`);
+    for (const list of sectors.values())
+      for (const part of ['wood', 'leaf'] as const) {
+        const mesh = new InstancedMesh(parts[kind][part], part === 'wood' ? mats['prop'] : mats['leaf'], list.length);
+        for (const [i, p] of list.entries())
+          mesh.setMatrixAt(i, m.compose(v.set(p.x, p.y, p.z), q.setFromAxisAngle(up, p.r), sc.setScalar(p.s)));
+        mesh.castShadow = kind !== 'shrub';
+        mesh.receiveShadow = true;
+        mesh.name = `${kind}-${part}`;
+        group.add(mesh);
+      }
+  }
+  return group;
+}

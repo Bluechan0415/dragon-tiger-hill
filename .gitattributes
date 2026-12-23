@@ -1,0 +1,5 @@
+* text=auto eol=lf
+bun.lock linguist-generated
+src/assets/** linguist-generated
+.claude/skills/** linguist-vendored
+.claude/skills/playtest/** -linguist-vendored

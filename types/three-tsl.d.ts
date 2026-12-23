@@ -1,0 +1,96 @@
+/**
+ * Project typing for `three/tsl` (wired up through `paths` in tsconfig.json).
+ *
+ * Upstream typings model every GLSL overload, which makes long node chains impractical to check.
+ * This declares what the game uses: chainable nodes, swizzles and the functions below. Because the
+ * module itself is typed here, no source file needs a cast to write shaders.
+ */
+import type { Color, Texture, Vector2, Vector3, Vector4 } from 'three/webgpu';
+
+type C = 'x' | 'y' | 'z' | 'w';
+type K = 'r' | 'g' | 'b' | 'a';
+type Swizzle = C | K | `${C}${C}` | `${C}${C}${C}` | `${K}${K}` | `${K}${K}${K}`;
+type Unary =
+  | 'negate'
+  | 'length'
+  | 'abs'
+  | 'cos'
+  | 'sin'
+  | 'toVar'
+  | 'oneMinus'
+  | 'normalize'
+  | 'saturate'
+  | 'fract'
+  | 'floor';
+type Binary = 'add' | 'sub' | 'mul' | 'div' | 'mod' | 'max' | 'min' | 'pow' | 'dot' | 'step';
+type Compare = 'greaterThan' | 'lessThan' | 'equal' | 'and' | 'or';
+
+export type Num = Nd | number;
+interface Chain
+  extends
+    Record<Swizzle, Nd>,
+    Record<Unary, () => Nd>,
+    Record<Binary, (...v: Num[]) => Nd>,
+    Record<Compare, (v: Num) => Nd> {
+  level(v: Num): Nd;
+  assign(v: Num): Nd;
+  addAssign(v: Num): Nd;
+  mulAssign(v: Num): Nd;
+  setName(name: string): Nd;
+}
+/** A chainable shader node. */
+export interface Nd extends Chain {
+  readonly isNode: true;
+}
+export interface UniformNd<T> extends Nd {
+  value: T;
+}
+
+type F1 = (a: Num) => Nd;
+type F2 = (a: Num, b: Num) => Nd;
+type F3 = (a: Num, b: Num, c: Num) => Nd;
+type FN = (...a: Num[]) => Nd;
+
+export const abs: F1,
+  cos: F1,
+  exp: F1,
+  float: F1,
+  floor: F1,
+  fract: F1,
+  fwidth: F1,
+  hash: F1,
+  length: F1,
+  normalize: F1,
+  oneMinus: F1,
+  saturate: F1,
+  sin: F1,
+  sqrt: F1,
+  transformNormalToView: F1;
+export const cross: F2, dot: F2, pow: F2, reflect: F2, step: F2, atan: F2;
+export const clamp: F3, mix: F3, select: F3, smoothstep: F3;
+export const max: FN, min: FN, vec2: FN, vec3: FN, vec4: FN;
+export const cameraPosition: Nd,
+  instanceIndex: Nd,
+  normalGeometry: Nd,
+  normalWorld: Nd,
+  positionGeometry: Nd,
+  positionLocal: Nd,
+  positionWorld: Nd,
+  screenUV: Nd,
+  time: Nd;
+export function uv(): Nd;
+export function attribute(name: string, type: string): Nd;
+export function texture(map: Texture, uv?: Nd): Nd;
+export function normalMap(sample: Nd, scale?: Num): Nd;
+export function uniform(value: number): UniformNd<number>;
+export function uniform<T extends Color | Vector2 | Vector3 | Vector4>(value: T): UniformNd<T>;
+export function fog(color: Nd, factor: Nd): Nd;
+export function Loop(count: number, body: (v: { i: Nd }) => void): void;
+export function Fn<A extends Num[]>(body: (args: A) => Nd): (...args: A) => Nd;
+export function varying(node: Nd): Nd;
+export function pass(
+  scene: object,
+  camera: object,
+  options?: object,
+): Nd & { getTextureNode(name?: string): Nd; getLinearDepthNode(): Nd; setResolutionScale(v: number): void };
+export function renderOutput(color: Nd, toneMapping?: number, colorSpace?: string): Nd;

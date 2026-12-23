@@ -1,0 +1,27 @@
+# Design
+
+## The idea
+
+Hong Kong street nameplates are white enamel with a black border, and the ones at junctions end in arrows that point down the street. The interface is built from those plates. Buttons that move the story forward are arrow plates. Everything else is a plain plate or nothing at all.
+
+## Tokens
+
+| Token    | Value     | Used for                                             |
+| -------- | --------- | ---------------------------------------------------- |
+| `enamel` | `#f3f3ee` | plate faces, text over the scene                     |
+| `soot`   | `#15120f` | plate borders and text                               |
+| `tram`   | `#0e5a45` | health, selected tabs, positive results              |
+| `taxi`   | `#c3201a` | the signal badge, arrest, damage                     |
+| `sodium` | `#ffb454` | objectives in the world, on the map and in the title |
+| `led`    | `#ff3b22` | the speed display only, as on a green minibus        |
+
+Type is Barlow Semi Condensed for the interface, chosen because it descends from highway lettering. Chiron Hei HK sets Chinese in Hong Kong glyph forms. Dela Gothic One is reserved for the title, results and the signal number.
+
+## Rules
+
+- A plate has a 3px soot border, a 3px radius and no shadow.
+- No blur, no gradients behind text during play, no coloured glow except on the LED digits.
+- The signal badge landing is the one moment of unprompted motion.
+- Touch targets are at least 52px with 10px between them, inside the safe area.
+- Chinese and English always appear together on plates.
+- React components contain no effects. Canvas and gesture code attaches through ref callbacks that return their own cleanup.

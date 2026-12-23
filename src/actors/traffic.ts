@@ -1,0 +1,194 @@
+/** Ambient traffic. Keeps left, queues, yields at junctions, and turns into real wreckage when you hit it. */
+import type { Vector3 } from 'three/webgpu';
+
+import { rng } from '../core/rng';
+import { clamp, damp, wrapPi } from '../logic/math';
+import { turns } from '../logic/network';
+import { groundY, road, STEP } from '../world/layout';
+import type { Kind } from './fleet';
+import type { Garage } from './garage';
+import { NET, onRoad } from './roadnet';
+import type { Vehicle } from './vehicle';
+
+interface Driver {
+  car: Vehicle;
+  edge: string;
+  s: number;
+  dir: 1 | -1;
+  lane: number;
+  x: number;
+  z: number;
+  heading: number;
+  v: number;
+  want: number;
+  tram: boolean;
+  bell: number;
+}
+const MIX: readonly Kind[] = ['taxi', 'taxi', 'taxi', 'sedan', 'sedan', 'minibus', 'minibus', 'van', 'bus', 'coupe'];
+const LIMIT: Record<string, number> = { CRW: 15, DVR: 10, QRW: 10, PFL: 12, UD: 9, FLY: 13, WES: 8, CEN: 8 };
+const open = (id: string) => id !== 'HAT' && id !== 'EGD';
+
+export class Traffic {
+  readonly drivers: Driver[] = [];
+  /** Fires when a tram rings its bell near the player. */
+  onBell: (at: Vector3) => void = () => undefined;
+  private readonly r = rng(7);
+  private readonly edges = NET.edges().filter((e) => open(NET.getEdgeAttribute(e, 'road')));
+  private timer = 0;
+
+  constructor(
+    private readonly garage: Garage,
+    private readonly max: number,
+  ) {
+    for (const [s, dir] of [
+      [60, 1],
+      [250, 1],
+      [400, -1],
+      [170, -1],
+    ] as const)
+      this.addTram(s, dir);
+  }
+
+  private addTram(s: number, dir: 1 | -1) {
+    const lane = dir > 0 ? -1.5 : 1.5;
+    const p = onRoad('DVR', s, lane);
+    const heading = Math.atan2(p.tx * dir, p.tz * dir);
+    const car = this.garage.spawn('tram', p.x, p.y, p.z, heading, false);
+    car.occupied = true;
+    this.drivers.push({
+      car,
+      edge: '',
+      s,
+      dir,
+      lane,
+      x: p.x,
+      z: p.z,
+      heading,
+      v: 6,
+      want: 7.5,
+      tram: true,
+      bell: this.r.range(4, 20),
+    });
+  }
+
+  private spawn(focus: Vector3, near: number) {
+    const edge = this.r.pick(this.edges);
+    const a = NET.getEdgeAttributes(edge);
+    const s = this.r.range(a.from, a.to);
+    const dir = a.to > a.from ? 1 : -1;
+    const q = road(a.road);
+    const lane = -dir * (a.road === 'DVR' ? 5.7 : q.lanes === 4 ? this.r.pick([0.27, 0.74]) * q.hw : q.hw * 0.48);
+    const p = onRoad(a.road, s, q.elevated ? -Math.abs(lane) : lane);
+    const d = Math.hypot(p.x - focus.x, p.z - focus.z);
+    if (d < near || d > 210 || this.drivers.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 14)) return;
+    const kind = this.r.pick(MIX);
+    if (kind === 'bus' && ['WES', 'CEN', 'THI', 'HIL', 'WAT', 'UD'].includes(a.road)) return;
+    const heading = Math.atan2(p.tx * dir, p.tz * dir);
+    const car = this.garage.spawn(kind, p.x, p.y, p.z, heading, false);
+    car.occupied = true;
+    this.drivers.push({
+      car,
+      edge,
+      s,
+      dir,
+      lane,
+      x: p.x,
+      z: p.z,
+      heading,
+      v: 6,
+      want: LIMIT[a.road] ?? 9,
+      tram: false,
+      bell: 0,
+    });
+  }
+
+  update(dt: number, focus: Vector3, player: Vehicle | null, storm: number) {
+    this.timer -= dt;
+    const count = Math.round(this.max * (1 - storm * 0.55));
+    if (this.timer <= 0) {
+      this.timer = 0.12;
+      if (this.drivers.length - 4 < count) this.spawn(focus, 85);
+    }
+    for (let i = this.drivers.length - 1; i >= 0; i--) {
+      const d = this.drivers[i];
+      const gone = Math.hypot(d.x - focus.x, d.z - focus.z) > 240 && !d.tram;
+      if (gone || d.car.simulated) {
+        if (gone && !d.car.pinned && d.car !== player) this.garage.remove(d.car);
+        this.drivers.splice(i, 1);
+        continue;
+      }
+      this.step(d, dt, focus, player);
+    }
+  }
+
+  private step(d: Driver, dt: number, focus: Vector3, player: Vehicle | null) {
+    const [fx, fz] = [Math.sin(d.heading), Math.cos(d.heading)];
+    const reach = 5 + d.v * 1.15 + d.car.model.half[2];
+    let v = d.want;
+    const avoid = (x: number, z: number, r: number) => {
+      const [dx, dz] = [x - d.x, z - d.z];
+      const along = dx * fx + dz * fz;
+      if (along > 0.5 && along < reach + r && Math.abs(dx * fz - dz * fx) < 1.5 + d.car.model.half[0])
+        v = Math.min(v, Math.max(0, (along - r - d.car.model.half[2] - 2) * 0.9));
+    };
+    for (const o of this.garage.all) if (o !== d.car) avoid(o.position.x, o.position.z, o.model.half[2]);
+    if (!player && Math.abs(focus.y - d.car.position.y) < 3) avoid(focus.x, focus.z, 0.6);
+    d.v = damp(d.v, v, v < d.v ? 4 : 0.9, dt);
+    d.s += (d.dir * d.v * dt) / STEP;
+    let id = 'DVR';
+    if (d.tram) {
+      const n = road('DVR').n;
+      if (d.s > n - 8 || d.s < 8) {
+        d.dir = d.dir === 1 ? -1 : 1;
+        d.lane = -d.lane;
+      }
+      d.bell -= dt;
+      if (d.bell < 0) {
+        d.bell = this.r.range(9, 24);
+        this.onBell(d.car.position);
+      }
+    } else {
+      const a = NET.getEdgeAttributes(d.edge);
+      id = a.road;
+      if ((a.to - d.s) * d.dir <= 0) {
+        const options = turns(NET, d.edge, open).filter(
+          (e) => d.car.kind !== 'bus' || !['WES', 'CEN', 'THI'].includes(NET.getEdgeAttribute(e, 'road')),
+        );
+        if (!options.length) {
+          this.garage.remove(d.car);
+          this.drivers.splice(this.drivers.indexOf(d), 1);
+          return;
+        }
+        d.edge = this.r.pick(options);
+        const b = NET.getEdgeAttributes(d.edge);
+        id = b.road;
+        d.s = b.from;
+        d.dir = b.to > b.from ? 1 : -1;
+        const q = road(id);
+        d.lane = -d.dir * (id === 'DVR' ? 5.7 : q.lanes === 4 ? 0.74 * q.hw : q.hw * 0.48);
+        if (q.elevated) d.lane = -Math.abs(d.lane);
+        d.want = LIMIT[id] ?? 9;
+      }
+    }
+    // pursue a point a little way down the lane, like a driver does; this rounds every corner naturally
+    const look = 3.4 + d.v * 0.42;
+    const t = onRoad(id, d.s + (d.dir * look) / STEP, d.lane);
+    const aim = Math.atan2(t.x - d.x, t.z - d.z);
+    const turn = clamp(wrapPi(aim - d.heading), -1, 1);
+    d.heading += turn * Math.min(1, dt * (1.2 + d.v * 0.32));
+    d.car.steer = damp(d.car.steer, turn, 8, dt);
+    d.x += Math.sin(d.heading) * d.v * dt;
+    d.z += Math.cos(d.heading) * d.v * dt;
+    const lane = onRoad(id, d.s, d.lane);
+    d.x = damp(d.x, lane.x, 0.7, dt);
+    d.z = damp(d.z, lane.z, 0.7, dt);
+    const h = d.car.model.half[2] * 0.7;
+    const height = (x: number, z: number, s: number) =>
+      road(id).elevated ? onRoad(id, s, 0).y : Math.min(groundY(x, z), onRoad(id, s, 0).y + 0.5);
+    const [a, b] = [
+      height(d.x + Math.sin(d.heading) * h, d.z + Math.cos(d.heading) * h, d.s + (d.dir * h) / STEP),
+      height(d.x - Math.sin(d.heading) * h, d.z - Math.cos(d.heading) * h, d.s - (d.dir * h) / STEP),
+    ];
+    d.car.follow(d.x, (a + b) / 2, d.z, d.heading, -Math.atan2(a - b, h * 2), d.v);
+  }
+}

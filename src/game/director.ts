@@ -1,0 +1,319 @@
+/** Runs the story: feeds events to the mission reducer and stages whatever each step needs. */
+import type { Vector3 } from 'three/webgpu';
+
+import type { Kind } from '../actors/fleet';
+import type { Garage } from '../actors/garage';
+import type { Player } from '../actors/player';
+import type { Controls, Vehicle } from '../actors/vehicle';
+import { blank, m, money } from '../i18n';
+import { heatLevel } from '../logic/heat';
+import {
+  advance,
+  begin,
+  type Failure,
+  type Mission,
+  remaining,
+  type Run,
+  type Signal,
+  type Step,
+  type Text,
+} from '../logic/mission';
+import { flow } from '../state/flow';
+import { useStore } from '../state/settings';
+import { Camera35, HeatState, notify, Objective, Prompt, world } from '../state/traits';
+import type { Effects } from '../systems/effects';
+import { Runner } from '../systems/runner';
+import { SPOTS } from '../world/campus';
+import { road } from '../world/layout';
+import { COURSES, MISSIONS, SCENES, TARGETS } from './story';
+
+export interface Stage {
+  garage: Garage;
+  player: Player;
+  effects: Effects;
+  setMinutes(m: number): void;
+  heat(points: number): void;
+  fade(then: () => void): void;
+  clearPolice(): void;
+  /** Stops the storm at once, as when the eye arrives. */
+  calm(): void;
+}
+interface Prop {
+  kind: Kind;
+  x: number;
+  y: number;
+  z: number;
+  heading: number;
+}
+const PROPS: Record<string, Prop> = {
+  scooter: { kind: 'scooter', x: 0, y: 12.4, z: 0, heading: Math.PI / 2 },
+  minibus: { kind: 'minibus', x: -14, y: 11.4, z: -215, heading: Math.PI },
+  coupe: { kind: 'coupe', x: 62, y: 3.4, z: -331, heading: Math.PI / 2 },
+};
+
+const REASONS: Record<Failure, Text> = {
+  time: m.fail_time,
+  van: m.fail_van,
+  early: m.fail_early,
+  taken: m.fail_taken,
+};
+
+export class Director {
+  run: Run | null = null;
+  mission: Mission | null = null;
+  /** Storm strength demanded by the story. */
+  forecast = 0;
+  target: { x: number; y: number; z: number } | null = null;
+  quarry: Runner | null = null;
+  props = new Map<string, Vehicle>();
+  private queue: string[] = [];
+  private spoken = -1;
+  private finale: string | null = null;
+
+  constructor(private readonly s: Stage) {
+    const cafe = TARGETS['cafe'];
+    Object.assign(PROPS['scooter'], { x: cafe.x + 5.2, y: cafe.y, z: cafe.z + 0.5 });
+    flow.subscribe((snap) => {
+      if (snap.value === 'playing' && this.queue.length) this.nextScene();
+      else if (snap.value === 'playing' && this.finale) {
+        const ending = this.finale;
+        this.finale = null;
+        useStore.getState().record({ ending: ending === 'hill' ? 'hill' : 'museum' });
+        flow.send({ type: 'ENDING' });
+      } else if (snap.value === 'playing' && this.step?.kind === 'choose') flow.send({ type: 'CHOOSE' });
+    });
+  }
+
+  private prop(name: string): Vehicle {
+    const old = this.props.get(name);
+    if (old && this.s.garage.has(old) && old.health > 20 && old.position.y > 0) return old;
+    const p = PROPS[name];
+    const v = this.s.garage.spawn(p.kind, p.x, p.y, p.z, p.heading, true);
+    v.pinned = true;
+    this.props.set(name, v);
+    return v;
+  }
+  /** Parks the story vehicles that belong to the current chapter. */
+  dress() {
+    this.prop('scooter');
+    if (this.mission?.id === 'm3') this.prop('minibus');
+    if (this.mission?.id === 'm5') this.prop('coupe');
+  }
+
+  /** Lines up the next chapter after a pause for breath. */
+  start(index: number) {
+    const next = MISSIONS.at(index);
+    if (!next) {
+      this.mission = null;
+      this.run = null;
+      world.set(Objective, {
+        text: m.roam,
+        seconds: -1,
+        total: 0,
+        progress: 0,
+        metres: -1,
+      });
+      this.target = null;
+      this.s.effects.mark(null, 1);
+      this.s.effects.course([], 0, 1);
+      return;
+    }
+    this.mission = next;
+    this.run = begin();
+    this.spoken = -1;
+    this.dress();
+    notify(next.title);
+    this.say(next.intro);
+    this.enter();
+  }
+  say(id: string) {
+    if (!SCENES[id]) return;
+    this.queue.push(id);
+    if (flow.getSnapshot().value === 'playing') this.nextScene();
+  }
+  private nextScene() {
+    const id = this.queue.shift();
+    if (id) flow.send({ type: 'SCENE', id, lines: SCENES[id].length });
+  }
+  get step(): Step | null {
+    return this.mission && this.run ? (this.mission.steps.at(this.run.step) ?? null) : null;
+  }
+
+  signal(e: Signal) {
+    if (!this.mission || !this.run) return;
+    const before = this.run;
+    this.run = advance(this.mission, before, e);
+    if (this.run === before) return;
+    if (this.run.status === 'failed') this.fail(this.run.reason ?? 'time');
+    else if (this.run.status === 'passed') this.pass();
+    else if (this.run.step !== before.step) this.enter();
+    else if (this.run.progress !== before.progress) this.show();
+  }
+
+  private enter() {
+    const step = this.step;
+    if (!step || !this.run || !this.mission) return;
+    if (step.storm !== undefined) this.forecast = step.storm;
+    if (step.minutes !== undefined) this.s.setMinutes(step.minutes);
+    if (step.say && this.spoken !== this.run.step) this.say(step.say);
+    this.spoken = this.run.step;
+    if (step.kind === 'enter' && step.vehicle in PROPS) this.prop(step.vehicle);
+    if (step.kind === 'chase') {
+      const q = road('PFL');
+      let i = 0;
+      while (q.x[i] > 205) i++;
+      const v = this.s.garage.spawn('van', q.x[i], q.y[i], q.z[i], Math.atan2(q.tx[i], q.tz[i]), true);
+      Object.assign(v, { pinned: true, occupied: true });
+      this.quarry = new Runner(v, 'PFL', i);
+    } else if (this.quarry) {
+      this.quarry.car.health = 0;
+      this.quarry.car.pinned = false;
+      this.quarry = null;
+    }
+    if (step.kind === 'cool') this.s.heat(56);
+    if (this.mission.id === 'm5' && this.run.step === 1) this.s.heat(82);
+    if (step.kind === 'choose') {
+      this.s.heat(0);
+      this.s.clearPolice();
+      this.s.fade(() => {
+        this.s.player.leave(() => false);
+        this.s.player.teleport(204.6, 162.5, 387.6, Math.PI);
+        this.s.calm();
+      });
+    }
+    world.set(Camera35, { active: false, hint: step.kind === 'photo' ? m.photo_raise : blank });
+    this.show();
+  }
+
+  private show() {
+    const step = this.step;
+    if (!step || !this.run || !this.mission) return;
+    const total = step.kind === 'rings' ? step.count : step.kind === 'chase' ? step.health : 0;
+    world.set(Objective, {
+      text: step.text,
+      progress: this.run.progress,
+      total,
+      seconds: remaining(this.mission, this.run) ?? -1,
+    });
+    const { effects } = this.s;
+    if (step.kind === 'rings') {
+      effects.course(COURSES[step.course], this.run.progress, step.by === 'glide' ? 6.5 : 4.4);
+      const p = COURSES[step.course][this.run.progress];
+      this.target = { x: p[0], y: p[1], z: p[2] };
+      effects.mark(step.by === 'glide' ? null : this.target, 2.4);
+    } else {
+      effects.course([], 0, 1);
+      const at = step.kind === 'reach' || step.kind === 'use' ? TARGETS[step.at] : null;
+      this.target = at ?? null;
+      effects.mark(at, step.kind === 'reach' ? Math.min(step.radius * 0.5, 5) : 1.6);
+      if (step.kind === 'photo') this.target = TARGETS['pier'];
+      if (step.kind === 'enter') this.target = this.props.get(step.vehicle)?.position ?? null;
+    }
+    if (step.kind === 'choose') flow.send({ type: 'CHOOSE' });
+  }
+
+  private pass() {
+    const { mission, run } = this;
+    if (!mission || !run) return;
+    const store = useStore.getState();
+    const chapter = MISSIONS.indexOf(mission) + 1;
+    store.record({ chapter: Math.max(store.save.chapter, chapter), cash: store.save.cash + mission.reward });
+    notify(m.mission_passed, () => m.mission_reward({ title: mission.title(), cash: money(mission.reward) }), 'good');
+    this.quarry = null;
+    if (run.choice) {
+      this.finale = run.choice;
+      this.say(run.choice);
+    } else if (mission.outro) this.say(mission.outro);
+    this.start(chapter);
+  }
+  private fail(reason: Failure) {
+    notify(m.mission_failed, REASONS[reason], 'bad');
+    const index = this.mission ? MISSIONS.indexOf(this.mission) : 0;
+    this.s.fade(() => {
+      if (this.quarry) this.s.garage.remove(this.quarry.car);
+      this.quarry = null;
+      this.s.heat(0);
+      this.s.clearPolice();
+      this.queue = [];
+      const { player } = this.s;
+      player.leave(() => false);
+      const at =
+        index === 0
+          ? TARGETS['cafe']
+          : index === 3
+            ? { x: SPOTS.liftBase.x, y: 58, z: 72 }
+            : index === 4
+              ? { x: 40, y: 3.4, z: -326 }
+              : index === 2
+                ? { x: -9, y: 11.6, z: -206 }
+                : SPOTS.forecourt;
+      player.teleport(at.x, at.y, at.z);
+      for (const v of this.props.values()) if (v !== player.vehicle) this.s.garage.remove(v);
+      this.props.clear();
+      const again = MISSIONS.at(index);
+      if (again) {
+        this.mission = again;
+        this.run = begin();
+        this.dress();
+        this.enter();
+      }
+    });
+  }
+  choose(option: string) {
+    // settle the mission first, or returning to play would offer the same choice again
+    this.signal({ type: 'choose', option });
+    flow.send({ type: 'PICKED' });
+  }
+
+  /** Per-frame checks that turn positions into mission signals. */
+  update(dt: number, inputs: Map<Vehicle, Controls>) {
+    const step = this.step;
+    const { player } = this.s;
+    if (!step) return;
+    const p: Vector3 = player.position;
+    this.signal({ type: 'tick', dt });
+    if (this.quarry) {
+      const v = this.quarry.car;
+      const gap = v.position.distanceTo(p);
+      this.quarry.update(dt, inputs, gap);
+      this.target = v.position;
+      this.s.effects.hover(v.position, 3.4);
+      if (gap > 260) this.signal({ type: 'fail', reason: 'van' });
+      else if (v.position.y < -2) this.signal({ type: 'hit', amount: 100 });
+    }
+    if (step.kind === 'enter' && this.target) this.s.effects.hover(this.target, step.vehicle === 'minibus' ? 3.4 : 2.3);
+    if (step.kind === 'reach') {
+      const t = TARGETS[step.at];
+      if (Math.hypot(p.x - t.x, p.z - t.z) < step.radius && Math.abs(p.y - t.y) < 6)
+        this.signal({ type: 'at', place: step.at, by: player.mode });
+    } else if (step.kind === 'rings' && this.run) {
+      const c = COURSES[step.course][this.run.progress];
+      const reach = step.by === 'glide' ? 11 : 7.5;
+      if (Math.hypot(p.x - c[0], (p.y - c[1]) * 0.6, p.z - c[2]) < reach && player.mode === step.by)
+        this.signal({ type: 'ring', index: this.run.progress });
+      else if (
+        step.by === 'glide' &&
+        player.mode === 'foot' &&
+        player.grounded &&
+        p.y < 60 &&
+        this.run.progress < step.count - 1
+      )
+        this.signal({ type: 'fail', reason: 'early' });
+    } else if (step.kind === 'cool') this.signal({ type: 'heat', level: heatLevel(world.get(HeatState)?.points ?? 0) });
+    const left = this.mission && this.run ? remaining(this.mission, this.run) : null;
+    const t = this.target;
+    world.set(Objective, {
+      seconds: left === null ? -1 : Math.ceil(left),
+      metres: t ? Math.round(Math.hypot(t.x - p.x, t.z - p.z)) : -1,
+    });
+  }
+  /** Prompt for a `use` step when the player is standing in the right place. */
+  offer(p: Vector3): boolean {
+    const step = this.step;
+    if (step?.kind !== 'use') return false;
+    const t = TARGETS[step.at];
+    if (Math.hypot(p.x - t.x, p.z - t.z) > 6) return false;
+    world.set(Prompt, { text: step.prompt });
+    return true;
+  }
+}

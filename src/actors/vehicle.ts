@@ -1,0 +1,240 @@
+/** One vehicle: either gliding along the road network (kinematic) or fully simulated on four sprung wheels. */
+import {
+  ColliderDesc,
+  type DynamicRayCastVehicleController,
+  RigidBodyDesc,
+  RigidBodyType,
+  type RigidBody,
+  type World,
+} from '@dimforge/rapier3d-compat';
+import { type InstancedMesh, type Material, Matrix4, Mesh, Quaternion, Vector3 } from 'three/webgpu';
+
+import { EVERYTHING, GROUP, groups } from '../core/physics';
+import { clamp, damp, lerp } from '../logic/math';
+import type { Kind, Model } from './fleet';
+
+export interface Controls {
+  throttle: number;
+  steer: number;
+  handbrake: boolean;
+}
+export const IDLE: Controls = { throttle: 0, steer: 0, handbrake: false };
+const REST = 0.3;
+const CLEARANCE = 0.5;
+const [m4, wheelLocal, spin, scale] = [new Matrix4(), new Matrix4(), new Matrix4(), new Matrix4()];
+const UP = new Vector3(0, 1, 0);
+const flat = new Quaternion();
+
+export class Vehicle {
+  readonly mesh: Mesh;
+  readonly body: RigidBody;
+  readonly position = new Vector3();
+  readonly rotation = new Quaternion();
+  readonly forward = new Vector3(0, 0, 1);
+  health = 100;
+  speed = 0;
+  occupied = false;
+  /** Mission vehicles are never recycled by traffic. */
+  pinned = false;
+  steer = 0;
+  slip = 0;
+  /** Largest sudden change of speed this frame: how hard we just hit something. */
+  impact = 0;
+  private roll = 0;
+  private controller: DynamicRayCastVehicleController | null = null;
+  private lastSpeed = 0;
+  private readonly velocity = new Vector3();
+
+  constructor(
+    readonly kind: Kind,
+    readonly model: Model,
+    private readonly world: World,
+    material: Material,
+    x: number,
+    y: number,
+    z: number,
+    heading: number,
+    simulated: boolean,
+  ) {
+    this.mesh = new Mesh(model.geometry, material);
+    this.mesh.castShadow = true;
+    this.mesh.receiveShadow = true;
+    flat.setFromAxisAngle(UP, heading);
+    const desc = (simulated ? RigidBodyDesc.dynamic() : RigidBodyDesc.kinematicPositionBased())
+      .setTranslation(x, y, z)
+      .setRotation(flat)
+      .setLinearDamping(0.06)
+      .setAngularDamping(0.9);
+    this.body = world.createRigidBody(desc);
+    const [hx, hy, hz] = model.half;
+    const r = Math.min(0.12, hx * 0.3);
+    // The box starts above kerb height, so tyres climb kerbs and the bumper does not catch on them.
+    const top = model.centre + hy;
+    const base = Math.min(Math.max(model.centre - hy, CLEARANCE), top - 0.4);
+    world.createCollider(
+      ColliderDesc.roundCuboid(hx - r, (top - base) / 2 - r, hz - r, r)
+        .setTranslation(0, (top + base) / 2, 0)
+        .setDensity(0)
+        .setFriction(0.25)
+        .setRestitution(0.12)
+        .setCollisionGroups(groups(GROUP.vehicle, EVERYTHING)),
+      this.body,
+    );
+    const m = model.mass;
+    const inertia = {
+      x: (m / 3) * (hy * hy + hz * hz),
+      y: (m / 3) * (hx * hx + hz * hz),
+      z: (m / 3) * (hx * hx + hy * hy),
+    };
+    this.body.setAdditionalMassProperties(
+      m,
+      { x: 0, y: model.centre * 0.52, z: 0 },
+      inertia,
+      { x: 0, y: 0, z: 0, w: 1 },
+      true,
+    );
+    if (simulated) this.attachWheels();
+    this.sync();
+  }
+
+  get simulated() {
+    return this.controller !== null;
+  }
+  get heading() {
+    return Math.atan2(this.forward.x, this.forward.z);
+  }
+
+  /** Leaves the rails and becomes a physical object, keeping its momentum. */
+  release() {
+    if (this.controller) return;
+    const v = this.forward.clone().multiplyScalar(this.speed);
+    this.body.setBodyType(RigidBodyType.Dynamic, true);
+    this.body.setLinvel(v, true);
+    this.lastSpeed = this.speed;
+    this.attachWheels();
+  }
+
+  private attachWheels() {
+    const c = this.world.createVehicleController(this.body);
+    c.indexUpAxis = 1;
+    c.setIndexForwardAxis = 2;
+    for (const [i, w] of this.model.wheels.entries()) {
+      c.addWheel({ x: w.x, y: w.r + REST - 0.05, z: w.z }, { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, REST, w.r);
+      c.setWheelSuspensionStiffness(i, 36);
+      c.setWheelSuspensionCompression(i, 3.4);
+      c.setWheelSuspensionRelaxation(i, 4.8);
+      c.setWheelMaxSuspensionTravel(i, 0.3);
+      c.setWheelMaxSuspensionForce(i, this.model.mass * 60);
+      c.setWheelSideFrictionStiffness(i, 1);
+      c.setWheelFrictionSlip(i, this.model.grip);
+    }
+    this.controller = c;
+  }
+
+  /** Applies driver input and advances wheels and suspension. Call once per physics step. */
+  drive(input: Controls, wet: number, dt: number) {
+    const c = this.controller;
+    if (!c) return;
+    const { model } = this;
+    const n = model.wheels.length;
+    const v = c.currentVehicleSpeed();
+    const dead = this.health <= 0;
+    const ratio = Math.abs(v) / model.top;
+    const braking = input.throttle * v < -0.4 && Math.abs(v) > 1.2;
+    const pull =
+      dead || braking
+        ? 0
+        : input.throttle *
+          model.power *
+          Math.max(0, 1 - ratio ** 2) *
+          (input.throttle < 0 ? 0.5 : 1) *
+          (v < 9 ? 1.45 : 1);
+    this.steer = damp(this.steer, input.steer * lerp(0.6, 0.11, clamp(ratio * 1.15)), 9, dt);
+    const idle = !input.throttle ? model.mass * 0.0042 : 0;
+    const brake = braking ? model.mass * 0.032 : idle;
+    const grip = model.grip * lerp(1, 0.8, wet);
+    for (const [i, w] of model.wheels.entries()) {
+      const front = w.z > 0;
+      c.setWheelSteering(i, front ? this.steer : 0);
+      c.setWheelEngineForce(i, pull / n);
+      c.setWheelBrake(i, input.handbrake && !front ? model.mass * 0.03 : brake);
+      c.setWheelFrictionSlip(i, input.handbrake && !front ? grip * 0.42 : front ? grip * 1.04 : grip);
+    }
+    c.updateVehicle(dt, undefined, groups(GROUP.vehicle, GROUP.world));
+    const grounded = model.wheels.some((_, i) => c.wheelIsInContact(i));
+    const w = this.body.angvel();
+    if (grounded) this.body.applyImpulse({ x: 0, y: -model.mass * ratio * 5 * dt, z: 0 }, true);
+    else this.body.setAngvel({ x: w.x * 0.97, y: w.y + input.steer * dt * 1.6, z: w.z * 0.97 }, true);
+    // two-wheelers balance themselves; cars that end up on their roof are nudged back over
+    const up = UP.clone().applyQuaternion(this.rotation);
+    if (n === 2 || up.y < 0.35) {
+      const lean = n === 2 ? -this.steer * Math.min(1, Math.abs(v) / 9) * 0.9 : 0;
+      const side = new Vector3(this.forward.z, 0, -this.forward.x);
+      const want = UP.clone().addScaledVector(side, lean).normalize();
+      const fix = up.cross(want).multiplyScalar(n === 2 ? 11 : 5);
+      this.body.setAngvel({ x: damp(w.x, fix.x, 12, dt), y: w.y, z: damp(w.z, fix.z, 12, dt) }, true);
+    }
+  }
+
+  /** Sets a simulated vehicle down somewhere, at rest. */
+  place(x: number, y: number, z: number, heading: number) {
+    flat.setFromAxisAngle(UP, heading);
+    this.body.setTranslation({ x, y, z }, true);
+    this.body.setRotation(flat, true);
+    this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    this.lastSpeed = 0;
+    this.sync();
+  }
+
+  /** Moves a vehicle that is still on rails. */
+  follow(x: number, y: number, z: number, heading: number, pitch: number, speed: number) {
+    flat.setFromAxisAngle(UP, heading).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), pitch));
+    this.body.setNextKinematicTranslation({ x, y, z });
+    this.body.setNextKinematicRotation(flat);
+    this.speed = speed;
+  }
+
+  /** Reads the physics state back into the scene. */
+  sync(dt = 0) {
+    const [p, q] = [this.body.translation(), this.body.rotation()];
+    this.position.set(p.x, p.y, p.z);
+    this.rotation.set(q.x, q.y, q.z, q.w);
+    this.forward.set(0, 0, 1).applyQuaternion(this.rotation);
+    this.mesh.position.copy(this.position);
+    this.mesh.quaternion.copy(this.rotation);
+    if (this.controller) {
+      const v = this.body.linvel();
+      this.velocity.set(v.x, v.y, v.z);
+      this.speed = this.velocity.dot(this.forward);
+      const side = Math.abs(this.velocity.x * this.forward.z - this.velocity.z * this.forward.x);
+      this.slip = damp(this.slip, side, 10, dt);
+      const total = this.velocity.length();
+      this.impact = Math.max(0, this.lastSpeed - total);
+      this.lastSpeed = total;
+    }
+    this.roll += this.speed * dt;
+  }
+
+  /** Writes this vehicle's wheels into the shared instanced mesh, returning the next free slot. */
+  writeWheels(pool: InstancedMesh, slot: number): number {
+    m4.compose(this.position, this.rotation, new Vector3(1, 1, 1));
+    let next = slot;
+    for (const [i, w] of this.model.wheels.entries()) {
+      const drop = this.controller ? w.r + REST - 0.05 - (this.controller.wheelSuspensionLength(i) ?? REST) : w.y;
+      wheelLocal.makeRotationY(w.z > 0 ? this.steer : 0).setPosition(w.x, drop, w.z);
+      spin.makeRotationX(this.roll / w.r);
+      scale.makeScale(w.w * (w.x < 0 ? -1 : 1), w.r, w.r);
+      pool.setMatrixAt(next, wheelLocal.multiply(spin).multiply(scale).premultiply(m4));
+      next += 1;
+    }
+    return next;
+  }
+
+  dispose() {
+    if (this.controller) this.world.removeVehicleController(this.controller);
+    this.controller = null;
+    this.world.removeRigidBody(this.body);
+    this.mesh.removeFromParent();
+  }
+}

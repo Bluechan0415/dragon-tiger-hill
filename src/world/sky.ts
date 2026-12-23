@@ -1,0 +1,201 @@
+import * as SunCalc from 'suncalc';
+import {
+  cameraPosition,
+  dot,
+  exp,
+  float,
+  floor,
+  Fn,
+  fog,
+  fract,
+  hash,
+  max,
+  mix,
+  type Nd,
+  normalize,
+  oneMinus,
+  positionLocal,
+  positionWorld,
+  pow,
+  saturate,
+  smoothstep,
+  step,
+  texture,
+  vec3,
+} from 'three/tsl';
+/** Sky dome, sun and moon, image-based light, fog and the hour of the day at 22.28°N 114.14°E. */
+import type { Color } from 'three/webgpu';
+import {
+  BackSide,
+  DirectionalLight,
+  Mesh,
+  MeshBasicNodeMaterial,
+  PMREMGenerator,
+  type Renderer,
+  Scene,
+  SphereGeometry,
+  type Texture,
+  Vector3,
+  type WebGPURenderer,
+} from 'three/webgpu';
+
+import { U } from '../core/shared';
+import { daylight, type Rgb } from '../logic/daylight';
+import { clamp, smooth } from '../logic/math';
+
+const HKU = { lat: 22.2835, lng: 114.1371 };
+/** Mid-September: peak typhoon season, sunset around 18:26. */
+const DAY = '2026-09-12T00:00:00+08:00';
+
+/** Clear-sky gradient with a sun glow — shared by the dome, the fog and the water. */
+export const skyGradient = Fn(([d]: [Nd]) => {
+  const h = saturate(d.y);
+  const base = mix(U.horizon, U.zenith, pow(h, 0.52));
+  const s = saturate(dot(d, U.sunDir));
+  const band = exp(h.mul(-5.5));
+  return base.add(U.glow.mul(pow(s, 5).mul(0.55).mul(band.add(0.25)))).add(U.glow.mul(pow(s, 48).mul(0.7)));
+});
+
+function domeColor(noise: Texture, full: boolean) {
+  return Fn(() => {
+    const d = normalize(positionLocal);
+    const col = skyGradient(d).toVar();
+    const cs = dot(d, U.sunDir);
+    if (full) {
+      const disc = smoothstep(0.99965, 0.99985, cs).mul(oneMinus(U.storm));
+      col.addAssign(U.sunCol.mul(disc).mul(mix(16, 2.2, U.night)));
+      const grid = d.mul(210);
+      const star = step(0.9965, hash(dot(floor(grid), vec3(1, 157, 113)))).mul(
+        smoothstep(0.5, 0.1, fract(grid).sub(0.5).length()),
+      );
+      col.addAssign(
+        vec3(0.85, 0.9, 1)
+          .mul(star)
+          .mul(U.night)
+          .mul(oneMinus(U.storm))
+          .mul(saturate(d.y.mul(3)))
+          .mul(0.9),
+      );
+    }
+    // two cloud decks scrolling with the wind; the storm fills them in
+    const p = d.xz.div(max(d.y, 0.045).add(0.12));
+    const drift = U.wind.mul(U.t.mul(0.0011));
+    const n1 = texture(noise, p.mul(0.055).add(drift)).r;
+    const n2 = texture(noise, p.mul(0.19).add(drift.mul(1.8))).g;
+    const n3 = texture(noise, p.mul(0.52).add(drift.mul(2.6))).b;
+    const density = n1.mul(0.56).add(n2.mul(0.29)).add(n3.mul(0.15));
+    const cover = smoothstep(mix(0.53, 0.2, U.storm), mix(0.74, 0.6, U.storm), density).mul(smoothstep(0.0, 0.14, d.y));
+    const edge = smoothstep(0.75, 0.3, density);
+    const silver = pow(saturate(cs), 7).mul(1.3).add(0.22);
+    const litCloud = mix(U.horizon.mul(0.85), U.sunCol, 0.35).mul(silver.mul(edge).add(0.5));
+    const dark = mix(litCloud, U.horizon.mul(0.42).add(vec3(0.012, 0.014, 0.02)), U.storm.mul(0.85));
+    // city light bouncing off the cloud base
+    const urban = vec3(0.5, 0.3, 0.2)
+      .mul(U.night)
+      .mul(exp(saturate(d.y).mul(-3.4)))
+      .mul(0.17);
+    col.assign(mix(col, dark.mul(mix(0.55, 1.15, n2)), cover.mul(0.92)).add(urban.mul(cover.add(0.25))));
+    return col.add(vec3(0.62, 0.72, 1).mul(U.flash).mul(cover.mul(1.4).add(0.35)));
+  })();
+}
+
+const set = (u: { value: Color }, c: Rgb) => u.value.setRGB(...c, 'srgb');
+
+export class Sky {
+  readonly sun = new DirectionalLight(0xffffff, 3);
+  readonly dome: Mesh;
+  /** Minutes since midnight, Hong Kong time. */
+  minutes = 17 * 60 + 38;
+  storm = 0;
+  ambient = 1;
+  private readonly probe = new Scene();
+  private readonly pmrem: PMREMGenerator;
+  private lastBake = { minutes: -99, storm: -9 };
+  private envTarget: { texture: Texture; dispose(): void } | null = null;
+  private readonly dir = new Vector3();
+
+  constructor(
+    renderer: WebGPURenderer,
+    private readonly scene: Scene,
+    noise: Texture,
+    shadowSize: number,
+  ) {
+    const make = (full: boolean) => {
+      const m = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false, fog: false });
+      return Object.assign(m, { colorNode: domeColor(noise, full) });
+    };
+    this.dome = new Mesh(new SphereGeometry(2600, 48, 24), make(true));
+    this.dome.frustumCulled = false;
+    this.dome.renderOrder = -10;
+    scene.add(this.dome, this.sun, this.sun.target);
+    this.probe.add(new Mesh(new SphereGeometry(50, 32, 16), make(false)));
+    this.pmrem = new PMREMGenerator(renderer satisfies Renderer);
+    const s = this.sun.shadow;
+    this.sun.castShadow = shadowSize > 0;
+    s.mapSize.set(shadowSize || 512, shadowSize || 512);
+    const e = 78;
+    Object.assign(s.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far: 420 });
+    s.bias = -0.0004;
+    s.normalBias = 0.05;
+    s.radius = 2.4;
+    const dist = positionWorld.sub(cameraPosition).length();
+    const view = normalize(positionWorld.sub(cameraPosition));
+    const low = exp(max(positionWorld.y, 0).mul(-0.0085)).mul(0.75).add(0.4);
+    const amount = oneMinus(exp(dist.mul(U.fogDensity).mul(low).negate()));
+    const tint = skyGradient(normalize(vec3(view.x, float(0.04).add(max(view.y, 0).mul(0.35)), view.z)));
+    const urban = vec3(0.34, 0.22, 0.2).mul(U.night).mul(0.11);
+    Object.assign(scene, { fogNode: fog(tint.add(urban).add(vec3(0.3, 0.36, 0.5).mul(U.flash).mul(0.5)), amount) });
+  }
+
+  /** Sun altitude in degrees for the current minute. */
+  get altitude() {
+    const when = new Date(Date.parse(DAY) + this.minutes * 60_000);
+    return SunCalc.getPosition(when, HKU.lat, HKU.lng).altitude;
+  }
+
+  update(focus: Vector3, force = false) {
+    const when = new Date(Date.parse(DAY) + this.minutes * 60_000);
+    const pos = SunCalc.getPosition(when, HKU.lat, HKU.lng);
+    const alt = pos.altitude;
+    const [a, h] = [(pos.azimuth * Math.PI) / 180, (alt * Math.PI) / 180];
+    const day = daylight(alt, this.storm);
+    // SunCalc's azimuth runs clockwise from north; the world has north at -Z and east at +X.
+    this.dir.set(Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h));
+    const moon = smooth(-3, -7, alt);
+    if (moon > 0.5) this.dir.set(0.45, 0.62, -0.42).normalize();
+    this.dir.y = Math.max(this.dir.y, 0.05);
+    this.dir.normalize();
+    set(U.zenith, day.zenith);
+    set(U.horizon, day.horizon);
+    set(U.glow, day.glow);
+    set(U.sunCol, day.key);
+    U.sunDir.value.copy(this.dir);
+    U.night.value = day.night;
+    U.exposure.value = day.exposure;
+    U.fogDensity.value = 0.00062 + this.storm * 0.0021;
+    this.ambient = day.ambient;
+    this.scene.environmentIntensity = day.ambient * 1.05;
+    this.sun.color.copy(U.sunCol.value);
+    const dip = clamp(Math.abs(alt + 5) / 2); // fade while the key swaps from sun to moon
+    this.sun.intensity = day.keyIntensity * dip;
+    // snap the shadow camera to texels so edges never crawl
+    const texel = 156 / this.sun.shadow.mapSize.x;
+    const [fx, fy, fz] = [focus.x, focus.y, focus.z].map((v) => Math.round(v / (texel * 8)) * texel * 8);
+    this.sun.target.position.set(fx, fy, fz);
+    this.sun.position.copy(this.dir).multiplyScalar(210).add(this.sun.target.position);
+    if (
+      force ||
+      Math.abs(this.minutes - this.lastBake.minutes) > 9 ||
+      Math.abs(this.storm - this.lastBake.storm) > 0.16
+    )
+      this.bake();
+  }
+
+  private bake() {
+    this.lastBake = { minutes: this.minutes, storm: this.storm };
+    const next = this.pmrem.fromScene(this.probe, 0.02, 1, 100);
+    this.scene.environment = next.texture;
+    this.envTarget?.dispose();
+    this.envTarget = next;
+  }
+}

@@ -1,0 +1,221 @@
+/** In-game display. Desktop and touch layouts compose the same parts differently. */
+import { useTrait } from 'koota/react';
+import type { ReactNode } from 'react';
+
+import { m, money, nameOf, percent } from '../i18n';
+import { clock } from '../logic/daylight';
+import { signalFor } from '../logic/heat';
+import {
+  Camera35,
+  Clock,
+  HeatState,
+  Notice,
+  Objective,
+  Prompt,
+  Ride,
+  Vitals,
+  Whereabouts,
+  world,
+} from '../state/traits';
+import { Minimap } from './minimap';
+import { SignalMark } from './signal';
+
+const duration = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const distance = (metres: number) => (metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${metres} m`);
+
+function Goal() {
+  const o = useTrait(world, Objective);
+  const text = o?.text();
+  if (!o || !text) return null;
+  const urgent = o.seconds >= 0 && o.seconds < 20;
+  return (
+    <section aria-label={m.objective()} className="over max-w-[min(22rem,58vw)]">
+      <p className="text-lg leading-tight font-bold md:text-xl">{text}</p>
+      {(o.seconds >= 0 || o.metres >= 0) && (
+        <p className="mt-1 flex gap-4 text-lg font-bold text-sodium">
+          {o.seconds >= 0 && <span className={urgent ? 'text-[#ff9a86]' : undefined}>{duration(o.seconds)}</span>}
+          {o.metres >= 0 && <span>{distance(o.metres)}</span>}
+        </p>
+      )}
+      {o.total > 0 && (
+        <progress
+          aria-label={m.objective_progress()}
+          max={o.total}
+          value={o.progress}
+          className="meter mt-1.5 block w-40"
+        />
+      )}
+    </section>
+  );
+}
+
+function Wallet() {
+  const cash = useTrait(world, Vitals)?.cash ?? 0;
+  const minutes = useTrait(world, Clock)?.minutes ?? 0;
+  return (
+    <p className="over flex justify-end gap-4 text-xl font-bold">
+      <time>{clock(minutes)}</time>
+      <span className="text-sodium">{money(cash)}</span>
+    </p>
+  );
+}
+
+function Trouble() {
+  const signal = signalFor(useTrait(world, HeatState)?.points ?? 0);
+  const arrest = useTrait(world, Vitals)?.arrest ?? 0;
+  if (signal === 0) return null;
+  return (
+    <div className="flex flex-col items-end gap-1.5">
+      <output
+        key={signal}
+        className="hoist flex items-center gap-2 rounded-[3px] border-[3px] border-soot bg-taxi px-2.5 py-0.5 text-white"
+      >
+        <SignalMark signal={signal} size={32} />
+        <span className="font-display text-3xl leading-none">{signal}</span>
+      </output>
+      {arrest > 0.05 && (
+        <progress aria-label={m.arrest()} max={1} value={arrest} className="meter w-28 [--fill:#ff6b57]" />
+      )}
+    </div>
+  );
+}
+
+function Compass({ size, children }: { readonly size: string; readonly children?: ReactNode }) {
+  const health = useTrait(world, Vitals)?.health ?? 100;
+  const ring = health < 35 ? 'var(--color-taxi)' : '#39b98c';
+  return (
+    <div className="flex items-end gap-4">
+      <div
+        className={`${size} rounded-full p-[5px]`}
+        style={{ background: `conic-gradient(${ring} ${health * 3.6}deg, var(--color-soot) 0)` }}
+      >
+        <Minimap />
+        <span className="sr-only">{m.health({ percent: percent(health / 100) })}</span>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function StreetPlate() {
+  const w = useTrait(world, Whereabouts);
+  if (!w?.name) return null;
+  return (
+    <p className="plate px-3 py-0.5 text-center leading-tight" translate="no">
+      <span className="block font-semibold">{w.name}</span>
+      <span lang="zh-Hant-HK" className="block text-lg font-black">
+        {w.zh}
+      </span>
+    </p>
+  );
+}
+
+/** The red speed display fitted to every green minibus. */
+function Speedometer() {
+  const ride = useTrait(world, Ride);
+  if (!ride?.kind) return null;
+  return (
+    <div className="flex items-end gap-3">
+      <div className="over text-right leading-tight portrait:hidden">
+        <p className="text-lg font-bold">{nameOf(ride)}</p>
+        <progress
+          aria-label={m.condition()}
+          max={100}
+          value={ride.health}
+          className={`meter mt-1 ml-auto block w-24 ${ride.health < 35 ? '[--fill:#ff6b57]' : '[--fill:#39b98c]'}`}
+        />
+      </div>
+      <p className="rounded-[3px] border-[3px] border-soot bg-[#1a0604] px-3 py-1 font-display text-4xl leading-none text-led [text-shadow:0_0_7px_#ff3b2288]">
+        <span className="inline-block min-w-[3ch] text-right">{ride.speed}</span>
+        <span className="ml-1.5 font-sans text-base font-bold">km/h</span>
+      </p>
+    </div>
+  );
+}
+
+function Announcement() {
+  const n = useTrait(world, Notice);
+  const tone = n?.tone === 'good' ? 'text-[#7fe3bb]' : n?.tone === 'bad' ? 'text-[#ff9a86]' : 'text-sodium';
+  return (
+    <div aria-live="polite" className="absolute inset-x-0 top-[18%] flex justify-center px-6">
+      {n?.title() && (
+        <div className="over max-w-md text-center">
+          <p className={`font-display text-2xl text-balance md:text-4xl ${tone}`}>{n.title()}</p>
+          <p className="mt-1 text-lg font-semibold text-balance">{n.body()}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function KeyPrompt() {
+  const text = useTrait(world, Prompt)?.text();
+  if (!text) return null;
+  return (
+    <p className="plate absolute bottom-28 left-1/2 flex -translate-x-1/2 items-center gap-3 px-3 py-1.5 text-lg font-bold">
+      <kbd className="rounded-[2px] bg-soot px-2.5 font-sans font-bold text-enamel">E</kbd>
+      {text}
+    </p>
+  );
+}
+
+function Viewfinder() {
+  const lens = useTrait(world, Camera35);
+  const hint = lens?.hint();
+  if (!lens || (!lens.active && !hint)) return null;
+  if (!lens.active) return <p className="over absolute inset-x-0 bottom-44 text-center text-lg font-bold">{hint}</p>;
+  return (
+    <div className="absolute inset-[9%] border-2 border-enamel">
+      <p className="over absolute inset-x-0 bottom-3 text-center text-lg font-bold">{hint}</p>
+      <span className="absolute top-1/2 left-1/2 h-8 w-px -translate-1/2 bg-enamel" />
+      <span className="absolute top-1/2 left-1/2 h-px w-8 -translate-1/2 bg-enamel" />
+    </div>
+  );
+}
+
+export function DesktopHud() {
+  return (
+    <div className="absolute inset-0">
+      <div className="absolute top-5 left-6">
+        <Goal />
+      </div>
+      <div className="absolute top-5 right-6">
+        <Wallet />
+        <div className="mt-2">
+          <Trouble />
+        </div>
+      </div>
+      <div className="absolute bottom-6 left-6">
+        <Compass size="size-48">
+          <StreetPlate />
+        </Compass>
+      </div>
+      <div className="absolute right-6 bottom-6">
+        <Speedometer />
+      </div>
+      <Announcement />
+      <KeyPrompt />
+      <Viewfinder />
+    </div>
+  );
+}
+
+export function TouchHud() {
+  return (
+    <div className="absolute inset-0">
+      <div className="absolute top-3 left-4 flex flex-col items-start gap-3">
+        <Goal />
+        <Speedometer />
+      </div>
+      <div className="absolute top-3 right-4 flex items-start gap-3">
+        <Trouble />
+        <div className="flex flex-col items-end gap-2">
+          <Wallet />
+          <Compass size="size-28 short:size-24" />
+        </div>
+      </div>
+      <Announcement />
+      <Viewfinder />
+    </div>
+  );
+}

@@ -1,0 +1,67 @@
+/** Chooses what covers the game. Phases come from the statechart and live values from koota. */
+import { useSelector } from '@xstate/react';
+import { type ComponentType, Suspense, use } from 'react';
+import { ErrorBoundary, type FallbackProps } from 'react-error-boundary';
+
+import type { Game } from '../game/game';
+import { flow, type Phase } from '../state/flow';
+import { useStore } from '../state/settings';
+import { GameContext, useGame } from './context';
+import { DesktopHud, TouchHud } from './hud';
+import { PauseMenu } from './pause';
+import { Choice, Down, Ending, Loading, Scene, Stopped, Title } from './screens';
+import { TouchControls } from './touch';
+
+function TouchPlay() {
+  return (
+    <>
+      <TouchHud />
+      <TouchControls />
+    </>
+  );
+}
+
+const SCREENS: Record<Phase, ComponentType> = {
+  loading: Loading,
+  title: Title,
+  playing: matchMedia('(pointer: coarse)').matches ? TouchPlay : DesktopHud,
+  scene: Scene,
+  choice: Choice,
+  paused: PauseMenu,
+  down: Down,
+  ending: Ending,
+};
+
+const cover = (game: Game) => (el: HTMLDivElement) =>
+  game.onDisplay(() => {
+    el.style.opacity = String(game.veil);
+  });
+function Veil() {
+  return <div ref={cover(useGame())} aria-hidden="true" className="absolute inset-0 bg-black opacity-0" />;
+}
+
+function Playing({ starting }: { readonly starting: Promise<Game> }) {
+  const game = use(starting);
+  const locale = useStore((s) => s.settings.locale);
+  const Screen = SCREENS[useSelector(flow, (s) => s.value)];
+  return (
+    <GameContext value={game}>
+      <Veil />
+      <Screen key={locale} />
+    </GameContext>
+  );
+}
+
+function Crash({ error }: FallbackProps) {
+  return <Stopped reason={error instanceof Error ? error.message : ''} />;
+}
+
+export function App({ starting }: { readonly starting: Promise<Game> }) {
+  return (
+    <ErrorBoundary FallbackComponent={Crash}>
+      <Suspense fallback={<Loading />}>
+        <Playing starting={starting} />
+      </Suspense>
+    </ErrorBoundary>
+  );
+}

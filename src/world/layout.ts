@@ -1,0 +1,545 @@
+import KDBush from 'kdbush';
+import { createNoise2D } from 'simplex-noise';
+/**
+ * The "survey" of the game world: streets, campus terraces and terrain.
+ *
+ * It is a compressed but faithful cross-section of the real place. North is -Z.
+ * Walk south from Victoria Harbour and you cross Connaught Road West, the tram
+ * lines on Des Voeux Road West, Queen's Road West, the ladder streets of Sai
+ * Ying Pun, Pok Fu Lam / Bonham Road, the HKU terraces, and finally climb
+ * Hatton Road to Pinewood Battery on Lung Fu Shan (Dragon Tiger Hill).
+ */
+import { CatmullRomCurve3, Vector3 } from 'three/webgpu';
+
+import { clamp, lerp, rng, smooth } from '../core/rng';
+
+export const BOUNDS = { minX: -520, maxX: 520, minZ: -342, maxZ: 460 };
+export const SIZE = { x: BOUNDS.maxX - BOUNDS.minX, z: BOUNDS.maxZ - BOUNDS.minZ };
+export const SEA_Y = 0.6;
+
+type P = [x: number, z: number, y: number];
+interface RoadDef {
+  id: string;
+  name: string;
+  zh: string;
+  hw: number;
+  walk: number;
+  lanes: 2 | 4;
+  pts: P[];
+  elevated?: boolean;
+  tram?: boolean;
+  hill?: boolean;
+}
+
+const DEFS: RoadDef[] = [
+  {
+    id: 'CRW',
+    name: 'Connaught Road West',
+    zh: '干諾道西',
+    hw: 8,
+    walk: 3.2,
+    lanes: 4,
+    pts: [
+      [-472, -312, 3.6],
+      [0, -312, 3.6],
+      [472, -312, 3.6],
+    ],
+  },
+  {
+    id: 'DVR',
+    name: 'Des Voeux Road West',
+    zh: '德輔道西',
+    hw: 9,
+    walk: 3.4,
+    lanes: 4,
+    tram: true,
+    pts: [
+      [-472, -250, 4.4],
+      [0, -250, 4.4],
+      [472, -250, 4.4],
+    ],
+  },
+  {
+    id: 'QRW',
+    name: "Queen's Road West",
+    zh: '皇后大道西',
+    hw: 5.5,
+    walk: 3,
+    lanes: 2,
+    pts: [
+      [-472, -194, 12],
+      [-300, -190, 12],
+      [-100, -196, 12],
+      [100, -191, 12],
+      [300, -194, 12],
+      [472, -190, 12],
+    ],
+  },
+  {
+    id: 'PFL',
+    name: 'Pok Fu Lam Road',
+    zh: '薄扶林道',
+    hw: 6.5,
+    walk: 3,
+    lanes: 2,
+    pts: [
+      [472, -100, 36],
+      [330, -92, 38],
+      [250, -88, 39.5],
+      [160, -74, 41],
+      [60, -62, 44],
+      [-60, -54, 46.5],
+      [-160, -46, 48],
+      [-240, -26, 49],
+      [-300, 8, 50],
+      [-338, 62, 52.5],
+      [-350, 140, 56],
+      [-364, 260, 61],
+      [-380, 452, 68],
+    ],
+  },
+  {
+    id: 'UD',
+    name: 'University Drive',
+    zh: '大學道',
+    hw: 4,
+    walk: 2,
+    lanes: 2,
+    pts: [
+      [250, -88, 39.5],
+      [258, -60, 44],
+      [262, -20, 51.5],
+      [250, 40, 61],
+      [215, 96, 69],
+      [150, 136, 75],
+      [60, 150, 78],
+      [-40, 148, 79],
+      [-140, 152, 77],
+      [-230, 151, 72],
+      [-300, 142, 63],
+      [-350, 140, 56],
+    ],
+  },
+  {
+    id: 'HAT',
+    name: 'Hatton Road',
+    zh: '克頓道',
+    hw: 3.6,
+    walk: 0,
+    lanes: 2,
+    hill: true,
+    pts: [
+      [60, 150, 78],
+      [110, 182, 88],
+      [175, 208, 100],
+      [222, 236, 110],
+      [226, 262, 115],
+      [180, 272, 121],
+      [100, 262, 131],
+      [30, 268, 140],
+      [4, 292, 146],
+      [40, 316, 151],
+      [110, 330, 157],
+      [168, 348, 162],
+    ],
+  },
+  {
+    id: 'FLY',
+    name: 'Hill Road Flyover',
+    zh: '山道天橋',
+    hw: 4.2,
+    walk: 0,
+    lanes: 2,
+    elevated: true,
+    pts: [
+      [-225, -30, 48.7],
+      [-221, -54, 47.2],
+      [-212, -92, 42],
+      [-204, -140, 33],
+      [-200, -192, 25],
+      [-198, -250, 14.5],
+      [-190, -282, 8],
+      [-172, -302, 4.2],
+      [-140, -309, 3.62],
+    ],
+  },
+  {
+    id: 'HIL',
+    name: 'Hill Road',
+    zh: '山道',
+    hw: 4.5,
+    walk: 3,
+    lanes: 2,
+    pts: [
+      [-205, -312, 3.6],
+      [-205, -250, 4.4],
+      [-208, -194, 12],
+    ],
+  },
+  {
+    id: 'WAT',
+    name: 'Water Street',
+    zh: '水街',
+    hw: 4.5,
+    walk: 3,
+    lanes: 2,
+    pts: [
+      [-20, -312, 3.6],
+      [-20, -250, 4.4],
+      [-20, -194, 12],
+    ],
+  },
+  {
+    id: 'WES',
+    name: 'Western Street',
+    zh: '西邊街',
+    hw: 4.5,
+    walk: 2.6,
+    lanes: 2,
+    pts: [
+      [150, -312, 3.6],
+      [150, -250, 4.4],
+      [151, -192, 12],
+      [152, -183, 12.2],
+      [154, -153, 23.5],
+      [154, -137, 24.6],
+      [158, -87, 40.5],
+      [159, -75, 41],
+    ],
+  },
+  {
+    id: 'CEN',
+    name: 'Centre Street',
+    zh: '正街',
+    hw: 4.5,
+    walk: 2.6,
+    lanes: 2,
+    pts: [
+      [330, -312, 3.6],
+      [330, -250, 4.4],
+      [330, -194, 12],
+      [330, -185, 12.2],
+      [331, -153, 23.5],
+      [331, -137, 24.5],
+      [331, -101, 37.4],
+      [330, -92, 38],
+    ],
+  },
+  {
+    id: 'THI',
+    name: 'Third Street',
+    zh: '第三街',
+    hw: 4.2,
+    walk: 2.4,
+    lanes: 2,
+    pts: [
+      [154, -145, 24],
+      [240, -147, 24],
+      [331, -145, 24],
+    ],
+  },
+  {
+    id: 'PKF',
+    name: 'Pokfield Road',
+    zh: '蒲飛路',
+    hw: 4.5,
+    walk: 2.6,
+    lanes: 2,
+    pts: [
+      [-430, -312, 3.6],
+      [-430, -250, 4.4],
+      [-430, -193, 12],
+      [-434, -183, 12.3],
+      [-442, -120, 27],
+      [-430, -50, 40],
+      [-395, 20, 49],
+      [-338, 62, 52.5],
+    ],
+  },
+  {
+    id: 'EGD',
+    name: 'East Gate',
+    zh: '東閘',
+    hw: 3.6,
+    walk: 1.6,
+    lanes: 2,
+    pts: [
+      [200, -80.5, 40.2],
+      [190, -62, 43.5],
+      [166, -45, 50.5],
+      [142, -37, 54.8],
+      [104, -36, 55],
+    ],
+  },
+];
+
+export interface Road extends RoadDef {
+  n: number;
+  x: Float32Array;
+  z: Float32Array;
+  y: Float32Array;
+  tx: Float32Array;
+  tz: Float32Array;
+  s: Float32Array;
+  len: number;
+  index: number;
+}
+export const STEP = 2;
+
+function build(def: RoadDef, index: number): Road {
+  const curve = new CatmullRomCurve3(
+    def.pts.map((p) => new Vector3(p[0], 0, p[1])),
+    false,
+    'centripetal',
+  );
+  curve.arcLengthDivisions = 800;
+  const len = curve.getLength(),
+    n = Math.max(3, Math.round(len / STEP) + 1);
+  const mk = () => new Float32Array(n);
+  const r: Road = { ...def, index, n, len, x: mk(), z: mk(), y: mk(), tx: mk(), tz: mk(), s: mk() };
+  // Heights are interpolated linearly along arc length between control points, then smoothed,
+  // which avoids Catmull-Rom overshoot on the steep ladder streets.
+  const marks = def.pts.map((_, i) => i / (def.pts.length - 1));
+  const lengths = curve.getLengths(800);
+  const sAt = marks.map((t) => lengths[Math.round(t * 800)]);
+  const v = new Vector3();
+  for (let i = 0; i < n; i++) {
+    const u = i / (n - 1),
+      s = u * len;
+    curve.getPointAt(u, v);
+    r.x[i] = v.x;
+    r.z[i] = v.z;
+    r.s[i] = s;
+    curve.getTangentAt(u, v);
+    r.tx[i] = v.x;
+    r.tz[i] = v.z;
+    let k = 0;
+    while (k < sAt.length - 2 && s > sAt[k + 1]) k++;
+    r.y[i] = lerp(def.pts[k][2], def.pts[k + 1][2], clamp((s - sAt[k]) / (sAt[k + 1] - sAt[k])));
+  }
+  const src = r.y.slice(),
+    W = def.hill || def.id === 'UD' || def.id === 'PFL' || def.elevated ? 9 : 2;
+  for (let i = 0; i < n; i++) {
+    let a = 0,
+      c = 0;
+    const w = Math.min(W, i, n - 1 - i);
+    for (let k = -w; k <= w; k++) {
+      a += src[i + k];
+      c++;
+    }
+    r.y[i] = a / c;
+  }
+  return r;
+}
+export const ROADS: Road[] = DEFS.map(build);
+export function road(id: string): Road {
+  const r = ROADS.find((q) => q.id === id);
+  if (!r) throw new Error(`Unknown road ${id}`);
+  return r;
+}
+
+// Spatial index over road samples
+const makeIndex = (roads: Road[]) => {
+  const ids: [Road, number][] = roads.flatMap((r) => Array.from({ length: r.n }, (_, i): [Road, number] => [r, i]));
+  const tree = new KDBush(ids.length, 32, Float32Array);
+  for (const [r, i] of ids) tree.add(r.x[i], r.z[i]);
+  tree.finish();
+  return { ids, tree };
+};
+const groundIndex = makeIndex(ROADS.filter((r) => !r.elevated));
+const flyoverIndex = makeIndex(ROADS.filter((r) => r.elevated));
+
+export interface Near {
+  road: Road;
+  i: number;
+  /** Distance from the centre line, metres. */
+  d: number;
+  side: number;
+  y: number;
+}
+/** Closest point on every road within `max` metres, nearest first. */
+export function roadsNear(x: number, z: number, max: number, elevated = false): Near[] {
+  const { ids, tree } = elevated ? flyoverIndex : groundIndex;
+  const best = new Map<Road, { d: number; i: number }>();
+  for (const k of tree.within(x, z, max)) {
+    const [r, i] = ids[k];
+    const d = (r.x[i] - x) ** 2 + (r.z[i] - z) ** 2;
+    const prev = best.get(r);
+    if (!prev || d < prev.d) best.set(r, { d, i });
+  }
+  return Array.from(best, ([r, { i }]) => {
+    const dx = x - r.x[i];
+    const dz = z - r.z[i];
+    const along = clamp(dx * r.tx[i] + dz * r.tz[i], i === 0 ? 0 : -STEP, i === r.n - 1 ? 0 : STEP);
+    const j = clamp(i + Math.sign(along), 0, r.n - 1);
+    return {
+      road: r,
+      i,
+      d: Math.hypot(dx - r.tx[i] * along, dz - r.tz[i] * along),
+      side: Math.sign(-dx * r.tz[i] + dz * r.tx[i]) || 1,
+      y: lerp(r.y[i], r.y[j], Math.abs(along) / STEP),
+    };
+  }).toSorted((a, b) => a.d - b.d);
+}
+
+// Campus terraces
+export interface Pad {
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+  y: number;
+  name: string;
+}
+export const PADS: Pad[] = [
+  { name: 'main', x0: 46, x1: 194, z0: -44, z1: 50, y: 55 },
+  { name: 'street', x0: -130, x1: 47, z0: -33, z1: 66, y: 56 },
+  { name: 'haking', x0: -232, x1: -129, z0: -4, z1: 53, y: 56 },
+  { name: 'lily', x0: -84, x1: 48, z0: 74, z1: 132, y: 60 },
+  { name: 'centennial', x0: -298, x1: -129, z0: 56, z1: 133, y: 58 },
+  { name: 'museum', x0: 212, x1: 243, z0: -70, z1: -44, y: 43 },
+  { name: 'battery', x0: 150, x1: 232, z0: 344, z1: 398, y: 162 },
+];
+
+const PROFILE: [number, number][] = [
+  [-342, 3],
+  [-300, 3.5],
+  [-262, 4.4],
+  [-238, 4.8],
+  [-205, 11],
+  [-182, 12.6],
+  [-145, 24],
+  [-100, 36],
+  [-60, 43],
+  [-30, 50],
+  [40, 57],
+  [100, 66],
+  [150, 78],
+  [200, 95],
+  [270, 124],
+  [340, 154],
+  [400, 176],
+  [460, 200],
+];
+const noise = createNoise2D(rng(1911));
+function baseHeight(x: number, z: number) {
+  let k = 0;
+  while (k < PROFILE.length - 2 && z > PROFILE[k + 1][0]) k++;
+  const [a, ha] = PROFILE[k],
+    [b, hb] = PROFILE[k + 1];
+  let h = lerp(ha, hb, clamp((z - a) / (b - a)));
+  const up = smooth(120, 260, z);
+  h += up * (noise(x * 0.009, z * 0.009) * 13 + noise(x * 0.03, z * 0.03) * 3.2);
+  h -= up * 26 * smooth(200, 480, Math.abs(x - 40)); // the spur falls away east and west
+  h -= smooth(-280, -480, x) * smooth(-150, 40, z) * 9;
+  return h;
+}
+
+/** Terrain before roads are cut into it. */
+export function naturalHeight(x: number, z: number) {
+  let h = baseHeight(x, z);
+  for (const p of PADS) {
+    const d = Math.max(p.x0 - x, x - p.x1, p.z0 - z, z - p.z1);
+    if (d < 9) h = lerp(p.y, h, smooth(0, 9, d));
+  }
+  return h;
+}
+export const verge = (r: Road) => r.hw + (r.walk || 0.8);
+
+function carvedHeight(x: number, z: number) {
+  let h = naturalHeight(x, z);
+  const near = roadsNear(x, z, 20);
+  let ws = 0,
+    ys = 0,
+    wm = 0;
+  for (const n of near) {
+    const e = verge(n.road),
+      w = 1 - smooth(e + 1.6, e + (n.road.hill ? 9 : 5.6), n.d);
+    if (w <= 0) continue;
+    const p = w ** 6;
+    ws += p;
+    ys += p * n.y;
+    wm = Math.max(wm, w);
+  }
+  if (ws > 0) h = lerp(h, ys / ws - 0.32, wm);
+  return h;
+}
+
+// Baked height grid, shared by renderer, physics and gameplay
+const HSTEP = 3.25;
+export const HNX = Math.round(SIZE.x / HSTEP) + 1,
+  HNZ = Math.round(SIZE.z / HSTEP) + 1;
+export const HEIGHTS = new Float32Array(HNX * HNZ);
+for (let j = 0; j < HNZ; j++)
+  for (let i = 0; i < HNX; i++)
+    HEIGHTS[j * HNX + i] = carvedHeight(BOUNDS.minX + (i / (HNX - 1)) * SIZE.x, BOUNDS.minZ + (j / (HNZ - 1)) * SIZE.z);
+
+const col = (v: number) => Math.round(((v - BOUNDS.minX) / SIZE.x) * (HNX - 1));
+const row = (v: number) => Math.round(((v - BOUNDS.minZ) / SIZE.z) * (HNZ - 1));
+/** Digs a level site for a building so the hillside never pokes through its ground floor. */
+export function levelSite(x: number, z: number, ry: number, w: number, d: number, y: number) {
+  const [c, s] = [Math.cos(ry), Math.sin(ry)];
+  const reach = Math.hypot(w, d) / 2 + HSTEP;
+  for (let j = Math.max(0, row(z - reach)); j <= Math.min(HNZ - 1, row(z + reach)); j++)
+    for (let i = Math.max(0, col(x - reach)); i <= Math.min(HNX - 1, col(x + reach)); i++) {
+      const dx = BOUNDS.minX + (i / (HNX - 1)) * SIZE.x - x;
+      const dz = BOUNDS.minZ + (j / (HNZ - 1)) * SIZE.z - z;
+      if (Math.abs(dx * c - dz * s) < w / 2 + 2.4 && Math.abs(dx * s + dz * c) < d / 2 + 2.4)
+        HEIGHTS[j * HNX + i] = Math.min(HEIGHTS[j * HNX + i], y);
+    }
+}
+
+export function terrainY(x: number, z: number) {
+  const fx = clamp((x - BOUNDS.minX) / SIZE.x) * (HNX - 1),
+    fz = clamp((z - BOUNDS.minZ) / SIZE.z) * (HNZ - 1);
+  const i = Math.min(HNX - 2, fx | 0),
+    j = Math.min(HNZ - 2, fz | 0),
+    u = fx - i,
+    v = fz - j,
+    o = j * HNX + i;
+  return lerp(lerp(HEIGHTS[o], HEIGHTS[o + 1], u), lerp(HEIGHTS[o + HNX], HEIGHTS[o + HNX + 1], u), v);
+}
+export const KERB = 0.16;
+/** Walkable surface height (kerbs and carriageways included, flyover excluded). */
+export function groundY(x: number, z: number) {
+  const near = roadsNear(x, z, 13);
+  for (const n of near) if (n.d <= n.road.hw) return n.y;
+  for (const n of near) if (n.d <= n.road.hw + n.road.walk) return n.y + KERB;
+  return terrainY(x, z);
+}
+
+// Places, for the HUD, the map and missions
+export interface Place {
+  id: string;
+  name: string;
+  zh: string;
+  x: number;
+  z: number;
+  r: number;
+}
+export const PLACES: Place[] = [
+  { id: 'main', name: 'Main Building', zh: '本部大樓', x: 98, z: 5, r: 48 },
+  { id: 'hhy', name: 'Hung Hing Ying Building', zh: '孔慶熒樓', x: 176, z: 6, r: 22 },
+  { id: 'museum', name: 'University Museum', zh: '美術博物館', x: 228, z: -57, r: 24 },
+  { id: 'library', name: 'Main Library', zh: '圖書館', x: 8, z: -4, r: 32 },
+  { id: 'street', name: 'University Street', zh: '大學街', x: -90, z: 40, r: 70 },
+  { id: 'lily', name: 'Lily Pond', zh: '荷花池', x: 6, z: 100, r: 36 },
+  { id: 'centennial', name: 'Centennial Campus', zh: '百周年校園', x: -215, z: 95, r: 74 },
+  { id: 'battery', name: 'Pinewood Battery', zh: '松林炮台', x: 190, z: 368, r: 52 },
+  { id: 'lfs', name: 'Lung Fu Shan', zh: '龍虎山', x: 90, z: 270, r: 150 },
+  { id: 'pier', name: 'Western Cargo Pier', zh: '西環貨運碼頭', x: 40, z: -334, r: 90 },
+  { id: 'syp', name: 'Sai Ying Pun', zh: '西營盤', x: 240, z: -200, r: 130 },
+  { id: 'stt', name: 'Shek Tong Tsui', zh: '石塘咀', x: -230, z: -220, r: 190 },
+];
+export function placeAt(x: number, z: number) {
+  let best: Place | null = null,
+    b = 1;
+  for (const p of PLACES) {
+    const d = Math.hypot(x - p.x, z - p.z) / p.r;
+    if (d < b) {
+      b = d;
+      best = p;
+    }
+  }
+  return best;
+}

@@ -1,0 +1,536 @@
+/** HKU beyond the Main Building, plus Pinewood Battery on the hill and the cargo pier on the water. */
+import { CylinderGeometry, Matrix4, SphereGeometry, TorusGeometry } from 'three/webgpu';
+
+import { hex, type Kit, type Style } from '../core/geo';
+import { rng } from '../core/rng';
+import {
+  arcade,
+  balustrade,
+  BRICK,
+  column,
+  CONCRETE,
+  cornice,
+  IRON,
+  modern,
+  move,
+  paint,
+  PLASTER,
+  sash,
+  steps,
+  STONE,
+} from './arch';
+import { fac } from './city';
+import { ramp, solid } from './colliders';
+import { groundY, SEA_Y } from './layout';
+import { addLight } from './lightmap';
+import { mainBuilding } from './main-building';
+import { signUV } from './signs';
+
+/** World positions other systems need: spawn points, objectives, lifts. */
+export const SPOTS = {
+  forecourt: { x: 98, y: 55, z: -36 },
+  courtyard: { x: 117.3, y: 55, z: -8.7 },
+  lilyPond: { x: 14, y: 60, z: 88 },
+  liftBase: { x: -204, y: 58, z: 64 },
+  liftRoof: { x: -213, y: 104.6, z: 84 },
+  mtr: { x: -58, y: 56, z: -22 },
+  mtrSaiYingPun: { x: 316, y: 12.2, z: -181 },
+  mtrPier: { x: 12, y: 3.8, z: -324 },
+  stone: { x: 206, y: 162, z: 384 },
+  pier: { x: 62, y: 3.2, z: -332 },
+  museum: { x: 228, y: 43, z: -70 },
+} as const;
+
+const glassPane = (c: string, alpha: number, glow = 0): Style => ({ mat: 'glass', c: hex(c), a: [alpha, 0, glow, 0] });
+const at = (k: Kit, x: number, y: number, z: number) => k.world(x, y, z);
+function pool(k: Kit, x: number, z: number, r: number, color: string, power = 0.8) {
+  const p = at(k, x, 0, z);
+  addLight(p[0], p[2], r, color, power);
+}
+
+/** Black iron campus lamp with a warm globe. */
+function globeLamp(k: Kit, x: number, y: number, z: number, warm = '#ffc078') {
+  k.at(x, y, z, 0, () => {
+    k.add(IRON, new CylinderGeometry(0.05, 0.09, 3.4, 8), move(0, 1.7, 0));
+    k.add(IRON, new CylinderGeometry(0.16, 0.2, 0.4, 8), move(0, 0.2, 0));
+    k.add({ mat: 'neon', c: hex(warm), a: [0, 0, 5.5, 0] }, new SphereGeometry(0.24, 10, 8), move(0, 3.6, 0));
+  });
+  addLight(x, z, 12, warm, 0.85);
+}
+
+function hungHingYing(k: Kit) {
+  k.at(176, 55, 6, -Math.PI / 2, () => {
+    k.box(BRICK, 0, 0, 0, 27, 9.4, 17, 'b');
+    solid(k, 0, 0, 0, 27, 9.8, 17);
+    k.box(STONE, 0, 0, 0, 27.4, 1, 17.4, 'b');
+    for (const x of [-11, -8, 8, 11]) for (const y of [1.7, 5.7]) sash(k, x, y, 8.5, 1.4, 2.4, x + y, y < 2);
+    for (const ry of [Math.PI / 2, -Math.PI / 2])
+      k.at(0, 0, 0, ry, () => {
+        for (const x of [-5.5, -2, 2, 5.5])
+          for (const y of [1.7, 5.7]) sash(k, x, y, 13.5, 1.4, 2.4, x + y + ry, y < 2);
+        cornice(k, -8.5, 8.5, 9.2, 13.5);
+      });
+    cornice(k, -13.5, 13.5, 9.2, 8.5);
+    balustrade(k, -13.5, 13.5, 10.1, 8.4);
+    // portico
+    k.box(PLASTER, 0, 0, 10, 10, 0.3, 4);
+    for (const x of [-4.3, -1.6, 1.6, 4.3]) column(k, x, 0.3, 11.2, 7.4, 0.42);
+    k.box(PLASTER, 0, 7.7, 10, 10.4, 1.2, 4.2);
+    k.box(paint('#3f2113', 0.5), 0, 0.3, 8.56, 2.2, 3.6, 0.1);
+    k.box(PLASTER, 0, 9.4, 0, 9.4, 1.6, 9.4);
+    k.add(BRICK, new CylinderGeometry(4, 4, 2.6, 24), move(0, 12.2, 0), (a, b, c) => [Math.atan2(a, c) * 4, b]);
+    for (let i = 0; i < 12; i++) k.at(0, 11, 0, (i * Math.PI) / 6, () => column(k, 0, 0, 4.2, 2.6, 0.14));
+    k.add(PLASTER, new CylinderGeometry(4.6, 4.5, 0.4, 24), move(0, 13.7, 0));
+    k.add(
+      paint('#7fa396', 0.45, 0.3),
+      new SphereGeometry(4.1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+      move(0, 13.9, 0),
+    );
+    k.add(PLASTER, new CylinderGeometry(0.6, 0.8, 1.4, 10), move(0, 18.4, 0));
+    pool(k, 0, 13, 14, '#ffb768');
+  });
+}
+
+function museum(k: Kit) {
+  k.at(228, 43, -57, Math.PI, () => {
+    k.box(BRICK, 0, 0, 0, 25, 13.2, 14, 'b');
+    solid(k, 0, 0, 0, 25, 14, 14);
+    k.box(STONE, 0, 0, 0, 25.4, 1.2, 14.4, 'b');
+    for (const x of [-10, -7, 7, 10]) for (const y of [1.8, 5.8, 9.6]) sash(k, x, y, 7, 1.5, 2.3, x * 0.3 + y);
+    k.box(PLASTER, 0, 0, 7.2, 8.4, 13.8, 1.2, 'b');
+    arcade(k, PLASTER, -3.6, 3.6, 0.1, 8, 5, 1, 1.6, 2.4);
+    for (const y of [6, 9.8]) for (const x of [-2.2, 0, 2.2]) sash(k, x, y, 7.8, 1.3, 2.4, x + y, y > 7);
+    cornice(k, -12.5, 12.5, 13, 7);
+    const uv = signUV('p', 7);
+    k.quad(
+      { mat: 'sign', a: [0, 0, 1.1, 0] },
+      [-3.2, 4.4, 8.3],
+      [3.2, 4.4, 8.3],
+      [3.2, 5.6, 8.3],
+      [-3.2, 5.6, 8.3],
+      uv,
+    );
+    pool(k, 0, 11, 13, '#ffbf74');
+    pool(k, -8, 10, 8, '#ffbf74', 0.5);
+  });
+}
+
+function modernBlocks(k: Kit) {
+  k.at(12, 56, 0, 0, () =>
+    modern(k, {
+      w: 46,
+      d: 40,
+      h: 22,
+      wall: hex('#b9a88f'),
+      cell: [3.2, 3.7, 2.8, 1.7],
+      seed: 0.11,
+      fins: 'h',
+      fin: hex('#8c6a50'),
+      pilotis: 4.4,
+    }),
+  );
+  k.at(-94, 56, 2, 0, () =>
+    modern(k, {
+      w: 58,
+      d: 26,
+      h: 27,
+      wall: hex('#cfcabd'),
+      cell: [2.9, 3.4, 2.5, 1.7],
+      seed: 0.27,
+      fins: 'v',
+      pilotis: 4,
+    }),
+  );
+  k.at(-44, 56, -10, 0, () =>
+    modern(k, { w: 24, d: 22, h: 18, wall: hex('#a9b8b2'), cell: [2.4, 3.6, 2, 2], seed: 0.31, fins: 'h', pilotis: 4 }),
+  );
+  k.at(-172, 56, 14, 0, () =>
+    modern(k, {
+      w: 34,
+      d: 24,
+      h: 44,
+      wall: hex('#d8d2c5'),
+      cell: [2.6, 3.3, 2.2, 1.6],
+      seed: 0.43,
+      fins: 'v',
+      fin: hex('#b9c3bd'),
+      pilotis: 4,
+    }),
+  );
+  k.at(-212, 56, 22, 0, () =>
+    modern(k, {
+      w: 26,
+      d: 30,
+      h: 21,
+      wall: hex('#bfae98'),
+      cell: [3, 3.5, 2.4, 1.8],
+      seed: 0.52,
+      fins: 'h',
+      pilotis: 4,
+    }),
+  );
+  k.at(-22, 60, 118, 0, () =>
+    modern(k, {
+      w: 56,
+      d: 17,
+      h: 33,
+      wall: hex('#d9d4c8'),
+      cell: [2.8, 3.3, 2.3, 1.7],
+      seed: 0.61,
+      fins: 'h',
+      pilotis: 4,
+    }),
+  );
+  k.at(-66, 60, 92, 0, () =>
+    modern(k, {
+      w: 20,
+      d: 28,
+      h: 37,
+      wall: hex('#c4b7a4'),
+      cell: [2.5, 3.3, 2, 1.6],
+      seed: 0.72,
+      fins: 'v',
+      pilotis: 4,
+    }),
+  );
+}
+
+function centennial(k: Kit) {
+  const terracotta = hex('#a9583a');
+  const towers: [number, number, number, number, number][] = [
+    [-164, 96, 30, 44, 38],
+    [-213, 98, 30, 44, 46],
+    [-262, 100, 32, 44, 40],
+  ];
+  for (const [i, [x, z, w, d, h]] of towers.entries())
+    k.at(x, 58, z, 0, () =>
+      modern(k, {
+        w,
+        d,
+        h,
+        wall: i === 1 ? hex('#8f9a94') : hex('#a48f7d'),
+        cell: [1.5, 3.8, 1.42, 3.1],
+        seed: 0.8 + i * 0.05,
+        fins: 'v',
+        fin: terracotta,
+        pilotis: 6,
+        lit: 0.62,
+      }),
+    );
+  // glazed learning commons linking the towers, with a roof garden
+  k.box(fac([0.5, 0.52, 0.5], 0.95, 0.95, 1, 2, 5, 1.94, 4.6), -213, 58, 68, 128, 5, 8, 'tb');
+  solid(k, -213, 58, 68, 60, 5, 8);
+  k.box(CONCRETE, -213, 63, 68, 130, 0.5, 11);
+  k.box({ mat: 'terrain' }, -213, 63.4, 68, 126, 0.25, 8);
+  for (let x = -270; x <= -156; x += 9.5) {
+    if (Math.abs(x + 213) > 30) k.add(CONCRETE, new CylinderGeometry(0.35, 0.35, 5, 10), move(x, 60.5, 72));
+    addLight(x, 61, 9, '#fff0d2', 0.55);
+  }
+  // launch deck on the middle tower
+  k.box(paint('#2f3a38', 0.8), -213, 104.55, 84, 14, 0.14, 12);
+  for (const x of [-219.5, -206.5])
+    k.box({ mat: 'neon', c: hex('#54ffd0'), a: [0, 0, 5, 0] }, x, 104.72, 84, 0.14, 0.06, 11.6);
+  solid(k, -213, 104.2, 84, 14, 0.42, 12);
+  // lift lobby
+  k.at(-204, 58, 62, 0, () => {
+    k.box(glassPane('#9fe8d8', 0.18, 0.12), 0, 0, 0, 4, 4.6, 3.4);
+    k.box(paint('#d7ded9', 0.3, 0.8), 0, 4.6, 0, 4.4, 0.3, 3.8);
+    k.box({ mat: 'neon', c: hex('#54ffd0'), a: [0, 0, 6, 0] }, 0, 4.1, 1.76, 1.6, 0.3, 0.06);
+  });
+}
+
+function streetAndPond(k: Kit) {
+  k.box({ mat: 'paver', c: [0.94, 0.97, 1] }, -92, 56.02, 41, 278, 0.05, 20, 'b');
+  // the driveway cuts into the ground here, so the forecourt carries its own collision and a ramp for cars
+  k.box({ mat: 'paver' }, 94, 55.02, -36, 88, 0.05, 15, 'b');
+  solid(k, 94, 54.35, -36, 88, 0.7, 15);
+  ramp(144, 54.7, -36, 137.6, 55.05, -36, 7.5);
+  k.box({ mat: 'paver' }, 154, 55.02, 4, 18, 0.05, 66, 'b');
+  k.box({ mat: 'paver', c: [0.9, 0.95, 0.98] }, -16, 60.02, 88, 60, 0.05, 24, 'b');
+  k.box({ mat: 'paver', c: [0.95, 0.95, 1] }, -213, 58.02, 62, 160, 0.05, 11, 'b');
+  // covered walkway down University Street
+  for (let x = -200; x <= 20; x += 11) {
+    for (const z of [35, 39.4])
+      k.add(paint('#e8e6de', 0.5, 0.2), new CylinderGeometry(0.11, 0.11, 3.4, 8), move(x, 57.7, z));
+    k.box(paint('#e8e6de', 0.5, 0.2), x, 59.3, 37.2, 0.16, 0.16, 5.6);
+    addLight(x + 5, 37, 10, '#fff1d8', 0.62);
+    k.box({ mat: 'neon', c: hex('#fff1d8'), a: [0, 0, 5, 0] }, x + 5, 59.36, 37.2, 1.6, 0.06, 0.14);
+  }
+  k.box(paint('#cfd6d2', 0.35, 0.5), -90, 59.46, 37.2, 226, 0.14, 6);
+  // grand stair up to Sun Yat-sen Place and the Lily Pond
+  k.at(8, 56, 66.4, Math.PI, () => steps(k, 14, 4.05, 9, { mat: 'concrete', c: hex('#e6d9c4') }));
+  ramp(8, 56, 65.8, 8, 60.1, 75.4, 7);
+  k.at(-118, 56, 53, Math.PI, () => steps(k, 8, 2.05, 5));
+  ramp(-140, 56, 40, -152, 58.05, 60, 5);
+  // pond
+  const stone: Style = { mat: 'rubble', c: [1.1, 1.08, 1.02] };
+  const [px, pz, rx, rz] = [22, 100, 15, 9];
+  const n = 40;
+  const ring = Array.from({ length: n }, (_, i) => (i * Math.PI * 2) / n);
+  for (const a of ring) {
+    const r = 1 + 0.1 * Math.sin(a * 3 + 1);
+    k.at(px + Math.cos(a) * rx * r, 60, pz + Math.sin(a) * rz * r, -a, () => k.box(stone, 0, -0.1, 0, 0.9, 0.62, 2.1));
+  }
+  const water = new CylinderGeometry(1, 1, 0.02, 40);
+  k.add(
+    { mat: 'glass', c: hex('#143c34'), a: [0.72, 0, 0, 0] },
+    water,
+    new Matrix4().makeScale(rx, 1, rz).setPosition(px, 60.32, pz),
+  );
+  solid(k, px, 59.7, pz, rx * 1.6, 0.6, rz * 1.6);
+  const r = rng(23);
+  for (let i = 0; i < 70; i++) {
+    const a = r.range(0, 6.28);
+    const d = Math.sqrt(r()) * 0.88;
+    const size = r.range(0.35, 0.75);
+    const pad = new CylinderGeometry(size, size, 0.02, 12, 1, false, 0.3, 5.7);
+    const spin = new Matrix4()
+      .makeRotationY(r.range(0, 6))
+      .setPosition(px + Math.cos(a) * d * rx, 60.34 + i * 0.0006, pz + Math.sin(a) * d * rz);
+    k.add(paint(r.pick(['#2f6a35', '#3e7c3c', '#245a34']), 0.5), pad, spin);
+    if (i % 5 === 0)
+      k.add(
+        paint('#e88fb4', 0.6, 0, 0.05),
+        new SphereGeometry(0.2, 7, 5),
+        move(px + Math.cos(a) * d * rx, 60.5, pz + Math.sin(a) * d * rz),
+      );
+  }
+  for (const [x, y, z] of [
+    [60, 55, -42],
+    [80, 55, -42],
+    [118, 55, -42],
+    [140, 55, -30],
+    [148, 55, 20],
+    [148, 55, 40],
+    [-6, 60, 80],
+    [-30, 60, 80],
+    [40, 60, 84],
+    [40, 60, 114],
+    [2, 60, 106],
+    [-120, 56, 48],
+    [-60, 56, 48],
+    [0, 56, 48],
+    [-180, 58, 60],
+    [-246, 58, 60],
+    [166, 55, -18],
+    [166, 55, 26],
+  ])
+    globeLamp(k, x, y, z);
+  for (const [x, z, ry] of [
+    [70, -42, 0],
+    [90, -42, 0],
+    [128, -42, 0],
+    [-20, 80, Math.PI],
+    [36, 92, 2],
+    [-90, 49, Math.PI],
+    [-30, 49, Math.PI],
+  ])
+    k.at(x, groundY(x, z), z, ry, () => {
+      for (const q of [-0.7, 0.7]) k.box(IRON, q, 0, 0, 0.07, 0.45, 0.5);
+      for (const q of [-0.18, 0, 0.18]) k.box(paint('#7a4a26', 0.7), 0, 0.45, q, 1.8, 0.05, 0.14);
+      for (const q of [0.62, 0.8]) k.box(paint('#7a4a26', 0.7), 0, q, -0.26, 1.8, 0.12, 0.05);
+    });
+}
+
+/** Free-standing station entrances: glass boxes with a green sign. */
+function station(k: Kit, x: number, y: number, z: number, ry: number) {
+  k.at(x, y, z, ry, () => {
+    k.box(glassPane('#bfe9dc', 0.14, 0.1), 0, 0, 0, 7, 4, 5);
+    k.box(paint('#dfe5e1', 0.35, 0.7), 0, 4, 0, 8.4, 0.35, 6.4);
+    for (const [a, b] of [
+      [-3.5, -2.5],
+      [3.5, -2.5],
+      [-3.5, 2.5],
+      [3.5, 2.5],
+    ])
+      k.box(paint('#c9d1cc', 0.3, 0.8), a, 0, b, 0.2, 4, 0.2);
+    k.box(paint('#262b2a', 0.8), 0, 0.02, 0, 5.6, 0.06, 4);
+    const uv = signUV('p', 0);
+    k.quad(
+      { mat: 'sign', a: [0, 0, 2.4, 0] },
+      [-2.6, 4.4, 3.1],
+      [2.6, 4.4, 3.1],
+      [2.6, 5.7, 3.1],
+      [-2.6, 5.7, 3.1],
+      uv,
+    );
+    k.quad(
+      { mat: 'sign', a: [0, 0, 2.4, 0] },
+      [2.6, 4.4, 3.04],
+      [-2.6, 4.4, 3.04],
+      [-2.6, 5.7, 3.04],
+      [2.6, 5.7, 3.04],
+      uv,
+    );
+    solid(k, 0, 0, -0.4, 7, 5, 4.2);
+    pool(k, 0, 4, 11, '#d8fff0', 0.9);
+  });
+}
+
+function battery(k: Kit) {
+  const old: Style = { mat: 'concrete', c: hex('#8f8a72') };
+  k.at(190, 162, 370, 0, () => {
+    k.box({ mat: 'walk', c: [0.9, 0.88, 0.8] }, -4, 0.02, -12, 34, 0.06, 18, 'b');
+    for (const [x, z] of [
+      [-24, 8],
+      [2, 10],
+    ])
+      k.at(x, 0, z, 0, () => {
+        for (let i = 0; i < 22; i++) {
+          const a = (i / 22) * Math.PI * 1.55 + Math.PI * 0.72;
+          k.at(Math.cos(a) * 6.6, 0, Math.sin(a) * 6.6, -a, () => {
+            k.box(old, 0, -0.6, 0, 0.9, 2.1, 1.64);
+            solid(k, 0, 0, 0, 0.9, 1.5, 1.64);
+          });
+        }
+        k.add(old, new CylinderGeometry(2.3, 2.5, 0.5, 24), move(0, 0.25, 0));
+        k.add(
+          paint('#4a3a2c', 0.7, 0.6),
+          new TorusGeometry(1.6, 0.07, 6, 28),
+          new Matrix4().makeRotationX(Math.PI / 2).setPosition(0, 0.52, 0),
+        );
+      });
+    for (const [x, z, w, d] of [
+      [-13, 17, 16, 5],
+      [14, -2, 6, 12],
+    ])
+      k.at(x, 0, z, 0, () => {
+        k.box(old, 0, -0.5, 0, w, 3.9, d);
+        k.box({ mat: 'terrain' }, 0, 3.3, 0, w + 0.6, 0.5, d + 0.6);
+        solid(k, 0, 0, 0, w, 3.8, d);
+        for (let i = -1; i <= 1; i++) {
+          if (w > d) k.box(paint('#14120e', 0.9), i * 4.6, 0, -d / 2 - 0.02, 1.7, 2.3, 0.1);
+          else k.box(paint('#14120e', 0.9), -w / 2 - 0.02, 0, i * 3.4, 0.1, 2.3, 1.6);
+        }
+      });
+    // the 1903 City Boundary stone, on a plinth with two empty sockets
+    k.at(16, 0, 14, 0, () => {
+      k.box(STONE, 0, 0, 0, 4.4, 0.35, 4.4);
+      k.box(STONE, 0, 0.35, 0, 3, 0.35, 3);
+      k.add(
+        { mat: 'rubble', c: [1.25, 1.22, 1.15] },
+        new CylinderGeometry(0.34, 0.46, 1.5, 4, 1),
+        new Matrix4().makeRotationY(Math.PI / 4).setPosition(0, 1.45, 0),
+      );
+      k.add(
+        { mat: 'rubble', c: [1.25, 1.22, 1.15] },
+        new CylinderGeometry(0.02, 0.34, 0.34, 4, 1),
+        new Matrix4().makeRotationY(Math.PI / 4).setPosition(0, 2.37, 0),
+      );
+      for (const s of [-1, 1])
+        k.add(
+          paint('#1f6a50', 0.25, 0.1, 0.25),
+          new TorusGeometry(0.24, 0.05, 8, 20),
+          new Matrix4().makeRotationX(Math.PI / 2).setPosition(s * 1.05, 0.74, 0.7),
+        );
+      solid(k, 0, 0, 0, 3, 0.7, 3);
+      solid(k, 0, 0.7, 0, 0.8, 1.9, 0.8);
+    });
+    const uv = signUV('p', 6);
+    k.at(-30, 0, -16, 0, () => {
+      for (const s of [-1.6, 1.6]) k.box(paint('#5a4326', 0.8), s, 0, 0, 0.14, 1.9, 0.14);
+      k.quad(
+        { mat: 'sign', a: [0, 0, 0.5, 0] },
+        [-1.8, 1, 0.09],
+        [1.8, 1, 0.09],
+        [1.8, 1.9, 0.09],
+        [-1.8, 1.9, 0.09],
+        uv,
+      );
+      k.quad(
+        { mat: 'sign', a: [0, 0, 0.5, 0] },
+        [1.8, 1, -0.09],
+        [-1.8, 1, -0.09],
+        [-1.8, 1.9, -0.09],
+        [1.8, 1.9, -0.09],
+        uv,
+      );
+    });
+    for (const [x, z] of [
+      [-8, -10],
+      [4, -14],
+      [-20, -13],
+    ])
+      k.at(x, 0, z, x, () => {
+        k.box(paint('#6b4a2a', 0.8), 0, 0.72, 0, 1.9, 0.08, 0.9);
+        for (const s of [-0.75, 0.75]) {
+          k.box(paint('#6b4a2a', 0.8), 0, 0.42, s, 1.9, 0.07, 0.3);
+          k.box(paint('#6b4a2a', 0.8), s, 0, 0, 0.1, 0.72, 1.6);
+        }
+        solid(k, 0, 0, 0, 1.9, 0.8, 1);
+      });
+  });
+  for (const [x, z] of [
+    [176, 356],
+    [206, 374],
+    [214, 386],
+    [160, 380],
+  ])
+    globeLamp(k, x, 162, z, '#ffb060');
+}
+
+function pier(k: Kit) {
+  const r = rng(330);
+  k.box({ mat: 'concrete', c: [0.72, 0.72, 0.7] }, 0, SEA_Y - 4, -333, 1040, 3.24 - SEA_Y + 4, 19, 'b');
+  solid(k, 0, SEA_Y - 4, -333, 1040, 3.24 - SEA_Y + 4, 19);
+  const colors = ['#b5432c', '#2f6a8c', '#3b7a57', '#c98a2b', '#7a7f80', '#8c2f3a'];
+  for (const [cx, n] of [
+    [-60, 5],
+    [-20, 4],
+    [104, 6],
+    [150, 3],
+    [-120, 4],
+  ])
+    for (let i = 0; i < n; i++) {
+      const [x, z, h] = [cx + (i % 3) * 7, -336 + Math.floor(i / 3) * 6, r.int(1, 3)];
+      for (let q = 0; q < h; q++)
+        k.at(x, 3.24 + q * 2.6, z, r.range(-0.04, 0.04), () => {
+          const c = paint(r.pick(colors), 0.6, 0.3);
+          k.box(c, 0, 0, 0, 6.1, 2.58, 2.44);
+          for (let u = -2.9; u < 3; u += 0.42)
+            for (const s of [-1, 1]) k.box(c, u, 0.15, s * 1.24, 0.2, 2.25, 0.06, 'tb');
+        });
+      solid(k, x, 3.24, z, 6.1, h * 2.6, 2.44);
+    }
+  for (let x = -500; x <= 500; x += 12)
+    k.add(paint('#2b2e2c', 0.6, 0.6), new CylinderGeometry(0.28, 0.34, 0.6, 10), move(x, 3.5, -341.4));
+  for (const x of [-90, 28, 130])
+    k.at(x, 3.24, -338, 0, () => {
+      // derrick-barge cranes, a Western District signature
+      const steel = paint('#d6a21f', 0.5, 0.5);
+      for (const s of [-1, 1]) {
+        k.add(
+          steel,
+          new CylinderGeometry(0.16, 0.2, 21, 6),
+          new Matrix4().makeRotationX(-0.62).setPosition(s * 0.9, 8.5, -7),
+        );
+        k.add(
+          steel,
+          new CylinderGeometry(0.14, 0.14, 13, 6),
+          new Matrix4().makeRotationX(0.12).setPosition(s * 1.4, 6.5, 0.8),
+        );
+      }
+      for (let i = 1; i < 9; i++) k.box(steel, 0, i * 2, -1.4 - i * 1.4, 1.8, 0.1, 0.1);
+      k.box(paint('#4d5a58', 0.6, 0.5), 0, 0, 0, 4.4, 2.6, 3.4);
+      solid(k, 0, 0, 0, 4.4, 2.6, 3.4);
+    });
+  for (let x = -210; x <= 260; x += 26) {
+    k.box(IRON, x, 3.24, -325, 0.16, 8, 0.16);
+    k.box({ mat: 'neon', c: hex('#ffa64d'), a: [0, 0, 9, 0] }, x, 11.2, -326, 0.6, 0.14, 1.2);
+    addLight(x, -329, 17, '#ff9a45', 0.85);
+  }
+}
+
+export function buildCampus(k: Kit) {
+  k.at(98, 55, -28, Math.PI, () => mainBuilding(k));
+  hungHingYing(k);
+  museum(k);
+  modernBlocks(k);
+  centennial(k);
+  streetAndPond(k);
+  station(k, SPOTS.mtr.x, 56, SPOTS.mtr.z - 4, 0);
+  station(k, SPOTS.mtrSaiYingPun.x, 12.2, SPOTS.mtrSaiYingPun.z + 5, Math.PI);
+  station(k, SPOTS.mtrPier.x, 3.4, SPOTS.mtrPier.z - 3, 0);
+  battery(k);
+  pier(k);
+}

@@ -1,0 +1,343 @@
+/** The pause menu: map, journal, options, controls and credits. */
+import { useTrait } from 'koota/react';
+import { Camera } from 'lucide-react';
+import { Dialog, Label, RadioGroup, Slider, Switch, Tabs } from 'radix-ui';
+import { type ReactNode, useId } from 'react';
+
+import { LANDMARKS, MISSIONS, TIGERS } from '../game/story';
+import { isLocale, LANGUAGES, locales, m, nameOf, percent } from '../i18n';
+import type { Text } from '../logic/mission';
+import { completion } from '../logic/save';
+import { flow } from '../state/flow';
+import { type Settings, useStore } from '../state/settings';
+import { Objective, world } from '../state/traits';
+import { useGame } from './context';
+import { CityMap } from './minimap';
+
+function Dial({
+  name,
+  max,
+  children,
+}: {
+  readonly name: 'music' | 'effects' | 'sensitivity';
+  readonly max: number;
+  readonly children: string;
+}) {
+  const { sound } = useGame();
+  const value = useStore((s) => s.settings[name]);
+  const set = useStore((s) => s.set);
+  return (
+    <div className="grid grid-cols-[7rem_1fr_3.5rem] items-center gap-4">
+      <span aria-hidden="true">{children}</span>
+      <Slider.Root
+        className="relative flex h-13 touch-none items-center"
+        max={max}
+        step={0.05}
+        value={[value]}
+        onValueChange={([v]) => {
+          set({ [name]: v });
+          const { music, effects } = useStore.getState().settings;
+          sound.levels(music, effects);
+        }}
+      >
+        <Slider.Track className="relative h-1.5 grow bg-soot/25">
+          <Slider.Range className="absolute h-full bg-tram" />
+        </Slider.Track>
+        <Slider.Thumb
+          aria-label={children}
+          className="block h-9 w-5 rounded-[3px] border-[3px] border-soot bg-enamel"
+        />
+      </Slider.Root>
+      <span className="text-right font-semibold">{percent(value)}</span>
+    </div>
+  );
+}
+function Toggle({ name, children }: { readonly name: 'invert' | 'shake'; readonly children: ReactNode }) {
+  const id = useId();
+  const value = useStore((s) => s.settings[name]);
+  const set = useStore((s) => s.set);
+  return (
+    <div className="flex min-h-13 items-center justify-between gap-4">
+      <Label.Root htmlFor={id} className="grow cursor-pointer py-3">
+        {children}
+      </Label.Root>
+      <Switch.Root
+        id={id}
+        checked={value}
+        onCheckedChange={(on) => {
+          set({ [name]: on });
+        }}
+        className="h-9 w-16 rounded-[3px] border-[3px] border-soot bg-soot/25 data-[state=checked]:bg-tram"
+      >
+        <Switch.Thumb className="block h-full w-7 bg-enamel shadow-[0_0_0_2px_var(--color-soot)] transition-transform duration-150 data-[state=checked]:translate-x-[1.9rem]" />
+      </Switch.Root>
+    </div>
+  );
+}
+
+const QUALITY: Record<Settings['tier'], Text> = {
+  auto: m.q_auto,
+  low: m.q_low,
+  medium: m.q_medium,
+  high: m.q_high,
+  ultra: m.q_ultra,
+};
+const isTier = (v: string): v is Settings['tier'] => v in QUALITY;
+function Picker({
+  title,
+  value,
+  options,
+  onPick,
+}: {
+  readonly title: string;
+  readonly value: string;
+  readonly options: readonly (readonly [string, string])[];
+  readonly onPick: (v: string) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="pt-4">
+      <h3 id={id} className="font-bold">
+        {title}
+      </h3>
+      <RadioGroup.Root
+        aria-labelledby={id}
+        value={value}
+        onValueChange={onPick}
+        className="mt-2 flex flex-wrap gap-2.5"
+      >
+        {options.map(([v, label]) => (
+          <RadioGroup.Item
+            key={v}
+            value={v}
+            className="min-h-13 min-w-20 rounded-[3px] border-[3px] border-soot px-4 font-bold hover:bg-sodium data-[state=checked]:bg-soot data-[state=checked]:text-enamel"
+          >
+            {label}
+          </RadioGroup.Item>
+        ))}
+      </RadioGroup.Root>
+    </div>
+  );
+}
+function Language() {
+  const locale = useStore((s) => s.settings.locale);
+  const set = useStore((s) => s.set);
+  return (
+    <Picker
+      title={m.language()}
+      value={locale}
+      options={locales.map((l) => [l, LANGUAGES[l]] as const)}
+      onPick={(v) => {
+        if (isLocale(v)) set({ locale: v });
+      }}
+    />
+  );
+}
+function Graphics() {
+  const { gfx } = useGame();
+  const tier = useStore((s) => s.settings.tier);
+  const set = useStore((s) => s.set);
+  return (
+    <>
+      <Picker
+        title={m.graphics()}
+        value={tier}
+        options={Object.entries(QUALITY).map(([id, label]) => [id, label()] as const)}
+        onPick={(v) => {
+          if (isTier(v)) set({ tier: v });
+        }}
+      />
+      <p className="mt-3 text-base">{m.graphics_note({ backend: gfx.backend })}</p>
+    </>
+  );
+}
+function Options() {
+  return (
+    <div className="max-w-xl">
+      <Dial name="music" max={1}>
+        {m.music()}
+      </Dial>
+      <Dial name="effects" max={1}>
+        {m.effects()}
+      </Dial>
+      <Dial name="sensitivity" max={2}>
+        {m.look_speed()}
+      </Dial>
+      <Toggle name="invert">{m.invert()}</Toggle>
+      <Toggle name="shake">{m.shake()}</Toggle>
+      <Language />
+      <Graphics />
+    </div>
+  );
+}
+
+function Chapters() {
+  const chapter = useStore((s) => s.save.chapter);
+  return (
+    <ol className="space-y-1.5">
+      {MISSIONS.slice(0, chapter + 1).map((mission, i) => (
+        <li key={mission.id} className="flex items-baseline justify-between gap-4">
+          <span className={i < chapter ? undefined : 'font-bold'}>{mission.title()}</span>
+          <span className="shrink-0">{i < chapter ? m.chapter_done() : m.chapter_now()}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+function Album() {
+  const photos = useStore((s) => s.save.photos);
+  return (
+    <ul className="space-y-3">
+      {LANDMARKS.map((l) => {
+        const taken = photos.includes(l.id);
+        return (
+          <li key={l.id} className="grid grid-cols-[1.75rem_1fr]">
+            {taken ? <Camera aria-label={m.photographed()} size={18} className="mt-1 text-tram" /> : <span />}
+            <div>
+              <p className={taken ? 'font-bold' : undefined}>{nameOf(l)}</p>
+              {taken && <p className="text-base">{l.fact()}</p>}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+function Journal() {
+  const save = useStore((s) => s.save);
+  const done = completion(save, { chapters: MISSIONS.length, tigers: TIGERS.length, photos: LANDMARKS.length });
+  return (
+    <div className="grid gap-8 md:grid-cols-2">
+      <section>
+        <h3 className="mb-2 text-xl font-bold">{m.story()}</h3>
+        <Chapters />
+        <p className="mt-6">
+          {m.journal_total({ found: save.tigers.length, total: TIGERS.length, percent: percent(done / 100) })}
+        </p>
+      </section>
+      <section>
+        <h3 className="mb-2 text-xl font-bold">{m.landmarks()}</h3>
+        <Album />
+      </section>
+    </div>
+  );
+}
+
+const keys =
+  (text: string): Text =>
+  () =>
+    text;
+const KEYS: readonly (readonly [Text, Text, Text])[] = [
+  [m.do_move, keys('W A S D'), m.gp_left],
+  [m.do_look, m.key_mouse, m.gp_right],
+  [m.do_drive, keys('W S'), m.gp_triggers],
+  [m.do_sprint, keys('Shift'), m.gp_rb],
+  [m.do_jump, keys('Space'), m.gp_a],
+  [m.do_enter, keys('E'), m.gp_y],
+  [m.do_kick, keys('Q'), m.gp_x],
+  [m.do_camera, keys('C'), m.gp_lb],
+  [m.do_horn, keys('H'), m.gp_r3],
+  [m.do_radio, keys('R'), m.gp_b],
+  [m.do_recover, keys('T'), m.gp_select],
+  [m.do_pause, m.key_or_esc, m.gp_start],
+];
+function Controls() {
+  return (
+    <table className="w-full max-w-2xl text-left">
+      <thead>
+        <tr className="border-b-[3px] border-soot">
+          {[m.col_action(), m.col_keyboard(), m.col_gamepad()].map((h) => (
+            <th key={h} scope="col" className="pb-1.5">
+              {h}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {KEYS.map(([action, key, pad]) => (
+          <tr key={action()} className="border-b border-soot/20">
+            <th scope="row" className="py-1.5 pr-4 font-medium">
+              {action()}
+            </th>
+            <td className="pr-4 font-bold">{key()}</td>
+            <td>{pad()}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function Credits() {
+  return (
+    <div className="max-w-2xl space-y-3">
+      <p>{m.credits_about()}</p>
+      <ul className="list-disc space-y-1 pl-5">
+        <li>{m.credits_people()}</li>
+        <li>{m.credits_motion()}</li>
+        <li>{m.credits_car()}</li>
+        <li>{m.credits_trees()}</li>
+        <li>{m.credits_type()}</li>
+      </ul>
+      <p>{m.credits_code()}</p>
+    </div>
+  );
+}
+
+const PAGES = [
+  { id: 'map', label: m.tab_map, Page: CityMap },
+  { id: 'journal', label: m.tab_journal, Page: Journal },
+  { id: 'options', label: m.tab_options, Page: Options },
+  { id: 'controls', label: m.tab_controls, Page: Controls },
+  { id: 'credits', label: m.tab_credits, Page: Credits },
+] as const;
+const resume = () => {
+  flow.send({ type: 'RESUME' });
+};
+/** The game's own key reader skips events that are already handled, so Escape is dealt with here and only here. */
+const escape = (e: KeyboardEvent) => {
+  e.preventDefault();
+  resume();
+};
+
+export function PauseMenu() {
+  const goal = useTrait(world, Objective)?.text();
+  return (
+    <Dialog.Root open onOpenChange={resume}>
+      <Dialog.Content
+        aria-describedby={undefined}
+        onEscapeKeyDown={escape}
+        className="absolute inset-0 overflow-y-auto overscroll-contain bg-enamel p-4 text-lg text-soot outline-none md:p-10"
+      >
+        <div className="mx-auto max-w-5xl">
+          <header className="flex items-start justify-between gap-4">
+            <div>
+              <Dialog.Title className="font-display text-3xl md:text-4xl">{m.paused()}</Dialog.Title>
+              {goal && <p className="mt-1 font-semibold">{goal}</p>}
+            </div>
+            <Dialog.Close className="arrow shrink-0 text-lg">{m.resume()}</Dialog.Close>
+          </header>
+          <Tabs.Root defaultValue="map" className="mt-5">
+            <Tabs.List aria-label={m.menu()} className="flex overflow-x-auto border-b-[3px] border-soot">
+              {PAGES.map(({ id, label }) => (
+                <Tabs.Trigger
+                  key={id}
+                  value={id}
+                  data-cuelume-tap="select"
+                  className="min-h-13 shrink-0 px-4 font-bold hover:bg-soot/10 focus-visible:-outline-offset-4 data-[state=active]:bg-soot data-[state=active]:text-enamel"
+                >
+                  {label()}
+                </Tabs.Trigger>
+              ))}
+            </Tabs.List>
+            {PAGES.map(({ id, Page }) => (
+              <Tabs.Content key={id} value={id} className="pt-6 pb-10">
+                <Page />
+              </Tabs.Content>
+            ))}
+          </Tabs.Root>
+        </div>
+      </Dialog.Content>
+    </Dialog.Root>
+  );
+}

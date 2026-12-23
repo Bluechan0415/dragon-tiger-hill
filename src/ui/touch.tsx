@@ -1,0 +1,146 @@
+/** On-screen controls: a nipplejs stick under the left thumb, enamel keys under the right. */
+import { useTrait } from 'koota/react';
+import {
+  Camera,
+  CarFront,
+  CircleParking,
+  DoorOpen,
+  Footprints,
+  type LucideIcon,
+  Map as MapIcon,
+  Radio,
+  RotateCcw,
+  Umbrella,
+  Volume2,
+  Zap,
+} from 'lucide-react';
+import { create } from 'nipplejs';
+
+import { m } from '../i18n';
+import { Prompt, Ride, world } from '../state/traits';
+import { type Button, touch } from '../systems/input';
+
+interface KeyProps {
+  readonly name: Button;
+  readonly label: string;
+  readonly icon: LucideIcon;
+}
+const press = (name: Button) => () => {
+  touch.held.add(name);
+  touch.tapped.add(name);
+  navigator.vibrate?.(8);
+};
+const lift = (name: Button) => () => {
+  touch.held.delete(name);
+};
+const keyFace =
+  'grid touch-none place-items-center rounded-full border-[3px] border-soot bg-enamel/90 text-soot select-none active:bg-sodium';
+
+function PadKey({ name, label, icon: Icon }: KeyProps) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      className={`${keyFace} size-13`}
+      onPointerDown={press(name)}
+      onPointerUp={lift(name)}
+      onPointerCancel={lift(name)}
+      onPointerLeave={lift(name)}
+    >
+      <Icon aria-hidden="true" size={22} strokeWidth={2.25} />
+    </button>
+  );
+}
+/** The key the thumb rests on. */
+function ThumbKey({ name, label, icon: Icon }: KeyProps) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      className={`${keyFace} size-19`}
+      onPointerDown={press(name)}
+      onPointerUp={lift(name)}
+      onPointerCancel={lift(name)}
+      onPointerLeave={lift(name)}
+    >
+      <Icon aria-hidden="true" size={32} strokeWidth={2.25} />
+    </button>
+  );
+}
+
+function WalkingKeys() {
+  return (
+    <>
+      <PadKey name="photo" label={m.pad_camera()} icon={Camera} />
+      <PadKey name="kick" label={m.pad_kick()} icon={Footprints} />
+      <PadKey name="map" label={m.pad_pause()} icon={MapIcon} />
+      <PadKey name="sprint" label={m.pad_sprint()} icon={Zap} />
+      <PadKey name="enter" label={m.pad_enter()} icon={CarFront} />
+      <ThumbKey name="jump" label={m.pad_jump()} icon={Umbrella} />
+    </>
+  );
+}
+function DrivingKeys() {
+  return (
+    <>
+      <PadKey name="radio" label={m.pad_radio()} icon={Radio} />
+      <PadKey name="recover" label={m.pad_recover()} icon={RotateCcw} />
+      <PadKey name="map" label={m.pad_pause()} icon={MapIcon} />
+      <PadKey name="horn" label={m.pad_horn()} icon={Volume2} />
+      <PadKey name="enter" label={m.pad_exit()} icon={DoorOpen} />
+      <ThumbKey name="jump" label={m.pad_brake()} icon={CircleParking} />
+    </>
+  );
+}
+function ActionPlate() {
+  const text = useTrait(world, Prompt)?.text();
+  if (!text) return null;
+  return (
+    <button
+      type="button"
+      className="arrow absolute bottom-64 left-1/2 -translate-x-1/2 text-lg"
+      onPointerDown={press('enter')}
+      onPointerUp={lift('enter')}
+      onPointerCancel={lift('enter')}
+    >
+      {text}
+    </button>
+  );
+}
+
+const rest = () => {
+  touch.x = 0;
+  touch.y = 0;
+};
+const stick = (zone: HTMLDivElement) => {
+  const s = create({
+    zone,
+    mode: 'dynamic',
+    color: { front: '#f3f3ee', back: '#15120f' },
+    size: 124,
+    restOpacity: 0.3,
+  });
+  s.on('move', (e) => {
+    const f = Math.min(1, e.data.force);
+    touch.x = e.data.vector.x * f;
+    touch.y = -e.data.vector.y * f;
+  });
+  s.on('end', rest);
+  return () => {
+    s.destroy();
+    rest();
+  };
+};
+
+export function TouchControls() {
+  const riding = useTrait(world, Ride)?.kind;
+  return (
+    <>
+      <div ref={stick} className="pointer-events-auto absolute bottom-0 left-0 h-[52%] w-[44%] touch-none" />
+      <div className="absolute right-4 bottom-6 grid grid-cols-3 items-end justify-items-center gap-2.5">
+        {riding ? <DrivingKeys /> : <WalkingKeys />}
+      </div>
+      <ActionPlate />
+    </>
+  );
+}

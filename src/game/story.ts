@@ -1,0 +1,333 @@
+/** Script, cast and missions. All people, businesses and the twin seals are fictional; the places are real. */
+import { m } from '../i18n';
+import type { Mission, Text } from '../logic/mission';
+import { SPOTS } from '../world/campus';
+import { CAFE } from '../world/city';
+
+export interface Line {
+  who: keyof typeof CAST;
+  text: Text;
+}
+export const CAST = {
+  kit: { name: 'Kit Mak', zh: '麥傑', color: '#2fd6a3' },
+  dot: { name: 'Dot Chan', zh: '陳點點', color: '#ffb454' },
+  lin: { name: 'Auntie Lin', zh: '蓮姐', color: '#f59ac0' },
+  bing: { name: 'Uncle Bing', zh: '炳叔', color: '#7ad3ff' },
+  sung: { name: 'Victor Sung', zh: '宋維克', color: '#d8a0ff' },
+  ho: { name: 'Inspector Ho', zh: '何督察', color: '#ff7b6b' },
+} as const;
+
+const L = (who: Line['who'], text: Text): Line => ({ who, text });
+
+/** Dialogue scenes, referenced by id from mission steps. */
+export const SCENES: Record<string, readonly Line[]> = {
+  m1a: [L('lin', m.m1a_1), L('kit', m.m1a_2), L('lin', m.m1a_3)],
+  m1b: [L('kit', m.m1b_1)],
+  m1c: [L('dot', m.m1c_1), L('kit', m.m1c_2), L('dot', m.m1c_3), L('dot', m.m1c_4)],
+  m2a: [L('dot', m.m2a_1), L('kit', m.m2a_2), L('dot', m.m2a_3)],
+  m2b: [L('kit', m.m2b_1), L('ho', m.m2b_2), L('kit', m.m2b_3), L('dot', m.m2b_4)],
+  m2c: [L('dot', m.m2c_1)],
+  m3a: [L('bing', m.m3a_1), L('kit', m.m3a_2), L('bing', m.m3a_3)],
+  m3b: [L('bing', m.m3b_1), L('dot', m.m3b_2)],
+  m4a: [L('dot', m.m4a_1), L('kit', m.m4a_2), L('dot', m.m4a_3), L('kit', m.m4a_4)],
+  m4b: [L('kit', m.m4b_1)],
+  m4c: [L('sung', m.m4c_1), L('kit', m.m4c_2), L('sung', m.m4c_3)],
+  m5a: [L('dot', m.m5a_1), L('kit', m.m5a_2), L('dot', m.m5a_3)],
+  m5b: [L('kit', m.m5b_1), L('ho', m.m5b_2), L('dot', m.m5b_3)],
+  m5c: [L('dot', m.m5c_1), L('kit', m.m5c_2), L('dot', m.m5c_3)],
+  museum: [L('ho', m.museum_1), L('ho', m.museum_2), L('dot', m.museum_3)],
+  hill: [L('kit', m.hill_1), L('dot', m.hill_2), L('kit', m.hill_3)],
+};
+
+/** World positions used by missions. */
+export const TARGETS: Record<string, { x: number; y: number; z: number }> = {
+  cafe: { x: 60, y: 12.2, z: -199 },
+  forecourt: SPOTS.forecourt,
+  courtyard: SPOTS.courtyard,
+  museum: SPOTS.museum,
+  lift: SPOTS.liftBase,
+  roof: SPOTS.liftRoof,
+  pier: SPOTS.pier,
+  stone: SPOTS.stone,
+  minibus: { x: -20, y: 12, z: -205 },
+};
+export const syncTargets = () => {
+  Object.assign(TARGETS['cafe'], { x: CAFE.x, z: CAFE.z });
+};
+
+export const COURSES: Record<string, readonly (readonly [number, number, number])[]> = {
+  drops: [
+    [-20, 8, -222],
+    [-205, 4.4, -250],
+    [-318, 4.4, -250],
+    [-430, 8, -222],
+    [-430, 40, -50],
+    [-300, 50, 8],
+    [-100, 47, -51],
+    [160, 41, -74],
+    [154, 24, -145],
+    [330, 12, -194],
+    [330, 4, -280],
+    [150, 3.6, -312],
+  ],
+  sky: [
+    [-200, 98, 20],
+    [-176, 88, -44],
+    [-140, 74, -112],
+    [-96, 58, -186],
+    [-40, 42, -246],
+    [16, 22, -300],
+  ],
+};
+
+export const MISSIONS: readonly Mission[] = [
+  {
+    id: 'm1',
+    title: m.m1_title,
+    reward: 88,
+    intro: 'm1a',
+    outro: 'm1c',
+    steps: [
+      {
+        kind: 'enter',
+        vehicle: 'scooter',
+        text: m.m1_ride,
+        minutes: 17 * 60 + 44,
+      },
+      {
+        kind: 'reach',
+        at: 'forecourt',
+        radius: 13,
+        by: 'vehicle',
+        limit: 150,
+        text: m.m1_deliver,
+        say: 'm1b',
+      },
+      {
+        kind: 'reach',
+        at: 'courtyard',
+        radius: 5,
+        by: 'foot',
+        text: m.m1_walk,
+      },
+    ],
+  },
+  {
+    id: 'm2',
+    title: m.m2_title,
+    reward: 400,
+    intro: 'm2a',
+    outro: 'm2c',
+    steps: [
+      { kind: 'enter', vehicle: 'any', text: m.m2_vehicle, minutes: 18 * 60 + 22, storm: 0.1 },
+      {
+        kind: 'chase',
+        health: 100,
+        limit: 260,
+        text: m.m2_ram,
+        storm: 0.22,
+      },
+      {
+        kind: 'cool',
+        text: m.m2_hide,
+        say: 'm2b',
+        storm: 0.38,
+      },
+    ],
+  },
+  {
+    id: 'm3',
+    title: m.m3_title,
+    reward: 650,
+    intro: 'm3a',
+    outro: 'm3b',
+    steps: [
+      {
+        kind: 'enter',
+        vehicle: 'minibus',
+        text: m.m3_wheel,
+        minutes: 19 * 60 + 40,
+        storm: 0.3,
+      },
+      {
+        kind: 'rings',
+        course: 'drops',
+        count: 12,
+        by: 'vehicle',
+        limit: 215,
+        text: m.m3_drops,
+        storm: 0.42,
+      },
+    ],
+  },
+  {
+    id: 'm4',
+    title: m.m4_title,
+    reward: 900,
+    intro: 'm4a',
+    outro: 'm4c',
+    steps: [
+      {
+        kind: 'use',
+        at: 'lift',
+        prompt: m.m4_prompt,
+        text: m.m4_lift,
+        minutes: 21 * 60 + 5,
+        storm: 0.55,
+      },
+      {
+        kind: 'rings',
+        course: 'sky',
+        count: 6,
+        by: 'glide',
+        text: m.m4_glide,
+        say: 'm4b',
+        storm: 0.66,
+      },
+      { kind: 'photo', at: 'pier', text: m.m4_photo, storm: 0.7 },
+    ],
+  },
+  {
+    id: 'm5',
+    title: m.m5_title,
+    reward: 2500,
+    intro: 'm5a',
+    outro: '',
+    steps: [
+      {
+        kind: 'enter',
+        vehicle: 'coupe',
+        text: m.m5_steal,
+        minutes: 23 * 60 + 30,
+        storm: 0.86,
+      },
+      {
+        kind: 'reach',
+        at: 'stone',
+        radius: 26,
+        text: m.m5_climb,
+        say: 'm5b',
+        storm: 1,
+      },
+      {
+        kind: 'choose',
+        text: m.m5_choose,
+        say: 'm5c',
+        storm: 0.04,
+        minutes: 5 * 60 + 52,
+        options: [
+          { id: 'museum', label: m.choose_museum },
+          { id: 'hill', label: m.choose_hill },
+        ],
+      },
+    ],
+  },
+];
+
+/** Landmark photo spots with a line of real history each. */
+export const LANDMARKS: readonly {
+  id: string;
+  name: string;
+  zh: string;
+  x: number;
+  y: number;
+  z: number;
+  r: number;
+  fact: Text;
+}[] = [
+  {
+    id: 'main',
+    name: 'Main Building',
+    zh: '本部大樓',
+    x: 98,
+    y: 72,
+    z: -28,
+    r: 95,
+    fact: m.fact_main,
+  },
+  {
+    id: 'hhy',
+    name: 'Hung Hing Ying Building',
+    zh: '孔慶熒樓',
+    x: 176,
+    y: 66,
+    z: 6,
+    r: 60,
+    fact: m.fact_hhy,
+  },
+  {
+    id: 'museum',
+    name: 'Fung Ping Shan Building',
+    zh: '馮平山樓',
+    x: 228,
+    y: 50,
+    z: -57,
+    r: 55,
+    fact: m.fact_museum,
+  },
+  {
+    id: 'lily',
+    name: 'Lily Pond',
+    zh: '荷花池',
+    x: 22,
+    y: 60,
+    z: 100,
+    r: 45,
+    fact: m.fact_lily,
+  },
+  {
+    id: 'centennial',
+    name: 'Centennial Campus',
+    zh: '百周年校園',
+    x: -213,
+    y: 80,
+    z: 98,
+    r: 110,
+    fact: m.fact_centennial,
+  },
+  {
+    id: 'flyover',
+    name: 'Hill Road Flyover',
+    zh: '山道天橋',
+    x: -204,
+    y: 33,
+    z: -140,
+    r: 90,
+    fact: m.fact_flyover,
+  },
+  {
+    id: 'battery',
+    name: 'Pinewood Battery',
+    zh: '松林炮台',
+    x: 192,
+    y: 163,
+    z: 380,
+    r: 60,
+    fact: m.fact_battery,
+  },
+  {
+    id: 'harbour',
+    name: 'Victoria Harbour',
+    zh: '維多利亞港',
+    x: 0,
+    y: 6,
+    z: -520,
+    r: 260,
+    fact: m.fact_harbour,
+  },
+];
+/** Hidden jade tigers. */
+export const TIGERS: readonly (readonly [number, number, number])[] = [
+  [78.7, 56, 15],
+  [-22, 61, 100],
+  [-236, 105.6, 100],
+  [186, 163, 384],
+  [150, 4.4, -331],
+  [-198, 26, -192],
+  [240, 25, -139],
+  [-430, 41, -42],
+  [330, 13, -178],
+  [4, 147.4, 283],
+  [-90, 57, 57],
+  [176, 56, 22],
+];

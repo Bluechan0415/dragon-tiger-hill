@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+
+import { collect, completion, FRESH, parseSave } from '../../src/logic/save';
+
+describe('saves', () => {
+  it('round-trips', () => {
+    const save = { ...FRESH, cash: 900, chapter: 3, tigers: [1, 4], photos: ['lily'], ending: 'hill' as const };
+    expect(parseSave(JSON.stringify(save))).toEqual(save);
+  });
+  it('fills in collections missing from older saves', () => {
+    expect(parseSave('{"version":1,"cash":5,"chapter":1}')).toEqual({ ...FRESH, cash: 5, chapter: 1 });
+  });
+  it.each([
+    null,
+    '',
+    'not json',
+    '{}',
+    '{"version":2,"cash":1,"chapter":0}',
+    '{"version":1,"cash":-5,"chapter":0}',
+    '{"version":1,"cash":1,"chapter":1.5}',
+  ])('starts afresh from %s', (text) => {
+    expect(parseSave(text)).toEqual(FRESH);
+  });
+  it('collects each thing once without touching the original', () => {
+    const list = [1, 2];
+    expect(collect(list, 3)).toEqual([1, 2, 3]);
+    expect(collect(list, 2)).toEqual([1, 2]);
+    expect(collect(list, 2)).not.toBe(list);
+  });
+  it('weighs story 60, tigers 24, photos 16', () => {
+    const totals = { chapters: 5, tigers: 12, photos: 8 };
+    expect(completion(FRESH, totals)).toBe(0);
+    expect(completion({ ...FRESH, chapter: 5 }, totals)).toBe(60);
+    expect(completion({ ...FRESH, tigers: [1, 2, 3] }, totals)).toBe(6);
+    expect(completion({ ...FRESH, photos: ['a', 'b'] }, totals)).toBe(4);
+    const all = {
+      ...FRESH,
+      chapter: 9,
+      tigers: Array.from({ length: 20 }, (_, i) => i),
+      photos: Array.from({ length: 9 }, String),
+    };
+    expect(completion(all, totals)).toBe(100);
+  });
+});

@@ -1,0 +1,62 @@
+/** Steps the game by hand, so tests run at the same speed on any machine. */
+import { expect, type Page, test as base } from '@playwright/test';
+
+export class Play {
+  constructor(readonly page: Page) {}
+
+  async open(query = '?webgl&e2e') {
+    await this.page.goto(`/${query}`);
+    await this.page.waitForFunction(() => 'game' in window, null, { timeout: 120_000 });
+  }
+  /** Advances the simulation without drawing. */
+  run(seconds: number) {
+    return this.page.evaluate((s) => {
+      for (let t = 0; t < s; t += 1 / 30) window.game.tick(1 / 30);
+      return window.game.stats();
+    }, seconds);
+  }
+  async draw(name: string) {
+    await this.page.evaluate(() => {
+      window.game.tick(1 / 60);
+      window.game.gfx.render();
+    });
+    const image = await this.page.screenshot({ type: 'jpeg', quality: 80, timeout: 90_000 });
+    await base.info().attach(name, { body: image, contentType: 'image/jpeg' });
+  }
+  async start() {
+    await this.page.getByRole('button', { name: '開車' }).click();
+    await expect.poll(() => this.page.evaluate(() => window.game.stats().phase)).not.toBe('title');
+    await this.run(0.3);
+  }
+  async skipScenes() {
+    await this.page.evaluate(() => {
+      for (let i = 0; i < 8; i++) {
+        if (window.game.stats().phase === 'scene') window.flow.send({ type: 'SKIP' });
+        window.game.tick(1 / 30);
+      }
+    });
+  }
+  async chapter(index: number) {
+    await this.page.evaluate((i) => {
+      window.game.director.start(i);
+    }, index);
+    await this.skipScenes();
+  }
+}
+
+export const test = base.extend<{ play: Play }>({
+  play: async ({ page }, use) => {
+    const faults: string[] = [];
+    page.on('pageerror', (e) => faults.push(e.message));
+    page.on('console', (m) => {
+      if (m.type() === 'error') faults.push(m.text());
+    });
+    page.on('request', (r) => {
+      const url = new URL(r.url());
+      if (url.protocol.startsWith('http') && url.hostname !== 'localhost') faults.push(`Outside request: ${r.url()}`);
+    });
+    await use(new Play(page));
+    expect(faults).toEqual([]);
+  },
+});
+export { expect } from '@playwright/test';

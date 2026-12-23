@@ -1,0 +1,214 @@
+@import 'tailwindcss';
+@font-face {
+  font-family: 'Dela Gothic One';
+  src: url('../assets/fonts/dela.woff2') format('woff2');
+  font-display: block;
+}
+@font-face {
+  font-family: 'Dela Title';
+  src: url('../assets/fonts/dela-title.woff2') format('woff2');
+  font-display: block;
+}
+@font-face {
+  font-family: 'Chiron Hei HK';
+  font-weight: 900;
+  src: url('../assets/fonts/hei-black.woff2') format('woff2');
+  font-display: block;
+}
+@font-face {
+  font-family: 'Chiron Hei HK';
+  font-weight: 600;
+  src: url('../assets/fonts/hei-medium.woff2') format('woff2');
+  font-display: block;
+}
+@font-face {
+  font-family: 'Barlow Semi Condensed';
+  font-weight: 500;
+  src: url('../assets/fonts/barlow-500.woff2') format('woff2');
+  font-display: block;
+}
+@font-face {
+  font-family: 'Barlow Semi Condensed';
+  font-weight: 600;
+  src: url('../assets/fonts/barlow-600.woff2') format('woff2');
+  font-display: block;
+}
+@font-face {
+  font-family: 'Barlow Semi Condensed';
+  font-weight: 700;
+  src: url('../assets/fonts/barlow-700.woff2') format('woff2');
+  font-display: block;
+}
+
+@custom-variant short (@media (max-height: 480px));
+@theme {
+  --font-title: 'Dela Title', 'Chiron Hei HK', sans-serif;
+  --font-display: 'Dela Gothic One', 'Chiron Hei HK', sans-serif;
+  --font-sans: 'Barlow Semi Condensed', 'Chiron Hei HK', sans-serif;
+  --color-enamel: #f3f3ee;
+  --color-soot: #15120f;
+  --color-tram: #0e5a45;
+  --color-taxi: #c3201a;
+  --color-sodium: #ffb454;
+  --color-led: #ff3b22;
+}
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: var(--color-soot);
+    color: var(--color-enamel);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1,
+  h2,
+  h3,
+  p {
+    text-wrap: pretty;
+  }
+  button {
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-sodium);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--color-sodium);
+    color: var(--color-soot);
+  }
+  * {
+    scrollbar-color: var(--color-enamel) transparent;
+    scrollbar-width: thin;
+  }
+}
+@layer components {
+  /* The street nameplate and its arrow-ended sibling. */
+  .plate {
+    border: 3px solid var(--color-soot);
+    border-radius: 3px;
+    background: var(--color-enamel);
+    color: var(--color-soot);
+  }
+  .arrow {
+    --tip: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 52px;
+    padding: 0.5rem 2.4rem 0.5rem 1.4rem;
+    background: var(--color-soot);
+    color: var(--color-soot);
+    clip-path: polygon(0 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, 0 100%);
+    position: relative;
+    isolation: isolate;
+    font-weight: 700;
+  }
+  .arrow::before {
+    content: '';
+    position: absolute;
+    inset: 4px 6px 4px 4px;
+    z-index: -1;
+    background: var(--color-enamel);
+    clip-path: inherit;
+    transition: background-color 120ms;
+  }
+  .arrow:hover::before,
+  .arrow:active::before {
+    background: var(--color-sodium);
+  }
+  .arrow:focus-visible::before {
+    background: var(--color-sodium);
+  }
+  .plain {
+    min-height: 52px;
+    padding: 0.5rem 1.2rem;
+    font-weight: 600;
+    transition:
+      background-color 120ms,
+      color 120ms;
+  }
+  .plain:hover,
+  .plain:active {
+    background: var(--color-soot);
+    color: var(--color-enamel);
+  }
+  .over {
+    text-shadow:
+      0 1px 3px #000c,
+      0 2px 14px #0009;
+  }
+  .font-display {
+    font-weight: 900;
+  }
+  .meter {
+    appearance: none;
+    overflow: hidden;
+    border: 0;
+    height: 6px;
+    background: #0008;
+  }
+  .meter::-webkit-progress-bar {
+    background: #0008;
+  }
+  .meter::-webkit-progress-value {
+    background: var(--fill, var(--color-sodium));
+  }
+  .meter::-moz-progress-bar {
+    background: var(--fill, var(--color-sodium));
+  }
+}
+#stage,
+#stage canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#ui button,
+#ui [role='slider'],
+#ui [role='switch'],
+#ui [role='tab'],
+#ui [role='dialog'],
+#ui [role='alertdialog'] {
+  pointer-events: auto;
+}
+@keyframes hoist {
+  from {
+    transform: translateY(-140%) rotate(-7deg);
+  }
+  62% {
+    transform: translateY(8%) rotate(2deg);
+  }
+  to {
+    transform: none;
+  }
+}
+.hoist {
+  animation: hoist 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: top right;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

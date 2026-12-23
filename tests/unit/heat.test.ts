@@ -1,0 +1,98 @@
+import * as fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+
+import {
+  arrest,
+  COLD,
+  cool,
+  COOL_DELAY,
+  CRIMES,
+  forceFor,
+  heatLevel,
+  offend,
+  SIGNALS,
+  signalFor,
+  stormFor,
+} from '../../src/logic/heat';
+
+const points = fc.double({ min: 0, max: 100, noNaN: true });
+
+describe('signals', () => {
+  it.each([
+    [0, 0],
+    [7.9, 0],
+    [8, 1],
+    [25.9, 1],
+    [26, 3],
+    [48, 8],
+    [70, 9],
+    [89.9, 9],
+    [90, 10],
+    [100, 10],
+  ])('%s points hoists signal %s', (p, signal) => {
+    expect(signalFor(p)).toBe(signal);
+  });
+  it('only ever hoists signals the Observatory has', async () => {
+    await fc.assert(fc.property(points, (p) => SIGNALS.includes(signalFor(p))));
+  });
+  it('sends more officers as the level rises', () => {
+    const totals = [0, 8, 26, 48, 70, 90].map((p) => forceFor(p).foot + forceFor(p).cars);
+    expect(totals).toEqual([0, 2, 3, 5, 6, 8]);
+  });
+});
+
+describe('offending and cooling', () => {
+  it('adds the crime, forgets how long you were hidden, and caps at 100', () => {
+    expect(offend({ points: 10, unseen: 5 }, 'ram')).toEqual({ points: 10 + CRIMES.ram, unseen: 0 });
+    expect(offend({ points: 99, unseen: 0 }, 'wreck').points).toBe(100);
+  });
+  it('holds steady while an officer can see you', () => {
+    expect(cool({ points: 30, unseen: 6 }, 1, true)).toEqual({ points: 30, unseen: 0 });
+  });
+  it('waits before falling, then falls steadily', () => {
+    expect(cool({ points: 30, unseen: 0 }, COOL_DELAY, false).points).toBe(30);
+    expect(cool({ points: 30, unseen: COOL_DELAY }, 1, false)).toEqual({ points: 25.5, unseen: COOL_DELAY + 1 });
+  });
+  it('falls by time, not by frame', () => {
+    expect(cool({ points: 30, unseen: 20 }, 0.5, false).points).toBeCloseTo(27.75);
+  });
+  it('returns to cold and stays there', () => {
+    expect(cool({ points: 1, unseen: 20 }, 1, false).points).toBe(0);
+    expect(cool({ points: 0, unseen: 4 }, 1, false)).toBe(COLD);
+  });
+});
+
+describe('storm', () => {
+  it('is calm without trouble and full at the top', () => {
+    expect(stormFor(0, 0)).toBe(0);
+    expect(stormFor(100, 0)).toBe(1);
+    expect(stormFor(95, 0)).toBe(1);
+  });
+  it('starts each level at its own strength and climbs halfway to the next', () => {
+    expect(stormFor(26, 0)).toBeCloseTo(0.4);
+    expect(stormFor(37, 0)).toBeCloseTo(0.47);
+  });
+  it('never drops below the forecast or falls as trouble rises', async () => {
+    await fc.assert(
+      fc.property(points, points, fc.double({ min: 0, max: 1, noNaN: true }), (a, b, forecast) => {
+        const [lo, hi] = [Math.min(a, b), Math.max(a, b)];
+        return stormFor(lo, forecast) >= forecast && stormFor(hi, forecast) >= stormFor(lo, forecast) - 1e-9;
+      }),
+    );
+  });
+});
+
+describe('arrest', () => {
+  it('fills only when an officer is close and you are slow', () => {
+    expect(arrest(0.2, 0.18, 2, 0)).toBeCloseTo(0.3);
+    expect(arrest(0.5, 0.11, 2.4, 0)).toBeCloseTo(0.4);
+    expect(arrest(0.5, 0.11, 1, 3)).toBeCloseTo(0.4);
+  });
+  it('stays between empty and full', () => {
+    expect(arrest(0.9, 5, 0, 0)).toBe(1);
+    expect(arrest(0.1, 5, 99, 0)).toBe(0);
+  });
+  it('agrees with heatLevel at zero', () => {
+    expect(heatLevel(0)).toBe(0);
+  });
+});

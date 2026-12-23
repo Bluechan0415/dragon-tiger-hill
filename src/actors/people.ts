@@ -1,0 +1,213 @@
+/** Loads the baked cast and drives them with three.js' AnimationMixer. */
+import {
+  AnimationClip,
+  AnimationMixer,
+  type AnimationAction,
+  Bone,
+  BufferAttribute,
+  BufferGeometry,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  LoopOnce,
+  NoColorSpace,
+  type Material,
+  Object3D,
+  QuaternionKeyframeTrack,
+  Skeleton,
+  SkinnedMesh,
+  SRGBColorSpace,
+  Texture,
+  VectorKeyframeTrack,
+} from 'three/webgpu';
+
+import motion from '../assets/people/motion.json';
+import { BONES, type BoneName, PARENT } from './skeleton';
+
+export type ClipName = keyof typeof motion;
+interface BakedBody {
+  rest: number[];
+  p: string;
+  n: string;
+  t: string;
+  si: string;
+  sw: string;
+  i: string;
+}
+
+const files = import.meta.glob<BakedBody>(
+  '../assets/people/{kit,dot,lin,bing,sung,guard1,guard2,p1,p2,p3,p4,p5,p6,p7,p8}.json',
+  { eager: true, import: 'default' },
+);
+const skins = import.meta.glob<string>('../assets/people/*.webp', { eager: true, import: 'default', query: '?inline' });
+const PATH = '../assets/people/';
+const CAST_NAMES = Object.keys(files).map((f) => f.slice(PATH.length, -5));
+export const CROWD = CAST_NAMES.filter((n) => /^p\d/.test(n));
+const WOMEN = new Set(['dot', 'lin', 'guard2', 'p1', 'p3', 'p5', 'p7']);
+
+const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.codePointAt(0) ?? 0).buffer;
+
+function decode(b: BakedBody): BufferGeometry {
+  const g = new BufferGeometry();
+  g.setAttribute(
+    'position',
+    new BufferAttribute(
+      Float32Array.from(new Int16Array(bytes(b.p)), (v) => v / 10_000),
+      3,
+    ),
+  );
+  g.setAttribute(
+    'normal',
+    new BufferAttribute(
+      Float32Array.from(new Int8Array(bytes(b.n)), (v) => v / 127),
+      3,
+    ),
+  );
+  g.setAttribute(
+    'uv',
+    new BufferAttribute(
+      Float32Array.from(new Uint16Array(bytes(b.t)), (v) => v / 65_535),
+      2,
+    ),
+  );
+  g.setAttribute('skinIndex', new BufferAttribute(Uint16Array.from(new Uint8Array(bytes(b.si))), 4));
+  g.setAttribute(
+    'skinWeight',
+    new BufferAttribute(
+      Float32Array.from(new Uint8Array(bytes(b.sw)), (v) => v / 255),
+      4,
+    ),
+  );
+  g.setIndex(new BufferAttribute(new Uint16Array(bytes(b.i)), 1));
+  return g;
+}
+
+function buildClip(name: ClipName): AnimationClip {
+  const c = motion[name];
+  const rot = Float32Array.from(new Int16Array(bytes(c.rot)), (v) => v / 32_767);
+  const hip = Float32Array.from(new Int16Array(bytes(c.hip)), (v) => v / 10_000);
+  const times = Array.from({ length: c.frames }, (_, f) => (f / (c.frames - 1)) * c.duration);
+  const tracks = BONES.map(
+    (b, i) =>
+      new QuaternionKeyframeTrack(
+        `${b}.quaternion`,
+        times,
+        times.flatMap((_, f) => Array.from(rot.subarray((f * BONES.length + i) * 4, (f * BONES.length + i) * 4 + 4))),
+      ),
+  );
+  return new AnimationClip(name, c.duration, [...tracks, new VectorKeyframeTrack('sway.position', times, hip)]);
+}
+const clips = new Map<ClipName, AnimationClip>();
+const clip = (name: ClipName) => {
+  const known = clips.get(name);
+  if (known) return known;
+  const made = buildClip(name);
+  clips.set(name, made);
+  return made;
+};
+
+export interface Look {
+  geometry: BufferGeometry;
+  material: Material;
+  rest: number[];
+  female: boolean;
+}
+/** Decodes every body and texture once; individual people are cheap clones afterwards. */
+async function picture(file: string, srgb: boolean) {
+  const image = new Image();
+  image.src = skins[`${PATH}${file}.webp`];
+  await image.decode();
+  return Object.assign(new Texture(image), {
+    colorSpace: srgb ? SRGBColorSpace : NoColorSpace,
+    flipY: false,
+    anisotropy: 8,
+    minFilter: LinearMipmapLinearFilter,
+    magFilter: LinearFilter,
+    needsUpdate: true,
+  });
+}
+export async function loadCast(material: (map: Texture, normal: Texture) => Material): Promise<Map<string, Look>> {
+  const looks = await Promise.all(
+    CAST_NAMES.map(async (name): Promise<[string, Look]> => {
+      const body = files[`${PATH}${name}.json`];
+      const [map, normal] = await Promise.all([picture(`${name}-color`, true), picture(`${name}-normal`, false)]);
+      return [
+        name,
+        { geometry: decode(body), material: material(map, normal), rest: body.rest, female: WOMEN.has(name) },
+      ];
+    }),
+  );
+  return new Map(looks);
+}
+
+const at = (b: BoneName) => BONES.indexOf(b) * 3;
+
+export class Person {
+  readonly root = new Object3D();
+  readonly bones: ReadonlyMap<BoneName, Bone>;
+  private readonly mixer: AnimationMixer;
+  private readonly actions = new Map<ClipName, AnimationAction>();
+  private current: ClipName | null = null;
+
+  constructor(readonly look: Look) {
+    const { rest } = look;
+    const bones = BONES.map((name) => Object.assign(new Bone(), { name }));
+    this.bones = new Map(BONES.map((b, i) => [b, bones[i]]));
+    const sway = Object.assign(new Object3D(), { name: 'sway' });
+    for (const [i, b] of BONES.entries()) {
+      const p = PARENT[b];
+      const from = p ? at(p) : -1;
+      const [x, y, z] = from < 0 ? [0, 0, 0] : [rest[from], rest[from + 1], rest[from + 2]];
+      bones[i].position.set(rest[i * 3] - x, rest[i * 3 + 1] - y, rest[i * 3 + 2] - z);
+      (p ? bones[BONES.indexOf(p)] : sway).add(bones[i]);
+    }
+    const mesh = new SkinnedMesh(look.geometry, look.material);
+    mesh.add(sway);
+    mesh.updateMatrixWorld(true);
+    mesh.bind(new Skeleton(bones));
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    this.root.add(mesh);
+    this.mixer = new AnimationMixer(mesh);
+  }
+
+  /** Cross-fades to a clip. Calling it again with the same clip only updates its speed. */
+  play(name: ClipName, speed = 1, fade = 0.18) {
+    const known = this.actions.get(name);
+    const action = known ?? this.mixer.clipAction(clip(name));
+    if (!known) {
+      this.actions.set(name, action);
+      if (!motion[name].loop) {
+        action.setLoop(LoopOnce, 1);
+        action.clampWhenFinished = true;
+      }
+    }
+    action.timeScale = speed;
+    if (this.current === name) return;
+    const previous = this.current ? this.actions.get(this.current) : undefined;
+    action
+      .reset()
+      .setEffectiveWeight(1)
+      .fadeIn(previous ? fade : 0)
+      .play();
+    previous?.fadeOut(fade);
+    this.current = name;
+  }
+
+  /** Picks and paces the gait that matches a ground speed in m/s, so feet stay planted. */
+  move(speed: number) {
+    if (speed < 0.12) this.play('idle', 1, 0.25);
+    else if (speed < 2.6) this.play(this.look.female ? 'walkF' : 'walk', speed / 1.42, 0.2);
+    else if (speed < 7) this.play('jog', speed / 4.1, 0.2);
+    else this.play('sprint', speed / 7.6, 0.2);
+  }
+
+  update(dt: number) {
+    this.mixer.update(dt);
+  }
+
+  dispose() {
+    this.mixer.stopAllAction();
+    this.root.removeFromParent();
+  }
+}

@@ -1,0 +1,83 @@
+# Deterministic guard: nobody (human or agent) may switch a checker off from inside the code.
+id: no-suppressions
+language: Tsx
+files: ['**/*.ts', '**/*.tsx', '**/*.mts']
+severity: error
+message: Suppression directives are banned. Fix the finding, or change the shared config in review.
+rule:
+  kind: comment
+  regex: '(?i)(eslint|oxlint|biome|stryker|ast-grep|knip|prettier|oxfmt|istanbul|c8|v8|tslint)[\s-]*(-?disable|ignore|restore)|@ts-(ignore|nocheck|expect-error)'
+---
+id: no-skipped-tests
+language: Tsx
+files: ['tests/**/*.ts']
+severity: error
+message: Skipped or focused tests are banned.
+rule:
+  any:
+    - pattern: $T.skip($$$)
+    - pattern: $T.only($$$)
+    - pattern: $T.todo($$$)
+    - pattern: $T.fixme($$$)
+---
+id: no-double-cast
+language: Tsx
+files: ['src/**/*.ts', 'src/**/*.tsx']
+severity: error
+message: Casting through unknown/any hides type errors.
+rule:
+  any:
+    - pattern: $X as unknown as $Y
+    - pattern: $X as any
+    - pattern: $X as never
+---
+id: no-divider-comments
+language: Tsx
+severity: error
+message: Use a plain sentence, not a line of hyphens, to introduce a section.
+rule:
+  kind: comment
+  regex: '-{3,}|={3,}'
+---
+id: no-use-effect
+language: Tsx
+files: ['src/**/*.tsx']
+severity: error
+message: Subscribe through koota, XState or a ref callback with cleanup. See DESIGN.md.
+rule:
+  any:
+    - pattern: useEffect($$$)
+    - pattern: useLayoutEffect($$$)
+---
+id: logic-stays-pure
+language: TypeScript
+files: ['src/logic/**/*.ts']
+severity: error
+message: >-
+  src/logic holds rules that run without a browser. Pass the value in as an argument, or move this code to src/game or
+  src/systems.
+rule:
+  kind: import_statement
+  has:
+    field: source
+    regex: 'three|rapier|react|koota|xstate|zustand|tone|\.\./'
+---
+id: engine-does-not-know-the-interface
+language: TypeScript
+files: ['src/core/**/*.ts', 'src/world/**/*.ts', 'src/actors/**/*.ts', 'src/systems/**/*.ts', 'src/game/**/*.ts']
+severity: error
+message: The engine must not import from src/ui. Write to a trait in src/state/traits.ts and let the interface read it.
+rule:
+  kind: import_statement
+  has:
+    field: source
+    regex: '/ui/'
+---
+id: no-hard-coded-dialogue
+language: Tsx
+files: ['src/ui/**/*.tsx']
+severity: error
+message: Put this text in messages/*.json and call it as m.key(), so every language has it.
+rule:
+  kind: jsx_text
+  regex: '[A-Za-z\u4e00-\u9fff]{3,}'

@@ -1,0 +1,24 @@
+import { uniform } from 'three/tsl';
+/** Uniforms shared by every material: weather, light and time of day. */
+import { Color, Vector2, Vector3 } from 'three/webgpu';
+export const U = {
+  night: uniform(0),
+  wet: uniform(0),
+  storm: uniform(0),
+  flash: uniform(0),
+  t: uniform(0),
+  wind: uniform(new Vector2(1, 0.3)),
+  gust: uniform(0.2),
+  player: uniform(new Vector3()),
+  sunDir: uniform(new Vector3(0.3, 0.4, 0.2)),
+  sunCol: uniform(new Color(1, 0.8, 0.6)),
+  zenith: uniform(new Color(0x3b6fae)),
+  horizon: uniform(new Color(0xffb98a)),
+  glow: uniform(new Color(0xff7a4a)),
+  fogDensity: uniform(0.0009),
+  speed: uniform(0),
+  hurt: uniform(0),
+  brake: uniform(0),
+  siren: uniform(0),
+  exposure: uniform(1),
+};
