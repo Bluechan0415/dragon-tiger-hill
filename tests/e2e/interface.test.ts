@@ -26,11 +26,11 @@ test('title, dialogue and pause menu are accessible, in Cantonese', async ({ pag
   expect(await audit(page)).toEqual([]);
 
   await play.start();
-  await expect(page.getByText('凍奶茶少甜行街')).toBeVisible();
+  await expect(page.getByText('叫得一杯凍檸水')).toBeVisible();
   await play.draw('dialogue');
   expect(await audit(page)).toEqual([]);
   await page.keyboard.press('Enter');
-  await expect(page.getByText('成程都係上斜')).toBeVisible();
+  await expect(page.getByText('幫佢畫咗三張通風圖')).toBeVisible();
 
   await play.skipScenes();
   await press(page, play, 'KeyM');
@@ -65,7 +65,7 @@ test('language can be switched mid-game and is remembered', async ({ page, play 
   await page.getByRole('tab', { name: '設定' }).click();
   await page.getByRole('radio', { name: 'English' }).click();
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
-  await expect(page.getByText('Get on the delivery scooter')).toBeVisible();
+  await expect(page.getByText("Get on Auntie Lin's scooter")).toBeVisible();
   await play.open();
-  await expect(page.getByRole('button', { name: 'Start riding' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
 });

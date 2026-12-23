@@ -49,7 +49,7 @@ export const HORIZONTAL: SignDef[] = [
 const PLATES: SignDef[] = [
   { zh: '港大站', en: 'HKU STATION', c: '#ffffff', bg: '#1f7a5c' },
   { zh: '本部大樓', en: 'Main Building', c: '#f4ecd8', bg: '#3b1f18' },
-  { zh: '大學街', en: 'University Street', c: '#111', bg: '#f3f3ee' },
+  { zh: '陸佑堂', en: 'Loke Yew Hall', c: '#f4ecd8', bg: '#3b1f18' },
   { zh: '前面封路', en: 'ROAD CLOSED · TYPHOON', c: '#111', bg: '#ffb400' },
   { zh: '山道', en: 'Hill Road', c: '#111', bg: '#f3f3ee' },
   { zh: '克頓道', en: 'Hatton Road', c: '#111', bg: '#f3f3ee' },

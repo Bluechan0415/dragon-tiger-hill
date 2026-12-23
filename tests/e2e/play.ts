@@ -24,7 +24,7 @@ export class Play {
     await base.info().attach(name, { body: image, contentType: 'image/jpeg' });
   }
   async start() {
-    await this.page.getByRole('button', { name: '開車' }).click();
+    await this.page.getByRole('button', { name: '開始' }).click();
     await expect.poll(() => this.page.evaluate(() => window.game.stats().phase)).not.toBe('title');
     await this.run(0.3);
   }

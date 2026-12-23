@@ -25,3 +25,21 @@ test('touch controls are thumb-sized and clear of the display', async ({ page, p
   await play.run(0.1);
   await expect(page.getByRole('dialog', { name: '暫停' })).toBeVisible();
 });
+
+test('the gun keys fit under one thumb and fire', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  await page.evaluate(() => {
+    window.game.combat.give('pistol', 24);
+  });
+  await play.run(0.3);
+  await play.draw('armed');
+  const fire = page.getByRole('button', { name: '開槍' });
+  const box = await fire.boundingBox();
+  expect(box?.width).toBeGreaterThanOrEqual(48);
+  await fire.dispatchEvent('pointerdown');
+  await play.run(0.1);
+  await fire.dispatchEvent('pointerup');
+  expect((await play.run(0.1)).loaded).toBe(11);
+});

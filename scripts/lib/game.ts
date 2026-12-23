@@ -17,9 +17,9 @@ export const SPOTS: Record<string, readonly [number, number, number, number]> = 
   battery: [200, 162.3, 392, 3.14],
   pier: [20, 3.6, -326, 1.57],
   bonham: [120, 48, -48, 1.57],
-  courtyard: [78.7, 55.3, 3, 0],
-  centennial: [-200, 60, 40, 1.57],
-  hill: [150, 120, 250, 0],
+  courtyard: [78.7, 55.3, 14, 3.14],
+  centennial: [-170, 56.3, 46, 0.6],
+  hill: [20, 144.5, 275, 2.2],
 };
 
 /** A browser that draws WebGL on the CPU, so it works on a machine without a graphics card. */

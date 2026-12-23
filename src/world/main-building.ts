@@ -271,6 +271,37 @@ export function mainBuilding(k: Kit) {
   solid(k, 0, G, -4.7, 78, TOP - G, 9.4);
   k.box(PLASTER, 0, G - 0.25, -4.7, HALL * 2, 0.3, 9.4);
   k.box(PLASTER, 0, G - 0.25, (front + court1) / 2, inner * 2, 0.3, NORTH);
+  // the doors of Loke Yew Hall close the far end of the entrance hall
+  k.at(0, 0, court1, 0, () => {
+    const oak = paint('#4a2413', 0.45);
+    const panel = paint('#3a1b0e', 0.5);
+    const brass = paint('#c9a24a', 0.3, 0.8);
+    for (const x of [-2.15, 2.15]) k.box(PLASTER, x, 0.05, 0.14, 0.42, 3.5, 0.3);
+    k.box(PLASTER, 0, 3.55, 0.16, 5, 0.32, 0.4);
+    k.box(PLASTER, 0, 3.05, 0.1, 3.9, 0.5, 0.2);
+    for (const s of [-1, 1]) {
+      k.box(oak, s * 0.96, 0.05, 0.08, 1.88, 3, 0.12);
+      for (const [y, h] of [
+        [0.3, 1],
+        [1.55, 1.25],
+      ])
+        for (const x of [0.52, 1.4]) k.box(panel, s * x, y, 0.13, 0.66, h, 0.06);
+      k.box(brass, s * 0.14, 1.2, 0.18, 0.06, 0.34, 0.06);
+      // panelling and pilasters along the rest of the wall
+      for (const x of [3, 4.9]) k.box(PLASTER, s * x, 0.05, 0.06, 0.3, G - 0.4, 0.14);
+      k.box(oak, s * 3.95, 0.05, 0.05, 1.6, 1.1, 0.1);
+      k.box(paint('#b08a3c', 0.4, 0.6), s * 3.95, 1.7, 0.05, 1.3, 1.7, 0.08);
+      k.box({ mat: 'prop', c: hex('#5d7466'), a: [0.9, 0, 0, 0] }, s * 3.95, 1.8, 0.1, 1.1, 1.5, 0.04);
+    }
+    k.quad(
+      { mat: 'sign', a: [0, 0, 0.7, 0] },
+      [-1.2, 3.9, 0.12],
+      [1.2, 3.9, 0.12],
+      [1.2, 4.5, 0.12],
+      [-1.2, 4.5, 0.12],
+      signUV('p', 2),
+    );
+  });
   // a notice board and benches, so the hall reads at human scale
   for (const x of [-1, 1]) {
     k.box(paint('#4a2413', 0.5), x * (HALL - 0.07), 1, -5.2, 0.12, 1.5, 3);

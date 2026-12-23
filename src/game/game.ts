@@ -190,7 +190,7 @@ export class Game {
     scene.add(garage.group, player.group, effects.group);
     const blobs = q.lite ? new Blobs(w.mats['blob']) : null;
     if (blobs) scene.add(blobs.mesh);
-    const camera = new PerspectiveCamera(60, 1, 0.2, 5200);
+    const camera = new PerspectiveCamera(60, 1, 0.3, 5200);
     const game = new Game(
       scene,
       camera,

@@ -1,3 +1,4 @@
+import walkable from '../../src/assets/navigation/stamp.json' with { type: 'json' };
 import { expect, test } from './play';
 
 test('chapter one plays from the café to the courtyard', async ({ page, play }) => {
@@ -29,6 +30,14 @@ test('chapter one plays from the café to the courtyard', async ({ page, play })
     const { director, player } = window.game;
     player.leave(() => false);
     if (director.target) player.teleport(director.target.x, director.target.y + 0.3, director.target.z);
+  });
+  await play.run(0.4);
+  await play.skipScenes();
+  const { gunmen, gun } = await play.run(0.1);
+  expect({ gunmen, gun }).toEqual({ gunmen: 3, gun: 'pistol' });
+  await play.draw('courtyard');
+  await page.evaluate(() => {
+    for (const g of window.game.gunmen.standing) window.game.gunmen.wound(g, 999);
   });
   await play.run(0.4);
   await play.skipScenes();
@@ -82,24 +91,27 @@ test('the finale offers its choice and reaches an ending', async ({ page, play }
   await play.skipScenes();
   await play.chapter(4);
   await page.evaluate(() => {
-    const { director, player } = window.game;
-    const car = director.props.get('coupe');
-    if (!car) throw new Error('No car on the pier');
-    player.board(car);
+    const { director } = window.game;
+    director.signal({ type: 'felled', left: 0 });
     director.signal({ type: 'entered', vehicle: 'coupe' });
   });
   await play.skipScenes();
   await page.evaluate(() => {
-    const { target } = window.game.director;
-    if (target) window.game.player.vehicle?.place(target.x + 3, target.y + 1.5, target.z + 3, 1.2);
+    const { director, player } = window.game;
+    if (director.target) player.teleport(director.target.x + 3, director.target.y + 0.3, director.target.z + 3);
+  });
+  await play.run(0.3);
+  await play.skipScenes();
+  await page.evaluate(() => {
+    for (const g of window.game.gunmen.standing) window.game.gunmen.wound(g, 999);
   });
   await play.run(2);
   await play.skipScenes();
-  await page.getByRole('button', { name: '還返畀座山' }).click();
+  await page.getByRole('button', { name: '交畀何督察' }).click();
   await play.skipScenes();
-  await expect(page.getByRole('heading', { name: '龍虎歸山' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '污點證人' })).toBeVisible();
   await play.draw('ending');
-  await page.getByRole('button', { name: '繼續兜' }).click();
+  await page.getByRole('button', { name: '繼續玩' }).click();
   expect(await play.run(0.2)).toMatchObject({ phase: 'playing', mission: null });
 });
 
@@ -148,4 +160,42 @@ test('the forecourt is solid where it is paved, and cars can drive onto it', asy
   for (const y of feet) expect(Math.abs(y - 55.05)).toBeLessThan(0.08);
   expect(end[0]).toBeLessThan(128);
   expect(end[1]).toBeGreaterThan(54.9);
+});
+
+test('a gun hits what it is aimed at, runs dry and reloads', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  const result = await page.evaluate(() => {
+    const { game } = window;
+    const { x, y, z } = { x: 98, y: 55.1, z: -38 };
+    game.player.teleport(x, y, z, 0);
+    game.combat.give('smg', 90);
+    game.gunmen.post({ x: x - 14, y, z }, 1, 1, ['pistol'], false);
+    const [foe] = game.gunmen.standing;
+    const read = game.input.read.bind(game.input);
+    game.input.read = (riding) => {
+      const intent = read(riding);
+      game.input.precise = false;
+      const to = foe.person.root.position;
+      const away = Math.atan2(to.x - game.player.position.x, to.z - game.player.position.z) + Math.PI - game.rig.yaw;
+      intent.lookX = Math.atan2(Math.sin(away), Math.cos(away)) * -0.2;
+      intent.held.fire = true;
+      return intent;
+    };
+    let reloaded = false;
+    for (let i = 0; i < 300; i++) {
+      game.tick(1 / 30);
+      reloaded ||= game.combat.arms.reloading > 0;
+    }
+    return { down: foe.down >= 0, reloaded, spent: (game.combat.arms.spare.smg ?? 0) < 60, heat: game.stats().level };
+  });
+  expect(result).toMatchObject({ down: true, reloaded: true, spent: true });
+  expect(result.heat).toBeGreaterThan(0);
+});
+
+test('people have an up-to-date map of where they can walk', async ({ page, play }) => {
+  await play.open();
+  const { stamp } = await page.evaluate(() => window.collision());
+  expect(stamp, 'the scenery changed: run `bun run build && bun run navigation && bun run build`').toBe(walkable.stamp);
 });
