@@ -12,11 +12,33 @@ Use Bun. Do not add another lockfile.
 
 CI runs these same scripts. If Playwright cannot download a browser, set `CHROMIUM_PATH` in `.env.local`.
 
+## Tools that already exist
+
+Use these before you write another one. All of them need a build first and write to `reports/`.
+
+| To find out                                                             | Run                                                                |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Whether the story can be finished, and how long each step takes         | `bun run playthrough`, or `--chapters 3 --verbose` for one chapter |
+| Whether scenery clips, blocks a lane or has invisible or missing ground | `bun run clipping`                                                 |
+| How many draw calls, triangles and milliseconds a phone frame takes     | `bun run bench --tier medium --label mine`                         |
+| Which material costs the most                                           | `bun run profile --spot campus`                                    |
+| How eight places look at once, at any hour and weather                  | `bun run tour --tier medium --minutes 1200 --storm 0.5`            |
+| How one place or chapter looks                                          | `bun run shot`, see `.claude/skills/playtest`                      |
+| Whether bodies, guns and animations line up                             | `bun run poses`                                                    |
+| Whether pedestrians jump, get lost or pace up and down                  | `bun run crowd`                                                    |
+
+To compare with an older version, build it in a `git worktree` and pass its page with `--page`. Results so far, and what was tried, are in [performance](docs/performance.md).
+
+After changing streets, buildings or anything solid, rebuild the map that people walk on: `bun run build && bun run navigation && bun run build`. A browser test fails if you forget.
+
 ## Things the code will not tell you
 
 - The players are from Hong Kong. Dialogue is spoken Cantonese (係, 嘅, 唔, 喺), never written Chinese (是, 的, 不, 在). Write the Cantonese line first and the English one from it. A test rejects the common mistakes, but it cannot judge tone, so read lines aloud.
 - Trouble is weather. The wanted level is the Observatory's typhoon signal: 1, 3, 8, 9, 10. There is no signal 2 or 5. Keep new systems tied to the storm.
-- Places are real; people, shops and the jade seals are invented. Check a source before adding a fact about HKU, and never put the university's name or arms on something fictional.
+- Places are real; people, shops, crimes and gangs are invented. Check a source before adding a fact about HKU, and never put the university's name or arms on something fictional.
+- The story is about a cannabis ring, told from the side of someone who gets caught up in it. Do not explain how to grow, sell or hide drugs, do not make using them look good, and do not base anyone on a real defendant.
+- Guns are for the crew and, from signal 8, the police. Bystanders run away and cannot be shot, and officers who go down get up again. Keep it that way.
+- There are two renderers. The low and medium tiers use `src/world/lite.ts`, with one short shader per surface and no lights except one movable lantern. High and ultra use `src/world/materials.ts`. Look at both after changing how something is lit.
 - This is an original game. Do not add names, logos, maps, characters or music from Grand Theft Auto or any other game.
 - Every asset needs a licence compatible with AGPL-3.0 and an entry in `CREDITS.md`, including the credits text in `messages/`.
 - WebGPU canvases come out blank in headless screenshots. Tests use `?webgl`. Shaders are written in TSL and must work on both backends.
@@ -33,10 +55,13 @@ Never edit these by hand:
 | `src/paraglide/`                          | `bun run messages`, from `messages/*.json`                       |
 | `src/assets/fonts/`                       | `bun run fonts`. Run it whenever you add a new Chinese character |
 | `src/assets/*.json`, `src/assets/people/` | `bun run assets`                                                 |
+| `src/assets/audio/`                       | `bun scripts/bake-audio.ts`, needs ffmpeg                        |
+| `src/assets/surfaces/`                    | `bun scripts/bake-surfaces.ts`                                   |
+| `src/assets/navigation/`                  | `bun run navigation`                                             |
 | `.claude/skills/` except `playtest`       | Other people's skills, pinned in `skills-lock.json`              |
 
 ## Finishing
 
 Show evidence. For a change to rules, that is a test that failed before and passes now. For anything visible, take a shot at desktop size and at 844x390 and look at both.
 
-More: [architecture](docs/architecture.md), [library decisions](docs/decisions.md), [quality gates](docs/quality.md), [interface design](DESIGN.md), [product](PRODUCT.md).
+More: [performance](docs/performance.md), [architecture](docs/architecture.md), [library decisions](docs/decisions.md), [quality gates](docs/quality.md), [interface design](DESIGN.md), [product](PRODUCT.md).

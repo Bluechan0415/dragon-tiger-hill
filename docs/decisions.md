@@ -13,9 +13,11 @@ What each part uses and what it was weighed against, as of December 2026.
 | Camera                 | camera-controls                                    | OrbitControls, a hand-written rig                                                                        |
 | Keyboard and gamepad   | ritmo                                              | tinykeys has no gamepad support                                                                          |
 | Touch stick            | nipplejs                                           |                                                                                                          |
-| Music and effects      | Tone.js                                            | Howler plays files. The radio here is composed in code                                                   |
+| Music and effects      | Tone.js                                            | Howler plays files but does not synthesise, and engines and weather are still made in code               |
 | Interface sounds       | cuelume                                            |                                                                                                          |
-| Crowds                 | yuka                                               | recast-navigation is more than pavements need                                                            |
+| Walking and crowds     | recast-navigation                                  | yuka, used in 1.0, steers without knowing where the walls are, so people drifted and had to be moved     |
+| Fewer triangles        | meshoptimizer                                      | three's SimplifyModifier, which has no WebAssembly                                                       |
+| Clipping checks        | three-mesh-bvh                                     | Rapier queries see collision shapes only, not what is drawn                                              |
 | Road graph and GPS     | graphology                                         | ngraph                                                                                                   |
 | Menus                  | Radix                                              | Base UI, Ark UI                                                                                          |
 | Trees                  | EZ-Tree, baked                                     |                                                                                                          |
@@ -24,6 +26,10 @@ What each part uses and what it was weighed against, as of December 2026.
 ## Translation
 
 Most text in the game is written by the mission director and the frame loop, outside React. Paraglide gives plain typed functions, needs no provider, and fails the build on a missing key. Lingui 6 also compiles its messages, but its macros are designed for text inside JSX. i18next and use-intl look keys up at run time. Intlayer's per-component dictionaries solve a loading problem that a single-file build does not have. wuchale is promising and still at 0.26.
+
+## Ready-made assets
+
+Recordings, photographed surfaces, guns, people and their motion are other people's work under CC0 or MIT. Ready-made car packs were looked at and left out. The free ones are stylised low-poly sets with no Hong Kong taxis, green minibuses or trams, and they look like toys next to photographed stone. The one ready-made car is the Harbour GT.
 
 ## Tried and dropped
 

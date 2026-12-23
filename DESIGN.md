@@ -22,6 +22,7 @@ Type is Barlow Semi Condensed for the interface, chosen because it descends from
 - A plate has a 3px soot border, a 3px radius and no shadow.
 - No blur, no gradients behind text during play, no coloured glow except on the LED digits.
 - The signal badge landing is the one moment of unprompted motion.
+- The sights are four soot-edged ticks that turn `taxi` red over someone who can be hit. The gun and its rounds sit bottom right, in the same type as the speed.
 - Touch targets are at least 52px with 10px between them, inside the safe area.
 - Chinese and English always appear together on plates.
 - React components contain no effects. Canvas and gesture code attaches through ref callbacks that return their own cleanup.

@@ -9,6 +9,8 @@ Build first with `bun run build`. The scripts below use `dist/index.html`.
 
 ## Look
 
+For a whole chapter, `bun run playthrough --chapters 2 --verbose` lets a bot play it and leaves a picture of every step. For many places at once, use `bun run tour`. `AGENTS.md` lists the other tools.
+
 `bun run shot` writes `reports/shot.jpg` and prints the game's state.
 
 | Flag | Meaning |

@@ -33,7 +33,15 @@ React components have no effects. Canvas and joystick code attaches through ref 
 
 Coordinates are in metres with north at negative z. `src/world/layout.ts` is the survey: streets, terraces and heights. The terrain mesh and the physics use the same height grid. Buildings are generated from footprints, the Main Building is modelled by hand from photographs and drawings, and signs are painted onto one atlas.
 
-Static geometry is merged by material and tile. A chase at signal 9 takes about 330 draw calls.
+Static geometry is merged by material and tile. After it is merged, `src/world/press.ts` lowers the hillside wherever it would show through paving, and the drawn pavements become the collision shapes, so what you see is what you stand on.
+
+## People
+
+Everyone on foot walks on a navigation mesh made by Recast from the collision shapes. It is baked by `bun run navigation` and ships inside the page. Pedestrians stroll between places chosen by `src/logic/stroll.ts`, appear and leave only out of sight, and scatter when a gun goes off. Gunmen and officers use the same mesh to flank, back off and take cover.
+
+## Guns
+
+`src/logic/arms.ts` holds the rules as data and pure functions: magazines, rate of fire, spread, damage and the odds of a gunman hitting you. `src/systems/combat.ts` works out what a shot meets, `src/systems/gunmen.ts` decides what the crew does, and `src/systems/police.ts` does the same for officers, who search the last place you were seen.
 
 ## Text
 
