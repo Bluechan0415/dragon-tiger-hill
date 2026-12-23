@@ -178,6 +178,8 @@ export class Sky {
     this.sun.color.copy(U.sunCol.value);
     const dip = clamp(Math.abs(alt + 5) / 2); // fade while the key swaps from sun to moon
     this.sun.intensity = day.keyIntensity * dip;
+    U.sunPower.value = this.sun.intensity;
+    U.ambient.value = day.ambient;
     // snap the shadow camera to texels so edges never crawl
     const texel = 156 / this.sun.shadow.mapSize.x;
     const [fx, fy, fz] = [focus.x, focus.y, focus.z].map((v) => Math.round(v / (texel * 8)) * texel * 8);

@@ -1,0 +1,555 @@
+/**
+ * The phone renderer's material library.
+ *
+ * The desktop materials are physically based and finish in a post-processing chain. A phone cannot afford either at its
+ * native resolution, so here each surface is lit, fogged and colour-graded in one short shader that writes straight to
+ * the canvas. Nearly the whole city shares one material and one texture array.
+ */
+import {
+  abs,
+  attribute,
+  cameraPosition,
+  clamp,
+  dot,
+  float,
+  floor,
+  Fn,
+  fract,
+  fwidth,
+  hash,
+  instanceIndex,
+  max,
+  min,
+  mix,
+  type Nd,
+  normalize,
+  normalWorld,
+  type Num,
+  oneMinus,
+  output,
+  positionLocal,
+  positionWorld,
+  reflect,
+  saturate,
+  screenUV,
+  select,
+  shadow,
+  sin,
+  smoothstep,
+  sqrt,
+  step,
+  texture,
+  uv,
+  varying,
+  vec2,
+  vec3,
+  vec4,
+} from 'three/tsl';
+import {
+  BufferAttribute,
+  BufferGeometry,
+  type DirectionalLight,
+  DoubleSide,
+  type Material,
+  Mesh,
+  MeshBasicNodeMaterial,
+  type MeshBasicMaterialParameters,
+  type Object3D,
+  type Texture,
+} from 'three/webgpu';
+
+import type { Packer, Part } from '../core/geo';
+import { PANES, paneTexture } from '../core/panes';
+import { U } from '../core/shared';
+import { foliageAtlas, noiseTexture, surfaces } from '../core/textures';
+import { BOUNDS, SIZE, terrainY } from './layout';
+import { glowTex, heightTex, sparkTex } from './lightmap';
+import { signAtlas } from './signs';
+
+const mapUV = (xz: Nd) => vec2(xz.x.sub(BOUNDS.minX).div(SIZE.x), xz.y.sub(BOUNDS.minZ).div(SIZE.z));
+const LUMA = vec3(0.299, 0.587, 0.114);
+
+/** Exposure, filmic curve, saturation, vignette and the sRGB curve, all without a second pass over the screen. */
+const grade = Fn(([linear]: [Nd]) => {
+  const x = linear.mul(U.exposure).mul(0.62).toVar();
+  const film = saturate(x.mul(x.mul(2.51).add(0.03)).div(x.mul(x.mul(2.43).add(0.59)).add(0.14))).toVar();
+  const a = sqrt(film).toVar();
+  const b = sqrt(a).toVar();
+  const srgb = a.mul(0.662).add(b.mul(0.684)).sub(sqrt(b).mul(0.3235)).sub(film.mul(0.0225)).toVar();
+  const luma = dot(srgb, LUMA);
+  const toned = srgb.add(mix(vec3(-0.008, 0.008, 0.016), vec3(0.016, 0.006, -0.012), luma));
+  const d = screenUV.sub(0.5).toVar();
+  const edge = dot(d, d).mul(2);
+  const out = mix(vec3(luma), toned, mix(1.12, 0.94, U.storm)).mul(oneMinus(edge.mul(mix(0.3, 0.5, U.storm))));
+  return saturate(out.add(vec3(0.5, 0.04, 0.02).mul(U.hurt).mul(edge)));
+});
+
+/** Sky colour in a direction, with the powers unrolled into multiplications. */
+export const skyLite = Fn(([d]: [Nd]) => {
+  const h = saturate(d.y);
+  const s = saturate(dot(d, U.sunDir));
+  const s2 = s.mul(s).toVar();
+  const s4 = s2.mul(s2).toVar();
+  const s16 = s4.mul(s4).mul(s4).mul(s4).toVar();
+  const band = oneMinus(saturate(h.mul(2.6)));
+  return mix(U.horizon, U.zenith, sqrt(h)).add(
+    U.glow.mul(
+      s4
+        .mul(s)
+        .mul(band.mul(band).add(0.25))
+        .mul(0.55)
+        .add(s16.mul(s16).mul(s16).mul(0.7)),
+    ),
+  );
+});
+const away = positionWorld.sub(cameraPosition);
+/** Same haze as the desktop version, with its colour taken from the horizon. */
+const haze = Fn(([c]: [Nd]) => {
+  const dist = away.length().toVar();
+  const s = saturate(dot(away, U.sunDir).div(dist)).toVar();
+  const s4 = s.mul(s).mul(s).mul(s);
+  const low = oneMinus(saturate(positionWorld.y.div(160))).mul(0.75).add(0.4);
+  const f = oneMinus(dist.mul(U.fogDensity).mul(low).negate().exp());
+  const tint = mix(U.horizon, U.zenith, 0.2)
+    .add(U.glow.mul(s4.mul(0.5)))
+    .add(vec3(0.037, 0.024, 0.022).mul(U.night))
+    .add(vec3(0.15, 0.18, 0.25).mul(U.flash));
+  return mix(c, tint, f);
+});
+
+/** The far end of a shader: fog, grade, alpha. */
+const done = (c: Nd, alpha: Num = 1) => vec4(grade(haze(c)), alpha);
+/** Grades a material that was written for the desktop chain, such as the rain or the skyline. */
+export function gradeAll(root: Object3D) {
+  root.traverse((o) => {
+    if (!(o instanceof Mesh)) return;
+    const list: Material[] = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of list) {
+      if ('fragmentNode' in m && m.fragmentNode) continue;
+      if ('outputNode' in m && !m.outputNode) m.outputNode = vec4(grade(output.rgb), output.a);
+    }
+  });
+}
+
+/** Ambient light from the sky, by the direction a surface faces. */
+const ambient = (n: Nd) =>
+  mix(U.horizon, U.zenith, n.y.mul(0.3).add(0.32))
+    .add(U.glow.mul(dot(n, U.sunDir).mul(0.09).add(0.09)))
+    .add(vec3(0.4, 0.46, 0.6).mul(U.flash))
+    .mul(U.ambient);
+const pools = (wp: Nd, n: Nd, above: Nd) => {
+  const fall = oneMinus(saturate(above.div(27))).toVar();
+  return texture(glowTex, mapUV(wp.xz.add(n.xz.mul(2.2))))
+    .rgb.mul(fall.mul(fall).mul(fall))
+    .mul(U.night.mul(6));
+};
+/** Height above the ground below, worked out per vertex. */
+const above = (bias: number) =>
+  varying(max(positionWorld.y.sub(texture(heightTex, mapUV(positionWorld.xz)).level(0).r), 0).mul(bias));
+
+const basic = (nodes: Record<string, Nd>, p: MeshBasicMaterialParameters = {}): Material =>
+  Object.assign(new MeshBasicNodeMaterial({ fog: false, ...p }), nodes);
+
+export function createLite(sun: DirectionalLight) {
+  const N = noiseTexture(256);
+  const S = surfaces(256);
+  const signs = signAtlas();
+  const leaves = foliageAtlas();
+  const panes = paneTexture(S);
+  const wp = positionWorld;
+  const vc = attribute('color', 'vec4');
+  const tag = attribute('tag', 'vec4');
+  const nse = (p: Nd) => texture(N, p);
+  const cast = shadow(sun, sun.shadow);
+  Object.assign(sun.shadow, {
+    // one hardware-filtered tap: four texels blended for the price of a texture read
+    filterNode: Fn(([{ depthTexture, shadowCoord }]: [{ depthTexture: Texture; shadowCoord: Nd }]) =>
+      texture(depthTexture, shadowCoord.xy).compare(shadowCoord.z),
+    ),
+  });
+  const sunlight = (n: Nd, wrap = 0) =>
+    U.sunCol.mul(U.sunPower.mul(1 / Math.PI)).mul(
+      saturate(
+        dot(n, U.sunDir)
+          .add(wrap)
+          .div(1 + wrap),
+      ),
+    );
+  const soaked = (n: Nd) => mix(1, 0.62, saturate(n.y).mul(0.75).add(0.25).mul(U.wet));
+  /** A cheap sheen, so wet ground and glass answer to the sky. */
+  const sheen = (n: Nd, amount: Num) => {
+    const V = normalize(away);
+    const f = oneMinus(saturate(dot(V, n).negate())).toVar();
+    const f2 = f.mul(f).toVar();
+    return skyLite(reflect(V, n)).mul(f2.mul(f2).mul(f).mul(0.9).add(0.05)).mul(amount);
+  };
+
+  // Everything built: walls, windows, shops, paving, street furniture and neon
+  const city = () => {
+    const n = normalWorld;
+    const layer = floor(tag.x.mul(255).add(0.5));
+    const looks = floor(tag.y.mul(255).add(0.5));
+    const pane = step(1.5, looks);
+    const shop = step(8.5, looks);
+    const cell = floor(uv());
+    const h = hash(cell.x.mul(17.13).add(cell.y.mul(131.7)).add(floor(tag.w.mul(255).add(0.5)).mul(3.77))).toVar();
+    const lit = step(h, tag.z.mul(U.night.mul(0.85).add(0.1))).mul(oneMinus(shop));
+    const look = floor(fract(h.mul(91.7)).mul(looks)).add(lit.mul(looks));
+    const t = texture(panes, uv()).depth(layer.add(look.mul(pane))).toVar();
+    const glassy = smoothstep(0.2, 0.5, t.a);
+    const glow = max(t.a.mul(2).sub(1), 0);
+    const grime = nse(vec2(wp.x.add(wp.z).mul(0.027), wp.y.mul(0.013).add(wp.z.mul(0.019)))).r;
+    const paint = t.rgb.mul(mix(vc.rgb, vec3(1), glassy)).mul(mix(mix(0.72, 1.14, grime), 1, glassy)).toVar();
+    const flicker = step(vc.a.oneMinus(), hash(floor(U.t.mul(14)).add(tag.w.mul(97))).add(0.001));
+    const self = mix(
+      paint.mul(tag.z.mul(12)).mul(mix(vc.a, 1, U.night)).mul(flicker.mul(0.85).add(0.15)),
+      t.rgb
+        .mul(glow)
+        .mul(fract(h.mul(457.3)).mul(0.6).add(0.55))
+        .mul(select(shop.greaterThan(0.5), U.night.mul(0.6).add(0.55), U.night.mul(0.75).add(0.25))),
+      pane,
+    );
+    const high = varying(normalAbove());
+    const light = sunlight(n).mul(cast).add(ambient(n)).add(pools(wp, n, high));
+    const mirror = sheen(n, glassy.mul(oneMinus(glow)).mul(0.55).add(U.wet.mul(saturate(n.y)).mul(0.5)));
+    return basic({ fragmentNode: done(paint.mul(soaked(n)).mul(light).add(self).add(mirror)) });
+  };
+
+  const road = () => {
+    const x = uv().x;
+    const s = uv().y;
+    const hw = tag.x.mul(24);
+    const [lanes, tram, clear] = [step(0.5, tag.y), step(0.5, tag.z), tag.w];
+    const px = fwidth(x).mul(0.9).add(0.004);
+    const py = fwidth(s).mul(0.9).add(0.004);
+    const line = (d: Nd, w: number) => oneMinus(smoothstep(float(w).sub(px), float(w).add(px), abs(d)));
+    const b = nse(wp.xz.mul(0.043)).toVar();
+    const grain = nse(wp.xz.mul(1.1)).toVar();
+    const wear = grain.b.mul(0.5).add(0.5);
+    const f = fract(s.div(6)).toVar();
+    const dash = smoothstep(0, py, f).mul(oneMinus(smoothstep(0.42, 0.44, f)));
+    const centre = line(abs(x).sub(0.16), 0.06);
+    const lane = line(abs(x).sub(hw.mul(0.5)), 0.055)
+      .mul(dash)
+      .mul(lanes);
+    const kerb = max(line(abs(x).sub(hw.sub(0.28)), 0.05), line(abs(x).sub(hw.sub(0.52)), 0.05));
+    const rails = line(abs(abs(x).sub(1.5)).sub(0.53), 0.045).mul(tram);
+    const bed = oneMinus(smoothstep(2.75, 2.82, abs(x))).mul(tram);
+    const tar = mix(vec3(0.085, 0.088, 0.094), vec3(0.15, 0.148, 0.145), b.r).mul(mix(0.78, 1.2, grain.g));
+    const white = max(centre, lane).mul(oneMinus(tram)).mul(clear).mul(wear);
+    const slab = mix(tar, vec3(0.23, 0.225, 0.215).mul(mix(0.75, 1.1, b.g)), bed);
+    const lined = mix(mix(slab, vec3(0.75, 0.74, 0.7), white), vec3(0.72, 0.5, 0.06), kerb.mul(clear).mul(wear));
+    const col = mix(lined, vec3(0.42, 0.4, 0.37), rails).toVar();
+    const puddle = smoothstep(0.62, 0.42, b.r.mul(0.75).add(grain.b.mul(0.25)).add(oneMinus(U.wet).mul(0.55)));
+    const rough = mix(0.09, 0.015, puddle);
+    const n = normalize(normalWorld.add(vec3(grain.r.sub(0.5).mul(rough), 0, grain.g.sub(0.5).mul(rough)))).toVar();
+    const V = normalize(away);
+    const R = reflect(V, n).toVar();
+    const f1 = oneMinus(saturate(dot(V, n).negate())).toVar();
+    const f2 = f1.mul(f1).toVar();
+    const fres = f2.mul(f2).mul(f1).mul(0.95).add(0.05);
+    const gloss = mix(U.wet.mul(0.4).add(0.03), 1, puddle.mul(U.wet));
+    // two taps along the reflected ray instead of the desktop's march
+    const slope = R.xz.div(max(R.y, 0.05)).toVar();
+    const reach = slope.length().toVar();
+    const tap = (high: number, power: number) =>
+      texture(sparkTex, mapUV(wp.xz.add(slope.mul(high))))
+        .level(clamp(reach.mul(high / 16).add(1.1), 1.1, 4))
+        .rgb.mul(reach.mul(high / 18).add(1).min(3))
+        .mul(power);
+    const neon = tap(3.2, 6).add(tap(8, 4.6)).mul(U.night);
+    const light = sunlight(normalWorld).mul(cast).add(ambient(normalWorld)).add(pools(wp, vec3(0, 1, 0), vc.a.mul(27)));
+    return basic({
+      fragmentNode: done(
+        col
+          .mul(mix(1, 0.5, U.wet))
+          .mul(light)
+          .add(skyLite(R).mul(fres).mul(gloss).mul(0.8))
+          .add(neon.mul(fres.add(0.1)).mul(gloss)),
+      ),
+    });
+  };
+
+  const terrain = () => {
+    const n = normalWorld;
+    const b = nse(wp.xz.mul(0.09)).toVar();
+    const c = nse(wp.xz.mul(1.1)).toVar();
+    const wild = smoothstep(70, 100, wp.y);
+    const grass = mix(
+      mix(vec3(0.055, 0.1, 0.03), vec3(0.022, 0.042, 0.014), wild),
+      mix(vec3(0.15, 0.2, 0.06), vec3(0.062, 0.098, 0.03), wild),
+      b.r,
+    ).mul(mix(0.65, 1.25, c.b));
+    const soil = mix(vec3(0.21, 0.13, 0.08), vec3(0.3, 0.2, 0.12), b.g).mul(mix(0.8, 1.15, c.r));
+    const paved = vec3(0.27, 0.262, 0.25).mul(mix(0.75, 1.1, b.b));
+    const col = mix(
+      mix(soil, grass, smoothstep(0.42, 0.7, n.y.add(b.b.sub(0.5).mul(0.25)))),
+      paved,
+      smoothstep(16, 11, wp.y),
+    );
+    const light = sunlight(n).mul(cast).add(ambient(n)).add(pools(wp, vec3(0, 1, 0), float(0)));
+    return basic({ fragmentNode: done(col.mul(soaked(n)).mul(light)) });
+  };
+
+  /** Where the wind has pushed a leaf. */
+  const swayed = () => {
+    const push = sin(
+      U.t
+        .mul(U.gust.mul(2.4).add(1.1))
+        .add(positionLocal.x.mul(0.4))
+        .add(positionLocal.y.mul(0.5))
+        .add(float(instanceIndex).mul(1.7)),
+    );
+    return positionLocal.add(
+      vec3(U.wind.x, U.gust.mul(-0.12), U.wind.y)
+        .mul(U.gust.mul(0.9).add(0.12))
+        .mul(push.mul(0.45).add(U.gust.mul(0.6)))
+        .mul(attribute('aux', 'vec4').x),
+    );
+  };
+  const leaf = () => {
+    const t = texture(leaves, uv());
+    const n = normalWorld;
+    const col = t.rgb.mul(vc.rgb).mul(mix(0.75, 1.3, nse(wp.xz.mul(0.05)).r));
+    const back = saturate(dot(normalize(away), U.sunDir)).toVar();
+    const light = sunlight(n, 0.4)
+      .mul(cast)
+      .add(ambient(n).mul(0.8))
+      .add(pools(wp, vec3(0, 1, 0), above(0.6)).mul(0.9))
+      .add(U.sunCol.mul(back.mul(back).mul(back).mul(back).mul(0.45)));
+    const alpha = saturate(t.a.sub(0.42).div(max(fwidth(t.a), 0.02)).add(0.5));
+    return basic(
+      {
+        positionNode: swayed(),
+        colorNode: vec4(t.rgb, t.a),
+        fragmentNode: done(col.mul(mix(1, 0.75, U.wet)).mul(light), alpha),
+      },
+      { side: DoubleSide, alphaTest: 0.42, alphaToCoverage: true },
+    );
+  };
+
+  const sign = () => {
+    const t = texture(signs, uv());
+    const on = step(tag.y, hash(floor(U.t.mul(12)).add(tag.x.mul(41))));
+    const n = normalWorld;
+    const light = sunlight(n).mul(cast).add(ambient(n)).add(pools(wp, n, varying(normalAbove())));
+    const self = t.rgb
+      .mul(t.rgb)
+      .mul(tag.z.mul(12))
+      .mul(on.mul(0.9).add(0.1))
+      .mul(U.night.mul(0.95).add(0.05));
+    return basic({ fragmentNode: done(t.rgb.mul(0.55).mul(light).add(self)) }, { side: DoubleSide });
+  };
+  const decal = () => {
+    const t = texture(signs, uv());
+    const wear = nse(wp.xz.mul(0.7)).b.mul(0.7).add(0.35).min(1);
+    const n = normalWorld;
+    const light = sunlight(n).mul(cast).add(ambient(n)).add(pools(wp, n, float(0)));
+    return basic(
+      { fragmentNode: done(mix(vc.rgb, t.rgb.mul(vc.rgb), tag.x).mul(light), mix(1, t.a, tag.x).mul(wear)) },
+      { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 },
+    );
+  };
+  const glass = () => {
+    const f = oneMinus(abs(dot(normalize(away), normalWorld))).toVar();
+    const f4 = f.mul(f).mul(f).mul(f);
+    const c = vc.rgb
+      .mul(ambient(normalWorld).mul(0.35).add(tag.z.mul(12).mul(U.night)))
+      .add(skyLite(reflect(normalize(away), normalWorld)).mul(f4.add(0.12)));
+    return basic(
+      { fragmentNode: done(c, saturate(f4.mul(0.75).add(tag.x))) },
+      { transparent: true, depthWrite: false },
+    );
+  };
+
+  /** Vehicles and hand props. Same lamp codes as the desktop material. */
+  const body = () => {
+    const [paint, aux] = [attribute('color', 'vec3'), attribute('aux', 'vec4')];
+    const k = floor(aux.w.add(0.5));
+    const beat = sin(U.t.mul(16));
+    const lamp = select(
+      k.equal(1),
+      U.brake.mul(5).add(0.6),
+      select(k.equal(2), step(0, beat).mul(9), select(k.equal(3), step(beat, 0).mul(11), 1)),
+    );
+    const n = normalWorld;
+    const shiny = saturate(aux.x.sub(0.5).mul(-3)).add(aux.y.mul(0.5));
+    const light = sunlight(n).mul(cast).add(ambient(n)).add(pools(wp, n, above(0.35)).mul(0.9));
+    const self = paint
+      .mul(aux.z)
+      .mul(lamp)
+      .mul(select(k.equal(4), 1, U.night.mul(0.7).add(0.3)));
+    return basic({ fragmentNode: done(paint.mul(light).add(self).add(sheen(n, shiny))) });
+  };
+  /** Tree trunks: the same light without lamps or shine. */
+  const wood = () => {
+    const n = normalWorld;
+    const light = sunlight(n).mul(cast).add(ambient(n)).add(pools(wp, n, above(1)));
+    return basic({ fragmentNode: done(attribute('color', 'vec3').mul(light)) });
+  };
+  const person = (map: Texture): Material => {
+    const t = texture(map, uv());
+    const n = normalWorld;
+    const light = sunlight(n, 0.15).mul(cast).add(ambient(n)).add(pools(wp, n, above(0.35)));
+    return basic({ fragmentNode: done(t.rgb.mul(1.12).mul(mix(1, 0.8, U.wet)).mul(light)) });
+  };
+  /** Distant trees: a picture of the tree that always faces the camera. */
+  const impostor = (atlas: Texture): Material => {
+    const [root, turn] = [attribute('root', 'vec4'), attribute('turn', 'vec4')];
+    const to = root.xz.sub(cameraPosition.xz);
+    const gap = to.length();
+    const side = vec2(to.y.negate(), to.x).div(max(gap, 0.001));
+    const p = positionLocal;
+    const wide = p.x.mul(turn.z).mul(root.w);
+    const tall = p.y.mul(turn.w).mul(root.w);
+    const show = step(turn.y.mul(255), gap);
+    const bend = p.y.mul(p.y).mul(U.gust).mul(sin(U.t.mul(1.7).add(turn.x.mul(91)))).mul(0.5);
+    const at = vec3(
+      root.x.add(side.x.mul(wide)).add(U.wind.x.mul(bend)),
+      root.y.add(tall),
+      root.z.add(side.y.mul(wide)).add(U.wind.y.mul(bend)),
+    );
+    const cell = vec2(uv().x.add(floor(turn.x.mul(4.99))).div(5), uv().y);
+    const t = texture(atlas, cell);
+    const lean = varying(vec3(side.x.mul(p.x).mul(1.5), p.y.mul(0.9).add(0.15), side.y.mul(p.x).mul(1.5)));
+    const n = normalize(lean);
+    const light = sunlight(n, 0.4)
+      .mul(oneMinus(saturate(oneMinus(varying(p.y)).mul(0.6))))
+      .add(ambient(n).mul(0.8))
+      .add(pools(wp, vec3(0, 1, 0), varying(tall)).mul(0.8));
+    const alpha = saturate(t.a.sub(0.4).div(max(fwidth(t.a), 0.05)).add(0.5));
+    const col = t.rgb.div(max(t.a, 0.2)).mul(mix(0.75, 1.3, varying(nse(root.xz.mul(0.05)).level(0).r)));
+    return basic(
+      {
+        positionNode: mix(vec3(0, -900, 0), at, show),
+        fragmentNode: done(col.mul(mix(1, 0.75, U.wet)).mul(light), alpha),
+      },
+      { side: DoubleSide, alphaToCoverage: true },
+    );
+  };
+  const water = (skyline: Texture, plane: { far: number; span: number; tall: number }): Material => {
+    const flow = U.wind.mul(U.t.mul(0.012));
+    const a = nse(wp.xz.mul(0.011).add(flow.mul(0.7))).rg.sub(0.5);
+    const b = nse(wp.xz.mul(0.06).add(flow.mul(1.4)))
+      .rg.sub(0.5)
+      .toVar();
+    const calm = float(1).div(away.length().mul(0.0016).add(1));
+    const tilt = a.mul(0.6).add(b.mul(0.8)).mul(mix(0.34, 1.05, U.storm)).mul(calm);
+    const n = normalize(vec3(tilt.x, 1, tilt.y)).toVar();
+    const V = normalize(away);
+    const R = reflect(V, n).toVar();
+    const f = oneMinus(saturate(dot(V, n).negate())).toVar();
+    const f2 = f.mul(f).toVar();
+    const k = float(plane.far).sub(wp.z).div(min(R.z, -0.02)).toVar();
+    const hy = max(R.y.mul(k), 0).div(plane.tall);
+    const t = texture(skyline, vec2(wp.x.add(R.x.mul(k)).div(plane.span).add(0.5), oneMinus(hy)));
+    const mask = step(R.z, -0.02).mul(step(hy, 0.98)).mul(t.a);
+    const towers = t.rgb.mul(t.rgb).mul(U.night.mul(2.6)).add(U.horizon.mul(0.22).mul(oneMinus(U.night)));
+    const up = normalize(vec3(R.x, max(R.y, 0.02), R.z));
+    const deep = mix(vec3(0.012, 0.05, 0.055), vec3(0.04, 0.09, 0.085), oneMinus(U.night));
+    const foam = smoothstep(0.3, 0.52, a.x.add(b.y).add(0.1)).mul(U.storm).mul(calm);
+    const col = mix(deep, vec3(0.5).mul(oneMinus(U.night.mul(0.8))), foam.mul(0.55));
+    return basic({
+      fragmentNode: done(
+        mix(skyLite(up), towers, mask.mul(0.85))
+          .mul(f2.mul(f2).mul(f).mul(0.94).add(0.04))
+          .add(col.mul(ambient(vec3(0, 1, 0)).mul(0.6))),
+      ),
+    });
+  };
+  /** Soft dark patch under anything that moves, since the cached shadow map only holds what stands still. */
+  const blob = (): Material => {
+    const p = uv().sub(0.5).mul(2);
+    const r = saturate(oneMinus(dot(p, p)));
+    return basic(
+      { fragmentNode: vec4(vec3(0), r.mul(r).mul(0.62).mul(oneMinus(saturate(away.length().div(70))))) },
+      { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 },
+    );
+  };
+  const mats: Record<string, Material> = {
+    city: city(),
+    road: road(),
+    terrain: terrain(),
+    leaf: leaf(),
+    prop: wood(),
+    sign: sign(),
+    decal: decal(),
+    glass: glass(),
+    body: body(),
+    blob: blob(),
+  };
+  return { mats, noise: N, person, impostor, water, pack: packer(S) };
+}
+/** Distance to the ground is stored in the spare byte of each normal, 127 metres at full scale. */
+const normalAbove = () => attribute('normal', 'vec4').w.mul(127);
+
+const SURFACE = new Set(['brick', 'stone', 'rubble', 'paver', 'tile', 'concrete', 'walk', 'roof'] as const);
+type Surface = typeof SURFACE extends Set<infer T> ? T : never;
+const isSurface = (s: string): s is Surface => new Set<string>(SURFACE).has(s);
+const KINDS = [PANES.home, PANES.office, PANES.shop, PANES.campus];
+const byte = (v: number) => Math.max(0, Math.min(255, Math.round(v * 255)));
+
+/** Rewrites desktop vertices (96 bytes each) into 32-byte ones that all point into the shared texture array. */
+function packer(S: Record<Surface, { metres: number }>): Packer {
+  const inCity = new Set<string>([...SURFACE, 'facade', 'prop', 'neon']);
+  type Vertex = { layer: number; u: number; v: number; tag: number[]; alpha: number };
+  const describe = (p: Part, i: number): Vertex => {
+    const { t, a, d } = p.g;
+    const [u, v] = [t[i * 2], t[i * 2 + 1]];
+    const aux = a.slice(i * 4, i * 4 + 4);
+    if (isSurface(p.mat)) {
+      const { metres } = S[p.mat];
+      return { layer: PANES[p.mat].layer, u: u / metres, v: v / metres, tag: [0, 0, 0], alpha: 0 };
+    }
+    if (p.mat === 'facade') {
+      const kind = KINDS[Math.round(aux[2])] ?? PANES.home;
+      return {
+        layer: kind.layer,
+        u: u / d[i * 4],
+        v: v / d[i * 4 + 1],
+        tag: [kind.looks / 255, aux[1], (aux[0] * 997) % 1],
+        alpha: 0,
+      };
+    }
+    if (p.mat === 'neon') return { layer: 0, u, v, tag: [0, aux[2] / 12, aux[0] % 1], alpha: 0.15 };
+    if (p.mat === 'prop') return { layer: 0, u, v, tag: [0, aux[2] / 12, 0], alpha: 0.35 };
+    if (p.mat === 'road')
+      return { layer: (aux[0] / 24) * 255, u, v, tag: [aux[1] > 3.5 ? 1 : 0, aux[2], aux[3]], alpha: d[i * 4] };
+    if (p.mat === 'sign') return { layer: (aux[0] % 1) * 255, u, v, tag: [aux[1], aux[2] / 12, 0], alpha: 1 };
+    return { layer: aux[0] * 255, u, v, tag: [aux[1], aux[2] / 12, aux[3]], alpha: 1 };
+  };
+  return {
+    bucket: (mat) => (inCity.has(mat) ? 'city' : mat),
+    build(parts) {
+      const [pos, uvs, nor, col, tags, idx]: number[][] = [[], [], [], [], [], []];
+      for (const p of parts) {
+        const seen = new Map<number, number>();
+        for (const i of p.tris) {
+          let to = seen.get(i);
+          if (to === undefined) {
+            to = pos.length / 3;
+            seen.set(i, to);
+            const [x, y, z] = [p.g.p[i * 3], p.g.p[i * 3 + 1], p.g.p[i * 3 + 2]];
+            const w = describe(p, i);
+            pos.push(x, y, z);
+            uvs.push(w.u, w.v);
+            const high = Math.max(0, Math.min(127, y - terrainY(x, z)));
+            nor.push(...[0, 1, 2].map((k) => Math.round(p.g.n[i * 3 + k] * 127)), Math.round(high));
+            // square root keeps dark paint from banding in eight bits
+            col.push(...[0, 1, 2].map((k) => byte(p.g.c[i * 3 + k] / 1.0)), byte(w.alpha));
+            tags.push(Math.round(w.layer), ...w.tag.map(byte));
+          }
+          idx.push(to);
+        }
+      }
+      const g = new BufferGeometry();
+      g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+      g.setAttribute('uv', new BufferAttribute(new Float32Array(uvs), 2));
+      g.setAttribute('normal', new BufferAttribute(new Int8Array(nor), 4, true));
+      g.setAttribute('color', new BufferAttribute(new Uint8Array(col), 4, true));
+      g.setAttribute('tag', new BufferAttribute(new Uint8Array(tags), 4, true));
+      g.setIndex(new BufferAttribute(pos.length / 3 > 65_535 ? new Uint32Array(idx) : new Uint16Array(idx), 1));
+      return g;
+    },
+  };
+}

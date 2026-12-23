@@ -5,7 +5,7 @@
  * This declares what the game uses: chainable nodes, swizzles and the functions below. Because the
  * module itself is typed here, no source file needs a cast to write shaders.
  */
-import type { Color, Texture, Vector2, Vector3, Vector4 } from 'three/webgpu';
+import type { Color, DirectionalLight, LightShadow, Texture, Vector2, Vector3, Vector4 } from 'three/webgpu';
 
 type C = 'x' | 'y' | 'z' | 'w';
 type K = 'r' | 'g' | 'b' | 'a';
@@ -21,6 +21,7 @@ type Unary =
   | 'normalize'
   | 'saturate'
   | 'fract'
+  | 'exp'
   | 'floor';
 type Binary = 'add' | 'sub' | 'mul' | 'div' | 'mod' | 'max' | 'min' | 'pow' | 'dot' | 'step';
 type Compare = 'greaterThan' | 'lessThan' | 'equal' | 'and' | 'or';
@@ -33,6 +34,10 @@ interface Chain
     Record<Binary, (...v: Num[]) => Nd>,
     Record<Compare, (v: Num) => Nd> {
   level(v: Num): Nd;
+  /** Layer of an array texture. */
+  depth(v: Num): Nd;
+  /** Hardware depth comparison, for shadow maps. */
+  compare(v: Num): Nd;
   assign(v: Num): Nd;
   addAssign(v: Num): Nd;
   mulAssign(v: Num): Nd;
@@ -73,6 +78,7 @@ export const cameraPosition: Nd,
   instanceIndex: Nd,
   normalGeometry: Nd,
   normalWorld: Nd,
+  output: Nd,
   positionGeometry: Nd,
   positionLocal: Nd,
   positionWorld: Nd,
@@ -86,7 +92,8 @@ export function uniform(value: number): UniformNd<number>;
 export function uniform<T extends Color | Vector2 | Vector3 | Vector4>(value: T): UniformNd<T>;
 export function fog(color: Nd, factor: Nd): Nd;
 export function Loop(count: number, body: (v: { i: Nd }) => void): void;
-export function Fn<A extends Num[]>(body: (args: A) => Nd): (...args: A) => Nd;
+export function Fn<A extends unknown[]>(body: (args: A) => Nd): (...args: A) => Nd;
+export function shadow(light: DirectionalLight, map: LightShadow): Nd;
 export function varying(node: Nd): Nd;
 export function pass(
   scene: object,

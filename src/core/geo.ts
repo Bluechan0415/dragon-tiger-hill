@@ -2,6 +2,8 @@
 import type { Material } from 'three/webgpu';
 import { BufferAttribute, BufferGeometry, Color, Group, Matrix4, Mesh, Vector3 } from 'three/webgpu';
 
+import { CELL, type Size, sizeOf } from './detail';
+
 export type V3 = [number, number, number];
 export type RGB = [number, number, number];
 export type V4 = [number, number, number, number];
@@ -23,6 +25,8 @@ export class Geo {
   a: number[] = [];
   d: number[] = [];
   idx: number[] = [];
+  /** Size class of each triangle. */
+  size: Size[] = [];
   get count() {
     return this.p.length / 3;
   }
@@ -69,6 +73,7 @@ export interface Style {
   uvScale?: number;
 }
 
+const dist = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const tmpV = new Vector3(),
   tmpN = new Vector3(),
   tmpM = new Matrix4(),
@@ -89,6 +94,8 @@ export class Kit {
     fn();
     this.stack.pop();
   }
+  /** Set while a box or model is being written, so all its faces share one size class. */
+  private current: Size | null = null;
   geo(mat: string, wx: number, wz: number) {
     const k = this.chunk ? `${mat}|${Math.floor(wx / this.chunk)}|${Math.floor(wz / this.chunk)}` : mat;
     let g = this.geos.get(k);
@@ -126,6 +133,9 @@ export class Kit {
       g.vert(P[i][0], P[i][1], P[i][2], N[0], N[1], N[2], U[i][0], U[i][1], s.c ?? WHITE, s.a ?? ZERO, s.d ?? ZERO);
     }
     g.idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
+    const thin = Math.min(dist(P[0], P[1]), dist(P[1], P[2]));
+    const size = this.current ?? sizeOf(thin, thin);
+    g.size.push(size, size);
   }
   /** Box centred on x/z, sitting on y. UVs are in metres so materials tile physically. `skip`: any of 'tbnsew'. */
   box(s: Style, x: number, y: number, z: number, sx: number, sy: number, sz: number, skip = '', v0 = 0) {
@@ -136,12 +146,14 @@ export class Kit {
       t = y + sy,
       k = s.uvScale ?? 1;
     const has = (f: string) => !skip.includes(f);
+    this.current = sizeOf(sx, sy, sz);
     if (has('s')) this.quad(s, [a, y, d], [b, y, d], [b, t, d], [a, t, d], [0, v0 * k, sx * k, (v0 + sy) * k]);
     if (has('n')) this.quad(s, [b, y, c], [a, y, c], [a, t, c], [b, t, c], [0, v0 * k, sx * k, (v0 + sy) * k]);
     if (has('e')) this.quad(s, [b, y, d], [b, y, c], [b, t, c], [b, t, d], [0, v0 * k, sz * k, (v0 + sy) * k]);
     if (has('w')) this.quad(s, [a, y, c], [a, y, d], [a, t, d], [a, t, c], [0, v0 * k, sz * k, (v0 + sy) * k]);
     if (has('t')) this.quad(s, [a, t, d], [b, t, d], [b, t, c], [a, t, c], [0, 0, sx * k, sz * k]);
     if (has('b')) this.quad(s, [a, y, c], [b, y, c], [b, y, d], [a, y, d], [0, 0, sx * k, sz * k]);
+    this.current = null;
   }
   /** Any three.js geometry, transformed by the stack (plus an optional local matrix). */
   add(
@@ -185,24 +197,97 @@ export class Kit {
     }
     if (geom.index) for (let i = 0; i < geom.index.count; i++) g.idx.push(o + geom.index.getX(i));
     else for (let i = 0; i < p.count; i++) g.idx.push(o + i);
+    if (!geom.boundingBox) geom.computeBoundingBox();
+    const span = geom.boundingBox?.getSize(tmpV) ?? tmpV.set(9, 9, 9);
+    const grow = tmpM.getMaxScaleOnAxis();
+    const size = sizeOf(span.x * grow, span.y * grow, span.z * grow);
+    while (g.size.length < g.idx.length / 3) g.size.push(size);
   }
-  finish(
-    materials: Record<string, Material>,
-    opts: { cast?: (m: string) => boolean; receive?: (m: string) => boolean } = {},
-  ) {
-    const grp = new Group();
-    for (const [k, g] of this.geos) {
-      if (!g.count) continue;
-      const mat = k.split('|')[0];
-      if (!materials[mat]) throw new Error('No material ' + mat);
-      const mesh = new Mesh(g.build(), materials[mat]);
-      mesh.name = k;
+  /** Turns everything drawn so far into meshes, split by material, size class and place. */
+  finish(materials: Record<string, Material>, o: FinishOptions = {}) {
+    const pack = o.pack ?? plain;
+    const batches = new Map<string, Batch>();
+    for (const [key, g] of this.geos) {
+      const mat = key.split('|')[0];
+      const bucket = pack.bucket(mat);
+      if (!materials[bucket]) throw new Error(`No material ${bucket}`);
+      const keep = !this.chunk || WHOLE.has(mat);
+      for (let t = 0; t < g.idx.length; t += 3) {
+        const size: Size = keep ? 2 : g.size[t / 3];
+        const cell = this.chunk ? CELL[size] : 0;
+        const at = (axis: number) =>
+          cell ? Math.floor((g.p[g.idx[t] * 3 + axis] + g.p[g.idx[t + 1] * 3 + axis] + g.p[g.idx[t + 2] * 3 + axis]) / 3 / cell) : 0;
+        const id = `${bucket}|${size}|${at(0)}|${at(2)}`;
+        let b = batches.get(id);
+        if (!b) batches.set(id, (b = { bucket, size, parts: new Map() }));
+        const part = b.parts.get(mat + key) ?? { mat, g, tris: [] };
+        b.parts.set(mat + key, part);
+        part.tris.push(g.idx[t], g.idx[t + 1], g.idx[t + 2]);
+      }
+    }
+    const group = new Group();
+    for (const [id, b] of batches) {
+      const mesh = new Mesh(pack.build([...b.parts.values()], b.bucket), materials[b.bucket]);
+      mesh.name = id;
       mesh.matrixAutoUpdate = false;
-      mesh.castShadow = opts.cast ? opts.cast(mat) : true;
-      mesh.receiveShadow = opts.receive ? opts.receive(mat) : true;
-      grp.add(mesh);
+      mesh.castShadow = b.size > 0 && (o.cast ? o.cast(b.bucket) : true);
+      mesh.receiveShadow = true;
+      const reach = o.reach?.[b.size];
+      if (reach !== undefined && this.chunk) mesh.userData['reach'] = reach;
+      group.add(mesh);
     }
     this.geos.clear();
-    return grp;
+    return group;
   }
 }
+
+/** Ground and walls would leave holes if parts of them were hidden. */
+const WHOLE = new Set(['road', 'walk', 'facade', 'terrain', 'sign', 'paver', 'tile']);
+export interface Part {
+  mat: string;
+  g: Geo;
+  tris: number[];
+}
+interface Batch {
+  bucket: string;
+  size: Size;
+  parts: Map<string, Part>;
+}
+/** Decides which material a surface ends up in, and how its vertices are stored. */
+export interface Packer {
+  bucket(mat: string): string;
+  build(parts: Part[], bucket: string): BufferGeometry;
+}
+export interface FinishOptions {
+  cast?: (bucket: string) => boolean;
+  /** How far away each size class stays visible, in metres. */
+  reach?: Partial<Record<Size, number>>;
+  pack?: Packer;
+}
+const plain: Packer = {
+  bucket: (mat) => mat,
+  build: (parts) => {
+    const out = new Geo();
+    for (const { g, tris } of parts) {
+      const seen = new Map<number, number>();
+      for (const i of tris) {
+        let to = seen.get(i);
+        if (to === undefined) {
+          to = out.count;
+          seen.set(i, to);
+          for (const [list, from, n] of [
+            [out.p, g.p, 3],
+            [out.n, g.n, 3],
+            [out.t, g.t, 2],
+            [out.c, g.c, 3],
+            [out.a, g.a, 4],
+            [out.d, g.d, 4],
+          ] as const)
+            for (let k = 0; k < n; k++) list.push(from[i * n + k]);
+        }
+        out.idx.push(to);
+      }
+    }
+    return out.build();
+  },
+};

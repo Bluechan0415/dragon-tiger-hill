@@ -12,6 +12,9 @@ export const U = {
   player: uniform(new Vector3()),
   sunDir: uniform(new Vector3(0.3, 0.4, 0.2)),
   sunCol: uniform(new Color(1, 0.8, 0.6)),
+  /** Strength of the sun or moon, and of the sky's own light. */
+  sunPower: uniform(3),
+  ambient: uniform(1),
   zenith: uniform(new Color(0x3b6fae)),
   horizon: uniform(new Color(0xffb98a)),
   glow: uniform(new Color(0xff7a4a)),
