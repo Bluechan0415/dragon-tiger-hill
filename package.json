@@ -24,6 +24,7 @@
     "shot": "bun scripts/shot.ts",
     "tour": "bun scripts/tour.ts",
     "bench": "bun scripts/bench.ts",
+    "playthrough": "bun scripts/playthrough.ts",
     "clipping": "bun scripts/check-clipping.ts",
     "navigation": "bun scripts/bake-navigation.ts",
     "messages": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy globalVariable baseLocale --silent",

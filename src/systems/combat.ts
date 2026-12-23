@@ -90,7 +90,7 @@ export class Combat {
   }
   private chest(foe: Foe) {
     const { x, y, z } = foe.who.person.root.position;
-    return new Vector3(x, y + 1.25, z);
+    return new Vector3(x, y + (foe.kind === 'gunman' && foe.who.low ? 0.85 : 1.25), z);
   }
   /** Without a mouse, the sights settle on whoever is closest to the middle of the view. */
   private seek(from: Vector3, range: number): Foe | null {
@@ -214,7 +214,7 @@ export class Combat {
     const line = { x: from.x, y: from.y, z: from.z, dx: dir.x, dy: dir.y, dz: dir.z };
     for (const foe of this.foes()) {
       const { x, y, z } = foe.who.person.root.position;
-      const hit = strike(line, { x, y, z, height: 1.8, radius: 0.36 }, near());
+      const hit = strike(line, { x, y, z, height: foe.kind === 'gunman' && foe.who.low ? 1.2 : 1.8, radius: 0.36 }, near());
       if (hit) best = { ...foe, ...hit };
     }
     for (const v of this.f.garage.all) {

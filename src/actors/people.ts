@@ -172,19 +172,24 @@ const at = (b: BoneName) => BONES.indexOf(b) * 3;
 
 /** Everything above the belt, which takes up the shooting stance while the legs keep walking. */
 const UPPER = ['spine', 'chest', 'ribs', 'neck', 'head', 'clavL', 'armL', 'foreL', 'handL', 'clavR', 'armR', 'foreR', 'handR'] as const;
-const STANCE = new Map<BoneName, Quaternion>();
-/** The arms-forward pose, read once from the first frame of the aiming clip. */
-function stance() {
-  if (STANCE.size) return STANCE;
-  const rot = new Int16Array(bytes(motion.photo.rot));
+const STANCES = new Map<ClipName, Map<BoneName, Quaternion>>();
+/** An arms-forward pose, read once from the first frame of its clip. */
+function stance(clipName: 'photo' | 'rifle') {
+  const known = STANCES.get(clipName);
+  if (known) return known;
+  const rot = new Int16Array(bytes(motion[clipName].rot));
+  const pose = new Map<BoneName, Quaternion>();
   for (const b of UPPER) {
     const o = BONES.indexOf(b) * 4;
-    STANCE.set(b, new Quaternion(rot[o], rot[o + 1], rot[o + 2], rot[o + 3]).normalize());
+    pose.set(b, new Quaternion(rot[o], rot[o + 1], rot[o + 2], rot[o + 3]).normalize());
   }
-  return STANCE;
+  STANCES.set(clipName, pose);
+  return pose;
 }
 /** The palm faces down when the arms rest straight out, so a gun is turned to point along the arm with its sights up. */
-const GRIP = new Matrix4().makeBasis(new Vector3(0, -1, 0), new Vector3(0, 0, 1), new Vector3(-1, 0, 0));
+const GRIP = new Matrix4()
+  .makeBasis(new Vector3(0, -1, 0), new Vector3(0, 0, 1), new Vector3(-1, 0, 0))
+  .multiply(new Matrix4().makeRotationX(-0.2));
 const tilt = new Quaternion();
 const SIDEWAYS = new Vector3(1, 0, 0);
 
@@ -243,9 +248,15 @@ export class Person {
     this.current = name;
   }
 
-  /** Picks and paces the gait that matches a ground speed in m/s, so feet stay planted. */
-  move(speed: number) {
-    if (speed < 0.12) this.play('idle', 1, 0.25);
+  /**
+   * Picks and paces the gait that matches a ground speed in m/s, so feet stay planted. `turn` is the direction of travel
+   * relative to where the body faces, in radians.
+   */
+  move(speed: number, turn = 0) {
+    if (speed > 0.3 && Math.abs(turn) > 0.9) {
+      const clipName = Math.abs(turn) > 2.3 ? 'back' : turn > 0 ? 'left' : 'right';
+      this.play(clipName, speed / 1.5, 0.15);
+    } else if (speed < 0.12) this.play('idle', 1, 0.25);
     else if (speed < 2.6) this.play(this.look.female ? 'walkF' : 'walk', speed / 1.42, 0.2);
     else if (speed < 7) this.play('jog', speed / 4.1, 0.2);
     else this.play('sprint', speed / 7.6, 0.2);
@@ -256,6 +267,7 @@ export class Person {
   /** How far up or down the gun points, in radians. */
   pitch = 0;
   private gun: Mesh | null = null;
+  private long = false;
 
   /** Puts something in the right hand, or empties it. */
   hold(geometry: BufferGeometry | null, material: Material) {
@@ -265,7 +277,11 @@ export class Person {
     if (!geometry) return;
     const gun = new Mesh(geometry, material);
     gun.quaternion.setFromRotationMatrix(GRIP);
-    gun.position.set(-0.085, -0.03, 0.02);
+    // long guns sit further back, with the stock towards the shoulder
+    geometry.computeBoundingBox();
+    this.long = (geometry.boundingBox?.max.z ?? 0) > 0.25;
+    if (this.long) gun.rotateX(-0.42);
+    gun.position.set(this.long ? 0.02 : -0.085, -0.03, 0.02);
     gun.castShadow = true;
     this.bones.get('handR')?.add(gun);
     this.gun = gun;
@@ -281,7 +297,7 @@ export class Person {
   update(dt: number) {
     this.mixer.update(dt);
     if (this.aim < 0.01) return;
-    for (const [name, pose] of stance()) this.bones.get(name)?.quaternion.slerp(pose, this.aim);
+    for (const [name, pose] of stance(this.long ? 'rifle' : 'photo')) this.bones.get(name)?.quaternion.slerp(pose, this.aim);
     this.bones.get('ribs')?.quaternion.premultiply(tilt.setFromAxisAngle(SIDEWAYS, -this.pitch * this.aim));
   }
   /** Picks how much detail to draw, given the distance to the camera in metres. */

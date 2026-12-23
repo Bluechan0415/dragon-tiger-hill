@@ -21,7 +21,7 @@ export interface Weather {
   lift: number;
 }
 
-/** Delivery umbrella: eight jade panels and a hooked handle. */
+/** Kit's umbrella: eight jade panels and a hooked handle. */
 function umbrella(material: Material) {
   const k = new Kit(0);
   for (let i = 0; i < 8; i++)
@@ -113,16 +113,16 @@ export class Player {
   step(dt: number, intent: Intent, yaw: number, w: Weather): number {
     if (this.vehicle) return 0;
     this.busy = Math.max(0, this.busy - dt);
+    this.turned -= dt;
     const amount = this.busy > 0 ? 0 : Math.min(1, Math.hypot(intent.x, intent.y));
     const aim = Math.atan2(intent.x, intent.y) + yaw;
     if (this.mode === 'glide') this.fly(dt, intent, yaw, w);
     else {
-      const top = intent.held.sprint ? 7.8 : amount < 0.55 ? 1.6 : 4.3;
+      const top = this.turned > 0 ? 3 : intent.held.sprint ? 7.8 : amount < 0.55 ? 1.6 : 4.3;
       const [vx, vz] = [Math.sin(aim) * top * amount, Math.cos(aim) * top * amount];
       const grip = this.grounded ? 11 : 2;
       this.velocity.x = damp(this.velocity.x, vx, grip, dt);
       this.velocity.z = damp(this.velocity.z, vz, grip, dt);
-      this.turned -= dt;
       if (amount > 0.05 && this.turned <= 0) this.heading += wrapPi(aim - this.heading) * Math.min(1, dt * 11);
       this.velocity.y = this.grounded ? -2 : this.velocity.y - 19 * dt;
       if (this.grounded && intent.pressed.jump && this.busy <= 0) {
@@ -213,7 +213,11 @@ export class Player {
       } else if (this.busy <= 0) {
         if (photo) this.person.play('photo', 1, 0.12);
         else if (!this.grounded && this.air > 0.14) this.person.play('air', 1, 0.15);
-        else this.person.move(this.speed);
+        else
+          this.person.move(
+            this.speed,
+            this.turned > 0 ? wrapPi(Math.atan2(this.velocity.x, this.velocity.z) - this.heading) : 0,
+          );
       }
     }
     if (photo) this.person.root.visible = false;

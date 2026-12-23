@@ -56,7 +56,19 @@ export interface Run {
   reason?: Failure;
   choice?: string;
 }
-export const begin = (): Run => ({ step: 0, elapsed: 0, progress: 0, status: 'active' });
+export const begin = (step = 0): Run => ({ step, elapsed: 0, progress: 0, status: 'active' });
+
+/**
+ * Whether a step is a place to try again from. Steps that start on foot are; a chase, a drive or a timed run is not, so
+ * losing one of those goes back to the step before it, where you found the vehicle.
+ */
+export const isCheckpoint = (s: Step): boolean =>
+  s.kind === 'enter' ||
+  s.kind === 'clear' ||
+  s.kind === 'use' ||
+  s.kind === 'photo' ||
+  s.kind === 'cool' ||
+  (s.kind === 'rings' && s.by === 'glide');
 
 const passes = (s: Step, e: Signal): boolean => {
   if (s.kind === 'reach') return e.type === 'at' && e.place === s.at && (s.by === undefined || s.by === e.by);

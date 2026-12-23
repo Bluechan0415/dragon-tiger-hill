@@ -195,8 +195,8 @@ export class Crowd {
       const along = dx * c.forward.x + dz * c.forward.z;
       const across = dx * c.forward.z - dz * c.forward.x;
       if (w.down <= 0 && Math.abs(along) < c.model.half[2] + 0.4 && Math.abs(across) < c.model.half[0] + 0.35) {
-        w.down = 2.6;
-        w.person.play('knock', 1, 0.05);
+        w.down = 4.6;
+        w.person.play('fallA', 1.2, 0.05);
         if (c === driven) this.onBump();
       } else if (along * Math.sign(c.speed) > 0 && w.scared < 1.5) {
         // jump sideways, out of the car's path
@@ -228,6 +228,7 @@ export class Crowd {
     const { root } = w.person;
     root.position.set(p.x, damp(root.position.y || p.y, p.y, 14, dt), p.z);
     root.rotation.y = w.heading;
+    if (w.down > 0 && w.down < 1.6) w.person.play('rise', 1, 0.1);
     if (w.down <= 0) {
       if (w.still > 0) w.person.play(w.person.look.female ? 'talkF' : i % 2 ? 'phone' : 'look', 1, 0.3);
       else w.person.move(speed);

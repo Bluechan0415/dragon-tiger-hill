@@ -5,13 +5,10 @@
  *   bun run tour --tier high --spots street,campus --minutes 1200 --storm 0.6
  *   bun run tour --spots "98,55.3,-40,0;60,12.4,-187,1.57" --page old.html --out reports/before.jpg
  */
-import { mkdir } from 'node:fs/promises';
-import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import sharp from 'sharp';
-
 import { openGame, SPOTS } from './lib/game';
+import { contactSheet } from './lib/sheet';
 
 const { values } = parseArgs({
   options: {
@@ -40,26 +37,11 @@ for (const [x, y, z, heading] of places) {
   shots.push(await game.picture());
 }
 const [width, height] = values.size.split('x').map(Number);
-const columns = Math.min(Number(values.columns), shots.length);
-await mkdir(dirname(values.out), { recursive: true });
-await sharp({
-  create: {
-    width: columns * width,
-    height: Math.ceil(shots.length / columns) * height,
-    channels: 3,
-    background: '#000',
-  },
-})
-  .composite(
-    await Promise.all(
-      shots.map(async (s, i) => ({
-        input: await sharp(s).resize(width, height).toBuffer(),
-        left: (i % columns) * width,
-        top: Math.floor(i / columns) * height,
-      })),
-    ),
-  )
-  .jpeg({ quality: 86 })
-  .toFile(values.out);
+await contactSheet(
+  values.out,
+  shots.map((image) => ({ image })),
+  [width, height],
+  Number(values.columns),
+);
 for (const c of new Set(game.complaints)) process.stderr.write(`${c}\n`);
 await game.close();

@@ -135,6 +135,7 @@ export class Police {
     const { root } = g.person;
     if (g.down > 0) {
       g.down -= dt;
+      if (g.down < 1.6) g.person.play('rise', 1, 0.1);
       g.person.update(dt);
       if (g.down <= 0) g.health = 100;
       return false;
@@ -190,7 +191,7 @@ export class Police {
     g.down = 11;
     g.person.aim = 0;
     g.agent.resetMoveTarget();
-    g.person.play('knock', 0.9, 0.06);
+    g.person.play('fallB', 1, 0.08);
     return true;
   }
 

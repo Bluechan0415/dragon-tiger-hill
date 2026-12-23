@@ -11,6 +11,7 @@ import { heatLevel } from '../logic/heat';
 import {
   advance,
   begin,
+  isCheckpoint,
   type Failure,
   type Mission,
   remaining,
@@ -76,6 +77,8 @@ export class Director {
   /** The step whose crew is already in place. */
   private posted = -1;
   private finale: string | null = null;
+  /** Where a failed attempt starts again. */
+  private checkpoint = { step: 0, x: 0, y: 0, z: 0 };
 
   constructor(private readonly s: Stage) {
     const cafe = TARGETS['cafe'];
@@ -130,6 +133,7 @@ export class Director {
     this.run = begin();
     this.spoken = -1;
     this.posted = -1;
+    this.checkpoint = { step: 0, ...this.doorstep(index) };
     this.dress();
     notify(next.title);
     this.say(next.intro);
@@ -162,6 +166,10 @@ export class Director {
   private enter() {
     const step = this.step;
     if (!step || !this.run || !this.mission) return;
+    if (this.run.step > this.checkpoint.step && isCheckpoint(step)) {
+      const { x, y, z } = this.s.player.position;
+      this.checkpoint = { step: this.run.step, x, y: y + 0.3, z };
+    }
     if (step.storm !== undefined) this.forecast = step.storm;
     if (step.minutes !== undefined) this.s.setMinutes(step.minutes);
     if (step.say && this.spoken !== this.run.step) this.say(step.say);
@@ -249,6 +257,13 @@ export class Director {
     } else if (mission.outro) this.say(mission.outro);
     this.start(chapter);
   }
+  /** Where each chapter puts you if you have to start it again. */
+  doorstep(index: number) {
+    if (index === 0) return TARGETS['cafe'];
+    if (index === 2) return { x: -9, y: 11.6, z: -206 };
+    if (index === 3) return { x: SPOTS.liftBase.x, y: 58, z: 72 };
+    return index === 4 ? { x: -10, y: 3.6, z: -322 } : SPOTS.forecourt;
+  }
   private fail(reason: Failure) {
     notify(m.mission_failed, REASONS[reason], 'bad');
     const index = this.mission ? MISSIONS.indexOf(this.mission) : 0;
@@ -262,25 +277,18 @@ export class Director {
       this.queue = [];
       const { player } = this.s;
       player.leave(() => false);
-      const at =
-        index === 0
-          ? TARGETS['cafe']
-          : index === 3
-            ? { x: SPOTS.liftBase.x, y: 58, z: 72 }
-            : index === 4
-              ? { x: -10, y: 3.6, z: -322 }
-              : index === 2
-                ? { x: -9, y: 11.6, z: -206 }
-                : SPOTS.forecourt;
-      player.teleport(at.x, at.y, at.z);
+      const { step, x, y, z } = this.checkpoint;
+      player.teleport(x, y, z);
       for (const v of this.props.values()) if (v !== player.vehicle) this.s.garage.remove(v);
       this.props.clear();
       const again = MISSIONS.at(index);
       if (again) {
         this.mission = again;
-        this.run = begin();
+        this.run = begin(step);
         this.dress();
         this.enter();
+        // whatever was in the magazine went on the last attempt
+        if (this.step?.kind === 'clear' && !this.step.gives) this.s.arm(this.step.armed[0]);
       }
     });
   }

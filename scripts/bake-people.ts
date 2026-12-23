@@ -394,6 +394,14 @@ const CLIPS: Record<string, { take: Promise<Take>; loop: boolean; fps?: number; 
   knock: { take: mesh2motion('hit-knockback'), loop: false },
   cheer: { take: rocketbox('f_cheer_01'), loop: true, fps: 12, to: 4 },
   photo: { take: mesh2motion('pistol-aim-neutral'), loop: true, fps: 6 },
+  fallA: { take: mesh2motion('death-a'), loop: false, fps: 20 },
+  fallB: { take: mesh2motion('death-b'), loop: false, fps: 20 },
+  rise: { take: mesh2motion('laytoidle'), loop: false, fps: 20 },
+  crouch: { take: mesh2motion('crouch-idle'), loop: true, fps: 10 },
+  rifle: { take: mesh2motion('rifle-fire'), loop: true, fps: 8 },
+  back: { take: mesh2motion('walk-backwards'), loop: true },
+  left: { take: mesh2motion('strafe-left'), loop: true },
+  right: { take: mesh2motion('strafe-right'), loop: true },
   surrender: { take: mesh2motion('help-two-arms'), loop: true, fps: 12 },
 };
 async function motion(name: string, spec: (typeof CLIPS)[string]) {

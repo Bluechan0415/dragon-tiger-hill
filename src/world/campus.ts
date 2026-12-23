@@ -286,6 +286,10 @@ function streetAndPond(k: Kit) {
   // the driveway cuts into the ground here, so the forecourt carries its own collision and a ramp for cars
   k.box({ mat: 'paver' }, 94, 54.22, -36, 88, 0.85, 15, 'b');
   solid(k, 94, 54.35, -36, 88, 0.7, 15);
+  // a low granite wall keeps people and scooters from going over the edge into the trees above Bonham Road
+  k.box({ mat: 'rubble', c: [1.05, 1.02, 0.96] }, 92, 54.9, -43.2, 84, 0.85, 0.42);
+  k.box({ mat: 'stone' }, 92, 55.75, -43.2, 84.2, 0.12, 0.56);
+  solid(k, 92, 54.9, -43.2, 84, 1, 0.5);
   ramp(144, 54.7, -36, 137.6, 55.05, -36, 7.5);
   k.box({ mat: 'paver' }, 154, 54.22, 4, 18, 0.85, 66, 'b');
   k.box({ mat: 'paver', c: [0.9, 0.95, 0.98] }, -16, 59.22, 88, 60, 0.85, 24, 'b');

@@ -100,7 +100,7 @@ export const MISSIONS: readonly Mission[] = [
     outro: 'm1d',
     steps: [
       { kind: 'enter', vehicle: 'scooter', text: m.m1_ride, minutes: 17 * 60 + 44 },
-      { kind: 'reach', at: 'forecourt', radius: 13, by: 'vehicle', text: m.m1_deliver, say: 'm1b' },
+      { kind: 'reach', at: 'forecourt', radius: 13, by: 'vehicle', text: m.m1_up, say: 'm1b' },
       { kind: 'reach', at: 'courtyard', radius: 5, by: 'foot', text: m.m1_walk },
       {
         kind: 'clear',

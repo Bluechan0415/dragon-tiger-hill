@@ -29,6 +29,14 @@ export class Navigation {
     const { success, point } = this.query.findClosestPoint(p, { halfExtents: REACH });
     return success ? point : null;
   }
+  /** The closest place to stand however far off it is, for getting someone out of a hole. */
+  rescue(p: Spot): Spot | null {
+    for (const x of [6, 15, 40]) {
+      const { success, point } = this.query.findClosestPoint(p, { halfExtents: { x, y: 25, z: x } });
+      if (success) return point;
+    }
+    return null;
+  }
   /** Somewhere reachable within `radius` metres. Detour may answer with a spot further off, so it is asked again. */
   wander(p: Spot, radius: number): Spot | null {
     for (let tries = 0; tries < 6; tries++) {
@@ -37,11 +45,15 @@ export class Navigation {
     }
     return this.stand(p);
   }
+  /** The corners to turn on the way from one place to another, or an empty list. */
+  path(from: Spot, to: Spot): Spot[] {
+    const { success, path } = this.query.computePath(from, to, { halfExtents: REACH });
+    return success ? path : [];
+  }
   /** Whether there is a way on foot from one place to another. */
   reaches(from: Spot, to: Spot): boolean {
-    const { success, path } = this.query.computePath(from, to, { halfExtents: REACH });
-    const end = path.at(-1);
-    return success && end !== undefined && Math.hypot(end.x - to.x, end.z - to.z) < 2.5;
+    const end = this.path(from, to).at(-1);
+    return end !== undefined && Math.hypot(end.x - to.x, end.z - to.z) < 2.5;
   }
   enter(p: Spot, speed: number, radius = 0.34): CrowdAgent | null {
     const at = this.stand(p);

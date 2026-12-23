@@ -89,6 +89,7 @@ export class Game {
     readonly crowd: Crowd,
     readonly police: Police,
     readonly gunmen: Gunmen,
+    readonly nav: Navigation,
     readonly player: Player,
     readonly rig: CameraRig,
     readonly effects: Effects,
@@ -200,6 +201,7 @@ export class Game {
       new Crowd(scene, cast, nav, camera, q.people),
       new Police(scene, physics, garage, cast, nav, guns.get('pistol') ?? null, w.mats['body']),
       new Gunmen(scene, physics, cast, nav, guns, w.mats['body']),
+      nav,
       player,
       new CameraRig(camera, physics),
       effects,
@@ -520,6 +522,7 @@ export class Game {
     player.animate(dt, photo);
     this.gunmen.update(dt, { position: player.position, speed: player.speed, alive: true }, this.camera.position);
     this.footsteps(dt);
+    this.unwedge(dt, intent);
     this.loot();
     this.score();
     this.traffic.update(dt, player.position, v, U.storm.value);
@@ -589,6 +592,26 @@ export class Game {
       this.sound.cue('metal-1', 0.6);
       this.harm(3);
     } else this.harm({ pistol: 9, smg: 6, shotgun: 17, rifle: 12 }[s.gun]);
+  }
+  private readonly trodden = new Vector3();
+  private struggle = 0;
+  /** Lifts you out of a gap between the scenery once you have pushed against it for a few seconds, or at once with T. */
+  private unwedge(dt: number, intent: Intent) {
+    const { player } = this;
+    if (player.vehicle || player.mode === 'glide') return;
+    const pushing = Math.hypot(intent.x, intent.y) > 0.5;
+    this.struggle = pushing && player.busy <= 0 ? this.struggle + dt : 0;
+    if (player.position.distanceTo(this.trodden) > 0.8) {
+      this.trodden.copy(player.position);
+      this.struggle = 0;
+    }
+    if (!intent.pressed.recover && (this.struggle < 2.5 || this.nav.stand(player.position))) return;
+    this.struggle = 0;
+    const out = this.nav.rescue(player.position);
+    if (out)
+      this.fade(() => {
+        player.teleport(out.x, out.y + 0.2, out.z);
+      });
   }
   private paced = 0;
   private footsteps(dt: number) {
@@ -797,8 +820,8 @@ export class Game {
         return w.down <= 0 && Math.hypot(at.x - p.x - fx, at.z - p.z - fz) < 1.3;
       });
       if (hit) {
-        hit.down = 2.6;
-        hit.person.play('knock', 1, 0.08);
+        hit.down = 4.6;
+        hit.person.play('fallA', 1.2, 0.08);
         this.crime('shove');
       }
     }

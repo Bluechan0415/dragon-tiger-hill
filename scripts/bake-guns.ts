@@ -9,9 +9,9 @@ const FROM =
   'https://raw.githubusercontent.com/Touhid-HZ/shooter-asset-library/1009454e3be1490de7e25a14191a3f3248b06a6d/assets/weapons/q-guns50-';
 const GUNS: Record<string, [file: string, scale: number]> = {
   pistol: ['pistol-2', 0.118],
-  smg: ['submachinegun-1', 0.17],
-  shotgun: ['shotgun-1', 0.185],
-  rifle: ['assaultrifle-1', 0.27],
+  smg: ['submachinegun-1', 0.135],
+  shotgun: ['shotgun-1', 0.155],
+  rifle: ['assaultrifle-1', 0.205],
 };
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const out: Record<string, ReturnType<typeof pack>> = {};

@@ -30,6 +30,8 @@ export interface Gunman {
   down: number;
   looted: boolean;
   boss: boolean;
+  /** Crouching behind something, which makes a smaller target. */
+  low: boolean;
 }
 export interface Mark {
   position: Vector3;
@@ -91,6 +93,7 @@ export class Gunmen {
         down: -1,
         looted: false,
         boss: lead,
+        low: false,
       });
     }
   }
@@ -102,7 +105,7 @@ export class Gunmen {
     if (g.health > 0) return false;
     g.down = 0;
     g.person.aim = 0;
-    g.person.play('knock', 0.9, 0.06);
+    g.person.play(this.r.chance(0.5) ? 'fallA' : 'fallB', 1, 0.08);
     this.nav.leave(g.agent);
     return true;
   }
@@ -182,13 +185,16 @@ export class Gunmen {
     const distance = Math.hypot(dx, dz);
     g.person.aim = damp(g.person.aim, sees ? 1 : 0.35, 9, dt);
     g.person.pitch = damp(g.person.pitch, sees ? Math.atan2(mark.position.y - p.y, distance) : 0, 9, dt);
-    g.person.move(speed);
+    const low = g.plan === 'hide' && speed < 0.4;
+    if (low) g.person.play('crouch', 1, 0.25);
+    else g.person.move(speed, wrapPi(Math.atan2(v.x, v.z) - g.heading));
+    g.low = low;
     g.person.update(dt);
     this.fire(g, dt, mark, sees, distance);
   }
   private fire(g: Gunman, dt: number, mark: Mark, sees: boolean, distance: number) {
     g.wait -= dt;
-    if (!sees || g.seen < 0.45 || g.wait > 0 || distance > GUNS[g.gun].range) return;
+    if (!sees || g.low || g.seen < 0.45 || g.wait > 0 || distance > GUNS[g.gun].range) return;
     if (g.burst <= 0) g.burst = g.gun === 'pistol' ? this.r.int(1, 3) : g.gun === 'shotgun' ? 1 : this.r.int(3, 6);
     g.burst -= 1;
     g.wait = g.burst > 0 ? Math.max(GUNS[g.gun].interval, 0.13) : this.r.range(0.8, 1.9);
