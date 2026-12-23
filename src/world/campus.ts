@@ -29,7 +29,7 @@ import { signUV } from './signs';
 /** World positions other systems need: spawn points, objectives, lifts. */
 export const SPOTS = {
   forecourt: { x: 98, y: 55, z: -36 },
-  courtyard: { x: 117.3, y: 55, z: -8.7 },
+  courtyard: { x: 117.1, y: 55, z: -8.75 },
   lilyPond: { x: 14, y: 60, z: 88 },
   liftBase: { x: -204, y: 58, z: 64 },
   liftRoof: { x: -213, y: 104.6, z: 84 },
@@ -240,14 +240,14 @@ function centennial(k: Kit) {
 }
 
 function streetAndPond(k: Kit) {
-  k.box({ mat: 'paver', c: [0.94, 0.97, 1] }, -92, 56.02, 41, 278, 0.05, 20, 'b');
+  k.box({ mat: 'paver', c: [0.94, 0.97, 1] }, -92, 55.22, 41, 278, 0.85, 20, 'b');
   // the driveway cuts into the ground here, so the forecourt carries its own collision and a ramp for cars
-  k.box({ mat: 'paver' }, 94, 55.02, -36, 88, 0.05, 15, 'b');
+  k.box({ mat: 'paver' }, 94, 54.22, -36, 88, 0.85, 15, 'b');
   solid(k, 94, 54.35, -36, 88, 0.7, 15);
   ramp(144, 54.7, -36, 137.6, 55.05, -36, 7.5);
-  k.box({ mat: 'paver' }, 154, 55.02, 4, 18, 0.05, 66, 'b');
-  k.box({ mat: 'paver', c: [0.9, 0.95, 0.98] }, -16, 60.02, 88, 60, 0.05, 24, 'b');
-  k.box({ mat: 'paver', c: [0.95, 0.95, 1] }, -213, 58.02, 62, 160, 0.05, 11, 'b');
+  k.box({ mat: 'paver' }, 154, 54.22, 4, 18, 0.85, 66, 'b');
+  k.box({ mat: 'paver', c: [0.9, 0.95, 0.98] }, -16, 59.22, 88, 60, 0.85, 24, 'b');
+  k.box({ mat: 'paver', c: [0.95, 0.95, 1] }, -213, 57.22, 62, 160, 0.85, 11, 'b');
   // covered walkway down University Street
   for (let x = -200; x <= 20; x += 11) {
     for (const z of [35, 39.4])

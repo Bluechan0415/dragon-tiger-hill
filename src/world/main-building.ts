@@ -28,6 +28,10 @@ import { signUV } from './signs';
 const G = 5.6;
 const F1 = 11.1;
 const TOP = 16.6;
+/** Clear widths, in metres. The corridors run about four metres wide so there is room for the camera behind a walker. */
+const AISLE = 4.2;
+const NORTH = 3.8;
+const HALL = 6.6;
 type Rect = [x0: number, x1: number, z0: number, z1: number];
 
 const block = (k: Kit, [x0, x1, z0, z1]: Rect, y0: number, y1: number, stone: boolean) => {
@@ -39,13 +43,14 @@ const block = (k: Kit, [x0, x1, z0, z1]: Rect, y0: number, y1: number, stone: bo
 function courtyard(k: Kit, [x0, x1, z0, z1]: Rect, seed: number) {
   const cx = (x0 + x1) / 2;
   const cz = (z0 + z1) / 2;
-  const sides: [number, number, number, number, number][] = [
-    [cx, z1, Math.PI, x1 - x0, 5],
-    [cx, z0, 0, x1 - x0, 5],
-    [x0, cz, Math.PI / 2, z1 - z0, 4],
-    [x1, cz, -Math.PI / 2, z1 - z0, 4],
+  // the last number is how deep the corridor behind that side is
+  const sides: [number, number, number, number, number, number][] = [
+    [cx, z1, Math.PI, x1 - x0, 4, NORTH],
+    [cx, z0, 0, x1 - x0, 4, NORTH],
+    [x0, cz, Math.PI / 2, z1 - z0, 3, AISLE],
+    [x1, cz, -Math.PI / 2, z1 - z0, 3, AISLE],
   ];
-  for (const [x, z, ry, len, bays] of sides) {
+  for (const [x, z, ry, len, bays, deep] of sides) {
     k.at(x, 0, z, ry, () => {
       const h = len / 2;
       arcade(k, PLASTER, -h, h, 0, 0, G - 0.2, bays, 0.75, 2.9, true);
@@ -58,12 +63,12 @@ function courtyard(k: Kit, [x0, x1, z0, z1]: Rect, seed: number) {
       for (let i = 0; i < bays; i++) {
         const lx = -h + (len * (i + 0.5)) / bays;
         for (const y of [0, G + 0.1, F1 + 0.1]) {
-          k.box(paint('#4a2413', 0.5), lx, y, -2.52, 1.5, 2.9, 0.1);
-          k.box(PLASTER, lx, y + 2.9, -2.5, 2, 0.26, 0.2);
-          k.box({ mat: 'neon', c: hex('#ffc27a'), a: [0, 0, 5, 0] }, lx, y + 4.1, -1.3, 0.24, 0.34, 0.24);
-          k.box(IRON, lx, y + 4.44, -1.3, 0.05, 0.8, 0.05);
+          k.box(paint('#4a2413', 0.5), lx, y, 0.08 - deep, 1.5, 2.9, 0.1);
+          k.box(PLASTER, lx, y + 2.9, 0.1 - deep, 2, 0.26, 0.2);
+          k.box({ mat: 'neon', c: hex('#ffc27a'), a: [0, 0, 5, 0] }, lx, y + 4.1, -deep / 2, 0.24, 0.34, 0.24);
+          k.box(IRON, lx, y + 4.44, -deep / 2, 0.05, 0.8, 0.05);
         }
-        const p = k.world(lx, 0, -1.3);
+        const p = k.world(lx, 0, -deep / 2);
         addLight(p[0], p[2], 7, '#ffb060', 0.75);
       }
     });
@@ -75,9 +80,9 @@ function courtyard(k: Kit, [x0, x1, z0, z1]: Rect, seed: number) {
     [-1, 1],
     [1, 1],
   ]) {
-    k.box(PLASTER, cx + dx * 4.6, 0, cz + dz * 3.9, 6, 0.4, 4.6);
-    k.box({ mat: 'terrain' }, cx + dx * 4.6, 0.3, cz + dz * 3.9, 5.5, 0.2, 4.1);
-    solid(k, cx + dx * 4.6, 0, cz + dz * 3.9, 6, 0.45, 4.6);
+    k.box(PLASTER, cx + dx * 4.6, 0, cz + dz * 3.7, 4.2, 0.66, 3);
+    k.box({ mat: 'terrain' }, cx + dx * 4.6, 0.5, cz + dz * 3.7, 3.7, 0.24, 2.5);
+    solid(k, cx + dx * 4.6, 0, cz + dz * 3.7, 4.2, 0.72, 3);
   }
   if (seed === 0) {
     // the fountain court
@@ -186,9 +191,9 @@ function clockTower(k: Kit) {
 
 function entrance(k: Kit) {
   k.at(0, 0, 3.2, 0, () => {
-    arcade(k, STONE, -7, 7, 0, 0, G, 3, 1.3, 2.7, true);
+    arcade(k, STONE, -7, 7, 0, 0, G, 3, 0.9, 3.1, true);
     for (const s of [-1, 1])
-      k.at(s * 7, 0, -1.6, (s * Math.PI) / 2, () => arcade(k, STONE, -1.6, 1.6, 0, 0, G, 1, 1, 2.7));
+      k.at(s * 7, 0, -1.6, (s * Math.PI) / 2, () => arcade(k, STONE, -1.6, 1.6, 0, 0, G, 1, 0.8, 3.1));
     k.box(PLASTER, 0, G, -1.6, 14.8, 0.4, 4);
     balustrade(k, -7, 7, G + 0.4, 0.1);
     for (const x of [-6.6, -2.4, 2.4, 6.6]) column(k, x, G + 0.4, -2.4, TOP - G - 0.5, 0.42);
@@ -213,27 +218,42 @@ function entrance(k: Kit) {
 }
 
 export function mainBuilding(k: Kit) {
-  // ground-floor rooms
-  block(k, [-39, -4.5, -9.4, 0], 0, G, true);
-  block(k, [4.5, 39, -9.4, 0], 0, G, true);
+  // ground-floor rooms, either side of an entrance hall as wide as all three arches
+  block(k, [-39, -HALL, -9.4, 0], 0, G, true);
+  block(k, [HALL, 39, -9.4, 0], 0, G, true);
+  const [inner, west, east, outer] = [7, 7 + AISLE, 31.2 - AISLE, 31.2];
+  const [front, court1, court1Back, mid, midBack, court2, court2Back, rear] = [
+    -9.4,
+    -9.4 - NORTH,
+    -29.1 + NORTH,
+    -29.1,
+    -32.7,
+    -32.7 - NORTH,
+    -52.6 + NORTH,
+    -52.6,
+  ];
   for (const s of [-1, 1]) {
     const m = (a: number, b: number): [number, number] => (s < 0 ? [-b, -a] : [a, b]);
-    block(k, [...m(30.6, 39), -52.6, -9.4], 0, TOP, false);
-    block(k, [...m(10.6, 28), -33.5, -29.1], 0, TOP, false);
-    block(k, [...m(4.5, 39), -9.4, -2.9], G, TOP, false);
+    block(k, [...m(outer, 39), rear, front], 0, TOP, false);
+    block(k, [...m(west, east), midBack, mid], 0, TOP, false);
+    block(k, [...m(4.5, 39), front, -2.9], G, TOP, false);
     for (const [z0, z1, seed] of [
-      [-26.5, -12, s < 0 ? 0 : 1],
-      [-50, -36.1, 2],
+      [court1Back, court1, s < 0 ? 0 : 1],
+      [court2Back, court2, 2],
     ])
-      courtyard(k, [...m(10.6, 28), z0, z1], seed);
+      courtyard(k, [...m(west, east), z0, z1], seed);
     // tiled corridors around the courts, with slabs above
     for (const [x0, x1, z0, z1] of [
-      [8, 30.6, -12, -9.4],
-      [8, 30.6, -29.1, -26.5],
-      [8, 30.6, -36.1, -33.5],
-      [8, 30.6, -52.6, -50],
-      [8, 10.6, -50, -12],
-      [28, 30.6, -50, -12],
+      [inner, outer, court1, front],
+      [inner, outer, mid, court1Back],
+      [inner, outer, court2, midBack],
+      [inner, outer, rear, court2Back],
+      [inner, west, court1Back, court1],
+      [inner, west, midBack, mid],
+      [inner, west, court2Back, court2],
+      [east, outer, court1Back, court1],
+      [east, outer, midBack, mid],
+      [east, outer, court2Back, court2],
     ]) {
       const [a, b] = m(x0, x1);
       const [cx, cz, w, d] = [(a + b) / 2, (z0 + z1) / 2, b - a, z1 - z0];
@@ -243,14 +263,22 @@ export function mainBuilding(k: Kit) {
       solid(k, cx, TOP - 0.1, cz, w, 0.4, d);
     }
   }
-  block(k, [-39, 39, -62, -52.6], 0, TOP, false);
-  block(k, [-8, 8, -52.6, -12], 0, TOP + 2.4, false); // Loke Yew Hall
-  k.box({ mat: 'tile' }, 0, 0.02, -4.4, 9, 0.05, 15.4, 'b');
-  k.box({ mat: 'tile' }, 0, 0.02, -10.7, 16, 0.05, 2.6, 'b');
+  block(k, [-39, 39, -62, rear], 0, TOP, false);
+  block(k, [-inner, inner, rear, court1], 0, TOP + 2.4, false); // Loke Yew Hall
+  k.box({ mat: 'tile' }, 0, 0.02, -4.5, HALL * 2, 0.05, 9.8, 'b');
+  k.box({ mat: 'tile' }, 0, 0.02, (front + court1) / 2, inner * 2, 0.05, NORTH, 'b');
   k.box(BRICK, 0, G, -4.7, 9, TOP - G, 9.4, 'b');
   solid(k, 0, G, -4.7, 78, TOP - G, 9.4);
-  k.box(PLASTER, 0, G - 0.25, -4.7, 9, 0.3, 9.4);
-  for (const x of [-2.6, 2.6])
+  k.box(PLASTER, 0, G - 0.25, -4.7, HALL * 2, 0.3, 9.4);
+  k.box(PLASTER, 0, G - 0.25, (front + court1) / 2, inner * 2, 0.3, NORTH);
+  // a notice board and benches, so the hall reads at human scale
+  for (const x of [-1, 1]) {
+    k.box(paint('#4a2413', 0.5), x * (HALL - 0.07), 1, -5.2, 0.12, 1.5, 3);
+    k.box({ mat: 'prop', c: hex('#d8cfb8'), a: [0.9, 0, 0, 0] }, x * (HALL - 0.12), 1.1, -5.2, 0.06, 1.3, 2.8);
+    k.box(paint('#5a3018', 0.5), x * (HALL - 0.45), 0.06, -5.2, 0.5, 0.42, 2.4);
+    solid(k, x * (HALL - 0.45), 0, -5.2, 0.5, 0.48, 2.4);
+  }
+  for (const x of [-3.6, 3.6])
     for (const z of [-2, -7]) {
       k.box({ mat: 'neon', c: hex('#ffcf8a'), a: [0, 0, 6, 0] }, x, 4.2, z, 0.3, 0.45, 0.3);
       const p = k.world(x, 0, z);
@@ -264,9 +292,9 @@ export function mainBuilding(k: Kit) {
   clockTower(k);
   hipRoof(k, -30, -5, -9.4, -1.5, TOP + 0.6, 2.4);
   hipRoof(k, 5, 30, -9.4, -1.5, TOP + 0.6, 2.4);
-  for (const s of [-1, 1]) hipRoof(k, s < 0 ? -38.6 : 30.8, s < 0 ? -30.8 : 38.6, -52, -10, TOP + 0.6, 2.4);
+  for (const s of [-1, 1]) hipRoof(k, s < 0 ? -38.6 : 31.4, s < 0 ? -31.4 : 38.6, -52, -10, TOP + 0.6, 2.4);
   hipRoof(k, -29, 29, -61.6, -52.8, TOP + 0.6, 2.4);
-  hipRoof(k, -8.4, 8.4, -52.6, -11, TOP + 2.4, 3.6);
+  hipRoof(k, -7.4, 7.4, -52.6, -12.6, TOP + 2.4, 3.6);
   // floodlighting for the evening
   for (let x = -36; x <= 36; x += 6) {
     const p = k.world(x, 0, 2.6);

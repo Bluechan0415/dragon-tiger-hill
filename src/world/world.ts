@@ -1,5 +1,5 @@
 /** Assembles every static part of the world. */
-import { DirectionalLight, Group, type Material, type Scene, type Texture, Vector3 } from 'three/webgpu';
+import { DirectionalLight, Group, type Material, Mesh, type Scene, type Texture, Vector3 } from 'three/webgpu';
 
 import { Detail } from '../core/detail';
 import { Kit } from '../core/geo';
@@ -14,6 +14,7 @@ import { commitLights } from './lightmap';
 import { createLite } from './lite';
 import { createMaterials } from './materials';
 import { buildNature, Grove } from './nature';
+import { pressTerrain } from './press';
 import { buildRoads } from './roads';
 import { Sky } from './sky';
 import { buildTerrain } from './terrain';
@@ -27,6 +28,8 @@ export interface World {
   person: (map: Texture, normal: Texture) => Material;
   /** Hides what is too far away to see and swaps trees for pictures of trees. */
   focus(eye: Vector3): void;
+  /** The ground and everything built on it, without trees, water or boats. */
+  scenery(): Mesh[];
 }
 const NO_CAST = new Set(['road', 'walk', 'decal', 'neon', 'glass', 'terrain', 'tile', 'paver', 'sign']);
 const breathe = () =>
@@ -57,6 +60,7 @@ export async function buildWorld(
   progress(m.load_main, 0.5);
   await breathe();
   buildCampus(kit);
+  pressTerrain(kit.drawn());
   const town = kit.finish(mats, {
     cast: (name) => q.shadows > 0 && !NO_CAST.has(name),
     reach: lite ? { 0: 55, 1: 190 } : { 0: 160, 1: 520 },
@@ -64,7 +68,8 @@ export async function buildWorld(
   });
   const detail = new Detail();
   detail.collect(town);
-  root.add(town, buildTerrain(mats['terrain']));
+  const land = buildTerrain(mats['terrain']);
+  root.add(town, land);
   progress(m.load_hill, 0.64);
   await breathe();
   const grove = lite ? new Grove(gfx.renderer, mats, q.trees, lite.leaves, lite.impostor) : null;
@@ -82,5 +87,6 @@ export async function buildWorld(
     detail.update(eye);
     grove?.update(eye);
   };
-  return { mats, sky, weather, harbour, person, focus };
+  const scenery = () => [...town.children, ...land.children].filter((o) => o instanceof Mesh);
+  return { mats, sky, weather, harbour, person, focus, scenery };
 }

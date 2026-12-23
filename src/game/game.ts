@@ -41,7 +41,7 @@ import { Police } from '../systems/police';
 import { SPOTS } from '../world/campus';
 import { FOOTPRINTS } from '../world/city';
 import { groundY, placeAt, roadsNear, terrainY } from '../world/layout';
-import { JUNCTIONS } from '../world/roads';
+import { JUNCTIONS, lanes } from '../world/roads';
 import { buildWorld, type World } from '../world/world';
 import { Director } from './director';
 import { LANDMARKS, SCENES, syncTargets, TARGETS, TIGERS } from './story';
@@ -809,6 +809,19 @@ export class Game {
     this.lift = heatLevel(state.get(HeatState)?.points ?? 0);
     if (v && p.y < terrainY(p.x, p.z) - 5) this.recover(v);
     if (p.y < terrainY(p.x, p.z) - 6 && !v && p.y > 0) player.teleport(p.x, groundY(p.x, p.z) + 0.5, p.z);
+  }
+  readonly lanes = lanes;
+  /** Every solid triangle of the scenery, by material, for the clipping checker and the navigation bake. */
+  survey() {
+    return this.world.scenery().map((mesh) => {
+      const { index } = mesh.geometry;
+      const position = mesh.geometry.getAttribute('position');
+      return {
+        name: mesh.name.startsWith('terrain|') ? 'planter' : mesh.name.split('|')[0],
+        position: Float32Array.from(position.array),
+        index: index ? Uint32Array.from(index.array) : Uint32Array.from({ length: position.count }, (_, i) => i),
+      };
+    });
   }
   /** Diagnostics for the end-to-end tests. */
   stats() {

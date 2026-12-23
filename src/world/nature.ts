@@ -153,15 +153,15 @@ function plant(density: number) {
   const put = (kind: Species, x: number, z: number, s = 1, y = groundY(x, z)) =>
     plants[kind].push({ x, y: y - 0.08, z, s: s * r.range(0.86, 1.16), r: r.range(0, 6.28) });
   // palms in the four courtyards and along the Main Building forecourt
-  for (const cx of [78.7, 117.3])
-    for (const cz of [-8.75, 15.05])
+  for (const cx of [78.9, 117.1])
+    for (const cz of [-8.75, 14.65])
       for (const [dx, dz] of [
-        [-4.6, -3.9],
-        [4.6, -3.9],
-        [-4.6, 3.9],
-        [4.6, 3.9],
+        [-4.6, -3.7],
+        [4.6, -3.7],
+        [-4.6, 3.7],
+        [4.6, 3.7],
       ])
-        put('palm', cx + dx, cz + dz, 1.12, 55.4);
+        put('palm', cx + dx, cz + dz, 1.12, 55.7);
   for (let i = 0; i < 6; i++) for (const s of [-1, 1]) put('palm', 98 + s * (11 + i * 3.6), -30.4, 0.86);
   // wall trees: banyans gripping the masonry of Bonham and Pok Fu Lam Road
   const pfl = road('PFL');

@@ -31,7 +31,7 @@ export function buildTerrain(material: Material): Group {
       g.setAttribute('position', new BufferAttribute(pos, 3));
       g.setAttribute('normal', new BufferAttribute(nor, 3));
       g.setIndex(idx);
-      const mesh = new Mesh(g, material);
+      const mesh = Object.assign(new Mesh(g, material), { name: 'terrain' });
       mesh.receiveShadow = true;
       mesh.matrixAutoUpdate = false;
       group.add(mesh);

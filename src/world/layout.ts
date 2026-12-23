@@ -152,15 +152,17 @@ const DEFS: RoadDef[] = [
     lanes: 2,
     elevated: true,
     pts: [
-      [-225, -30, 48.7],
-      [-221, -54, 47.2],
+      [-226, -30, 48.9],
+      [-223, -46, 48.7],
+      [-219, -62, 47.2],
       [-212, -92, 42],
       [-204, -140, 33],
       [-200, -192, 25],
       [-198, -250, 14.5],
-      [-190, -282, 8],
-      [-172, -302, 4.2],
-      [-140, -309, 3.62],
+      [-191, -280, 7.2],
+      [-178, -297, 4.1],
+      [-162, -304.5, 3.66],
+      [-140, -309, 3.6],
     ],
   },
   {
@@ -267,8 +269,8 @@ const DEFS: RoadDef[] = [
       [200, -80.5, 40.2],
       [190, -62, 43.5],
       [166, -45, 50.5],
-      [142, -37, 54.8],
-      [104, -36, 55],
+      [144, -37, 54.9],
+      [136, -36.4, 55.05],
     ],
   },
 ];
@@ -381,6 +383,44 @@ export function roadsNear(x: number, z: number, max: number, elevated = false): 
     };
   }).toSorted((a, b) => a.d - b.d);
 }
+
+const RANK: Record<string, number> = { CRW: 9, DVR: 9, QRW: 8, PFL: 8, UD: 5, THI: 3, EGD: 1, HAT: 1 };
+/** Whether one road runs straight on where the two cross, leaving the other to give way. */
+export const outranks = (a: Road, b: Road) => {
+  const [p, q] = [RANK[a.id] ?? 2, RANK[b.id] ?? 2];
+  return p > q || (p === q && a.index < b.index);
+};
+/** Samples over which a side street climbs or drops to meet the road it joins. */
+const EASE = 11;
+/** Brings every side street level with the busier road it crosses, across that road's full width. */
+function settle(r: Road) {
+  const gap = Array.from({ length: r.n }, (_, i): number | null => {
+    const main = roadsNear(r.x[i], r.z[i], 18).find(
+      (n) => n.road !== r && outranks(n.road, r) && n.d < n.road.hw + n.road.walk + 1 && Math.abs(n.y - r.y[i]) < 3.4,
+    );
+    return main ? main.y - r.y[i] : null;
+  });
+  for (let i = 0; i < r.n; i++) {
+    const own = gap[i];
+    if (own !== null) {
+      r.y[i] += own;
+      continue;
+    }
+    let [sum, weight] = [0, 0];
+    for (const dir of [-1, 1])
+      for (let d = 1; d <= EASE; d++) {
+        const g = gap[i + dir * d];
+        if (g === undefined) break;
+        if (g === null) continue;
+        const w = 1 - smooth(0, EASE, d);
+        sum += g * w;
+        weight += w;
+        break;
+      }
+    if (weight > 0) r.y[i] += sum / Math.max(1, weight);
+  }
+}
+for (const r of ROADS.filter((q) => !q.elevated).toSorted((a, b) => (outranks(a, b) ? -1 : 1))) settle(r);
 
 // Campus terraces
 export interface Pad {

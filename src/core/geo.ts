@@ -205,6 +205,10 @@ export class Kit {
     const size = sizeOf(span.x * grow, span.y * grow, span.z * grow);
     while (g.size.length < g.idx.length / 3) g.size.push(size);
   }
+  /** Everything drawn so far, by material. */
+  *drawn(): Generator<[string, Geo]> {
+    for (const [key, g] of this.geos) yield [key.split('|')[0], g];
+  }
   /** Turns everything drawn so far into meshes, split by material, size class and place. */
   finish(materials: Record<string, Material>, o: FinishOptions = {}) {
     const pack = o.pack ?? plain;
@@ -215,7 +219,7 @@ export class Kit {
       if (!materials[bucket]) throw new Error(`No material ${bucket}`);
       const keep = !this.chunk || WHOLE.has(mat);
       for (let t = 0; t < g.idx.length; t += 3) {
-        const size: Size = keep ? 2 : g.size[t / 3];
+        const size: Size = keep ? 2 : (g.size[t / 3] ?? 2);
         const cell = this.chunk ? CELL[size] : 0;
         const at = (axis: number) =>
           cell ? Math.floor((g.p[g.idx[t] * 3 + axis] + g.p[g.idx[t + 1] * 3 + axis] + g.p[g.idx[t + 2] * 3 + axis]) / 3 / cell) : 0;

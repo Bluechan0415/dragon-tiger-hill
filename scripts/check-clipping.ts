@@ -1,0 +1,144 @@
+/**
+ * Looks for ground that clips. It pulls the finished geometry out of a build and asks three questions with
+ * three-mesh-bvh, half a metre at a time:
+ *
+ *   poke      does the hillside show through a road, pavement or floor?
+ *   flicker   do two surfaces lie so close together that the depth buffer cannot separate them?
+ *   blocked   does anything solid stand in a traffic lane or on the mission routes?
+ *
+ *   bun run clipping              report, and fail if anything is found
+ *   bun run clipping --list 40    show more places
+ */
+import { parseArgs } from 'node:util';
+
+import { BufferAttribute, BufferGeometry, DoubleSide, Ray, Vector3 } from 'three';
+import { MeshBVH } from 'three-mesh-bvh';
+
+import { openGame } from './lib/game';
+
+const { values } = parseArgs({
+  options: { page: { type: 'string', default: 'dist/index.html' }, list: { type: 'string', default: '12' } },
+});
+const game = await openGame({ page: values.page, tier: 'high', title: true, size: '320x180' });
+const { meshes, lanes } = await game.page.evaluate(() => {
+  const encode = (a: ArrayBufferView) => {
+    const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+    let s = '';
+    for (let i = 0; i < b.length; i += 32_768) s += String.fromCodePoint(...b.subarray(i, i + 32_768));
+    return btoa(s);
+  };
+  return {
+    meshes: window.game.survey().map((m) => ({ name: m.name, p: encode(m.position), i: encode(m.index) })),
+    lanes: window.game.lanes(),
+  };
+});
+await game.close();
+
+const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.codePointAt(0) ?? 0).buffer;
+const COVER = new Set(['road', 'walk', 'paver', 'tile']);
+const SOFT = new Set(['leaf', 'glass', 'decal', 'neon', 'sign']);
+const join = (keep: (name: string) => boolean) => {
+  const [p, i, owner]: [number[], number[], string[]] = [[], [], []];
+  for (const m of meshes) {
+    if (!keep(m.name)) continue;
+    const base = p.length / 3;
+    for (const v of new Float32Array(bytes(m.p))) p.push(v);
+    for (const v of new Uint32Array(bytes(m.i))) {
+      i.push(base + v);
+      if (i.length % 3 === 0) owner.push(m.name);
+    }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3));
+  g.setIndex(i);
+  return { bvh: new MeshBVH(g, { indirect: true }), owner, g };
+};
+const land = join((n) => n === 'terrain');
+const cover = join((n) => COVER.has(n));
+const built = join((n) => n !== 'terrain' && !SOFT.has(n));
+
+interface Finding {
+  kind: 'poke' | 'flicker' | 'blocked';
+  what: string;
+  x: number;
+  y: number;
+  z: number;
+  by: number;
+}
+const found: Finding[] = [];
+const ray = new Ray();
+const DOWN = new Vector3(0, -1, 0);
+const { g } = cover;
+const at = (v: number, out: Vector3) => out.fromBufferAttribute(g.attributes['position'], v);
+const [a, b, c, n, q] = [new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3()];
+const seen = new Set<string>();
+let looked = 0;
+for (let t = 0; t < cover.owner.length; t++) {
+  at(g.index?.getX(t * 3) ?? 0, a);
+  at(g.index?.getX(t * 3 + 1) ?? 0, b);
+  at(g.index?.getX(t * 3 + 2) ?? 0, c);
+  n.subVectors(b, a).cross(q.subVectors(c, a));
+  const area = n.length() / 2;
+  if (area < 0.02 || n.normalize().y < 0.7) continue;
+  const steps = Math.min(40, Math.ceil(Math.sqrt(area) / 0.5));
+  for (let i = 0; i < steps; i++)
+    for (let j = 0; j < steps - i; j++) {
+      const [u, v] = [(i + 0.33) / steps, (j + 0.33) / steps];
+      q.copy(a)
+        .multiplyScalar(1 - u - v)
+        .addScaledVector(b, u)
+        .addScaledVector(c, v);
+      const key = `${cover.owner[t]}|${Math.round(q.x * 2)}|${Math.round(q.z * 2)}|${Math.round(q.y)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      looked += 1;
+      ray.origin.set(q.x, q.y + 1.6, q.z);
+      ray.direction.copy(DOWN);
+      const ground = land.bvh.raycastFirst(ray, DoubleSide);
+      if (ground && ground.distance < 1.6 - 0.005)
+        found.push({ kind: 'poke', what: cover.owner[t], x: q.x, y: q.y, z: q.z, by: 1.6 - ground.distance });
+      else if (ground && ground.distance < 1.6 + 0.035)
+        found.push({ kind: 'flicker', what: `${cover.owner[t]} on terrain`, x: q.x, y: q.y, z: q.z, by: ground.distance - 1.6 });
+      ray.origin.y = q.y + 0.05;
+      for (const hit of built.bvh.raycast(ray, DoubleSide, 0, 0.1)) {
+        const other = built.owner[hit.faceIndex ?? 0];
+        const gap = Math.abs(hit.distance - 0.05);
+        if (gap > 0.012 || (gap < 1e-4 && other === cover.owner[t]) || (hit.face?.normal.dot(n) ?? 0) < 0.9999) continue;
+        found.push({ kind: 'flicker', what: `${cover.owner[t]} on ${other}`, x: q.x, y: q.y, z: q.z, by: gap });
+        break;
+      }
+    }
+}
+// drive every lane and walk every route with a rake of rays at bumper and head height
+for (const lane of lanes)
+  for (let i = 1; i < lane.points.length; i++) {
+    a.set(...lane.points[i - 1]);
+    b.set(...lane.points[i]);
+    const length = a.distanceTo(b);
+    // the barriers that close the map are supposed to be in the way
+    if (length < 0.01 || Math.abs(a.x) > 455 || a.z > 436) continue;
+    ray.direction.subVectors(b, a).normalize();
+    for (const height of lane.heights) {
+      ray.origin.copy(a).setY(a.y + height);
+      const hit = built.bvh.raycastFirst(ray, DoubleSide, 0, length);
+      const hill = land.bvh.raycastFirst(ray, DoubleSide, 0, length);
+      const first = hit ?? hill;
+      if (!first) continue;
+      const what = `${lane.name} by ${hit ? built.owner[hit.faceIndex ?? 0] : 'terrain'}`;
+      found.push({ kind: 'blocked', what, x: first.point.x, y: first.point.y, z: first.point.z, by: height });
+    }
+  }
+const most = Number(values.list);
+for (const kind of ['poke', 'flicker', 'blocked'] as const) {
+  const list = found.filter((f) => f.kind === kind);
+  process.stdout.write(`${kind}: ${list.length}\n`);
+  const groups = Map.groupBy(list, (f) => `${f.what} near ${Math.round(f.x / 25) * 25},${Math.round(f.z / 25) * 25}`);
+  for (const [name, spots] of [...groups].toSorted((p, r) => r[1].length - p[1].length).slice(0, most)) {
+    const worst = spots.reduce((p, r) => (r.by > p.by ? r : p));
+    process.stdout.write(
+      `  ${name}: ${spots.length}, worst ${worst.by.toFixed(3)} m at ${worst.x.toFixed(1)}, ${worst.y.toFixed(1)}, ${worst.z.toFixed(1)}\n`,
+    );
+  }
+}
+process.stdout.write(`Checked ${looked} points of paving and ${lanes.length} lanes and routes.\n`);
+process.exitCode = found.length ? 1 : 0;
