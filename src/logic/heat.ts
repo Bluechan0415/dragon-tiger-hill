@@ -22,7 +22,7 @@ export const CRIMES = { bump: 5, joyride: 9, shove: 7, wreck: 12, ram: 14, gunfi
 export type Crime = keyof typeof CRIMES;
 
 /** From this many notches up, officers draw their guns. */
-export const ARMED_FROM = 3;
+const ARMED_FROM = 3;
 
 export interface Heat {
   points: number;

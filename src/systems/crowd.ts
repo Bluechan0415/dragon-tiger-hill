@@ -152,7 +152,8 @@ export class Crowd {
       w.scared = 7 + this.r.range(0, 4);
       w.still = 0;
       const k = 26 / Math.max(d, 1);
-      const away = this.nav.wander({ x: p.x + (p.x - x) * k, y: p.y, z: p.z + (p.z - z) * k }, 5) ?? this.nav.wander(p, 22);
+      const away =
+        this.nav.wander({ x: p.x + (p.x - x) * k, y: p.y, z: p.z + (p.z - z) * k }, 5) ?? this.nav.wander(p, 22);
       if (away) w.agent.requestMoveTarget(away);
     }
   }

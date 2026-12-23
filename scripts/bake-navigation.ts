@@ -14,18 +14,12 @@ const page = await browser.newPage();
 await page.goto(`${site.url.href}?webgl&e2e`);
 await page.waitForFunction(() => 'collision' in window, null, { timeout: 240_000 });
 const { p, i, stamp } = await page.evaluate(() => {
-  const encode = (a: ArrayBufferView) => {
-    const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
-    let s = '';
-    for (let k = 0; k < b.length; k += 32_768) s += String.fromCodePoint(...b.subarray(k, k + 32_768));
-    return btoa(s);
-  };
   const { positions, indices, stamp: mark } = window.collision();
-  return { p: encode(positions), i: encode(indices), stamp: mark };
+  return { p: new Uint8Array(positions.buffer).toBase64(), i: new Uint8Array(indices.buffer).toBase64(), stamp: mark };
 });
 await browser.close();
 await site.stop(true);
-const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.codePointAt(0) ?? 0).buffer;
+const bytes = (s: string) => Uint8Array.fromBase64(s).buffer;
 
 await init();
 const [CELL, HIGH] = [0.3, 0.2];

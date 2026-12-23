@@ -4,7 +4,7 @@ import en from '../../messages/en-HK.json';
 import yue from '../../messages/yue-HK.json';
 
 const entries = Object.entries(yue).filter(([k]) => !k.startsWith('$'));
-const spoken = entries.filter(([k]) => /^(?:m\d[a-c]|museum|hill)_\d$/u.test(k));
+const spoken = entries.filter(([k]) => /^(?:m\d[a-d]|court|harbour)_\d$/u.test(k));
 const holes = (s: string) => (s.match(/\{\w+\}/gu) ?? []).toSorted();
 
 describe('messages', () => {
@@ -17,7 +17,7 @@ describe('messages', () => {
     for (const [k, v] of [...entries, ...Object.entries(en)]) expect(v.trim(), k).not.toBe('');
   });
   it('speaks Cantonese, not written Chinese, in dialogue', () => {
-    expect(spoken.length).toBeGreaterThan(40);
+    expect(spoken.length).toBeGreaterThan(45);
     // common function words that written Chinese uses and spoken Cantonese does not
     for (const [k, v] of spoken) expect(v, k).not.toMatch(/[這那們沒吃喝]|他|她|什麼|怎麼|現在|的(?!士)/u);
   });

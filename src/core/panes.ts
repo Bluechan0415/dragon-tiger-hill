@@ -57,7 +57,14 @@ const home = (lit: boolean) => (s: Sheet, r: Rand) => {
 };
 const office = (lit: boolean) => (s: Sheet, r: Rand) => {
   s.wall(grey(120), 0, 0, N, N);
-  s.glass(lit ? r.pick(['#dfeaf2', '#f3efdc', '#cfe0ea']) : r.pick(['#27343c', '#2d3c44']), 8, 26, N - 16, N - 40, lit ? 0.9 : 0.05);
+  s.glass(
+    lit ? r.pick(['#dfeaf2', '#f3efdc', '#cfe0ea']) : r.pick(['#27343c', '#2d3c44']),
+    8,
+    26,
+    N - 16,
+    N - 40,
+    lit ? 0.9 : 0.05,
+  );
   if (lit) for (const x of [40, 120, 200]) s.glass('#ffffff', x, 34, 44, 7, 1);
   if (lit) s.glass('#7d868a', r.int(16, 120), 170, 90, 72, 0.4);
   s.glass('#89938f', N / 2 - 3, 26, 6, N - 40, 0.02);
@@ -68,7 +75,14 @@ const campus = (lit: boolean) => (s: Sheet, r: Rand) => {
   s.glass('#e4e0d4', 10, 12, N - 20, N - 22, 0.02);
   for (const cx of [18, 132])
     for (const cy of [20, 96, 172])
-      s.glass(lit ? r.pick(['#ffe2ae', '#fff0cc']) : r.pick(['#31414a', '#2a3942', '#3a4a52']), cx, cy, 106, 70, lit ? 0.85 : 0.05);
+      s.glass(
+        lit ? r.pick(['#ffe2ae', '#fff0cc']) : r.pick(['#31414a', '#2a3942', '#3a4a52']),
+        cx,
+        cy,
+        106,
+        70,
+        lit ? 0.85 : 0.05,
+      );
 };
 
 /** Shelves of stock, seen through the glass. */
@@ -78,7 +92,7 @@ const shelves = (palette: string[], rows: number) => (s: Sheet, r: Rand) => {
   const h = 196 / rows;
   for (let j = 0; j < rows; j++) {
     const y = 20 + j * h;
-    for (let x = 6; x < N - 8; ) {
+    for (let x = 6; x < N - 8;) {
       const w = r.int(5, 15);
       const t = r.range(0.45, 0.9) * h;
       s.glass(r.pick(palette), x, y + h - 5 - t, w, t, r.range(0.55, 0.95));
@@ -123,7 +137,14 @@ const clothes = (s: Sheet, r: Rand) => {
   s.glass('#fffaf0', 16, 8, N - 32, 7, 1);
   s.glass('#80807c', 10, 60, N - 20, 4, 0.5);
   for (let x = 14; x < N - 24; x += r.int(14, 20))
-    s.glass(r.pick(['#c14a5a', '#31506e', '#e0c25a', '#5b7a58', '#efeae2', '#2b2b30', '#c98a5a']), x, 64, 13, r.int(70, 104), 0.6);
+    s.glass(
+      r.pick(['#c14a5a', '#31506e', '#e0c25a', '#5b7a58', '#efeae2', '#2b2b30', '#c98a5a']),
+      x,
+      64,
+      13,
+      r.int(70, 104),
+      0.6,
+    );
   s.glass('#a89a88', 0, 214, N, 42, 0.45);
 };
 const shutter = (c: string) => (s: Sheet) => {
@@ -184,7 +205,24 @@ const WINDOWS = [
   ...same(campus(false), 2),
   ...same(campus(true), 2),
 ];
-const SURFACES = ['brick', 'stone', 'rubble', 'paver', 'tile', 'concrete', 'walk', 'roof', 'asphalt', 'grass', 'forest'] as const;
+const SURFACES = [
+  'brick',
+  'stone',
+  'rubble',
+  'paver',
+  'tile',
+  'concrete',
+  'walk',
+  'roof',
+  'asphalt',
+  'grass',
+  'forest',
+] as const;
+
+const fill = (g: Brush, c: string, x: number, y: number, w: number, h: number) => {
+  g.fillStyle = c;
+  g.fillRect(x, y, w, h);
+};
 
 export function paneTexture(surfaces: Surfaces, size: number): DataArrayTexture {
   const layers = 1 + SURFACES.length + WINDOWS.length;
@@ -209,10 +247,6 @@ export function paneTexture(surfaces: Surfaces, size: number): DataArrayTexture 
     return g;
   });
   const r = rng(2047);
-  const fill = (g: Brush, c: string, x: number, y: number, w: number, h: number) => {
-    g.fillStyle = c;
-    g.fillRect(x, y, w, h);
-  };
   const sheet: Sheet = {
     wall: (c, x, y, w, h) => {
       fill(colour, c, x, y, w, h);

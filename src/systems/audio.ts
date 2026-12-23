@@ -83,10 +83,13 @@ class Player {
     this.playing = null;
     if (old) {
       old.gain.gain.rampTo(0, fade);
-      setTimeout(() => {
-        old.element.pause();
-        old.gain.dispose();
-      }, fade * 1000 + 60);
+      setTimeout(
+        () => {
+          old.element.pause();
+          old.gain.dispose();
+        },
+        fade * 1000 + 60,
+      );
     }
     if (!file) return;
     const element = new Audio(await this.link(file));
@@ -191,7 +194,9 @@ export class Sound {
     for (const s of [this.engine, this.engineLow, this.rain, this.wind, this.tyres, this.siren]) s.start();
     await Promise.all(
       CUES.map(async (name) => {
-        const sample = await Tone.getContext().decodeAudioData(await (await attachment(`audio/${name}.mp3`)).arrayBuffer());
+        const sample = await Tone.getContext().decodeAudioData(
+          await (await attachment(`audio/${name}.mp3`)).arrayBuffer(),
+        );
         this.cues.set(name, new Tone.ToneAudioBuffer(sample));
       }),
     );

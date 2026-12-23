@@ -228,7 +228,11 @@ export class Kit {
         const size: Size = keep ? 2 : (g.size[t / 3] ?? 2);
         const cell = this.chunk ? CELL[size] : 0;
         const at = (axis: number) =>
-          cell ? Math.floor((g.p[g.idx[t] * 3 + axis] + g.p[g.idx[t + 1] * 3 + axis] + g.p[g.idx[t + 2] * 3 + axis]) / 3 / cell) : 0;
+          cell
+            ? Math.floor(
+                (g.p[g.idx[t] * 3 + axis] + g.p[g.idx[t + 1] * 3 + axis] + g.p[g.idx[t + 2] * 3 + axis]) / 3 / cell,
+              )
+            : 0;
         const id = `${bucket}|${size}|${at(0)}|${at(2)}`;
         let b = batches.get(id);
         if (!b) batches.set(id, (b = { bucket, size, parts: new Map() }));

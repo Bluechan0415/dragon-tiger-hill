@@ -4,20 +4,29 @@ import { collect, completion, FRESH, parseSave } from '../../src/logic/save';
 
 describe('saves', () => {
   it('round-trips', () => {
-    const save = { ...FRESH, cash: 900, chapter: 3, tigers: [1, 4], photos: ['lily'], ending: 'hill' as const };
+    const save = {
+      ...FRESH,
+      cash: 900,
+      chapter: 3,
+      tigers: [1, 4],
+      photos: ['lily'],
+      guns: ['pistol' as const],
+      ending: 'court' as const,
+    };
     expect(parseSave(JSON.stringify(save))).toEqual(save);
   });
   it('fills in collections missing from older saves', () => {
-    expect(parseSave('{"version":1,"cash":5,"chapter":1}')).toEqual({ ...FRESH, cash: 5, chapter: 1 });
+    expect(parseSave('{"version":2,"cash":5,"chapter":1}')).toEqual({ ...FRESH, cash: 5, chapter: 1 });
   });
   it.each([
     null,
     '',
     'not json',
     '{}',
-    '{"version":2,"cash":1,"chapter":0}',
-    '{"version":1,"cash":-5,"chapter":0}',
-    '{"version":1,"cash":1,"chapter":1.5}',
+    '{"version":1,"cash":1,"chapter":0}',
+    '{"version":2,"cash":-5,"chapter":0}',
+    '{"version":2,"cash":1,"chapter":1.5}',
+    '{"version":2,"cash":1,"chapter":1,"guns":["cannon"]}',
   ])('starts afresh from %s', (text) => {
     expect(parseSave(text)).toEqual(FRESH);
   });

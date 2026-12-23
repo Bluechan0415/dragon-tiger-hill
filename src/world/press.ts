@@ -47,11 +47,7 @@ export function pressTerrain(paving: Iterable<[material: string, geometry: Geo]>
       for (let i = 0; i <= across; i++)
         for (let j = 0; j <= along * (1 - i / across); j++) {
           const [u, v] = [i / across, j / along];
-          const [x, y, z] = [
-            g.p[a] + ux * u + vx * v,
-            g.p[a + 1] + uy * u + vy * v,
-            g.p[a + 2] + uz * u + vz * v,
-          ];
+          const [x, y, z] = [g.p[a] + ux * u + vx * v, g.p[a + 1] + uy * u + vy * v, g.p[a + 2] + uz * u + vz * v];
           const under = corners(x, z);
           const height = under.reduce((sum, [o, w]) => sum + HEIGHTS[o] * w, 0);
           const over = height - (y - clear);

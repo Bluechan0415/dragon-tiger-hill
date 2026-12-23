@@ -32,4 +32,3 @@ export function gradeAll(root: Object3D) {
     }
   });
 }
-

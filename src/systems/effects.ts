@@ -143,7 +143,12 @@ export class Effects {
   }));
   private next = 0;
   private readonly tracers: InstancedMesh;
-  private readonly streaks = Array.from({ length: TRACERS }, () => ({ a: new Vector3(), b: new Vector3(), left: 0, wide: 1 }));
+  private readonly streaks = Array.from({ length: TRACERS }, () => ({
+    a: new Vector3(),
+    b: new Vector3(),
+    left: 0,
+    wide: 1,
+  }));
   private streak = 0;
   /** One real light, shared by whichever gun fired last. */
   private readonly burst = new PointLight(0xffc878, 0, 14, 1.6);

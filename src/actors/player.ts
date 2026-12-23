@@ -2,7 +2,7 @@
 import { ColliderDesc, type Collider, type KinematicCharacterController, type World } from '@dimforge/rapier3d-compat';
 import { Group, Matrix4, Mesh, type Material, Vector3, CylinderGeometry, SphereGeometry } from 'three/webgpu';
 
-import { hex, Kit } from '../core/geo';
+import { hex, Kit, type Style } from '../core/geo';
 import { EVERYTHING, GROUP, groups } from '../core/physics';
 import { fallDamage, glide, type Flight } from '../logic/glide';
 import { damp, wrapPi } from '../logic/math';
@@ -29,7 +29,7 @@ function umbrella(material: Material) {
       { mat: 'body', c: hex(i % 2 ? '#1f8f72' : '#e9dcbc'), a: [0.6, 0, 0.05, 0] },
       new SphereGeometry(1.05, 3, 6, (i * Math.PI) / 4, Math.PI / 4, 0, Math.PI * 0.36),
     );
-  const steel = { mat: 'body', c: hex('#3a3f41'), a: [0.4, 0.8, 0, 0] as [number, number, number, number] };
+  const steel: Style = { mat: 'body', c: hex('#3a3f41'), a: [0.4, 0.8, 0, 0] };
   k.add(steel, new CylinderGeometry(0.014, 0.014, 1.15, 6), new Matrix4().makeTranslation(0, 0.5, 0));
   k.add(
     { mat: 'body', c: hex('#6b3f22'), a: [0.5, 0, 0, 0] },

@@ -1,7 +1,20 @@
 /** Keyboard, mouse, gamepad and touch merged into one intent per frame. Devices come from ritmo and nipplejs. */
 import { Gamepad, Keyboard } from '@typeonce/ritmo-browser';
 
-const BUTTONS = ['jump', 'sprint', 'enter', 'kick', 'photo', 'horn', 'radio', 'map', 'recover', 'fire', 'aim', 'swap'] as const;
+const BUTTONS = [
+  'jump',
+  'sprint',
+  'enter',
+  'kick',
+  'photo',
+  'horn',
+  'radio',
+  'map',
+  'recover',
+  'fire',
+  'aim',
+  'swap',
+] as const;
 export type Button = (typeof BUTTONS)[number];
 const k = Keyboard.code;
 const keys = {

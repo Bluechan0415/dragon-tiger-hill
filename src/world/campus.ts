@@ -196,13 +196,18 @@ function modernBlocks(k: Kit) {
   );
 }
 
+const green = (shade: number): Style => ({
+  mat: 'leaf',
+  c: [0.55 * shade, 0.9 * shade, 0.42 * shade],
+  a: [0.05, 0, 0, 0],
+});
+
 /** What Kit's ventilation drawings turned into: planters under pink lamps, fed by a run of ducting. */
 function rooftopFarm(k: Kit) {
   const y = 104;
   const tray = paint('#22282a', 0.7);
   const duct = paint('#b9c0c2', 0.35, 0.8);
   const lamp: Style = { mat: 'neon', c: hex('#ff5fd2'), a: [0, 0, 5, 0] };
-  const green = (shade: number): Style => ({ mat: 'leaf', c: [0.55 * shade, 0.9 * shade, 0.42 * shade], a: [0.05, 0, 0, 0] });
   for (const x of [-223, -217.5, -208.5, -203])
     for (const z of [96, 102.5, 109, 115.5]) {
       k.box(tray, x, y, z, 1.5, 0.75, 4.4);
@@ -212,7 +217,14 @@ function rooftopFarm(k: Kit) {
         const h = 0.95 + ((q * 7 + Math.round(x * z)) % 5) * 0.07;
         for (let turn = 0; turn < 3; turn++)
           k.at(px, y + 0.7, pz, (turn * Math.PI) / 3 + q, () => {
-            k.quad(green(0.8 + turn * 0.12), [-0.42, 0, 0], [0.42, 0, 0], [0.36, h, 0.06], [-0.36, h, 0.06], [0.02, 0.02, 0.47, 0.98]);
+            k.quad(
+              green(0.8 + turn * 0.12),
+              [-0.42, 0, 0],
+              [0.42, 0, 0],
+              [0.36, h, 0.06],
+              [-0.36, h, 0.06],
+              [0.02, 0.02, 0.47, 0.98],
+            );
           });
       }
       k.box(lamp, x, y + 2.5, z, 0.16, 0.07, 3.9);

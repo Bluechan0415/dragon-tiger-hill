@@ -18,4 +18,3 @@ export function unpack(b: { p: string; a: string; i: string }): BufferGeometry {
   g.setIndex(new BufferAttribute(new Uint32Array(Uint8Array.from(atob(b.i), (c) => c.codePointAt(0) ?? 0).buffer), 1));
   return g;
 }
-

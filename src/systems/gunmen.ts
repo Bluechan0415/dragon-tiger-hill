@@ -135,9 +135,16 @@ export class Gunmen {
       if (!q) continue;
       const [dx, dy, dz] = [mark.position.x - q.x, mark.position.y + 1.1 - (q.y + 1.2), mark.position.z - q.z];
       const d = Math.hypot(dx, dy, dz) || 1;
-      const open = castWorld(this.world, { x: q.x, y: q.y + 1.2, z: q.z }, { x: dx / d, y: dy / d, z: dz / d }, d - 0.4);
+      const open = castWorld(
+        this.world,
+        { x: q.x, y: q.y + 1.2, z: q.z },
+        { x: dx / d, y: dy / d, z: dz / d },
+        d - 0.4,
+      );
       const range = -Math.abs(d - (g.gun === 'shotgun' ? 8 : 15)) * 0.08;
-      const crowded = this.standing.some((o) => o !== g && Math.hypot(o.agent.position().x - q.x, o.agent.position().z - q.z) < 2.4);
+      const crowded = this.standing.some(
+        (o) => o !== g && Math.hypot(o.agent.position().x - q.x, o.agent.position().z - q.z) < 2.4,
+      );
       const score = range + (open === null ? 1 : 0) * (g.plan === 'hide' ? -2 : 1.6) - (crowded ? 1.5 : 0);
       if (score > top) {
         top = score;

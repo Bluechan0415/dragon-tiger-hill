@@ -3,13 +3,14 @@ import { bind } from 'cuelume';
 
 import { directions, onRoad } from '../actors/roadnet';
 import { collisionMesh } from '../core/physics';
+import { clamp, wrapPi } from '../logic/math';
 import { flow } from '../state/flow';
 import { useStore } from '../state/settings';
 import { Boot, world } from '../state/traits';
 import { Game } from './game';
 
 /** The street graph, for the bot that plays the story in the tests. */
-const streets = { directions, onRoad };
+const streets = { directions, onRoad, wrapPi, clamp };
 export type Streets = typeof streets;
 
 export async function boot(stage: HTMLElement): Promise<Game> {

@@ -7,7 +7,15 @@ import {
   type RigidBody,
   type World,
 } from '@dimforge/rapier3d-compat';
-import { type BufferGeometry, type InstancedMesh, type Material, Matrix4, Mesh, Quaternion, Vector3 } from 'three/webgpu';
+import {
+  type BufferGeometry,
+  type InstancedMesh,
+  type Material,
+  Matrix4,
+  Mesh,
+  Quaternion,
+  Vector3,
+} from 'three/webgpu';
 
 import { EVERYTHING, GROUP, groups } from '../core/physics';
 import { clamp, damp, lerp } from '../logic/math';

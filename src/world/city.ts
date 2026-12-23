@@ -24,15 +24,11 @@ export const isFree = (x: number, z: number) => {
   const c = cell(x, z);
   return c >= 0 && !occupied[c];
 };
-export const occupiedByBuilding = (x: number, z: number) => {
-  const c = cell(x, z);
-  return c >= 0 && occupied[c] === 2;
-};
-function reserve(x0: number, x1: number, z0: number, z1: number, v = 1) {
+function reserve(x0: number, x1: number, z0: number, z1: number) {
   for (let x = x0; x <= x1; x += C)
     for (let z = z0; z <= z1; z += C) {
       const c = cell(x, z);
-      if (c >= 0) occupied[c] = v;
+      if (c >= 0) occupied[c] = 1;
     }
 }
 for (const r of ROADS) {

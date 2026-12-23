@@ -15,7 +15,7 @@ const GUNS: Record<string, [file: string, scale: number]> = {
 };
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const out: Record<string, ReturnType<typeof pack>> = {};
-for (const [name, [file, scale]] of Object.entries(GUNS)) {
+await Array.fromAsync(Object.entries(GUNS), async ([name, [file, scale]]) => {
   const doc = await io.readBinary(new Uint8Array(await upstream(`${FROM}${file}.glb`)));
   const [pos, extra, idx]: [number[], number[], number[]] = [[], [], []];
   for (const mesh of doc.getRoot().listMeshes())
@@ -33,6 +33,10 @@ for (const [name, [file, scale]] of Object.entries(GUNS)) {
       }
       for (let k = 0; k < i.getCount(); k++) idx.push(base + i.getScalar(k));
     }
-  out[name] = pack({ pos: Float32Array.from(pos), extra: Float32Array.from(extra), idx: Uint32Array.from(idx) }, 900, name);
-}
+  out[name] = pack(
+    { pos: Float32Array.from(pos), extra: Float32Array.from(extra), idx: Uint32Array.from(idx) },
+    900,
+    name,
+  );
+});
 await Bun.write('src/assets/guns.json', JSON.stringify(out));

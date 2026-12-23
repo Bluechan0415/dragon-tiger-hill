@@ -54,8 +54,8 @@ import {
   type Texture,
 } from 'three/webgpu';
 
-import { type Packer, type Part, plain } from '../core/geo';
 import { dress } from '../core/dress';
+import { type Packer, type Part, plain } from '../core/geo';
 import { grade } from '../core/grade';
 import { PANES, paneTexture } from '../core/panes';
 import { U } from '../core/shared';
@@ -66,7 +66,7 @@ import { signAtlas } from './signs';
 
 const mapUV = (xz: Nd) => vec2(xz.x.sub(BOUNDS.minX).div(SIZE.x), xz.y.sub(BOUNDS.minZ).div(SIZE.z));
 /** Sky colour in a direction, with the powers unrolled into multiplications. */
-export const skyLite = Fn(([d]: [Nd]) => {
+const skyLite = Fn(([d]: [Nd]) => {
   const h = saturate(d.y);
   const s = saturate(dot(d, U.sunDir));
   const s2 = s.mul(s).toVar();
@@ -74,13 +74,7 @@ export const skyLite = Fn(([d]: [Nd]) => {
   const s16 = s4.mul(s4).mul(s4).mul(s4).toVar();
   const band = oneMinus(saturate(h.mul(2.6)));
   return mix(U.horizon, U.zenith, sqrt(h)).add(
-    U.glow.mul(
-      s4
-        .mul(s)
-        .mul(band.mul(band).add(0.25))
-        .mul(0.55)
-        .add(s16.mul(s16).mul(s16).mul(0.7)),
-    ),
+    U.glow.mul(s4.mul(s).mul(band.mul(band).add(0.25)).mul(0.55).add(s16.mul(s16).mul(s16).mul(0.7))),
   );
 });
 const away = positionWorld.sub(cameraPosition);
@@ -89,7 +83,9 @@ const haze = Fn(([c]: [Nd]) => {
   const dist = away.length().toVar();
   const s = saturate(dot(away, U.sunDir).div(dist)).toVar();
   const s4 = s.mul(s).mul(s).mul(s);
-  const low = oneMinus(saturate(positionWorld.y.div(160))).mul(0.75).add(0.4);
+  const low = oneMinus(saturate(positionWorld.y.div(160)))
+    .mul(0.75)
+    .add(0.4);
   const f = oneMinus(dist.mul(U.fogDensity).mul(low).negate().exp());
   const tint = mix(U.horizon, U.zenith, 0.2)
     .add(U.glow.mul(s4.mul(0.5)))
@@ -131,6 +127,56 @@ const above = (bias: number) =>
 const basic = (nodes: Record<string, Nd>, p: MeshBasicMaterialParameters = {}): Material =>
   Object.assign(new MeshBasicNodeMaterial({ fog: false, ...p }), nodes);
 
+const sunlight = (n: Nd, wrap = 0) =>
+  U.sunCol.mul(U.sunPower.mul(1 / Math.PI)).mul(
+    saturate(
+      dot(n, U.sunDir)
+        .add(wrap)
+        .div(1 + wrap),
+    ),
+  );
+const soaked = (n: Nd) => mix(1, 0.62, saturate(n.y).mul(0.75).add(0.25).mul(U.wet));
+/** A cheap sheen, so wet ground and glass answer to the sky. */
+const sheen = (n: Nd, amount: Num) => {
+  const V = normalize(away);
+  const f = oneMinus(saturate(dot(V, n).negate())).toVar();
+  const f2 = f.mul(f).toVar();
+  return skyLite(reflect(V, n)).mul(f2.mul(f2).mul(f).mul(0.9).add(0.05)).mul(amount);
+};
+/** Where the wind has pushed a leaf. */
+const swayed = () => {
+  const push = sin(
+    U.t
+      .mul(U.gust.mul(2.4).add(1.1))
+      .add(positionLocal.x.mul(0.4))
+      .add(positionLocal.y.mul(0.5))
+      .add(float(instanceIndex).mul(1.7)),
+  );
+  return positionLocal.add(
+    vec3(U.wind.x, U.gust.mul(-0.12), U.wind.y)
+      .mul(U.gust.mul(0.9).add(0.12))
+      .mul(push.mul(0.45).add(U.gust.mul(0.6)))
+      .mul(attribute('aux', 'vec4').x),
+  );
+};
+
+const blob = (): Material => {
+  const p = uv().sub(0.5).mul(2);
+  const r = saturate(oneMinus(dot(p, p)));
+  return basic(
+    {
+      fragmentNode: vec4(
+        vec3(0),
+        r
+          .mul(r)
+          .mul(0.62)
+          .mul(oneMinus(saturate(away.length().div(70)))),
+      ),
+    },
+    { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 },
+  );
+};
+
 export async function createLite(sun: DirectionalLight, size: number) {
   const N = noiseTexture(256);
   const S = await surfaces(size);
@@ -148,22 +194,6 @@ export async function createLite(sun: DirectionalLight, size: number) {
       texture(depthTexture, shadowCoord.xy).compare(shadowCoord.z),
     ),
   });
-  const sunlight = (n: Nd, wrap = 0) =>
-    U.sunCol.mul(U.sunPower.mul(1 / Math.PI)).mul(
-      saturate(
-        dot(n, U.sunDir)
-          .add(wrap)
-          .div(1 + wrap),
-      ),
-    );
-  const soaked = (n: Nd) => mix(1, 0.62, saturate(n.y).mul(0.75).add(0.25).mul(U.wet));
-  /** A cheap sheen, so wet ground and glass answer to the sky. */
-  const sheen = (n: Nd, amount: Num) => {
-    const V = normalize(away);
-    const f = oneMinus(saturate(dot(V, n).negate())).toVar();
-    const f2 = f.mul(f).toVar();
-    return skyLite(reflect(V, n)).mul(f2.mul(f2).mul(f).mul(0.9).add(0.05)).mul(amount);
-  };
 
   // Everything built: walls, windows, shops, paving, street furniture and neon
   const city = () => {
@@ -173,17 +203,30 @@ export async function createLite(sun: DirectionalLight, size: number) {
     const pane = step(1.5, looks);
     const shop = step(8.5, looks);
     const cell = floor(uv());
-    const h = hash(cell.x.mul(17.13).add(cell.y.mul(131.7)).add(floor(tag.w.mul(255).add(0.5)).mul(3.77))).toVar();
+    const h = hash(
+      cell.x
+        .mul(17.13)
+        .add(cell.y.mul(131.7))
+        .add(floor(tag.w.mul(255).add(0.5)).mul(3.77)),
+    ).toVar();
     const lit = step(h, tag.z.mul(U.night.mul(0.85).add(0.1))).mul(oneMinus(shop));
     const look = floor(fract(h.mul(91.7)).mul(looks)).add(lit.mul(looks));
-    const t = texture(panes, uv()).depth(layer.add(look.mul(pane))).toVar();
+    const t = texture(panes, uv())
+      .depth(layer.add(look.mul(pane)))
+      .toVar();
     const glassy = smoothstep(0.2, 0.5, t.a);
     const glow = max(t.a.mul(2).sub(1), 0);
     const grime = nse(vec2(wp.x.add(wp.z).mul(0.027), wp.y.mul(0.013).add(wp.z.mul(0.019)))).r;
-    const paint = t.rgb.mul(mix(vc.rgb, vec3(1), glassy)).mul(mix(mix(0.72, 1.14, grime), 1, glassy)).toVar();
+    const paint = t.rgb
+      .mul(mix(vc.rgb, vec3(1), glassy))
+      .mul(mix(mix(0.72, 1.14, grime), 1, glassy))
+      .toVar();
     const flicker = step(vc.a.oneMinus(), hash(floor(U.t.mul(14)).add(tag.w.mul(97))).add(0.001));
     const self = mix(
-      paint.mul(tag.z.mul(12)).mul(mix(vc.a, 1, U.night)).mul(flicker.mul(0.85).add(0.15)),
+      paint
+        .mul(tag.z.mul(12))
+        .mul(mix(vc.a, 1, U.night))
+        .mul(flicker.mul(0.85).add(0.15)),
       t.rgb
         .mul(glow)
         .mul(fract(h.mul(457.3)).mul(0.6).add(0.55))
@@ -191,11 +234,19 @@ export async function createLite(sun: DirectionalLight, size: number) {
       pane,
     );
     const high = varying(normalAbove());
-    const light = sunlight(n).mul(cast).add(ambient(n)).add(pools(wp, n, high));
+    const light = sunlight(n)
+      .mul(cast)
+      .add(ambient(n))
+      .add(pools(wp, n, high));
     const facing = oneMinus(abs(dot(normalize(away), n)));
     const mirror = mix(U.horizon, U.zenith, 0.4)
       .mul(facing.mul(facing).mul(facing).add(0.05))
-      .mul(glassy.mul(oneMinus(glow)).mul(0.6).add(U.wet.mul(saturate(n.y)).mul(0.45)));
+      .mul(
+        glassy
+          .mul(oneMinus(glow))
+          .mul(0.6)
+          .add(U.wet.mul(saturate(n.y)).mul(0.45)),
+      );
     return basic({ fragmentNode: done(paint.mul(soaked(n)).mul(light).add(self).add(mirror)) });
   };
 
@@ -241,10 +292,18 @@ export async function createLite(sun: DirectionalLight, size: number) {
     const tap = (high: number, power: number) =>
       texture(sparkTex, mapUV(wp.xz.add(slope.mul(high))))
         .level(clamp(reach.mul(high / 16).add(1.1), 1.1, 4))
-        .rgb.mul(reach.mul(high / 18).add(1).min(3))
+        .rgb.mul(
+          reach
+            .mul(high / 18)
+            .add(1)
+            .min(3),
+        )
         .mul(power);
     const neon = tap(3.2, 6).add(tap(8, 4.6)).mul(U.night);
-    const light = sunlight(still).mul(cast).add(ambient(still)).add(pools(wp, vec3(0, 1, 0), vc.a.mul(27)));
+    const light = sunlight(still)
+      .mul(cast)
+      .add(ambient(still))
+      .add(pools(wp, vec3(0, 1, 0), vc.a.mul(27)));
     return basic({
       fragmentNode: done(
         col
@@ -270,37 +329,32 @@ export async function createLite(sun: DirectionalLight, size: number) {
       .mul(mix(0.75, 1.25, b.g))
       .mul(mix(vec3(1), mix(vec3(0.62, 0.66, 0.6), vec3(1.25, 0.95, 0.72), bare), flat))
       .mul(mix(0.3, 1, flat));
-    const light = sunlight(n).mul(cast).add(ambient(n)).add(pools(wp, vec3(0, 1, 0), float(0)));
+    const light = sunlight(n)
+      .mul(cast)
+      .add(ambient(n))
+      .add(pools(wp, vec3(0, 1, 0), float(0)));
     return basic({ fragmentNode: done(col.mul(soaked(n)).mul(light)) });
   };
 
-  /** Where the wind has pushed a leaf. */
-  const swayed = () => {
-    const push = sin(
-      U.t
-        .mul(U.gust.mul(2.4).add(1.1))
-        .add(positionLocal.x.mul(0.4))
-        .add(positionLocal.y.mul(0.5))
-        .add(float(instanceIndex).mul(1.7)),
-    );
-    return positionLocal.add(
-      vec3(U.wind.x, U.gust.mul(-0.12), U.wind.y)
-        .mul(U.gust.mul(0.9).add(0.12))
-        .mul(push.mul(0.45).add(U.gust.mul(0.6)))
-        .mul(attribute('aux', 'vec4').x),
-    );
-  };
   const leaf = () => {
     const t = texture(leaves, uv());
     const n = normalWorld;
-    const col = t.rgb.mul(vc.rgb).mul(LEAF).mul(mix(0.75, 1.3, nse(wp.xz.mul(0.05)).r));
+    const col = t.rgb
+      .mul(vc.rgb)
+      .mul(LEAF)
+      .mul(mix(0.75, 1.3, nse(wp.xz.mul(0.05)).r));
     const back = saturate(dot(normalize(away), U.sunDir)).toVar();
     const light = sunlight(n, 0.4)
       .mul(cast)
       .add(ambient(n).mul(0.8))
       .add(pools(wp, vec3(0, 1, 0), above(0.6)).mul(0.9))
       .add(U.sunCol.mul(back.mul(back).mul(back).mul(back).mul(0.45)));
-    const alpha = saturate(t.a.sub(0.42).div(max(fwidth(t.a), 0.02)).add(0.5));
+    const alpha = saturate(
+      t.a
+        .sub(0.42)
+        .div(max(fwidth(t.a), 0.02))
+        .add(0.5),
+    );
     return basic(
       {
         positionNode: swayed(),
@@ -315,19 +369,21 @@ export async function createLite(sun: DirectionalLight, size: number) {
     const t = texture(signs, uv());
     const on = step(tag.y, hash(floor(U.t.mul(12)).add(tag.x.mul(41))));
     const n = normalWorld;
-    const light = sunlight(n).mul(cast).add(ambient(n)).add(pools(wp, n, varying(normalAbove())));
-    const self = t.rgb
-      .mul(t.rgb)
-      .mul(tag.z.mul(12))
-      .mul(on.mul(0.9).add(0.1))
-      .mul(U.night.mul(0.95).add(0.05));
+    const light = sunlight(n)
+      .mul(cast)
+      .add(ambient(n))
+      .add(pools(wp, n, varying(normalAbove())));
+    const self = t.rgb.mul(t.rgb).mul(tag.z.mul(12)).mul(on.mul(0.9).add(0.1)).mul(U.night.mul(0.95).add(0.05));
     return basic({ fragmentNode: done(t.rgb.mul(0.55).mul(light).add(self)) }, { side: DoubleSide });
   };
   const decal = () => {
     const t = texture(signs, uv());
     const wear = nse(wp.xz.mul(0.7)).b.mul(0.7).add(0.35).min(1);
     const n = normalWorld;
-    const light = sunlight(n).mul(cast).add(ambient(n)).add(pools(wp, n, float(0)));
+    const light = sunlight(n)
+      .mul(cast)
+      .add(ambient(n))
+      .add(pools(wp, n, float(0)));
     return basic(
       { fragmentNode: done(mix(vc.rgb, t.rgb.mul(vc.rgb), tag.x).mul(light), mix(1, t.a, tag.x).mul(wear)) },
       { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 },
@@ -357,7 +413,10 @@ export async function createLite(sun: DirectionalLight, size: number) {
     );
     const n = normalWorld;
     const shiny = saturate(aux.x.sub(0.5).mul(-3)).add(aux.y.mul(0.5));
-    const light = sunlight(n).mul(cast).add(ambient(n)).add(pools(wp, n, above(0.35)).mul(0.9));
+    const light = sunlight(n)
+      .mul(cast)
+      .add(ambient(n))
+      .add(pools(wp, n, above(0.35)).mul(0.9));
     const self = paint
       .mul(aux.z)
       .mul(lamp)
@@ -367,14 +426,27 @@ export async function createLite(sun: DirectionalLight, size: number) {
   /** Tree trunks: the same light without lamps or shine. */
   const wood = () => {
     const n = normalWorld;
-    const light = sunlight(n).mul(cast).add(ambient(n)).add(pools(wp, n, above(1)));
+    const light = sunlight(n)
+      .mul(cast)
+      .add(ambient(n))
+      .add(pools(wp, n, above(1)));
     return basic({ fragmentNode: done(attribute('color', 'vec3').mul(light)) });
   };
   const person = (map: Texture, _normal: Texture, crew: boolean): Material => {
     const t = dress(texture(map, uv()), crew);
     const n = normalWorld;
-    const light = sunlight(n, 0.15).mul(cast).add(ambient(n)).add(pools(wp, n, above(0.35)));
-    return basic({ fragmentNode: done(t.rgb.mul(1.12).mul(mix(1, 0.8, U.wet)).mul(light)) });
+    const light = sunlight(n, 0.15)
+      .mul(cast)
+      .add(ambient(n))
+      .add(pools(wp, n, above(0.35)));
+    return basic({
+      fragmentNode: done(
+        t.rgb
+          .mul(1.12)
+          .mul(mix(1, 0.8, U.wet))
+          .mul(light),
+      ),
+    });
   };
   /** Distant trees: a picture of the tree that always faces the camera. */
   const impostor = (atlas: Texture): Material => {
@@ -386,13 +458,22 @@ export async function createLite(sun: DirectionalLight, size: number) {
     const wide = p.x.mul(turn.z).mul(root.w);
     const tall = p.y.mul(turn.w).mul(root.w);
     const show = step(turn.y.mul(255), gap);
-    const bend = p.y.mul(p.y).mul(U.gust).mul(sin(U.t.mul(1.7).add(turn.x.mul(91)))).mul(0.5);
+    const bend = p.y
+      .mul(p.y)
+      .mul(U.gust)
+      .mul(sin(U.t.mul(1.7).add(turn.x.mul(91))))
+      .mul(0.5);
     const at = vec3(
       root.x.add(side.x.mul(wide)).add(U.wind.x.mul(bend)),
       root.y.add(tall),
       root.z.add(side.y.mul(wide)).add(U.wind.y.mul(bend)),
     );
-    const cell = vec2(uv().x.add(floor(turn.x.mul(4.99))).div(5), oneMinus(uv().y));
+    const cell = vec2(
+      uv()
+        .x.add(floor(turn.x.mul(4.99)))
+        .div(5),
+      oneMinus(uv().y),
+    );
     const t = texture(atlas, cell);
     const lean = varying(vec3(side.x.mul(p.x).mul(1.5), p.y.mul(0.9).add(0.15), side.y.mul(p.x).mul(1.5)));
     const n = normalize(lean);
@@ -400,9 +481,17 @@ export async function createLite(sun: DirectionalLight, size: number) {
       .mul(oneMinus(saturate(oneMinus(varying(p.y)).mul(0.6))))
       .add(ambient(n).mul(0.8))
       .add(pools(wp, vec3(0, 1, 0), varying(tall)).mul(0.8));
-    const alpha = saturate(t.a.sub(0.4).div(max(fwidth(t.a), 0.05)).add(0.5));
+    const alpha = saturate(
+      t.a
+        .sub(0.4)
+        .div(max(fwidth(t.a), 0.05))
+        .add(0.5),
+    );
     const seen = t.rgb.div(max(t.a, 0.2));
-    const col = seen.mul(seen).mul(LEAF).mul(mix(0.75, 1.3, varying(nse(root.xz.mul(0.05)).level(0).r)));
+    const col = seen
+      .mul(seen)
+      .mul(LEAF)
+      .mul(mix(0.75, 1.3, varying(nse(root.xz.mul(0.05)).level(0).r)));
     return basic(
       {
         positionNode: mix(vec3(0, -900, 0), at, show),
@@ -418,7 +507,11 @@ export async function createLite(sun: DirectionalLight, size: number) {
       .rg.sub(0.5)
       .toVar();
     const calm = float(1).div(away.length().mul(0.0016).add(1));
-    const tilt = a.mul(0.6).add(b.mul(0.8)).mul(mix(0.34, 1.05, U.storm)).mul(calm);
+    const tilt = a
+      .mul(0.6)
+      .add(b.mul(0.8))
+      .mul(mix(0.34, 1.05, U.storm))
+      .mul(calm);
     const n = normalize(vec3(tilt.x, 1, tilt.y)).toVar();
     const V = normalize(away);
     const R = reflect(V, n).toVar();
@@ -428,7 +521,10 @@ export async function createLite(sun: DirectionalLight, size: number) {
     const hy = max(R.y.mul(k), 0).div(plane.tall);
     const t = texture(skyline, vec2(wp.x.add(R.x.mul(k)).div(plane.span).add(0.5), oneMinus(hy)));
     const mask = step(R.z, -0.02).mul(step(hy, 0.98)).mul(t.a);
-    const towers = t.rgb.mul(t.rgb).mul(U.night.mul(2.6)).add(U.horizon.mul(0.22).mul(oneMinus(U.night)));
+    const towers = t.rgb
+      .mul(t.rgb)
+      .mul(U.night.mul(2.6))
+      .add(U.horizon.mul(0.22).mul(oneMinus(U.night)));
     const up = normalize(vec3(R.x, max(R.y, 0.02), R.z));
     const deep = mix(vec3(0.012, 0.05, 0.055), vec3(0.04, 0.09, 0.085), oneMinus(U.night));
     const foam = smoothstep(0.3, 0.52, a.x.add(b.y).add(0.1)).mul(U.storm).mul(calm);
@@ -442,14 +538,6 @@ export async function createLite(sun: DirectionalLight, size: number) {
     });
   };
   /** Soft dark patch under anything that moves, since the cached shadow map only holds what stands still. */
-  const blob = (): Material => {
-    const p = uv().sub(0.5).mul(2);
-    const r = saturate(oneMinus(dot(p, p)));
-    return basic(
-      { fragmentNode: vec4(vec3(0), r.mul(r).mul(0.62).mul(oneMinus(saturate(away.length().div(70))))) },
-      { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 },
-    );
-  };
   const mats: Record<string, Material> = {
     city: city(),
     road: road(),

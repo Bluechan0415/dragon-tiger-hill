@@ -108,7 +108,6 @@ export class Director {
     this.prop('scooter');
     if (this.mission?.id === 'm3') this.prop('minibus');
     if (this.mission?.id === 'm5') this.prop('coupe');
-
   }
 
   /** Lines up the next chapter after a pause for breath. */
@@ -217,8 +216,7 @@ export class Director {
   private show() {
     const step = this.step;
     if (!step || !this.run || !this.mission) return;
-    const total =
-      step.kind === 'rings' || step.kind === 'clear' ? step.count : step.kind === 'chase' ? step.health : 0;
+    const total = step.kind === 'rings' || step.kind === 'clear' ? step.count : step.kind === 'chase' ? step.health : 0;
     world.set(Objective, {
       text: step.text,
       progress: this.run.progress,

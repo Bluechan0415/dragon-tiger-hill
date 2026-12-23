@@ -171,7 +171,21 @@ export async function loadCast(
 const at = (b: BoneName) => BONES.indexOf(b) * 3;
 
 /** Everything above the belt, which takes up the shooting stance while the legs keep walking. */
-const UPPER = ['spine', 'chest', 'ribs', 'neck', 'head', 'clavL', 'armL', 'foreL', 'handL', 'clavR', 'armR', 'foreR', 'handR'] as const;
+const UPPER = [
+  'spine',
+  'chest',
+  'ribs',
+  'neck',
+  'head',
+  'clavL',
+  'armL',
+  'foreL',
+  'handL',
+  'clavR',
+  'armR',
+  'foreR',
+  'handR',
+] as const;
 const STANCES = new Map<ClipName, Map<BoneName, Quaternion>>();
 /** An arms-forward pose, read once from the first frame of its clip. */
 function stance(clipName: 'photo' | 'rifle') {
@@ -297,7 +311,8 @@ export class Person {
   update(dt: number) {
     this.mixer.update(dt);
     if (this.aim < 0.01) return;
-    for (const [name, pose] of stance(this.long ? 'rifle' : 'photo')) this.bones.get(name)?.quaternion.slerp(pose, this.aim);
+    for (const [name, pose] of stance(this.long ? 'rifle' : 'photo'))
+      this.bones.get(name)?.quaternion.slerp(pose, this.aim);
     this.bones.get('ribs')?.quaternion.premultiply(tilt.setFromAxisAngle(SIDEWAYS, -this.pitch * this.aim));
   }
   /** Picks how much detail to draw, given the distance to the camera in metres. */

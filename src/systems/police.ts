@@ -169,13 +169,13 @@ export class Police {
           const spot = this.nav.wander(this.known, this.lost < 3 ? 2 : 16);
           if (spot) g.agent.requestMoveTarget(spot);
         }
-      }
-      else if (!active || close) g.agent.resetMoveTarget();
+      } else if (!active || close) g.agent.resetMoveTarget();
       g.agent.maxSpeed = shooting ? 3 : 5.9;
     }
     const v = g.agent.velocity();
     const speed = Math.hypot(v.x, v.z);
-    const face = g.sees && (shooting || speed < 0.4) ? Math.atan2(dx, dz) : speed > 0.3 ? Math.atan2(v.x, v.z) : g.heading;
+    const face =
+      g.sees && (shooting || speed < 0.4) ? Math.atan2(dx, dz) : speed > 0.3 ? Math.atan2(v.x, v.z) : g.heading;
     g.heading += wrapPi(face - g.heading) * Math.min(1, dt * 7);
     root.rotation.y = g.heading;
     g.person.hold(force.armed ? this.sidearm : null, this.material);
@@ -240,7 +240,7 @@ export class Police {
     const [tx, tz] = ahead ?? [fx, fz];
     const aim = wrapPi(Math.atan2(tx - car.position.x, tz - car.position.z) - car.heading);
     const steer = clamp(aim * 1.7, -1, 1);
-    const fast = Math.abs(aim) > 0.7 ? 7 : u.sees && d < 14 ? Math.max(4, player.speed + 3) : 22;
+    const fast = Math.abs(aim) > 0.7 ? 7 : u.sees && d < 14 ? Math.max(4, player.speed + 3) : 20;
     let throttle = active ? clamp((fast - car.speed) * 0.35, -1, 1) : 0;
     u.stuck = active && Math.abs(car.speed) < 0.8 && d > 7 ? u.stuck + dt : 0;
     if (u.stuck > 1.6) {

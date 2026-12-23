@@ -38,9 +38,9 @@ import { CameraRig } from '../systems/camera';
 import { Combat, gunShapes } from '../systems/combat';
 import { Crowd } from '../systems/crowd';
 import { Effects, GROW_LAMP, PLAIN, tigerGeometry } from '../systems/effects';
-import { Navigation } from '../systems/navigation';
 import { Gunmen, type Shot } from '../systems/gunmen';
 import { Input, type Intent } from '../systems/input';
+import { Navigation } from '../systems/navigation';
 import { Police } from '../systems/police';
 import { SPOTS } from '../world/campus';
 import { FOOTPRINTS } from '../world/city';
@@ -296,7 +296,8 @@ export class Game {
     for (const gun of save.guns) this.combat.give(gun, GUNS[gun].magazine * 4);
     const start = Math.min(save.chapter, 5);
     if (start >= 1 && start < 5) {
-      const at = start === 2 ? { x: -9, y: 11.6, z: -203 } : start === 4 ? { x: -10, y: 3.6, z: -322 } : SPOTS.forecourt;
+      const at =
+        start === 2 ? { x: -9, y: 11.6, z: -203 } : start === 4 ? { x: -10, y: 3.6, z: -322 } : SPOTS.forecourt;
       this.player.teleport(at.x, at.y, at.z, 0);
     }
     this.rig.snap(this.player.position, this.player.heading);
@@ -539,7 +540,14 @@ export class Game {
     const eye = v ? v.model.half[1] * 1.5 + 0.55 : 1.52;
     const aiming = this.combat.aiming && !v;
     // a ceiling overhead means a corridor, where a closer and wider shot shows more of the room
-    const indoors = !v && castWorld(this.physics, new Vector3(player.position.x, player.position.y + 1.9, player.position.z), new Vector3(0, 1, 0), 5) !== null;
+    const indoors =
+      !v &&
+      castWorld(
+        this.physics,
+        new Vector3(player.position.x, player.position.y + 1.9, player.position.z),
+        new Vector3(0, 1, 0),
+        5,
+      ) !== null;
     const front = photo
       ? { distance: 0.4, fov: 34, side: 0 }
       : aiming
@@ -584,7 +592,10 @@ export class Game {
     const d = this.player.position.distanceTo(s.from);
     this.effects.shot(s.from, s.to);
     this.combat.quiet = 0;
-    this.sound.cue(s.gun === 'shotgun' ? 'shotgun-1' : `${s.gun}-${Math.random() < 0.5 ? 1 : 2}`, clamp(1 - d / 90) * 0.75);
+    this.sound.cue(
+      s.gun === 'shotgun' ? 'shotgun-1' : `${s.gun}-${Math.random() < 0.5 ? 1 : 2}`,
+      clamp(1 - d / 90) * 0.75,
+    );
     this.crowd.scare(s.from.x, s.from.y, s.from.z, 55);
     if (!s.hit) return;
     const v = this.player.vehicle;
@@ -917,7 +928,8 @@ export class Game {
     U.player.value.copy(this.player.position);
     this.appear();
     const farm = SPOTS.farm;
-    const inside = this.player.position.y > 100 && Math.hypot(this.player.position.x - farm.x, this.player.position.z - farm.z) < 26;
+    const inside =
+      this.player.position.y > 100 && Math.hypot(this.player.position.x - farm.x, this.player.position.z - farm.z) < 26;
     this.effects.hue.lerp(inside ? GROW_LAMP : PLAIN, 0.06);
     this.effects.light(this.player.position, this.camera.position, this.player.vehicle === null);
     for (const e of this.extras) if (e.root.position.distanceToSquared(this.camera.position) < 8000) e.update(dt);
@@ -928,7 +940,12 @@ export class Game {
   private appear() {
     const eye = this.camera.position;
     const { player, garage, crowd, police, blobs } = this;
-    const people = [...this.extras, ...crowd.walks.map((w) => w.person), ...police.guards.map((g) => g.person), ...this.gunmen.list.map((g) => g.person)];
+    const people = [
+      ...this.extras,
+      ...crowd.walks.map((w) => w.person),
+      ...police.guards.map((g) => g.person),
+      ...this.gunmen.list.map((g) => g.person),
+    ];
     for (const p of people) {
       const from = p.root.position.distanceTo(eye);
       p.seen(from);

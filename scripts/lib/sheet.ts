@@ -20,12 +20,19 @@ export async function contactSheet(
   const cells = await Promise.all(
     shots.map(async ({ image, caption }, i) => {
       const cell = sharp(image).resize(width, height);
-      const input = await (caption ? cell.composite([{ input: label(caption, width), left: 0, top: 0 }]) : cell).toBuffer();
+      const input = await (
+        caption ? cell.composite([{ input: label(caption, width), left: 0, top: 0 }]) : cell
+      ).toBuffer();
       return { input, left: (i % columns) * width, top: Math.floor(i / columns) * height };
     }),
   );
   await sharp({
-    create: { width: columns * width, height: Math.ceil(shots.length / columns) * height, channels: 3, background: '#000' },
+    create: {
+      width: columns * width,
+      height: Math.ceil(shots.length / columns) * height,
+      channels: 3,
+      background: '#000',
+    },
   })
     .composite(cells)
     .jpeg({ quality: 86 })

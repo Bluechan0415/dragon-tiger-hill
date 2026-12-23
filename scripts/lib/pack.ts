@@ -4,11 +4,7 @@ import { MeshoptSimplifier } from 'meshoptimizer';
 await MeshoptSimplifier.ready;
 const b64 = (a: ArrayBufferView) => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64');
 
-export function pack(
-  g: { pos: Float32Array; extra: Float32Array; idx: Uint32Array },
-  tris: number,
-  label: string,
-) {
+export function pack(g: { pos: Float32Array; extra: Float32Array; idx: Uint32Array }, tris: number, label: string) {
   const [lod] = MeshoptSimplifier.simplifyWithAttributes(
     g.idx,
     g.pos,

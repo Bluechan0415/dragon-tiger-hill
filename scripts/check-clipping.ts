@@ -24,21 +24,20 @@ const { values } = parseArgs({
 });
 const game = await openGame({ page: values.page, tier: 'high', title: true, size: '320x180' });
 const { meshes, lanes, solid } = await game.page.evaluate(() => {
-  const encode = (a: ArrayBufferView) => {
-    const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
-    let s = '';
-    for (let i = 0; i < b.length; i += 32_768) s += String.fromCodePoint(...b.subarray(i, i + 32_768));
-    return btoa(s);
-  };
+  const { positions, indices } = window.collision();
   return {
-    meshes: window.game.survey().map((m) => ({ name: m.name, p: encode(m.position), i: encode(m.index) })),
+    meshes: window.game.survey().map((m) => ({
+      name: m.name,
+      p: new Uint8Array(m.position.buffer).toBase64(),
+      i: new Uint8Array(m.index.buffer).toBase64(),
+    })),
     lanes: window.game.lanes(),
-    solid: { p: encode(window.collision().positions), i: encode(window.collision().indices) },
+    solid: { p: new Uint8Array(positions.buffer).toBase64(), i: new Uint8Array(indices.buffer).toBase64() },
   };
 });
 await game.close();
 
-const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.codePointAt(0) ?? 0).buffer;
+const bytes = (s: string) => Uint8Array.fromBase64(s).buffer;
 const COVER = new Set(['road', 'walk', 'paver', 'tile']);
 const SOFT = new Set(['leaf', 'glass', 'decal', 'neon', 'sign']);
 const join = (keep: (name: string) => boolean) => {
@@ -109,7 +108,14 @@ for (let t = 0; t < cover.owner.length; t++) {
       if (ground && ground.distance < 1.6 - 0.005)
         found.push({ kind: 'poke', what: cover.owner[t], x: q.x, y: q.y, z: q.z, by: 1.6 - ground.distance });
       else if (ground && ground.distance < 1.6 + 0.035)
-        found.push({ kind: 'flicker', what: `${cover.owner[t]} on terrain`, x: q.x, y: q.y, z: q.z, by: ground.distance - 1.6 });
+        found.push({
+          kind: 'flicker',
+          what: `${cover.owner[t]} on terrain`,
+          x: q.x,
+          y: q.y,
+          z: q.z,
+          by: ground.distance - 1.6,
+        });
       const floor = physical.raycastFirst(ray, DoubleSide);
       const step = floor ? 1.6 - floor.distance : -9;
       // a bench or planter standing on the paving is drawn at the height it is felt, which is fine
@@ -117,12 +123,20 @@ for (let t = 0; t < cover.owner.length; t++) {
       const furniture = floor && top && Math.abs(top.distance - floor.distance) < 0.35;
       // the Main Building's upper floor has no stairs, so nobody ever stands on it
       if (Math.abs(step) > 0.3 && !furniture && !(cover.owner[t] === 'tile' && q.y > 60))
-        found.push({ kind: 'uneven', what: `${cover.owner[t]} against its collision`, x: q.x, y: q.y, z: q.z, by: step });
+        found.push({
+          kind: 'uneven',
+          what: `${cover.owner[t]} against its collision`,
+          x: q.x,
+          y: q.y,
+          z: q.z,
+          by: step,
+        });
       ray.origin.y = q.y + 0.05;
       for (const hit of built.bvh.raycast(ray, DoubleSide, 0, 0.1)) {
         const other = built.owner[hit.faceIndex ?? 0];
         const gap = Math.abs(hit.distance - 0.05);
-        if (gap > 0.012 || (gap < 1e-4 && other === cover.owner[t]) || (hit.face?.normal.dot(n) ?? 0) < 0.9999) continue;
+        if (gap > 0.012 || (gap < 1e-4 && other === cover.owner[t]) || (hit.face?.normal.dot(n) ?? 0) < 0.9999)
+          continue;
         found.push({ kind: 'flicker', what: `${cover.owner[t]} on ${other}`, x: q.x, y: q.y, z: q.z, by: gap });
         break;
       }
@@ -140,7 +154,8 @@ for (const lane of lanes)
     for (const height of lane.heights) {
       ray.origin.copy(a).setY(a.y + height);
       const snag = physical.raycastFirst(ray, DoubleSide, 0, length);
-      if (snag) found.push({ kind: 'snag', what: lane.name, x: snag.point.x, y: snag.point.y, z: snag.point.z, by: height });
+      if (snag)
+        found.push({ kind: 'snag', what: lane.name, x: snag.point.x, y: snag.point.y, z: snag.point.z, by: height });
       const hit = built.bvh.raycastFirst(ray, DoubleSide, 0, length);
       const hill = land.bvh.raycastFirst(ray, DoubleSide, 0, length);
       const first = hit ?? hill;

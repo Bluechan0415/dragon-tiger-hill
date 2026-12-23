@@ -27,7 +27,7 @@ import {
 import type { Color } from 'three/webgpu';
 import {
   BackSide,
-  DirectionalLight,
+  type DirectionalLight,
   Mesh,
   MeshBasicNodeMaterial,
   PMREMGenerator,

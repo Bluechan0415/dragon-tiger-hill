@@ -14,10 +14,7 @@ import { signUV } from './signs';
 const at = (r: Road, i: number, o: number, y = 0): V3 => [r.x[i] - r.tz[i] * o, r.y[i] + y, r.z[i] + r.tx[i] * o];
 const other = (r: Road, x: number, z: number, pad: number, higherOnly = false, walks = false) =>
   roadsNear(x, z, 16).some(
-    (n) =>
-      n.road !== r &&
-      (!higherOnly || outranks(n.road, r)) &&
-      n.d < n.road.hw + (walks ? n.road.walk : 0) + pad,
+    (n) => n.road !== r && (!higherOnly || outranks(n.road, r)) && n.d < n.road.hw + (walks ? n.road.walk : 0) + pad,
   );
 
 const flat = (p: V3): [number, number] => [p[0], p[2]];
@@ -34,7 +31,8 @@ const room =
       if (m !== null) least = Math.min(least, n.d - m);
     }
     if (!r.elevated)
-      for (const n of roadsNear(x, z, 12, true)) if (Math.abs(n.y - y) < 1) least = Math.min(least, n.d - n.road.hw - 0.4);
+      for (const n of roadsNear(x, z, 12, true))
+        if (Math.abs(n.y - y) < 1) least = Math.min(least, n.d - n.road.hw - 0.4);
     return least;
   };
 /** A carriageway gives way to busier carriageways. */
@@ -164,7 +162,8 @@ const heightOn = (slope: number) => (z: number) => z * slope + 0.02;
 const lift = (p: V3, y: number): V3 => [p[0], p[1] + y, p[2]];
 
 /** Whether a flyover touches down here, so nothing may be built across its mouth. */
-const underFlyover = (p: V3) => roadsNear(p[0], p[2], 12, true).some((n) => Math.abs(n.y - p[1]) < 4 && n.d < n.road.hw + 1.4);
+const underFlyover = (p: V3) =>
+  roadsNear(p[0], p[2], 12, true).some((n) => Math.abs(n.y - p[1]) < 4 && n.d < n.road.hw + 1.4);
 /** Retaining walls uphill and railings downhill, wherever the road is cut into the slope. */
 function hillside(k: Kit, r: Road, s: number) {
   const e = verge(r) + 0.3;
@@ -206,7 +205,12 @@ function hillside(k: Kit, r: Road, s: number) {
     if (!next || next.kind !== here.kind) continue;
     const [w1, q1, B] = [at(r, i + 1, s * e), at(r, i + 1, s * (e + 0.5)), next.height];
     if (here.kind === 'wall') {
-      both(rubble, lift(w1, -0.6), lift(w0, -0.6), lift(w0, A), lift(w1, B), [r.s[i + 1], 0, r.s[i], (A + B) / 2 + 0.6]);
+      both(rubble, lift(w1, -0.6), lift(w0, -0.6), lift(w0, A), lift(w1, B), [
+        r.s[i + 1],
+        0,
+        r.s[i],
+        (A + B) / 2 + 0.6,
+      ]);
       both(coping, lift(w1, B), lift(w0, A), lift(q0, A), lift(q1, B), [0, 0, STEP, 0.5]);
       both(rubble, lift(q1, B), lift(q0, A), lift(q0, A - 2.4), lift(q1, B - 2.4), [r.s[i + 1], 2.4, r.s[i], 0]);
       triQuad(w0, w1, lift(w1, B), lift(w0, A));
@@ -274,17 +278,21 @@ export function buildRoads(k: Kit) {
           continue;
         }
         if (!r.walk)
-          both({ mat: 'concrete' }, at(r, j, s * hw), at(r, i, s * hw), at(r, i, s * hw, -1.6), at(r, j, s * hw, -1.6), [
-            r.s[j],
-            1.6,
-            r.s[i],
-            0,
-          ]);
+          both(
+            { mat: 'concrete' },
+            at(r, j, s * hw),
+            at(r, i, s * hw),
+            at(r, i, s * hw, -1.6),
+            at(r, j, s * hw, -1.6),
+            [r.s[j], 1.6, r.s[i], 0],
+          );
         if (r.walk) {
-          const edges: [number, number] = s > 0 ? [hw, W] : [-W, -hw];
-          surface(k, r, i, 'walk', ...edges, KERB, path, clear);
+          const pave = (a: number, b: number, high: number, allowed: Room) => {
+            surface(k, r, i, 'walk', Math.min(a * s, b * s), Math.max(a * s, b * s), high, allowed, clear);
+          };
+          pave(hw, W, KERB, path);
           if (r.walk > 2.3 && Math.abs(naturalHeight(...flat(at(r, i, s * (W + 1.9)))) - r.y[i]) < 1.7)
-            surface(k, r, i, 'walk', ...(s > 0 ? [W, W + 1.9] : [-W - 1.9, -W]) as [number, number], KERB - 0.045, verges, clear);
+            pave(W, W + 1.9, KERB - 0.045, verges);
         }
         const wx = mx - r.tz[i] * s * (hw + r.walk / 2),
           wz = mz + r.tx[i] * s * (hw + r.walk / 2);

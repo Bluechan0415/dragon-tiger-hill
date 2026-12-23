@@ -2,7 +2,7 @@ import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 /** Vehicle catalogue. Bodies are bevelled extrusions of a side profile, then tapered and crowned like pressed steel. */
 import {
   Box3,
-  BufferGeometry,
+  type BufferGeometry,
   CylinderGeometry,
   ExtrudeGeometry,
   Matrix4,
@@ -13,8 +13,8 @@ import {
 } from 'three/webgpu';
 
 import carAsset from '../assets/car.json';
-import { hex, Kit, type RGB, type Style, type V3 } from '../core/geo';
 import { unpack } from '../core/baked';
+import { hex, Kit, type RGB, type Style, type V3 } from '../core/geo';
 import { simplify } from '../core/lod';
 
 const KINDS = ['taxi', 'sedan', 'coupe', 'patrol', 'van', 'minibus', 'bus', 'tram', 'scooter'] as const;

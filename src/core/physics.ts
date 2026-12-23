@@ -49,11 +49,7 @@ export function collisionMesh() {
         [1, -1],
         [1, 1],
         [-1, 1],
-      ].flatMap(([x, z]) => [
-        b.x + x * b.hx * c + z * b.hz * s,
-        b.y + y * b.hy,
-        b.z - x * b.hx * s + z * b.hz * c,
-      ]),
+      ].flatMap(([x, z]) => [b.x + x * b.hx * c + z * b.hz * s, b.y + y * b.hy, b.z - x * b.hx * s + z * b.hz * c]),
     );
     add(corners, [4, 6, 5, 4, 7, 6, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]);
   }

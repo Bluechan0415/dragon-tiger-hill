@@ -23,19 +23,19 @@ const { values } = parseArgs({
     out: { type: 'string', default: 'reports/tour.jpg' },
   },
 });
-const places = values.spots.includes(';') || /^-?\d/.test(values.spots)
+const listed = values.spots.includes(';') || /^-?\d/.test(values.spots);
+const places: readonly (readonly number[])[] = listed
   ? values.spots.split(';').map((s) => s.split(',').map(Number))
-  : values.spots.split(',').map((name) => [...(SPOTS[name] ?? SPOTS['street'])]);
+  : values.spots.split(',').map((name) => SPOTS[name] ?? SPOTS['street']);
 const game = await openGame({ page: values.page, tier: values.tier, size: values.size, dpr: Number(values.dpr) });
-const shots: Buffer[] = [];
-for (const [x, y, z, heading] of places) {
+const shots = await Array.fromAsync(places, async ([x, y, z, heading]) => {
   await game.stand(
     [x, y, z, heading],
     values.minutes ? Number(values.minutes) : undefined,
     values.storm ? Number(values.storm) : undefined,
   );
-  shots.push(await game.picture());
-}
+  return game.picture();
+});
 const [width, height] = values.size.split('x').map(Number);
 await contactSheet(
   values.out,

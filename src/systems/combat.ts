@@ -8,7 +8,20 @@ import type { Vehicle } from '../actors/vehicle';
 import guns from '../assets/guns.json';
 import { unpack } from '../core/baked';
 import { castWorld } from '../core/physics';
-import { type Arms, damage, type Gun, GUNS, pull, reload, settle, spread, strike, swap, take, UNARMED } from '../logic/arms';
+import {
+  type Arms,
+  damage,
+  type Gun,
+  GUNS,
+  pull,
+  reload,
+  settle,
+  spread,
+  strike,
+  swap,
+  take,
+  UNARMED,
+} from '../logic/arms';
 import type { Crime } from '../logic/heat';
 import { damp } from '../logic/math';
 import { Weapon, world as state } from '../state/traits';
@@ -78,8 +91,8 @@ export class Combat {
   draw(gun: Gun) {
     if (this.arms.loaded[gun] !== undefined) this.arms = { ...this.arms, held: gun, reloading: 0 };
   }
-  holster() {
-    this.arms = { ...this.arms, held: null, reloading: 0 };
+  shape(gun: Gun) {
+    return this.f.guns.get(gun);
   }
 
   private foes(): Foe[] {
@@ -214,7 +227,11 @@ export class Combat {
     const line = { x: from.x, y: from.y, z: from.z, dx: dir.x, dy: dir.y, dz: dir.z };
     for (const foe of this.foes()) {
       const { x, y, z } = foe.who.person.root.position;
-      const hit = strike(line, { x, y, z, height: foe.kind === 'gunman' && foe.who.low ? 1.2 : 1.8, radius: 0.36 }, near());
+      const hit = strike(
+        line,
+        { x, y, z, height: foe.kind === 'gunman' && foe.who.low ? 1.2 : 1.8, radius: 0.36 },
+        near(),
+      );
       if (hit) best = { ...foe, ...hit };
     }
     for (const v of this.f.garage.all) {
@@ -225,7 +242,7 @@ export class Combat {
     return best;
   }
   private land(gun: Gun, met: Meeting, at: Vector3) {
-    const { effects, sound, gunmen, police, crime } = this.f;
+    const { effects, sound, gunmen, police } = this.f;
     if (met.kind === 'wall') {
       effects.puff(at, 0.28);
       return;
@@ -244,7 +261,7 @@ export class Combat {
       return;
     }
     if (police.wound(met.who, pain)) this.sight.down = 0.4;
-    crime('officer');
+    this.f.crime('officer');
   }
   /** Blast damage around a burning vehicle. */
   explode(at: Vector3) {
@@ -254,7 +271,10 @@ export class Combat {
     rig.jolt(Math.max(0, 1 - d / 40));
     crowd.scare(at.x, at.y, at.z, 70);
     for (let i = 0; i < 16; i++)
-      effects.puff(at.clone().add(new Vector3(Math.random() - 0.5, Math.random(), Math.random() - 0.5).multiplyScalar(4)), 5);
+      effects.puff(
+        at.clone().add(new Vector3(Math.random() - 0.5, Math.random(), Math.random() - 0.5).multiplyScalar(4)),
+        5,
+      );
     const force = (p: Vector3) => Math.max(0, 1 - p.distanceTo(at) / 8.5) * 150;
     for (const g of gunmen.standing) gunmen.wound(g, force(g.person.root.position));
     for (const g of police.guards) police.wound(g, force(g.person.root.position));

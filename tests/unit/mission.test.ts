@@ -1,7 +1,16 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { advance, begin, type Mission, remaining, type Run, type Signal, type Step } from '../../src/logic/mission';
+import {
+  advance,
+  begin,
+  isCheckpoint,
+  type Mission,
+  remaining,
+  type Run,
+  type Signal,
+  type Step,
+} from '../../src/logic/mission';
 
 const text = () => 'text';
 const mission = (...steps: Step[]): Mission => ({ id: 'x', title: text, reward: 1, intro: '', outro: '', steps });
@@ -90,6 +99,39 @@ describe('chase', () => {
   });
 });
 
+describe('clear', () => {
+  const m = mission({ kind: 'clear', at: 'yard', count: 5, radius: 9, armed: ['smg'], text }, last);
+  it('counts who is still standing and ends with the last of them', () => {
+    expect(play(m, { type: 'felled', left: 3 })).toMatchObject({ step: 0, progress: 2 });
+    expect(play(m, { type: 'felled', left: 0 })).toMatchObject({ step: 1, progress: 0 });
+    expect(play(m, { type: 'hit', amount: 500 })).toEqual(begin());
+  });
+});
+
+describe('checkpoints', () => {
+  it('are the steps that start on foot', () => {
+    const on: Step[] = [
+      { text, kind: 'enter', vehicle: 'any' },
+      { text, kind: 'clear', at: 'a', count: 1, radius: 1, armed: ['pistol'] },
+      { text, kind: 'use', at: 'a', prompt: text },
+      { text, kind: 'photo', at: 'a' },
+      { text, kind: 'cool' },
+      { text, kind: 'rings', course: 'c', count: 1, by: 'glide' },
+    ];
+    const off: Step[] = [
+      { text, kind: 'chase', health: 1 },
+      { text, kind: 'reach', at: 'a', radius: 1 },
+      { text, kind: 'rings', course: 'c', count: 1, by: 'vehicle' },
+      { text, kind: 'choose', options: [] },
+    ];
+    expect(on.map(isCheckpoint)).not.toContain(false);
+    expect(off.map(isCheckpoint)).not.toContain(true);
+  });
+  it('are where a new attempt can begin', () => {
+    expect(begin(2)).toEqual({ step: 2, elapsed: 0, progress: 0, status: 'active' });
+  });
+});
+
 describe('rings', () => {
   const m = mission({ kind: 'rings', course: 'c', count: 3, by: 'glide', text }, last);
   it('must be taken in order', () => {
@@ -104,15 +146,15 @@ describe('choice', () => {
   const m = mission({
     kind: 'choose',
     options: [
-      { id: 'museum', label: text },
-      { id: 'hill', label: text },
+      { id: 'court', label: text },
+      { id: 'harbour', label: text },
     ],
     text,
   });
   it('records the option and ends the mission', () => {
-    expect(play(m, { type: 'choose', option: 'hill' })).toMatchObject({ status: 'passed', choice: 'hill' });
+    expect(play(m, { type: 'choose', option: 'harbour' })).toMatchObject({ status: 'passed', choice: 'harbour' });
     expect(play(m, { type: 'choose', option: 'sell' })).toEqual(begin());
-    expect(play(m, { type: 'use', place: 'hill' })).toEqual(begin());
+    expect(play(m, { type: 'use', place: 'harbour' })).toEqual(begin());
   });
 });
 

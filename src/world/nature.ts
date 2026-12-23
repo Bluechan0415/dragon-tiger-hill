@@ -239,8 +239,7 @@ function plant(density: number) {
 const KINDS = ['banyan', 'street', 'forest', 'shrub', 'palm'] as const;
 const UP = new Vector3(0, 1, 0);
 const [m4, turn, spot, size] = [new Matrix4(), new Quaternion(), new Vector3(), new Vector3()];
-const stand = (p: Plant) =>
-  m4.compose(spot.set(p.x, p.y, p.z), turn.setFromAxisAngle(UP, p.r), size.setScalar(p.s));
+const stand = (p: Plant) => m4.compose(spot.set(p.x, p.y, p.z), turn.setFromAxisAngle(UP, p.r), size.setScalar(p.s));
 
 export function buildNature(mats: Record<string, Material>, density: number): Group {
   const { plants, parts } = plant(density);
@@ -292,7 +291,10 @@ export class Grove {
     );
     far.setAttribute(
       'turn',
-      new InstancedBufferAttribute(new Float32Array(all.flatMap((t) => [t.k / 5 + 0.05, t.reach / 255, t.wide, t.tall])), 4),
+      new InstancedBufferAttribute(
+        new Float32Array(all.flatMap((t) => [t.k / 5 + 0.05, t.reach / 255, t.wide, t.tall])),
+        4,
+      ),
     );
     far.instanceCount = all.length;
     const cards = new Mesh(far, impostor(shots.texture));
