@@ -202,7 +202,7 @@ export function Ending() {
   return (
     <main className="absolute inset-0 flex flex-col items-start justify-end bg-linear-to-t from-soot/85 to-transparent to-60% p-5 pb-8 md:p-12">
       <h2 className="over font-display text-4xl text-balance md:text-6xl">
-        {save.ending === 'hill' ? m.end_hill() : m.end_museum()}
+        {save.ending === 'harbour' ? m.end_harbour() : m.end_court()}
       </h2>
       <p className="over mt-3 max-w-xl text-xl font-semibold">{left > 0 ? m.end_left({ count: left }) : m.end_all()}</p>
       <button ref={focus} type="button" className="arrow mt-5 text-xl" onClick={send('RESUME')}>

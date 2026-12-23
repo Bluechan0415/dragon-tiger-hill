@@ -6,6 +6,7 @@ import type { Garage } from '../actors/garage';
 import type { Player } from '../actors/player';
 import type { Controls, Vehicle } from '../actors/vehicle';
 import { blank, m, money } from '../i18n';
+import type { Gun } from '../logic/arms';
 import { heatLevel } from '../logic/heat';
 import {
   advance,
@@ -22,6 +23,7 @@ import { flow } from '../state/flow';
 import { useStore } from '../state/settings';
 import { Camera35, HeatState, notify, Objective, Prompt, world } from '../state/traits';
 import type { Effects } from '../systems/effects';
+import type { Gunman, Gunmen } from '../systems/gunmen';
 import { Runner } from '../systems/runner';
 import { SPOTS } from '../world/campus';
 import { road } from '../world/layout';
@@ -35,6 +37,9 @@ export interface Stage {
   heat(points: number): void;
   fade(then: () => void): void;
   clearPolice(): void;
+  gunmen: Gunmen;
+  /** Hands the player a gun with some ammunition. */
+  arm(gun: Gun): void;
   /** Stops the storm at once, as when the eye arrives. */
   calm(): void;
 }
@@ -68,6 +73,8 @@ export class Director {
   props = new Map<string, Vehicle>();
   private queue: string[] = [];
   private spoken = -1;
+  /** The step whose crew is already in place. */
+  private posted = -1;
   private finale: string | null = null;
 
   constructor(private readonly s: Stage) {
@@ -78,7 +85,7 @@ export class Director {
       else if (snap.value === 'playing' && this.finale) {
         const ending = this.finale;
         this.finale = null;
-        useStore.getState().record({ ending: ending === 'hill' ? 'hill' : 'museum' });
+        useStore.getState().record({ ending: ending === 'harbour' ? 'harbour' : 'court' });
         flow.send({ type: 'ENDING' });
       } else if (snap.value === 'playing' && this.step?.kind === 'choose') flow.send({ type: 'CHOOSE' });
     });
@@ -98,6 +105,7 @@ export class Director {
     this.prop('scooter');
     if (this.mission?.id === 'm3') this.prop('minibus');
     if (this.mission?.id === 'm5') this.prop('coupe');
+
   }
 
   /** Lines up the next chapter after a pause for breath. */
@@ -121,6 +129,7 @@ export class Director {
     this.mission = next;
     this.run = begin();
     this.spoken = -1;
+    this.posted = -1;
     this.dress();
     notify(next.title);
     this.say(next.intro);
@@ -166,12 +175,24 @@ export class Director {
       Object.assign(v, { pinned: true, occupied: true });
       this.quarry = new Runner(v, 'PFL', i);
     } else if (this.quarry) {
+      const { x, y, z } = this.quarry.car.position;
+      Object.assign(TARGETS['van'], { x, y, z });
       this.quarry.car.health = 0;
       this.quarry.car.pinned = false;
       this.quarry = null;
     }
     if (step.kind === 'cool') this.s.heat(56);
-    if (this.mission.id === 'm5' && this.run.step === 1) this.s.heat(82);
+    if (step.gives) this.s.arm(step.gives);
+    if (step.kind === 'clear' && this.posted !== this.run.step) {
+      this.posted = this.run.step;
+      this.s.gunmen.clear();
+      this.s.gunmen.post(TARGETS[step.at], step.count, step.radius, step.armed, step.boss === true);
+    }
+    if (this.mission.id === 'm5' && step.kind === 'reach') this.s.heat(82);
+    if (this.mission.id === 'm5' && step.kind === 'clear' && step.boss) {
+      this.s.heat(0);
+      this.s.clearPolice();
+    }
     if (step.kind === 'choose') {
       this.s.heat(0);
       this.s.clearPolice();
@@ -188,7 +209,8 @@ export class Director {
   private show() {
     const step = this.step;
     if (!step || !this.run || !this.mission) return;
-    const total = step.kind === 'rings' ? step.count : step.kind === 'chase' ? step.health : 0;
+    const total =
+      step.kind === 'rings' || step.kind === 'clear' ? step.count : step.kind === 'chase' ? step.health : 0;
     world.set(Objective, {
       text: step.text,
       progress: this.run.progress,
@@ -205,8 +227,9 @@ export class Director {
       effects.course([], 0, 1);
       const at = step.kind === 'reach' || step.kind === 'use' ? TARGETS[step.at] : null;
       this.target = at ?? null;
+      if (step.kind === 'clear') this.target = TARGETS[step.at];
       effects.mark(at, step.kind === 'reach' ? Math.min(step.radius * 0.5, 5) : 1.6);
-      if (step.kind === 'photo') this.target = TARGETS['pier'];
+      if (step.kind === 'photo') this.target = TARGETS[step.at];
       if (step.kind === 'enter') this.target = this.props.get(step.vehicle)?.position ?? null;
     }
     if (step.kind === 'choose') flow.send({ type: 'CHOOSE' });
@@ -232,6 +255,8 @@ export class Director {
     this.s.fade(() => {
       if (this.quarry) this.s.garage.remove(this.quarry.car);
       this.quarry = null;
+      this.s.gunmen.clear();
+      this.posted = -1;
       this.s.heat(0);
       this.s.clearPolice();
       this.queue = [];
@@ -243,7 +268,7 @@ export class Director {
           : index === 3
             ? { x: SPOTS.liftBase.x, y: 58, z: 72 }
             : index === 4
-              ? { x: 40, y: 3.4, z: -326 }
+              ? { x: -10, y: 3.6, z: -322 }
               : index === 2
                 ? { x: -9, y: 11.6, z: -206 }
                 : SPOTS.forecourt;
@@ -299,6 +324,11 @@ export class Director {
         this.run.progress < step.count - 1
       )
         this.signal({ type: 'fail', reason: 'early' });
+    } else if (step.kind === 'clear') {
+      const { standing } = this.s.gunmen;
+      this.target = this.nearest(standing, p) ?? TARGETS[step.at];
+      // the crew only counts as beaten once it has had the chance to arrive
+      if (this.posted === this.run?.step) this.signal({ type: 'felled', left: standing.length });
     } else if (step.kind === 'cool') this.signal({ type: 'heat', level: heatLevel(world.get(HeatState)?.points ?? 0) });
     const left = this.mission && this.run ? remaining(this.mission, this.run) : null;
     const t = this.target;
@@ -306,6 +336,12 @@ export class Director {
       seconds: left === null ? -1 : Math.ceil(left),
       metres: t ? Math.round(Math.hypot(t.x - p.x, t.z - p.z)) : -1,
     });
+  }
+  private nearest(list: readonly Gunman[], p: Vector3) {
+    return list
+      .map((g) => g.person.root.position)
+      .toSorted((a, b) => a.distanceToSquared(p) - b.distanceToSquared(p))
+      .at(0);
   }
   /** Prompt for a `use` step when the player is standing in the right place. */
   offer(p: Vector3): boolean {

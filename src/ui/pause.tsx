@@ -235,6 +235,10 @@ const KEYS: readonly (readonly [Text, Text, Text])[] = [
   [m.do_jump, keys('Space'), m.gp_a],
   [m.do_enter, keys('E'), m.gp_y],
   [m.do_kick, keys('Q'), m.gp_x],
+  [m.do_fire, m.key_fire, m.gp_rt],
+  [m.do_aim, m.key_aim, m.gp_lt],
+  [m.do_reload, keys('R'), m.gp_b],
+  [m.do_swap, keys('X'), m.gp_up],
   [m.do_camera, keys('C'), m.gp_lb],
   [m.do_horn, keys('H'), m.gp_r3],
   [m.do_radio, keys('R'), m.gp_b],
@@ -277,6 +281,9 @@ function Credits() {
         <li>{m.credits_motion()}</li>
         <li>{m.credits_car()}</li>
         <li>{m.credits_trees()}</li>
+        <li>{m.credits_surfaces()}</li>
+        <li>{m.credits_music()}</li>
+        <li>{m.credits_sounds()}</li>
         <li>{m.credits_type()}</li>
       </ul>
       <p>{m.credits_code()}</p>

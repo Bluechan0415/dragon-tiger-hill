@@ -2,7 +2,9 @@
  * Language. Paraglide compiles `messages/*.json` into the typed functions in `m`. To add a language, add its tag to
  * `project.inlang/settings.json` and drop in one JSON file.
  */
+import type { Gun } from './logic/arms';
 import type { Text } from './logic/mission';
+import { m } from './paraglide/messages';
 import { getLocale, type Locale, overwriteGetLocale } from './paraglide/runtime';
 import { useStore } from './state/settings';
 
@@ -21,6 +23,9 @@ useStore.subscribe(label);
 
 /** Places and vehicles carry both names because Hong Kong prints both on the real thing. */
 export const nameOf = (n: { readonly name: string; readonly zh: string }) => (getLocale() === 'yue-HK' ? n.zh : n.name);
+/** What a gun is called in the player's language. */
+export const gunName = (gun: Gun) =>
+  ({ pistol: m.gun_pistol, smg: m.gun_smg, shotgun: m.gun_shotgun, rifle: m.gun_rifle })[gun]();
 export const money = (n: number) =>
   new Intl.NumberFormat(getLocale() === 'yue-HK' ? 'zh-HK' : 'en-HK', {
     style: 'currency',

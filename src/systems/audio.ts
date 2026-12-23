@@ -122,7 +122,7 @@ export class Sound {
     this.song += 1;
     this.choose();
   });
-  private readonly cues = new Tone.Players({ volume: 0 }).connect(this.effects);
+  private readonly cues = new Map<Cue, Tone.ToneAudioBuffer>();
   private readonly engine = new Tone.FatOscillator(55, 'sawtooth', 18);
   private readonly engineLow = new Tone.Oscillator(28, 'square');
   private readonly engineTone = new Tone.Filter(420, 'lowpass');
@@ -192,7 +192,7 @@ export class Sound {
     await Promise.all(
       CUES.map(async (name) => {
         const sample = await Tone.getContext().decodeAudioData(await (await attachment(`audio/${name}.mp3`)).arrayBuffer());
-        this.cues.add(name, new Tone.ToneAudioBuffer(sample));
+        this.cues.set(name, new Tone.ToneAudioBuffer(sample));
       }),
     );
     this.choose();
@@ -224,11 +224,19 @@ export class Sound {
   }
   /** Plays a recorded effect. `near` runs from 0, out of earshot, to 1, in your hand. */
   cue(name: Cue, near = 1, rate = 1) {
-    if (!this.ready || near < 0.02 || !this.cues.has(name)) return;
-    const p = this.cues.player(name);
-    p.playbackRate = rate * (0.97 + Math.random() * 0.06);
-    p.volume.value = Tone.gainToDb(clamp(near) ** 1.4);
-    p.start();
+    const url = this.cues.get(name);
+    if (!this.ready || near < 0.02 || !url) return;
+    // a new voice each time, so shots can overlap
+    const volume = new Tone.Gain(clamp(near) ** 1.4).connect(this.effects);
+    const voice = new Tone.ToneBufferSource({
+      url,
+      playbackRate: rate * (0.97 + Math.random() * 0.06),
+      onended: () => {
+        voice.dispose();
+        volume.dispose();
+      },
+    }).connect(volume);
+    voice.start();
   }
   levels(music: number, effects: number) {
     if (!this.ready) return;

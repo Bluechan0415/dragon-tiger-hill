@@ -43,6 +43,7 @@ import {
 import type { Material, MeshStandardMaterialParameters, Texture } from 'three/webgpu';
 import { DoubleSide, MeshBasicNodeMaterial, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 
+import { dress } from '../core/dress';
 import { U } from '../core/shared';
 import type { Surf } from '../core/textures';
 import { foliageAtlas, noiseTexture, surfaces } from '../core/textures';
@@ -123,10 +124,10 @@ function lit(slots: Slots, col: Nd, extra: Nd = vec3(0), bias: Num = 1) {
 }
 
 /** One material per person: their texture atlas, lit by the street around them. */
-const person = (map: Texture, normal: Texture): Material => {
+const person = (map: Texture, normal: Texture, crew: boolean): Material => {
   const slots: Slots = {};
   const m = std({ alphaTest: 0.45 });
-  const t = texture(map, uv());
+  const t = dress(texture(map, uv()), crew);
   const col = t.rgb.mul(1.12);
   slots.colorNode = col.mul(mix(1, 0.8, U.wet));
   slots.opacityNode = t.a;

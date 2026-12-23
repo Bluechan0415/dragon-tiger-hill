@@ -1,3 +1,5 @@
+import type { Gun } from './arms';
+
 /** Data-driven missions: a mission is a list of steps, and this reducer is the only thing that advances them. */
 /** A line in whatever language is selected when it is shown. */
 export type Text = () => string;
@@ -5,6 +7,8 @@ export type Failure = 'time' | 'van' | 'early' | 'taken';
 export type Mode = 'foot' | 'vehicle' | 'glide';
 interface Base {
   text: Text;
+  /** A gun, with ammunition, handed over when the step begins. */
+  gives?: Gun;
   say?: string;
   limit?: number;
   storm?: number;
@@ -16,6 +20,7 @@ export type Step = Base &
     | { kind: 'enter'; vehicle: string }
     | { kind: 'chase'; health: number }
     | { kind: 'rings'; course: string; count: number; by: Mode }
+    | { kind: 'clear'; at: string; count: number; radius: number; armed: readonly Gun[]; boss?: boolean }
     | { kind: 'photo'; at: string }
     | { kind: 'use'; at: string; prompt: Text }
     | { kind: 'cool' }
@@ -35,6 +40,7 @@ export type Signal =
   | { type: 'at'; place: string; by: Mode }
   | { type: 'entered'; vehicle: string }
   | { type: 'hit'; amount: number }
+  | { type: 'felled'; left: number }
   | { type: 'ring'; index: number }
   | { type: 'photo'; place: string }
   | { type: 'use'; place: string }
@@ -79,6 +85,10 @@ export function advance(m: Mission, r: Run, e: Signal): Run {
     if (e.type !== 'hit') return r;
     const progress = r.progress + e.amount;
     return progress >= s.health ? next(m, r) : { ...r, progress };
+  }
+  if (s.kind === 'clear') {
+    if (e.type !== 'felled') return r;
+    return e.left <= 0 ? next(m, r) : { ...r, progress: s.count - e.left };
   }
   if (s.kind === 'rings') {
     if (e.type !== 'ring' || e.index !== r.progress) return r;

@@ -1,7 +1,7 @@
 /** Keyboard, mouse, gamepad and touch merged into one intent per frame. Devices come from ritmo and nipplejs. */
 import { Gamepad, Keyboard } from '@typeonce/ritmo-browser';
 
-const BUTTONS = ['jump', 'sprint', 'enter', 'kick', 'photo', 'horn', 'radio', 'map', 'recover'] as const;
+const BUTTONS = ['jump', 'sprint', 'enter', 'kick', 'photo', 'horn', 'radio', 'map', 'recover', 'fire', 'aim', 'swap'] as const;
 export type Button = (typeof BUTTONS)[number];
 const k = Keyboard.code;
 const keys = {
@@ -14,6 +14,9 @@ const keys = {
   radio: [k('KeyR')],
   map: [k('KeyM'), k('Escape')],
   recover: [k('KeyT')],
+  fire: [k('KeyJ')],
+  aim: [k('KeyK')],
+  swap: [k('KeyX')],
   move: Keyboard.vector({
     up: [k('KeyW'), k('ArrowUp')],
     down: [k('KeyS'), k('ArrowDown')],
@@ -31,6 +34,9 @@ const pad = {
   radio: ['east'],
   map: ['start'],
   recover: ['select'],
+  fire: ['rightTrigger'],
+  aim: ['leftTrigger'],
+  swap: ['dpadUp'],
   gas: Gamepad.analog(['rightTrigger']),
   brake: Gamepad.analog(['leftTrigger']),
   move: Gamepad.vector({ stick: 'left' }),
@@ -58,6 +64,9 @@ const each = (f: (b: Button) => boolean): Record<Button, boolean> => ({
   radio: f('radio'),
   map: f('map'),
   recover: f('recover'),
+  fire: f('fire'),
+  aim: f('aim'),
+  swap: f('swap'),
 });
 
 export class Input {
@@ -66,12 +75,24 @@ export class Input {
   private mouseX = 0;
   private mouseY = 0;
   private drag: number | null = null;
+  private readonly mouse = { fire: false, aim: false, clicked: false };
+  /** True while a mouse is steering the view, which is steady enough to aim with unaided. */
+  precise = matchMedia('(pointer: fine)').matches;
 
   constructor(private readonly stage: HTMLElement) {
     stage.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse') {
+        this.precise = true;
         if (document.pointerLockElement !== stage) this.lock();
-      } else this.drag ??= e.pointerId;
+        else if (e.button === 0) this.mouse.fire = this.mouse.clicked = true;
+        if (e.button === 2) this.mouse.aim = true;
+      } else {
+        this.precise = false;
+        this.drag ??= e.pointerId;
+      }
+    });
+    stage.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
     });
     window.addEventListener('pointermove', (e) => {
       const locked = document.pointerLockElement === stage;
@@ -87,6 +108,7 @@ export class Input {
     });
     const lift = (e: PointerEvent) => {
       if (e.pointerId === this.drag) this.drag = null;
+      if (e.pointerType === 'mouse') this.mouse.fire = this.mouse.aim = false;
     };
     window.addEventListener('pointerup', lift);
     window.addEventListener('pointercancel', lift);
@@ -99,19 +121,31 @@ export class Input {
     if (document.pointerLockElement) document.exitPointerLock();
   }
 
-  read(): Intent {
+  read(riding: boolean): Intent {
     const [a, b] = [this.keyboard.snapshot(), this.gamepad.snapshot()];
     const move = [a.vectors.move, b.vectors.move, touch].reduce((m, v) =>
       Math.hypot(v.x, v.y) > Math.hypot(m.x, m.y) ? v : m,
     );
+    if (Math.hypot(b.vectors.look.x, b.vectors.look.y) > 0.3) this.precise = false;
+    // on foot the triggers aim and shoot; in a car they are the pedals, so the right bumper shoots instead
+    const shoot = riding ? b.actions.sprint : b.actions.fire;
+    const { fire, aim, clicked } = this.mouse;
+    this.mouse.clicked = false;
+    const padded = (n: Button, how: 'held' | 'pressed') =>
+      n === 'fire' ? shoot[how] : n === 'aim' && riding ? false : b.actions[n][how];
     const intent: Intent = {
       x: move.x,
       y: move.y,
       lookX: this.mouseX * 0.0024 + b.vectors.look.x * 0.045 + touch.lookX,
       lookY: this.mouseY * 0.0024 + b.vectors.look.y * 0.03 + touch.lookY,
       gas: b.analogs.gas - b.analogs.brake,
-      held: each((n) => a.actions[n].held || b.actions[n].held || touch.held.has(n)),
-      pressed: each((n) => a.actions[n].pressed || b.actions[n].pressed || touch.tapped.has(n)),
+      held: each(
+        (n) =>
+          a.actions[n].held || padded(n, 'held') || touch.held.has(n) || (n === 'fire' && fire) || (n === 'aim' && aim),
+      ),
+      pressed: each(
+        (n) => a.actions[n].pressed || padded(n, 'pressed') || touch.tapped.has(n) || (n === 'fire' && clicked),
+      ),
     };
     this.mouseX = this.mouseY = touch.lookX = touch.lookY = 0;
     touch.tapped.clear();

@@ -2,6 +2,7 @@
 import { useTrait } from 'koota/react';
 import {
   Camera,
+  Crosshair,
   CarFront,
   CircleParking,
   DoorOpen,
@@ -9,15 +10,18 @@ import {
   type LucideIcon,
   Map as MapIcon,
   Radio,
+  Repeat2,
   RotateCcw,
+  RotateCw,
   Umbrella,
   Volume2,
   Zap,
 } from 'lucide-react';
 import { create } from 'nipplejs';
+import type { PointerEvent } from 'react';
 
 import { m } from '../i18n';
-import { Prompt, Ride, world } from '../state/traits';
+import { Prompt, Ride, Weapon, world } from '../state/traits';
 import { type Button, touch } from '../systems/input';
 
 interface KeyProps {
@@ -65,6 +69,40 @@ function ThumbKey({ name, label, icon: Icon }: KeyProps) {
     >
       <Icon aria-hidden="true" size={32} strokeWidth={2.25} />
     </button>
+  );
+}
+
+/** Holding this shoots; sliding the thumb while holding it turns the view. */
+const slide = (e: PointerEvent<HTMLButtonElement>) => {
+  touch.lookX += e.movementX * 0.0042;
+  touch.lookY += e.movementY * 0.0034;
+};
+function Trigger() {
+  return (
+    <button
+      type="button"
+      aria-label={m.pad_fire()}
+      className={`${keyFace} size-19 bg-taxi/90 text-white`}
+      onPointerDown={press('fire')}
+      onPointerMove={slide}
+      onPointerUp={lift('fire')}
+      onPointerCancel={lift('fire')}
+    >
+      <Crosshair aria-hidden="true" size={34} strokeWidth={2.25} />
+    </button>
+  );
+}
+/** Appears once there is a gun to use. */
+function GunKeys() {
+  const armed = useTrait(world, Weapon)?.gun;
+  const riding = useTrait(world, Ride)?.kind;
+  if (!armed) return null;
+  return (
+    <>
+      <PadKey name="swap" label={m.pad_swap()} icon={Repeat2} />
+      {riding ? <span /> : <PadKey name="radio" label={m.pad_reload()} icon={RotateCw} />}
+      <Trigger />
+    </>
   );
 }
 
@@ -138,6 +176,7 @@ export function TouchControls() {
     <>
       <div ref={stick} className="pointer-events-auto absolute bottom-0 left-0 h-[52%] w-[44%] touch-none" />
       <div className="absolute right-4 bottom-6 grid grid-cols-3 items-end justify-items-center gap-2.5">
+        <GunKeys />
         {riding ? <DrivingKeys /> : <WalkingKeys />}
       </div>
       <ActionPlate />

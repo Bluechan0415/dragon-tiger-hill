@@ -122,7 +122,8 @@ export class Player {
       const grip = this.grounded ? 11 : 2;
       this.velocity.x = damp(this.velocity.x, vx, grip, dt);
       this.velocity.z = damp(this.velocity.z, vz, grip, dt);
-      if (amount > 0.05) this.heading += wrapPi(aim - this.heading) * Math.min(1, dt * 11);
+      this.turned -= dt;
+      if (amount > 0.05 && this.turned <= 0) this.heading += wrapPi(aim - this.heading) * Math.min(1, dt * 11);
       this.velocity.y = this.grounded ? -2 : this.velocity.y - 19 * dt;
       if (this.grounded && intent.pressed.jump && this.busy <= 0) {
         this.velocity.y = 7.1;
@@ -171,6 +172,14 @@ export class Player {
       this.canopy.visible = false;
     }
   }
+
+  /** Turns towards something quickly, as when raising a gun at it. */
+  face(heading: number, dt: number) {
+    this.heading += wrapPi(heading - this.heading) * Math.min(1, dt * 18);
+    this.turned = 0.12;
+  }
+  /** Counts down while something other than walking decides which way the body faces. */
+  private turned = 0;
 
   /** Plays a one-shot such as a kick; movement is locked meanwhile. */
   act(clip: 'kick' | 'knock', seconds: number) {

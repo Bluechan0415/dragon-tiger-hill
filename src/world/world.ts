@@ -25,7 +25,7 @@ export interface World {
   sky: Sky;
   weather: Weather;
   harbour: Harbour;
-  person: (map: Texture, normal: Texture) => Material;
+  person: (map: Texture, normal: Texture, crew: boolean) => Material;
   /** Hides what is too far away to see and swaps trees for pictures of trees. */
   focus(eye: Vector3): void;
   /** The ground and everything built on it, without trees, water or boats. */

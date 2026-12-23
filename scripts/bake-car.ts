@@ -5,12 +5,11 @@
  */
 import { NodeIO, type Node } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { MeshoptSimplifier } from 'meshoptimizer';
 import { Color, Matrix4, Vector3 } from 'three';
 
 import { upstream } from './lib/fetch';
+import { pack } from './lib/pack';
 
-await MeshoptSimplifier.ready;
 const URL =
   'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-Binary/CarConcept.glb';
 const doc = await new NodeIO().registerExtensions(ALL_EXTENSIONS).readBinary(new Uint8Array(await upstream(URL)));
@@ -62,46 +61,17 @@ function gather(keep: (n: Node, name: string) => boolean, origin: [number, numbe
   }
   return { pos: Float32Array.from(pos), extra: Float32Array.from(extra), idx: Uint32Array.from(idx) };
 }
-const b64 = (a: ArrayBufferView) => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64');
-function write(g: ReturnType<typeof gather>, tris: number, label: string) {
-  const [lod] = MeshoptSimplifier.simplifyWithAttributes(
-    g.idx,
-    g.pos,
-    3,
-    g.extra,
-    10,
-    [0.5, 0.5, 0.5, 1, 1, 1, 0.2, 0.2, 0.2, 0.2],
-    null,
-    tris * 3,
-    0.012,
-    [],
-  );
-  const map = new Map<number, number>();
-  const i = Uint32Array.from(lod, (q) => {
-    const seen = map.get(q);
-    if (seen !== undefined) return seen;
-    map.set(q, map.size);
-    return map.size - 1;
-  });
-  const [p, a] = [new Float32Array(map.size * 3), new Float32Array(map.size * 10)];
-  for (const [from, to] of map) {
-    p.set(g.pos.subarray(from * 3, from * 3 + 3), to * 3);
-    a.set(g.extra.subarray(from * 10, from * 10 + 10), to * 10);
-  }
-  process.stdout.write(`${label}: ${g.idx.length / 3} → ${i.length / 3} tris\n`);
-  return { p: b64(p), a: b64(a), i: b64(i) };
-}
 const hub: [number, number, number] = [0.98, 0.38, 1.49];
 const isWheel = (n: Node) => {
   const t = n.getWorldTranslation();
   return Math.hypot(t[1] - 0.38, 0) < 0.03 && Math.abs(Math.abs(t[0]) - 0.975) < 0.03;
 };
-const car = write(
+const car = pack(
   gather((n, name) => !DROP.test(name) && !isWheel(n), [0, 0, 0]),
   62_000,
   'body',
 );
-const wheel = write(
+const wheel = pack(
   gather((n) => isWheel(n) && n.getWorldTranslation()[0] > 0 && n.getWorldTranslation()[2] > 1, hub),
   3600,
   'wheel',

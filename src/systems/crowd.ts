@@ -112,7 +112,7 @@ export class Crowd {
     this.look.set(x - eye.x, y + 1 - eye.y, z - eye.z);
     const d = this.look.length();
     if (d < NEAR * 0.6) return true;
-    return d < FAR && this.look.divideScalar(d).dot(this.camera.getWorldDirection(new Vector3())) > 0.55;
+    return d < 62 && this.look.divideScalar(d).dot(this.camera.getWorldDirection(new Vector3())) > 0.55;
   }
   private spawn(focus: Vector3) {
     const at = this.r.int(0, this.map.length - 1);
@@ -161,7 +161,7 @@ export class Crowd {
     this.timer -= dt;
     if (this.timer < 0) {
       this.timer = 0.08;
-      if (this.walks.length < this.max * (1 - storm * 0.7)) this.spawn(player);
+      for (let i = 0; i < 10 && this.walks.length < this.max * (1 - storm * 0.7); i++) this.spawn(player);
     }
     this.shadow = this.nav.shadow(this.shadow, player);
     this.nav.update(dt);

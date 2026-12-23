@@ -28,13 +28,17 @@ export interface Framing {
   fov: number;
   behind: number | null;
   speed: number;
+  /** Metres the view is shifted to the right, so you can see past your own shoulder. */
+  side?: number;
 }
 
 export class CameraRig {
   private readonly controls: CameraControls;
   private readonly focus = new Vector3();
   private readonly dir = new Vector3();
-  private reach = 5;
+  /** Current distance from the subject, after walls have had their say. */
+  reach = 5;
+  private side = 0;
   private idle = 9;
   private shake = 0;
 
@@ -94,10 +98,13 @@ export class CameraRig {
       void this.controls.rotate(pull, tilt, false);
     }
     const stiff = f.behind === null ? 16 : 24;
+    this.side = damp(this.side, f.side ?? 0, 8, dt);
+    const across = this.controls.azimuthAngle;
+    const [sx, sz] = [Math.cos(across) * this.side, -Math.sin(across) * this.side];
     this.focus.set(
-      damp(this.focus.x, f.target.x, stiff, dt),
+      damp(this.focus.x, f.target.x + sx, stiff, dt),
       damp(this.focus.y, f.target.y + f.height, 14, dt),
-      damp(this.focus.z, f.target.z, stiff, dt),
+      damp(this.focus.z, f.target.z + sz, stiff, dt),
     );
     const [az, po] = [this.controls.azimuthAngle, this.controls.polarAngle];
     this.dir.set(Math.sin(po) * Math.sin(az), Math.cos(po), Math.sin(po) * Math.cos(az));

@@ -40,6 +40,8 @@ export class Vehicle {
   slip = 0;
   /** Largest sudden change of speed this frame: how hard we just hit something. */
   impact = 0;
+  /** Set once the fuel tank has gone up. */
+  burnt = false;
   private roll = 0;
   private controller: DynamicRayCastVehicleController | null = null;
   private lastSpeed = 0;
@@ -229,6 +231,25 @@ export class Vehicle {
       next += 1;
     }
     return next;
+  }
+
+  /** Distance along a ray to the bodywork, or null if it misses. The box is tested in the vehicle's own space. */
+  pierce(from: Vector3, dir: Vector3): number | null {
+    const turn = this.rotation.clone().invert();
+    const o = from.clone().sub(this.position).applyQuaternion(turn);
+    const d = dir.clone().applyQuaternion(turn);
+    const [hx, hy, hz] = this.model.half;
+    let [near, far] = [0, Infinity];
+    for (const [origin, step, half, middle] of [
+      [o.x, d.x, hx, 0],
+      [o.y, d.y, hy, this.model.centre],
+      [o.z, d.z, hz, 0],
+    ]) {
+      const [a, b] = [(middle - half - origin) / step, (middle + half - origin) / step];
+      near = Math.max(near, Math.min(a, b));
+      far = Math.min(far, Math.max(a, b));
+    }
+    return near <= far ? near : null;
   }
 
   dispose() {

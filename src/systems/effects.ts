@@ -103,7 +103,8 @@ export function tigerGeometry() {
   return k.geo('body', 0, 0).build();
 }
 
-const PUFFS = 48;
+const PUFFS = 64;
+const TRACERS = 28;
 interface Puff {
   p: Vector3;
   v: Vector3;
@@ -134,6 +135,11 @@ export class Effects {
     size: 1,
   }));
   private next = 0;
+  private readonly tracers: InstancedMesh;
+  private readonly streaks = Array.from({ length: TRACERS }, () => ({ a: new Vector3(), b: new Vector3(), left: 0, wide: 1 }));
+  private streak = 0;
+  /** One real light, shared by whichever gun fired last. */
+  private readonly burst = new PointLight(0xffc878, 0, 14, 1.6);
   private readonly m = new Matrix4();
   private readonly q = new Quaternion();
 
@@ -157,6 +163,25 @@ export class Effects {
       PUFFS,
     );
     this.smoke.frustumCulled = false;
+    this.tracers = new InstancedMesh(
+      new PlaneGeometry(1, 1),
+      Object.assign(
+        new MeshBasicNodeMaterial({
+          transparent: true,
+          depthWrite: false,
+          side: DoubleSide,
+          blending: AdditiveBlending,
+          fog: false,
+        }),
+        {
+          colorNode: vec3(4.5, 2.7, 1.1),
+          opacityNode: smoothstep(0.5, 0.1, uv().y.sub(0.5).abs()).mul(smoothstep(0, 0.35, uv().x)),
+        },
+      ),
+      TRACERS,
+    );
+    this.tracers.frustumCulled = false;
+    this.group.add(this.tracers, this.burst);
     this.beacon.visible = false;
     this.pointer.visible = false;
     this.group.add(this.pointer, this.beacon, this.rings, this.smoke, this.fill, this.lamp, this.lamp.target);
@@ -199,6 +224,21 @@ export class Effects {
     this.rings.instanceMatrix.needsUpdate = true;
   }
 
+  /** The streak of a shot, and the flash where it left the barrel. */
+  shot(from: Vector3, to: Vector3) {
+    this.line(from, to, 0.028, 0.07);
+    const ahead = new Vector3().subVectors(to, from).setLength(0.34).add(from);
+    this.line(from, ahead, 0.24, 0.05);
+    this.burst.position.copy(from);
+    this.burst.intensity = 26;
+  }
+  private line(a: Vector3, b: Vector3, wide: number, left: number) {
+    const s = this.streaks[this.streak];
+    this.streak = (this.streak + 1) % TRACERS;
+    s.a.copy(a);
+    s.b.copy(b);
+    Object.assign(s, { wide, left });
+  }
   puff(at: Vector3, size: number) {
     const p = this.puffs[this.next];
     this.next = (this.next + 1) % PUFFS;
@@ -214,6 +254,25 @@ export class Effects {
       this.smoke.setMatrixAt(i, this.m.compose(p.p, facing, new Vector3(k, k, k)));
     }
     this.smoke.instanceMatrix.needsUpdate = true;
+    this.burst.intensity = Math.max(0, this.burst.intensity - dt * 420);
+    for (const [i, s] of this.streaks.entries()) {
+      s.left -= dt;
+      if (s.left <= 0) {
+        this.tracers.setMatrixAt(i, this.m.makeScale(0, 0, 0));
+        continue;
+      }
+      // a ribbon along the shot, turned to face the camera
+      const along = new Vector3().subVectors(s.b, s.a);
+      const length = along.length();
+      const x = along.divideScalar(length || 1);
+      const view = new Vector3(0, 0, 1).applyQuaternion(facing);
+      const y = new Vector3().crossVectors(view, x).normalize();
+      this.m
+        .makeBasis(x.clone().multiplyScalar(length), y.multiplyScalar(s.wide), view)
+        .setPosition(s.a.clone().add(s.b).multiplyScalar(0.5));
+      this.tracers.setMatrixAt(i, this.m);
+    }
+    this.tracers.instanceMatrix.needsUpdate = true;
     const night = U.night.value;
     this.lamp.intensity = ride ? 420 * night : 0;
     if (ride) {

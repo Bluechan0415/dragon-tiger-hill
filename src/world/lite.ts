@@ -55,6 +55,7 @@ import {
 } from 'three/webgpu';
 
 import type { Packer, Part } from '../core/geo';
+import { dress } from '../core/dress';
 import { grade } from '../core/grade';
 import { PANES, paneTexture } from '../core/panes';
 import { U } from '../core/shared';
@@ -362,8 +363,8 @@ export async function createLite(sun: DirectionalLight, size: number) {
     const light = sunlight(n).mul(cast).add(ambient(n)).add(pools(wp, n, above(1)));
     return basic({ fragmentNode: done(attribute('color', 'vec3').mul(light)) });
   };
-  const person = (map: Texture): Material => {
-    const t = texture(map, uv());
+  const person = (map: Texture, _normal: Texture, crew: boolean): Material => {
+    const t = dress(texture(map, uv()), crew);
     const n = normalWorld;
     const light = sunlight(n, 0.15).mul(cast).add(ambient(n)).add(pools(wp, n, above(0.35)));
     return basic({ fragmentNode: done(t.rgb.mul(1.12).mul(mix(1, 0.8, U.wet)).mul(light)) });

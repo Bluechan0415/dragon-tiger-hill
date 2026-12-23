@@ -17,6 +17,8 @@ export const Objective = trait({
   total: 0,
   metres: -1,
 });
+/** The gun in hand. An empty name means bare hands. */
+export const Weapon = trait({ gun: '', loaded: 0, spare: 0, reloading: false });
 export const Prompt = trait({ text: () => blank });
 export const Camera35 = trait({ active: false, hint: () => blank });
 export const Notice = trait({ title: () => blank, body: () => blank, tone: 'info', seconds: 0 });
@@ -30,6 +32,7 @@ export const world = createWorld(
   Whereabouts,
   Objective,
   Prompt,
+  Weapon,
   Camera35,
   Notice,
   Boot,

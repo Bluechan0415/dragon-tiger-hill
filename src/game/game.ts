@@ -7,11 +7,12 @@ import { Player } from '../actors/player';
 import { NET } from '../actors/roadnet';
 import { Traffic } from '../actors/traffic';
 import type { Controls, Vehicle } from '../actors/vehicle';
-import { createPhysics } from '../core/physics';
+import { castWorld, createPhysics } from '../core/physics';
 import { detectTier, type Quality, type Tier, TIERS } from '../core/quality';
 import { Graphics } from '../core/renderer';
 import { U } from '../core/shared';
-import { blank, m, nameOf } from '../i18n';
+import { blank, gunName, m, nameOf } from '../i18n';
+import { type Gun, GUNS, ORDER, UNARMED } from '../logic/arms';
 import { arrest, cool, type Crime, forceFor, heatLevel, offend, stormFor } from '../logic/heat';
 import { clamp, damp } from '../logic/math';
 import type { Text } from '../logic/mission';
@@ -34,9 +35,11 @@ import {
 import { Sound, STATIONS } from '../systems/audio';
 import { Blobs } from '../systems/blobs';
 import { CameraRig } from '../systems/camera';
+import { Combat, gunShapes } from '../systems/combat';
 import { Crowd } from '../systems/crowd';
 import { Effects, tigerGeometry } from '../systems/effects';
 import { Navigation } from '../systems/navigation';
+import { Gunmen, type Shot } from '../systems/gunmen';
 import { Input, type Intent } from '../systems/input';
 import { Police } from '../systems/police';
 import { SPOTS } from '../world/campus';
@@ -85,6 +88,7 @@ export class Game {
     readonly traffic: Traffic,
     readonly crowd: Crowd,
     readonly police: Police,
+    readonly gunmen: Gunmen,
     readonly player: Player,
     readonly rig: CameraRig,
     readonly effects: Effects,
@@ -93,7 +97,38 @@ export class Game {
     readonly physics: Awaited<ReturnType<typeof createPhysics>>,
     readonly cast: Map<string, Look>,
     private readonly blobs: Blobs | null,
+    guns: ReturnType<typeof gunShapes>,
   ) {
+    this.combat = new Combat({
+      world: physics,
+      camera,
+      rig,
+      garage,
+      player,
+      gunmen,
+      police,
+      crowd,
+      effects,
+      sound,
+      input,
+      material: world.mats['body'],
+      guns,
+      crime: (c) => {
+        // nobody calls the police on a fight the police already know about
+        if (this.director.step?.kind !== 'clear') this.crime(c);
+      },
+      struck: (v, amount) => {
+        if (this.director.quarry?.car === v) this.director.signal({ type: 'hit', amount });
+      },
+      hurt: (amount) => {
+        this.harm(amount);
+      },
+    });
+    const answer = (s: Shot) => {
+      this.returned(s);
+    };
+    gunmen.onShot = answer;
+    police.onShot = answer;
     this.director = new Director({
       garage: this.garage,
       player: this.player,
@@ -109,6 +144,14 @@ export class Game {
       },
       clearPolice: () => {
         this.police.clear();
+      },
+      gunmen,
+      arm: (gun) => {
+        this.combat.give(gun, GUNS[gun].magazine * 4);
+        this.keepGuns();
+        const { save } = useStore.getState();
+        if (this.combat.arms.held !== gun) this.combat.draw(gun);
+        notify(() => m.picked_up({ gun: gunName(gun) }), blank, save.guns.length > 1 ? 'info' : 'good');
       },
       calm: () => {
         this.world.sky.storm = 0.03;
@@ -139,6 +182,7 @@ export class Game {
       return l;
     };
     const nav = await Navigation.load();
+    const guns = gunShapes();
     const garage = new Garage(physics, w.mats['body'], q.lite);
     const player = new Player(physics, look('kit'), w.mats['body']);
     const effects = new Effects();
@@ -154,7 +198,8 @@ export class Game {
       garage,
       new Traffic(garage, q.cars),
       new Crowd(scene, cast, nav, camera, q.people),
-      new Police(scene, physics, garage, cast),
+      new Police(scene, physics, garage, cast, nav, guns.get('pistol') ?? null, w.mats['body']),
+      new Gunmen(scene, physics, cast, nav, guns, w.mats['body']),
       player,
       new CameraRig(camera, physics),
       effects,
@@ -163,6 +208,7 @@ export class Game {
       physics,
       cast,
       blobs,
+      guns,
     );
     game.populate(w.mats['body'], look);
     gfx.compose(scene, camera);
@@ -174,6 +220,7 @@ export class Game {
     return game;
   }
   readonly director: Director;
+  readonly combat: Combat;
 
   private populate(body: Parameters<typeof tigerMesh>[0], look: (n: string) => Look) {
     this.world.weather.onThunder = (p) => {
@@ -200,7 +247,6 @@ export class Game {
       ['lin', cafe.x - 1.6, cafe.y, cafe.z - 0.4, 0.3, 'talkF'],
       ['dot', SPOTS.courtyard.x + 1.5, 55.08, SPOTS.courtyard.z - 1.7, 0.9, 'talkF'],
       ['bing', -9.8, 11.6, -207.5, -0.8, 'phone'],
-      ['sung', 58, 3.3, -330.5, 1.6, 'talk'],
       ['dot', 203.4, 162.4, 386.5, 2.2, 'look'],
     ] as const) {
       const p = new Person(look(name));
@@ -243,9 +289,11 @@ export class Game {
     const { settings, save } = useStore.getState();
     this.sound.levels(settings.music, settings.effects);
     state.set(Vitals, { health: 100, arrest: 0, cash: save.cash });
+    this.combat.arms = UNARMED;
+    for (const gun of save.guns) this.combat.give(gun, GUNS[gun].magazine * 4);
     const start = Math.min(save.chapter, 5);
     if (start >= 1 && start < 5) {
-      const at = start === 2 ? { x: -9, y: 11.6, z: -203 } : start === 4 ? { x: 40, y: 3.4, z: -326 } : SPOTS.forecourt;
+      const at = start === 2 ? { x: -9, y: 11.6, z: -203 } : start === 4 ? { x: -10, y: 3.6, z: -322 } : SPOTS.forecourt;
       this.player.teleport(at.x, at.y, at.z, 0);
     }
     this.rig.snap(this.player.position, this.player.heading);
@@ -289,7 +337,7 @@ export class Game {
     this.talking = mode === 'scene';
     this.time += dt;
     U.t.value = this.time;
-    const intent = this.input.read();
+    const intent = this.input.read(this.player.vehicle !== null);
     if (mode === 'playing') this.play(dt, intent);
     else if (mode === 'title' || mode === 'loading') this.attract(dt);
     else if (mode === 'scene' || mode === 'choice' || mode === 'ending') this.converse(dt);
@@ -399,6 +447,8 @@ export class Game {
     this.camera.updateMatrixWorld();
   }
   private converse(dt: number) {
+    this.player.person.aim = 0;
+    this.sound.score(phase() === 'ending' ? 'title' : 'stealth');
     const p = this.player.position;
     this.inputs.clear();
     if (this.player.vehicle) this.inputs.set(this.player.vehicle, { throttle: 0, steer: 0, handbrake: true });
@@ -466,7 +516,12 @@ export class Game {
       first = false;
     });
     const photo = state.get(Camera35)?.active ?? false;
+    this.combat.update(dt, intent, photo);
     player.animate(dt, photo);
+    this.gunmen.update(dt, { position: player.position, speed: player.speed, alive: true }, this.camera.position);
+    this.footsteps(dt);
+    this.loot();
+    this.score();
     this.traffic.update(dt, player.position, v, U.storm.value);
     this.crowd.update(dt, player.position, this.garage.all, v, U.storm.value);
     this.justice(dt, hurt);
@@ -478,9 +533,18 @@ export class Game {
     const fast = clamp(player.speed / 42);
     const big = v ? Math.max(5.2, v.model.half[2] * 2.35) : 4.4;
     const eye = v ? v.model.half[1] * 1.5 + 0.55 : 1.52;
+    const aiming = this.combat.aiming && !v;
+    // a ceiling overhead means a corridor, where a closer and wider shot shows more of the room
+    const indoors = !v && castWorld(this.physics, new Vector3(player.position.x, player.position.y + 1.9, player.position.z), new Vector3(0, 1, 0), 5) !== null;
     const front = photo
-      ? { distance: 0.4, fov: 34 }
-      : { distance: big + fast * 2.6 + (player.mode === 'glide' ? 3 : 0), fov: 58 + fast * 20 };
+      ? { distance: 0.4, fov: 34, side: 0 }
+      : aiming
+        ? { distance: indoors ? 2 : 2.5, fov: 48, side: 0.55 }
+        : {
+            distance: (indoors ? 3.1 : big) + fast * 2.6 + (player.mode === 'glide' ? 3 : 0),
+            fov: (indoors ? 67 : 58) + fast * 20,
+            side: this.combat.arms.held && !v ? 0.4 : 0,
+          };
     rig.update(
       dt,
       look,
@@ -493,8 +557,78 @@ export class Game {
       },
       settings.shake,
     );
+    // a camera pressed against a wall would otherwise look through the back of your own head
+    if (!v && !photo) player.person.root.visible = rig.reach > 0.85;
     this.effects.update(dt, v, new Quaternion().copy(this.camera.quaternion));
     this.report(dt);
+  }
+
+  /** Takes health away and says so. */
+  private harm(amount: number) {
+    if (amount <= 0) return;
+    const vit = state.get(Vitals);
+    if (!vit) return;
+    state.set(Vitals, { health: Math.max(0, vit.health - amount) });
+    this.unhurt = 0;
+    this.sound.cue('hit', clamp(0.4 + amount / 30));
+    this.rig.jolt(clamp(amount / 40));
+  }
+  /** Seconds since the last wound. */
+  private unhurt = 99;
+  /** Someone shot back. */
+  private returned(s: Shot) {
+    const d = this.player.position.distanceTo(s.from);
+    this.effects.shot(s.from, s.to);
+    this.combat.quiet = 0;
+    this.sound.cue(s.gun === 'shotgun' ? 'shotgun-1' : `${s.gun}-${Math.random() < 0.5 ? 1 : 2}`, clamp(1 - d / 90) * 0.75);
+    this.crowd.scare(s.from.x, s.from.y, s.from.z, 55);
+    if (!s.hit) return;
+    const v = this.player.vehicle;
+    if (v) {
+      v.health = Math.max(0, v.health - 5);
+      this.sound.cue('metal-1', 0.6);
+      this.harm(3);
+    } else this.harm({ pistol: 9, smg: 6, shotgun: 17, rifle: 12 }[s.gun]);
+  }
+  private paced = 0;
+  private footsteps(dt: number) {
+    const { player } = this;
+    if (player.vehicle || !player.grounded || player.speed < 0.6) return;
+    this.paced += player.speed * dt;
+    if (this.paced < (player.speed > 5 ? 1.5 : 0.82)) return;
+    this.paced = 0;
+    this.sound.cue(this.stride, 0.28 + player.speed * 0.03);
+    this.stride = this.stride === 'step-1' ? 'step-2' : this.stride === 'step-2' ? 'step-3' : 'step-1';
+  }
+  private stride: 'step-1' | 'step-2' | 'step-3' = 'step-1';
+  /** Walk over someone you have beaten to take their ammunition and cash. */
+  private loot() {
+    const p = this.player.position;
+    for (const g of this.gunmen.list) {
+      if (g.down < 0.6 || g.looted || this.player.vehicle || g.person.root.position.distanceTo(p) > 1.9) continue;
+      g.looted = true;
+      const had = this.combat.arms.loaded[g.gun] !== undefined;
+      this.combat.give(g.gun, Math.round(GUNS[g.gun].magazine * 1.5));
+      this.sound.cue('rack', 0.7);
+      const { save, record } = useStore.getState();
+      record({ cash: save.cash + (g.boss ? 2000 : 80) });
+      if (!had) notify(() => m.picked_up({ gun: gunName(g.gun) }), blank, 'good');
+      this.keepGuns();
+    }
+  }
+  private keepGuns() {
+    const own: Gun[] = ORDER.filter((x) => this.combat.arms.loaded[x] !== undefined);
+    useStore.getState().record({ guns: own });
+  }
+  /** Chooses the music. */
+  private score() {
+    const step = this.director.step?.kind;
+    const level = heatLevel(state.get(HeatState)?.points ?? 0);
+    const fight = this.combat.quiet < 9 && (this.gunmen.standing.length > 0 || level >= 3);
+    if (fight) this.sound.score('fight');
+    else if (step === 'chase' || level >= 3) this.sound.score('chase');
+    else if (step === 'clear' || step === 'cool') this.sound.score('stealth');
+    else this.sound.score('walk');
   }
 
   /** Rising air over the campus edge and in the flight rings, so a good line keeps you up. */
@@ -514,6 +648,7 @@ export class Game {
     if (!vit || !heat) return;
     let { health } = vit;
     health -= fall;
+    this.unhurt = fall > 0 ? 0 : this.unhurt + dt;
     if (fall > 0) {
       this.rig.jolt(0.6);
       this.sound.crash(0.5);
@@ -535,6 +670,12 @@ export class Game {
       }
     }
     this.bolted -= dt;
+    for (const c of this.garage.all) {
+      if (!c.simulated || c.health > 0 || c.burnt || this.director.quarry?.car === c) continue;
+      c.burnt = true;
+      if (c === v) player.leave(() => false);
+      this.combat.explode(c.position.clone().setY(c.position.y + 0.8));
+    }
     for (const c of this.garage.all)
       if (c.simulated && c.health < 42 && Math.random() < dt * (c.health < 15 ? 16 : 7))
         this.effects.puff(
@@ -559,7 +700,7 @@ export class Game {
     state.set(HeatState, { ...cooled, storm });
     const held = arrest(vit.arrest, dt, heat.points > 0 ? this.police.nearest : Infinity, player.speed);
     const drowned = player.position.y < -1.2;
-    if (health < 100 && heat.points <= 0) health = Math.min(100, health + dt * 2.2);
+    if (health < 100 && this.unhurt > 5) health = Math.min(100, health + dt * 9);
     U.hurt.value = damp(U.hurt.value, clamp((60 - health) / 60) + held * 0.4, 5, dt);
     state.set(Vitals, { health: Math.max(0, health), arrest: held });
     if (held >= 1) this.fall('nicked');
@@ -576,6 +717,7 @@ export class Game {
     record({ cash: Math.round(save.cash * 0.9) });
     state.set(HeatState, { points: 0, unseen: 0 });
     state.set(Vitals, { health: 100, arrest: 0 });
+    this.unhurt = 99;
     this.police.clear();
     flow.send({ type: 'RESPAWN' });
     if (this.director.step) this.director.signal({ type: 'fail', reason: 'taken' });
@@ -705,10 +847,11 @@ export class Game {
       const d = new Vector3(x, y, z).sub(this.camera.position);
       return d.length() < max && d.normalize().dot(view) > 0.9;
     };
-    const pier = TARGETS['pier'];
-    if (this.director.step?.kind === 'photo') {
-      if (framed(pier.x, pier.y + 1, pier.z, 170)) {
-        this.director.signal({ type: 'photo', place: 'pier' });
+    const { step } = this.director;
+    if (step?.kind === 'photo') {
+      const at = TARGETS[step.at];
+      if (framed(at.x, at.y + 1, at.z, 60)) {
+        this.director.signal({ type: 'photo', place: step.at });
         state.set(Camera35, { active: false, hint: blank });
       } else notify(m.photo_missed, m.photo_missed_body, 'bad');
       return;
@@ -745,7 +888,7 @@ export class Game {
   private appear() {
     const eye = this.camera.position;
     const { player, garage, crowd, police, blobs } = this;
-    const people = [...this.extras, ...crowd.walks.map((w) => w.person), ...police.guards.map((g) => g.person)];
+    const people = [...this.extras, ...crowd.walks.map((w) => w.person), ...police.guards.map((g) => g.person), ...this.gunmen.list.map((g) => g.person)];
     for (const p of people) {
       const from = p.root.position.distanceTo(eye);
       p.seen(from);
@@ -834,6 +977,10 @@ export class Game {
       cars: this.garage.all.length,
       people: this.crowd.walks.length,
       police: this.police.guards.length + this.police.units.length,
+      gunmen: this.gunmen.standing.length,
+      gun: this.combat.arms.held,
+      loaded: this.combat.arms.held ? (this.combat.arms.loaded[this.combat.arms.held] ?? 0) : 0,
+      health: state.get(Vitals)?.health ?? 0,
       level: this.lift,
       x: this.player.position.x,
       y: this.player.position.y,

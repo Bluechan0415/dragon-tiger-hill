@@ -1,16 +1,19 @@
 /** Versioned, validated save data. A corrupt or foreign save simply starts a new game. */
 import { z } from 'zod';
 
+import { ORDER } from './arms';
+
 const schema = z.object({
-  version: z.literal(1),
+  version: z.literal(2),
   cash: z.number().min(0),
   chapter: z.int().min(0),
   tigers: z.array(z.int().min(0)).default([]),
   photos: z.array(z.string()).default([]),
-  ending: z.enum(['museum', 'hill']).nullable().default(null),
+  guns: z.array(z.enum(ORDER)).default([]),
+  ending: z.enum(['court', 'harbour']).nullable().default(null),
 });
 export type Save = z.infer<typeof schema>;
-export const FRESH: Save = { version: 1, cash: 120, chapter: 0, tigers: [], photos: [], ending: null };
+export const FRESH: Save = { version: 2, cash: 120, chapter: 0, tigers: [], photos: [], guns: [], ending: null };
 
 export function parseSave(text: string | null): Save {
   if (text === null) return FRESH;

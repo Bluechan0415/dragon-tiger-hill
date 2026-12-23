@@ -2,9 +2,11 @@
 import { useTrait } from 'koota/react';
 import type { ReactNode } from 'react';
 
+import type { Game } from '../game/game';
 import { m, money, nameOf, percent } from '../i18n';
 import { clock } from '../logic/daylight';
 import { signalFor } from '../logic/heat';
+import type { Text } from '../logic/mission';
 import {
   Camera35,
   Clock,
@@ -14,9 +16,11 @@ import {
   Prompt,
   Ride,
   Vitals,
+  Weapon,
   Whereabouts,
   world,
 } from '../state/traits';
+import { useGame } from './context';
 import { Minimap } from './minimap';
 import { SignalMark } from './signal';
 
@@ -133,6 +137,59 @@ function Speedometer() {
   );
 }
 
+const NAMES: Record<string, Text> = {
+  pistol: m.gun_pistol,
+  smg: m.gun_smg,
+  shotgun: m.gun_shotgun,
+  rifle: m.gun_rifle,
+};
+/** What is in your hand and how many rounds are left. */
+function Ammunition() {
+  const w = useTrait(world, Weapon);
+  if (!w?.gun) return null;
+  return (
+    <div className="over text-right leading-tight">
+      <p className="text-lg font-bold">{w.reloading ? m.reloading() : NAMES[w.gun]()}</p>
+      <p aria-label={m.ammo({ loaded: w.loaded, spare: w.spare })} className="font-display text-3xl leading-none">
+        <span className={w.loaded <= 3 ? 'text-[#ff9a86]' : undefined}>{w.loaded}</span>
+        <span className="ml-1.5 font-sans text-lg font-bold">{w.spare}</span>
+      </p>
+    </div>
+  );
+}
+
+/** The sights. Moved straight from the game clock, because React has no business re-rendering sixty times a second. */
+const track = (game: Game) => (el: HTMLDivElement) => {
+  const mark = el.querySelector('[data-hit]');
+  return game.onDisplay(() => {
+    const s = game.combat.sight;
+    el.style.opacity = s.shown ? '1' : '0';
+    el.style.transform = `translate(${(s.x * innerWidth) / 2}px, ${(-s.y * innerHeight) / 2}px)`;
+    el.style.setProperty('--gap', `${5 + s.wide * 13}px`);
+    el.style.color = s.foe ? '#ff6b57' : '#f3f3ee';
+    if (mark instanceof HTMLElement) {
+      mark.style.opacity = s.hit > 0 || s.down > 0 ? '1' : '0';
+      mark.style.color = s.down > 0 ? '#ff6b57' : '#f3f3ee';
+    }
+  });
+};
+function Crosshair() {
+  const gun = useTrait(world, Weapon)?.gun;
+  const game = useGame();
+  if (!gun) return null;
+  return (
+    <div ref={track(game)} aria-hidden="true" className="sights absolute top-1/2 left-1/2 size-0 opacity-0">
+      <i />
+      <i />
+      <i />
+      <i />
+      <span data-hit="" className="absolute -translate-1/2 font-sans text-2xl leading-none font-black opacity-0">
+        ×
+      </span>
+    </div>
+  );
+}
+
 function Announcement() {
   const n = useTrait(world, Notice);
   const tone = n?.tone === 'good' ? 'text-[#7fe3bb]' : n?.tone === 'bad' ? 'text-[#ff9a86]' : 'text-sodium';
@@ -190,9 +247,11 @@ export function DesktopHud() {
           <StreetPlate />
         </Compass>
       </div>
-      <div className="absolute right-6 bottom-6">
+      <div className="absolute right-6 bottom-6 flex flex-col items-end gap-3">
+        <Ammunition />
         <Speedometer />
       </div>
+      <Crosshair />
       <Announcement />
       <KeyPrompt />
       <Viewfinder />
@@ -207,8 +266,10 @@ export function TouchHud() {
         <Goal />
         <Speedometer />
       </div>
+      <Crosshair />
       <div className="absolute top-3 right-4 flex items-start gap-3">
         <Trouble />
+        <Ammunition />
         <div className="flex flex-col items-end gap-2">
           <Wallet />
           <Compass size="size-28 short:size-24" />

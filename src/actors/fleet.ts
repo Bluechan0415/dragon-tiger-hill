@@ -2,9 +2,7 @@ import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 /** Vehicle catalogue. Bodies are bevelled extrusions of a side profile, then tapered and crowned like pressed steel. */
 import {
   Box3,
-  BufferAttribute,
   BufferGeometry,
-  InterleavedBuffer,
   CylinderGeometry,
   ExtrudeGeometry,
   Matrix4,
@@ -16,6 +14,7 @@ import {
 
 import carAsset from '../assets/car.json';
 import { hex, Kit, type RGB, type Style, type V3 } from '../core/geo';
+import { unpack } from '../core/baked';
 import { simplify } from '../core/lod';
 
 const KINDS = ['taxi', 'sedan', 'coupe', 'patrol', 'van', 'minibus', 'bus', 'tram', 'scooter'] as const;
@@ -419,25 +418,6 @@ const box = (L: number, W: number, H: number): Pick<Model, 'half' | 'centre'> =>
   centre: (H - 0.45) / 2 + 0.45,
 });
 
-const floats = (s: string) => new Float32Array(Uint8Array.from(atob(s), (c) => c.codePointAt(0) ?? 0).buffer);
-/** Unpacks geometry written by scripts/bake-car.ts: position, then normal + colour + surface per vertex. */
-function baked(b: { p: string; a: string; i: string }): BufferGeometry {
-  const g = new BufferGeometry();
-  const packed = new InterleavedBuffer(floats(b.a), 10);
-  g.setAttribute('position', new BufferAttribute(floats(b.p), 3));
-  const split = (size: number, first: number) => {
-    const out = new Float32Array(packed.count * size);
-    for (let i = 0; i < packed.count; i++)
-      for (let k = 0; k < size; k++) out[i * size + k] = packed.array[i * 10 + first + k];
-    return new BufferAttribute(out, size);
-  };
-  g.setAttribute('normal', split(3, 0));
-  g.setAttribute('color', split(3, 3));
-  g.setAttribute('aux', split(4, 6));
-  g.setIndex(new BufferAttribute(new Uint32Array(Uint8Array.from(atob(b.i), (c) => c.codePointAt(0) ?? 0).buffer), 1));
-  return g;
-}
-
 /** Every model, plus a lighter copy of each body for when it is far from the camera. */
 export function buildFleet(lite: boolean): Record<Kind, Model & { far: BufferGeometry }> {
   const models = design();
@@ -489,7 +469,7 @@ function design(): Record<Kind, Model> {
       top: 38,
     },
     coupe: {
-      geometry: baked(carAsset.car),
+      geometry: unpack(carAsset.car),
       wheels: [-1.31, 1.49].flatMap((z) => [-1, 1].map((x): Wheel => ({ x: x * 0.98, y: 0.38, z, r: 0.38, w: 0.27 }))),
       half: [1.02, 0.44, 2.2],
       centre: 0.72,
@@ -621,7 +601,7 @@ function design(): Record<Kind, Model> {
 
 /** The hero car's alloy, normalised to unit radius and width; every vehicle shares it. */
 export function wheelGeometry(): BufferGeometry {
-  const g = baked(carAsset.wheel);
+  const g = unpack(carAsset.wheel);
   g.computeBoundingBox();
   const size = (g.boundingBox ?? new Box3()).getSize(new Vector3());
   return g.scale(1 / size.x, 2 / size.y, 2 / size.z);

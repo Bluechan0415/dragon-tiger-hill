@@ -33,6 +33,7 @@ export const SPOTS = {
   lilyPond: { x: 14, y: 60, z: 88 },
   liftBase: { x: -204, y: 58, z: 64 },
   liftRoof: { x: -213, y: 104.6, z: 84 },
+  farm: { x: -213, y: 104.2, z: 105 },
   mtr: { x: -58, y: 56, z: -22 },
   mtrSaiYingPun: { x: 316, y: 12.2, z: -181 },
   mtrPier: { x: 12, y: 3.8, z: -324 },
@@ -195,6 +196,46 @@ function modernBlocks(k: Kit) {
   );
 }
 
+/** What Kit's ventilation drawings turned into: planters under pink lamps, fed by a run of ducting. */
+function rooftopFarm(k: Kit) {
+  const y = 104;
+  const tray = paint('#22282a', 0.7);
+  const duct = paint('#b9c0c2', 0.35, 0.8);
+  const lamp: Style = { mat: 'neon', c: hex('#ff5fd2'), a: [0, 0, 5, 0] };
+  const green = (shade: number): Style => ({ mat: 'leaf', c: [0.55 * shade, 0.9 * shade, 0.42 * shade], a: [0.05, 0, 0, 0] });
+  for (const x of [-223, -217.5, -208.5, -203])
+    for (const z of [96, 102.5, 109, 115.5]) {
+      k.box(tray, x, y, z, 1.5, 0.75, 4.4);
+      solid(k, x, y, z, 1.5, 0.95, 4.4);
+      for (let q = 0; q < 6; q++) {
+        const [px, pz] = [x + (q % 2 ? 0.36 : -0.36), z - 1.75 + q * 0.7];
+        const h = 0.95 + ((q * 7 + Math.round(x * z)) % 5) * 0.07;
+        for (let turn = 0; turn < 3; turn++)
+          k.at(px, y + 0.7, pz, (turn * Math.PI) / 3 + q, () => {
+            k.quad(green(0.8 + turn * 0.12), [-0.42, 0, 0], [0.42, 0, 0], [0.36, h, 0.06], [-0.36, h, 0.06], [0.02, 0.02, 0.47, 0.98]);
+          });
+      }
+      k.box(lamp, x, y + 2.5, z, 0.16, 0.07, 3.9);
+      for (const s of [-1, 1]) k.box(IRON, x, y, z + s * 2.15, 0.07, 2.6, 0.07);
+      k.box(IRON, x, y + 2.57, z, 0.07, 0.07, 4.4);
+      addLight(x, z, 6, '#ff5fd2', 0.8);
+    }
+  for (const x of [-220.2, -205.8]) {
+    k.add(duct, new CylinderGeometry(0.32, 0.32, 24, 14).rotateX(Math.PI / 2), move(x, y + 3.1, 106));
+    for (const z of [96, 105, 114]) k.box(IRON, x, y, z, 0.1, 3, 0.1);
+  }
+  for (const [x, z, h] of [
+    [-213, 98, 1.5],
+    [-211.4, 98.3, 1.05],
+    [-213.4, 107, 1.2],
+    [-212, 113, 1.7],
+    [-214.2, 113.4, 1.1],
+  ]) {
+    k.box(paint('#8a6a42', 0.85), x, y, z, 1.4, h, 1.4);
+    solid(k, x, y, z, 1.4, h, 1.4);
+  }
+}
+
 function centennial(k: Kit) {
   const terracotta = hex('#a9583a');
   const towers: [number, number, number, number, number][] = [
@@ -231,6 +272,7 @@ function centennial(k: Kit) {
   for (const x of [-219.5, -206.5])
     k.box({ mat: 'neon', c: hex('#54ffd0'), a: [0, 0, 5, 0] }, x, 104.72, 84, 0.14, 0.06, 11.6);
   solid(k, -213, 104.2, 84, 14, 0.42, 12);
+  rooftopFarm(k);
   // lift lobby
   k.at(-204, 58, 62, 0, () => {
     k.box(glassPane('#9fe8d8', 0.18, 0.12), 0, 0, 0, 4, 4.6, 3.4);

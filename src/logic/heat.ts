@@ -18,8 +18,11 @@ const FORCE = [
   { foot: 4, cars: 4 },
 ] as const;
 
-export const CRIMES = { bump: 5, joyride: 9, shove: 7, wreck: 12, ram: 14 } as const;
+export const CRIMES = { bump: 5, joyride: 9, shove: 7, wreck: 12, ram: 14, gunfire: 11, officer: 24 } as const;
 export type Crime = keyof typeof CRIMES;
+
+/** From this many notches up, officers draw their guns. */
+export const ARMED_FROM = 3;
 
 export interface Heat {
   points: number;
@@ -33,7 +36,10 @@ const COOL_RATE = 4.5;
 
 export const heatLevel = (points: number): number => THRESHOLDS.findLastIndex((t) => points >= t);
 export const signalFor = (points: number): Signal => SIGNALS[heatLevel(points)];
-export const forceFor = (points: number) => FORCE[heatLevel(points)];
+export const forceFor = (points: number) => {
+  const level = heatLevel(points);
+  return { ...FORCE[level], armed: level >= ARMED_FROM };
+};
 
 export function offend(h: Heat, crime: Crime): Heat {
   return { points: clamp(h.points + CRIMES[crime], 0, 100), unseen: 0 };

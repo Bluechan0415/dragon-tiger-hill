@@ -9,14 +9,18 @@ import {
   LinearFilter,
   LinearMipmapLinearFilter,
   LoopOnce,
+  Matrix4,
+  Mesh,
   NoColorSpace,
   type Material,
   Object3D,
+  Quaternion,
   QuaternionKeyframeTrack,
   Skeleton,
   SkinnedMesh,
   SRGBColorSpace,
   Texture,
+  Vector3,
   VectorKeyframeTrack,
 } from 'three/webgpu';
 
@@ -131,12 +135,12 @@ async function picture(file: string, srgb: boolean, most: number) {
   });
 }
 export async function loadCast(
-  material: (map: Texture, normal: Texture) => Material,
+  material: (map: Texture, normal: Texture, crew: boolean) => Material,
   lite: boolean,
 ): Promise<Map<string, Look>> {
   await simplifierReady;
   const looks = await Promise.all(
-    CAST_NAMES.map(async (name): Promise<[string, Look]> => {
+    CAST_NAMES.map(async (name): Promise<[string, Look][]> => {
       const body = files[`${PATH}${name}.json`];
       const most = lite ? 512 : 1024;
       const [map, normal] = await Promise.all([
@@ -145,16 +149,44 @@ export async function loadCast(
       ]);
       const whole = decode(body);
       const geometry = lite ? simplify(whole, 0.45, 0.01) : whole;
-      return [
-        name,
-        { geometry, far: simplify(whole, 0.14, 0.04), material: material(map, normal), rest: body.rest, female: WOMEN.has(name) },
-      ];
+      const look = {
+        geometry,
+        far: simplify(whole, 0.14, 0.04),
+        material: material(map, normal, false),
+        rest: body.rest,
+        female: WOMEN.has(name),
+      };
+      // the men in the crowd double as Sung's crew, dressed in black
+      return CROWD.includes(name) && !look.female
+        ? [
+            [name, look],
+            [`${name}-crew`, { ...look, material: material(map, normal, true) }],
+          ]
+        : [[name, look]];
     }),
   );
-  return new Map(looks);
+  return new Map(looks.flat());
 }
 
 const at = (b: BoneName) => BONES.indexOf(b) * 3;
+
+/** Everything above the belt, which takes up the shooting stance while the legs keep walking. */
+const UPPER = ['spine', 'chest', 'ribs', 'neck', 'head', 'clavL', 'armL', 'foreL', 'handL', 'clavR', 'armR', 'foreR', 'handR'] as const;
+const STANCE = new Map<BoneName, Quaternion>();
+/** The arms-forward pose, read once from the first frame of the aiming clip. */
+function stance() {
+  if (STANCE.size) return STANCE;
+  const rot = new Int16Array(bytes(motion.photo.rot));
+  for (const b of UPPER) {
+    const o = BONES.indexOf(b) * 4;
+    STANCE.set(b, new Quaternion(rot[o], rot[o + 1], rot[o + 2], rot[o + 3]).normalize());
+  }
+  return STANCE;
+}
+/** The palm faces down when the arms rest straight out, so a gun is turned to point along the arm with its sights up. */
+const GRIP = new Matrix4().makeBasis(new Vector3(0, -1, 0), new Vector3(0, 0, 1), new Vector3(-1, 0, 0));
+const tilt = new Quaternion();
+const SIDEWAYS = new Vector3(1, 0, 0);
 
 export class Person {
   readonly root = new Object3D();
@@ -219,8 +251,38 @@ export class Person {
     else this.play('sprint', speed / 7.6, 0.2);
   }
 
+  /** 0 with arms by the side, 1 in a full shooting stance. */
+  aim = 0;
+  /** How far up or down the gun points, in radians. */
+  pitch = 0;
+  private gun: Mesh | null = null;
+
+  /** Puts something in the right hand, or empties it. */
+  hold(geometry: BufferGeometry | null, material: Material) {
+    if (this.gun?.geometry === geometry) return;
+    this.gun?.removeFromParent();
+    this.gun = null;
+    if (!geometry) return;
+    const gun = new Mesh(geometry, material);
+    gun.quaternion.setFromRotationMatrix(GRIP);
+    gun.position.set(-0.085, -0.03, 0.02);
+    gun.castShadow = true;
+    this.bones.get('handR')?.add(gun);
+    this.gun = gun;
+  }
+  /** Where the muzzle is, in world space. */
+  muzzle(out: Vector3): Vector3 {
+    if (!this.gun) return out.copy(this.root.position).setY(this.root.position.y + 1.4);
+    this.gun.updateWorldMatrix(true, false);
+    if (!this.gun.geometry.boundingBox) this.gun.geometry.computeBoundingBox();
+    return out.set(0, 0.05, this.gun.geometry.boundingBox?.max.z ?? 0.3).applyMatrix4(this.gun.matrixWorld);
+  }
+
   update(dt: number) {
     this.mixer.update(dt);
+    if (this.aim < 0.01) return;
+    for (const [name, pose] of stance()) this.bones.get(name)?.quaternion.slerp(pose, this.aim);
+    this.bones.get('ribs')?.quaternion.premultiply(tilt.setFromAxisAngle(SIDEWAYS, -this.pitch * this.aim));
   }
   /** Picks how much detail to draw, given the distance to the camera in metres. */
   seen(from: number) {

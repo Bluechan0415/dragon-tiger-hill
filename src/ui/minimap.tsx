@@ -88,7 +88,8 @@ function drawMap(
   };
   for (const u of game.police.units)
     dot(u.car.position.x, u.car.position.z, 4, Math.floor(performance.now() / 220) % 2 ? '#ff4a3a' : '#4a86ff');
-  for (const u of game.police.guards) dot(u.x, u.z, 3, '#4a86ff');
+  for (const { person } of game.police.guards) dot(person.root.position.x, person.root.position.z, 3, '#4a86ff');
+  for (const { person } of game.gunmen.standing) dot(person.root.position.x, person.root.position.z, 3.5, '#ff4a3a');
   const t = game.director.target;
   if (t) {
     const [dx, dz] = [t.x - centre.x, t.z - centre.z];

@@ -212,3 +212,34 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Four ticks around the point of aim. They open up with every shot. */
+.sights > i {
+  position: absolute;
+  background: currentColor;
+  box-shadow: 0 0 0 1px rgb(21 18 15 / 55%);
+}
+.sights > i:nth-child(1),
+.sights > i:nth-child(2) {
+  width: 2px;
+  height: 8px;
+  left: -1px;
+}
+.sights > i:nth-child(1) {
+  bottom: var(--gap, 6px);
+}
+.sights > i:nth-child(2) {
+  top: var(--gap, 6px);
+}
+.sights > i:nth-child(3),
+.sights > i:nth-child(4) {
+  width: 8px;
+  height: 2px;
+  top: -1px;
+}
+.sights > i:nth-child(3) {
+  right: var(--gap, 6px);
+}
+.sights > i:nth-child(4) {
+  left: var(--gap, 6px);
+}

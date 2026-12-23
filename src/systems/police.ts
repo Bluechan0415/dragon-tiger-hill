@@ -1,6 +1,7 @@
 /** Pursuit. Guards run you down on foot; patrol cars route over the street graph and close in by sight. */
 import type { World } from '@dimforge/rapier3d-compat';
-import type { Scene, Vector3 } from 'three/webgpu';
+import type { CrowdAgent } from 'recast-navigation';
+import { type BufferGeometry, type Material, type Scene, Vector3 } from 'three/webgpu';
 
 import type { Garage } from '../actors/garage';
 import { type Look, Person } from '../actors/people';
@@ -9,19 +10,32 @@ import { NET, onRoad } from '../actors/roadnet';
 import type { Controls, Vehicle } from '../actors/vehicle';
 import { castWorld } from '../core/physics';
 import { rng } from '../core/rng';
+import { threat } from '../logic/arms';
 import { clamp, damp, wrapPi } from '../logic/math';
 import { nearestNode, route, type Stretch } from '../logic/network';
-import { groundY, STEP } from '../world/layout';
+import { STEP } from '../world/layout';
+import type { Shot } from './gunmen';
+import type { Navigation } from './navigation';
 
-interface Guard {
+export interface Force {
+  foot: number;
+  cars: number;
+  armed: boolean;
+}
+
+export interface Guard {
   person: Person;
-  x: number;
-  y: number;
-  z: number;
+  agent: CrowdAgent;
   heading: number;
-  speed: number;
   sees: boolean;
   away: number;
+  /** Seconds until they get back up, if they have been knocked down. */
+  down: number;
+  health: number;
+  /** Seconds until the next shot. */
+  wait: number;
+  seen: number;
+  replan: number;
 }
 interface Unit {
   car: Vehicle;
@@ -37,6 +51,7 @@ export class Police {
   readonly units: Unit[] = [];
   /** Closest officer on foot or parked alongside, metres. */
   nearest = Infinity;
+  onShot: (s: Shot) => void = () => undefined;
   private readonly r = rng(999);
   private timer = 0;
 
@@ -45,6 +60,9 @@ export class Police {
     private readonly world: World,
     private readonly garage: Garage,
     private readonly looks: ReadonlyMap<string, Look>,
+    private readonly nav: Navigation,
+    private readonly sidearm: BufferGeometry | null,
+    private readonly material: Material,
   ) {}
 
   private sight(x: number, y: number, z: number, p: Vector3, range: number) {
@@ -59,13 +77,27 @@ export class Police {
   private addGuard(p: Vector3) {
     const a = this.r.range(0, 6.28);
     const d = this.r.range(24, 40);
-    const [x, z] = [p.x + Math.sin(a) * d, p.z + Math.cos(a) * d];
-    const y = groundY(x, z);
+    const near = { x: p.x + Math.sin(a) * d, y: p.y, z: p.z + Math.cos(a) * d };
+    const at = this.nav.stand(near);
     const look = this.looks.get(this.r.pick(['guard1', 'guard2']));
-    if (!look || Math.abs(y - p.y) > 5) return;
+    if (!look || !at || !this.nav.reaches(at, p)) return;
+    const agent = this.nav.enter(at, 5.9, 0.36);
+    if (!agent) return;
     const person = new Person(look);
+    person.root.position.set(at.x, at.y, at.z);
     this.scene.add(person.root);
-    this.guards.push({ person, x, y, z, heading: a, speed: 0, sees: false, away: 0 });
+    this.guards.push({
+      person,
+      agent,
+      heading: a + Math.PI,
+      sees: false,
+      away: 0,
+      down: 0,
+      health: 100,
+      wait: 1.5,
+      seen: 0,
+      replan: 0,
+    });
   }
   private addUnit(p: Vector3) {
     const edge = this.r.pick(NET.edges());
@@ -82,7 +114,7 @@ export class Police {
   }
 
   /** @returns whether anyone currently has eyes on the player */
-  update(dt: number, player: Player, force: { foot: number; cars: number }, inputs: Map<Vehicle, Controls>): boolean {
+  update(dt: number, player: Player, force: Force, inputs: Map<Vehicle, Controls>): boolean {
     this.timer -= dt;
     if (this.timer < 0) {
       this.timer = 0.4;
@@ -91,38 +123,75 @@ export class Police {
     }
     this.nearest = Infinity;
     const seen = [
-      ...this.guards.map((g) => this.stepGuard(g, dt, player, force.foot > 0)),
+      ...this.guards.map((g) => this.stepGuard(g, dt, player, force)),
       ...this.units.map((u) => this.stepUnit(u, dt, player, force.cars > 0, inputs)),
     ].some(Boolean);
     this.cull(player.position, force);
     return seen;
   }
 
-  private stepGuard(g: Guard, dt: number, player: Player, active: boolean) {
+  private stepGuard(g: Guard, dt: number, player: Player, force: Force) {
+    const active = force.foot > 0;
+    const { root } = g.person;
+    if (g.down > 0) {
+      g.down -= dt;
+      g.person.update(dt);
+      if (g.down <= 0) g.health = 100;
+      return false;
+    }
     const p = player.position;
-    const [dx, dz] = [p.x - g.x, p.z - g.z];
+    const at = g.agent.position();
+    root.position.set(at.x, damp(root.position.y, at.y, 14, dt), at.z);
+    const [dx, dz] = [p.x - at.x, p.z - at.z];
     const d = Math.hypot(dx, dz);
-    g.sees = active && this.sight(g.x, g.y + 1.6, g.z, p, 42);
+    g.sees = active && this.sight(at.x, at.y + 1.6, at.z, p, 48);
     g.away = g.sees ? 0 : g.away + dt;
-    const want = !active || g.away > 9 ? 1.4 : d > 1.5 ? 5.9 : 0;
-    g.speed = damp(g.speed, want, 5, dt);
-    const aim = active ? Math.atan2(dx, dz) : g.heading;
-    g.heading += wrapPi(aim - g.heading) * Math.min(1, dt * 6);
-    const [sx, sz] = [Math.sin(g.heading), Math.cos(g.heading)];
-    const wall = castWorld(this.world, { x: g.x, y: g.y + 0.9, z: g.z }, { x: sx, y: 0, z: sz }, 1);
-    const turn = wall === null ? 0 : 1.2;
-    const move = g.speed * dt * (wall !== null && wall < 0.5 ? 0 : 1);
-    g.heading += turn * dt * 3;
-    g.x += sx * move;
-    g.z += sz * move;
-    const drop = castWorld(this.world, { x: g.x, y: g.y + 1.4, z: g.z }, { x: 0, y: -1, z: 0 }, 6);
-    g.y = damp(g.y, drop === null ? groundY(g.x, g.z) : g.y + 1.4 - drop, 14, dt);
-    g.person.root.position.set(g.x, g.y, g.z);
-    g.person.root.rotation.y = g.heading;
-    g.person.move(g.speed);
+    g.seen = g.sees ? g.seen + dt : 0;
+    const shooting = force.armed && g.sees && d > 3.5 && d < 34;
+    g.replan -= dt;
+    if (g.replan < 0) {
+      g.replan = 0.35;
+      const close = shooting && d < 13;
+      if (active && !close && g.away < 9) g.agent.requestMoveTarget(p);
+      else if (!active || close) g.agent.resetMoveTarget();
+      g.agent.maxSpeed = shooting ? 3 : 5.9;
+    }
+    const v = g.agent.velocity();
+    const speed = Math.hypot(v.x, v.z);
+    const face = g.sees && (shooting || speed < 0.4) ? Math.atan2(dx, dz) : speed > 0.3 ? Math.atan2(v.x, v.z) : g.heading;
+    g.heading += wrapPi(face - g.heading) * Math.min(1, dt * 7);
+    root.rotation.y = g.heading;
+    g.person.hold(force.armed ? this.sidearm : null, this.material);
+    g.person.aim = damp(g.person.aim, shooting ? 1 : 0, 9, dt);
+    g.person.pitch = Math.atan2(p.y - at.y, Math.max(1, d));
+    g.person.move(speed);
     g.person.update(dt);
-    if (active && Math.abs(g.y - p.y) < 2.4) this.nearest = Math.min(this.nearest, d);
+    g.wait -= dt;
+    if (shooting && g.seen > 0.9 && g.wait < 0) {
+      g.wait = this.r.range(0.9, 1.9);
+      this.shoot(g, player, d);
+    }
+    if (active && Math.abs(at.y - p.y) < 2.4) this.nearest = Math.min(this.nearest, d);
     return g.sees;
+  }
+  private shoot(g: Guard, player: Player, distance: number) {
+    const p = player.position;
+    const hit = this.r.chance(threat({ distance, speed: player.speed, seconds: g.seen, skill: 0.42 }));
+    const from = g.person.muzzle(new Vector3());
+    const off = hit ? 0 : this.r.range(0.5, 1.4) * (this.r.chance(0.5) ? 1 : -1);
+    const to = new Vector3(p.x + off, p.y + 1.1 + Math.abs(off) * 0.4, p.z - off);
+    this.onShot({ from, to, hit, gun: 'pistol' });
+  }
+  /** @returns whether the officer went down. They get up again: nobody in uniform is killed in this game. */
+  wound(g: Guard, amount: number): boolean {
+    if (g.down > 0) return false;
+    g.health -= amount;
+    if (g.health > 0) return false;
+    g.down = 11;
+    g.person.aim = 0;
+    g.agent.resetMoveTarget();
+    g.person.play('knock', 0.9, 0.06);
+    return true;
   }
 
   private stepUnit(u: Unit, dt: number, player: Player, active: boolean, inputs: Map<Vehicle, Controls>) {
@@ -182,11 +251,12 @@ export class Police {
     return best;
   }
 
-  private cull(p: Vector3, force: { foot: number; cars: number }) {
+  private cull(p: Vector3, force: Force) {
     for (let i = this.guards.length - 1; i >= 0; i--) {
       const g = this.guards[i];
-      const d = Math.hypot(g.x - p.x, g.z - p.z);
+      const d = g.person.root.position.distanceTo(p);
       if (d > 85 || (this.guards.length > force.foot && d > 30)) {
+        this.nav.leave(g.agent);
         g.person.dispose();
         this.guards.splice(i, 1);
       }
@@ -201,7 +271,10 @@ export class Police {
     }
   }
   clear() {
-    for (const g of this.guards) g.person.dispose();
+    for (const g of this.guards) {
+      this.nav.leave(g.agent);
+      g.person.dispose();
+    }
     for (const u of this.units) this.garage.remove(u.car);
     this.guards.length = this.units.length = 0;
   }
