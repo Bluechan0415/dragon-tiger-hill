@@ -170,12 +170,6 @@ export class Sky {
     Object.assign(scene, { fogNode: fog(tint.add(urban).add(vec3(0.3, 0.36, 0.5).mul(U.flash).mul(0.5)), amount) });
   }
 
-  /** Sun altitude in degrees for the current minute. */
-  get altitude() {
-    const when = new Date(Date.parse(DAY) + this.minutes * 60_000);
-    return SunCalc.getPosition(when, HKU.lat, HKU.lng).altitude;
-  }
-
   update(focus: Vector3, force = false) {
     const when = new Date(Date.parse(DAY) + this.minutes * 60_000);
     const pos = SunCalc.getPosition(when, HKU.lat, HKU.lng);
