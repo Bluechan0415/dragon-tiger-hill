@@ -14,7 +14,7 @@ import { EVERYTHING, GROUP, groups } from '../../core/physics';
 import { lean, steerLimit } from '../../logic/gait';
 import { clamp, damp, lerp } from '../../logic/math';
 import type { Kind, Model } from './vehicle-model-factory';
-import type { WheelPool } from './wheel-factory';
+import type { WheelPool } from './wheel-instance-pool';
 
 export interface Controls {
   throttle: number;

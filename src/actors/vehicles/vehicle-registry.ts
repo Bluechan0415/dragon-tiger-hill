@@ -4,7 +4,7 @@ import { Group, type Material, type Vector3 } from 'three/webgpu';
 
 import { type Controls, IDLE, Vehicle } from './vehicle';
 import { buildFleet, type Kind } from './vehicle-model-factory';
-import { WheelPool } from './wheel-factory';
+import { WheelPool } from './wheel-instance-pool';
 
 /** Vehicles have dissolved into the distance by here, in metres. Trams are bigger and keep to a timetable. */
 export const CAR_REACH = 230;
