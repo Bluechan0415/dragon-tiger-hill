@@ -3,7 +3,7 @@ import { ColliderDesc, type Collider, type KinematicCharacterController, type Wo
 import { Group, Matrix4, Mesh, type Material, Vector3, CylinderGeometry, SphereGeometry } from 'three/webgpu';
 
 import { hex, GeometryBuilder, MOVING, type Style } from '../../core/geometry/geometry-builder';
-import { EVERYTHING, GROUP, groups } from '../../core/physics';
+import { castWorld, EVERYTHING, GROUP, groups } from '../../core/physics';
 import { fallDamage, glide, type Flight } from '../../logic/glide';
 import { damp, wrapPi } from '../../logic/math';
 import type { Mode } from '../../logic/mission-machine';
@@ -11,9 +11,14 @@ import type { Intent } from '../../systems/input/input-adapter';
 import type { Vehicle } from '../vehicles/vehicle';
 import type { CharacterFlyweight } from './person';
 import { Person } from './person';
+import { landing } from './vault';
 
 const HALF = 0.55;
 const RADIUS = 0.3;
+/** Seconds it takes to get over a railing. */
+const VAULT = 0.55;
+/** A plain jump rises 1.3 m, so only a drop deeper than this is one the umbrella is for. */
+const DROP = 2.8;
 export interface Weather {
   windX: number;
   windZ: number;
@@ -59,8 +64,13 @@ export class Player {
   private readonly kcc: KinematicCharacterController;
   private readonly canopy: Mesh;
   private air = 0;
+  private vaulting: { from: Vector3; to: Vector3; done: number } | null = null;
 
-  constructor(world: World, flyweight: CharacterFlyweight, material: Material) {
+  constructor(
+    private readonly world: World,
+    flyweight: CharacterFlyweight,
+    material: Material,
+  ) {
     this.person = new Person(flyweight);
     this.canopy = umbrella(material);
     this.group.add(this.person.root, this.canopy);
@@ -83,6 +93,7 @@ export class Player {
     this.from.copy(this.position);
     this.to.copy(this.position);
     this.velocity.set(0, 0, 0);
+    this.vaulting = null;
     this.heading = heading;
     this.mode = 'foot';
     this.air = 0;
@@ -118,6 +129,10 @@ export class Player {
     if (this.vehicle) return 0;
     this.busy = Math.max(0, this.busy - dt);
     this.turned -= dt;
+    if (this.vaulting) {
+      this.vault(dt);
+      return 0;
+    }
     const amount = this.busy > 0 ? 0 : Math.min(1, Math.hypot(intent.x, intent.y));
     const aim = Math.atan2(intent.x, intent.y) + yaw;
     if (this.mode === 'glide') this.fly(dt, intent, yaw, w);
@@ -130,10 +145,17 @@ export class Player {
       if (amount > 0.05 && this.turned <= 0) this.heading += wrapPi(aim - this.heading) * Math.min(1, dt * 11);
       this.velocity.y = this.grounded ? -2 : this.velocity.y - 19 * dt;
       if (this.grounded && intent.pressed.jump && this.busy <= 0) {
+        const to = landing(this.world, this.to, amount > 0.05 ? aim : this.heading, HALF, RADIUS);
+        if (to) {
+          this.heading = Math.atan2(to.x - this.to.x, to.z - this.to.z);
+          this.vaulting = { from: this.to.clone(), to, done: 0 };
+          this.vault(dt);
+          return 0;
+        }
         this.velocity.y = 7.1;
         this.grounded = false;
         this.air = 0.05;
-      } else if (!this.grounded && intent.pressed.jump && this.air > 0.18) {
+      } else if (!this.grounded && intent.pressed.jump && this.air > 0.18 && this.high()) {
         this.mode = 'glide';
         this.canopy.visible = true;
       }
@@ -169,6 +191,26 @@ export class Player {
   }
   private readonly from = new Vector3();
   private readonly to = new Vector3();
+
+  /** Whether there is a long way to fall. */
+  private high() {
+    const feet = { x: this.to.x, y: this.to.y + 0.2, z: this.to.z };
+    return castWorld(this.world, feet, { x: 0, y: -1, z: 0 }, DROP, GROUP.world | GROUP.prop) === null;
+  }
+  /** Carries the body over, past whatever is in between. */
+  private vault(dt: number) {
+    const { vaulting } = this;
+    if (!vaulting) return;
+    vaulting.done = Math.min(1, vaulting.done + dt / VAULT);
+    this.from.copy(this.to);
+    this.to.lerpVectors(vaulting.from, vaulting.to, vaulting.done);
+    this.to.y += Math.sin(Math.PI * vaulting.done) * 1.1;
+    this.body.setTranslation({ x: this.to.x, y: this.to.y + HALF + RADIUS + 0.05, z: this.to.z });
+    this.velocity.set(0, 0, 0);
+    this.grounded = vaulting.done === 1;
+    this.air = this.grounded ? 0 : 0.15;
+    if (this.grounded) this.vaulting = null;
+  }
 
   private fly(dt: number, intent: Intent, yaw: number, w: Weather) {
     const steer = intent.x;

@@ -114,17 +114,18 @@ test('whoever is outside or under the city is put back on a street once', async 
 
 /**
  * One of every fence, railing and low wall: where it stands, which way leads through it, and how far back to start. A low
- * one on a roof may be jumped, because gliding off roofs is part of the game.
+ * one on a roof may be jumped, because gliding off roofs is part of the game. One marked `vault` has somewhere to stand
+ * behind it, so a jump takes you over.
  */
 const BARS: Record<
   string,
-  { at: [x: number, y: number, z: number]; way: number; back: number; cars?: boolean; low?: boolean }
+  { at: [x: number, y: number, z: number]; way: number; back: number; cars?: boolean; low?: boolean; vault?: boolean }
 > = {
-  'pavement railing': { at: [-350, 4.6, -240.7], way: 0, back: 7, cars: true },
+  'pavement railing': { at: [-350, 4.6, -240.7], way: 0, back: 7, cars: true, vault: true },
   'flyover parapet': { at: [0, 0, 0], way: 0, back: 5, cars: true },
-  'hillside railing': { at: [0, 0, 0], way: 0, back: 5, cars: true },
+  'hillside railing': { at: [0, 0, 0], way: 0, back: 5, cars: true, vault: true },
   'forecourt wall': { at: [98, 55.1, -43.2], way: Math.PI, back: 6, cars: true },
-  'stair railing': { at: [15.06, 58.1, 70.9], way: Math.PI / 2, back: 4 },
+  'stair railing': { at: [15.06, 58.1, 70.9], way: Math.PI / 2, back: 4, vault: true },
   'roof balustrade': { at: [106, 60.1, -44.5], way: 0, back: 3, low: true },
   'pavement beside a road closure': { at: [464, 3.8, -302.4], way: Math.PI / 2, back: 8, cars: true },
   'fence on the hill': { at: [464, 91, 250], way: Math.PI / 2, back: 8, cars: true },
@@ -189,7 +190,9 @@ for (const [name, bar] of Object.entries(BARS))
       },
       [name, bar] as const,
     );
-    for (const [how, metres] of Object.entries(through)) expect(metres, how).toBeLessThan(0.5);
+    for (const [how, metres] of Object.entries(through))
+      if (how === 'jump' && bar.vault) expect(metres, how).toBeGreaterThan(0.5);
+      else expect(metres, how).toBeLessThan(0.5);
   });
 
 test('a tram waits at the end of the line and never turns round in front of anyone', async ({ page, play }) => {
