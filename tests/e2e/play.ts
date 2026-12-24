@@ -1,5 +1,10 @@
 /** Steps the game by hand, so tests run at the same speed on any machine. */
+import { mkdir, writeFile } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
+
 import { expect, type Page, test as base } from '@playwright/test';
+
+import { paint, scriptId } from '../../scripts/lib/coverage';
 
 /** One page can only show one screen at a time, so these steps run strictly one after another. */
 export const inOrder = <T>(items: readonly T[], step: (item: T) => Promise<void>) =>
@@ -116,6 +121,23 @@ function pretendPointerLock() {
 }
 
 export const test = base.extend<{ play: Play }>({
+  /** With COVERAGE=1, notes what ran of the game's script for `bun run coverage`. Only Chromium can tell. */
+  page: async ({ page, browserName }, use, info) => {
+    const measure = process.env['COVERAGE'] === '1' && browserName === 'chromium';
+    if (measure) await page.coverage.startJSCoverage({ resetOnNavigation: false });
+    await use(page);
+    if (!measure) return;
+    const entries = await page.coverage.stopJSCoverage();
+    await mkdir('reports/v8', { recursive: true });
+    await Promise.all(
+      entries.map(async (entry, i) => {
+        // the game is the one script of any size, and a reload lists it again
+        if (!entry.source || entry.source.length < 100_000) return;
+        const ran = gzipSync(paint(entry, entry.source.length));
+        await writeFile(`reports/v8/${scriptId(entry.source)}-${info.testId}-${info.retry}-${i}.gz`, ran);
+      }),
+    );
+  },
   play: async ({ page }, use) => {
     if (process.platform === 'win32') await page.addInitScript(pretendPointerLock);
     const faults: string[] = [];

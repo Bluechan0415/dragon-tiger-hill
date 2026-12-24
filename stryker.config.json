@@ -3,7 +3,7 @@
   "testRunner": "vitest",
   "ignoreStatic": true,
   "mutate": ["src/logic/**/*.ts"],
-  "reporters": ["clear-text", "progress", "html"],
+  "reporters": ["clear-text", "progress", "html", "json"],
   "htmlReporter": { "fileName": "reports/mutation/index.html" },
   "thresholds": { "high": 92, "low": 88, "break": 88 },
   "concurrency": "50%",

@@ -42,6 +42,7 @@
         "@gltf-transform/extensions": "^4.5.1",
         "@inlang/paraglide-js": "^3.5.1",
         "@inlang/plugin-message-format": "^4.6.4",
+        "@jridgewell/trace-mapping": "^0.3.31",
         "@playwright/test": "^1.66.1",
         "@rolldown/plugin-babel": "^0.3.2",
         "@stryker-mutator/core": "^10.2.0",
