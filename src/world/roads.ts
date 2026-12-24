@@ -7,7 +7,7 @@ import { rng } from '../core/rng';
 import { banks } from '../logic/banks';
 import { clearance } from '../logic/footprint';
 import { FOOTPRINTS, type Footprint } from './city';
-import { solid, triFan, triQuad } from './colliders';
+import { barrier, railing, solid, triFan, triQuad } from './colliders';
 import type { Road } from './layout';
 import { KERB, ROADS, STEP, naturalHeight, outranks, road, roadsNear, terrainY, verge } from './layout';
 import { addLight } from './lightmap';
@@ -324,7 +324,9 @@ function hillside(k: Kit, r: Road, s: number) {
     both(kerb, lift(q1, -4), lift(q0, -4), lift(q0, 0.42), lift(q1, 0.42));
     both(kerb, lift(w1, 0.42), lift(w0, 0.42), lift(q0, 0.42), lift(q1, 0.42));
     for (const y of [0.74, 1.05]) k.sheet(steel, lift(w0, y), lift(w1, y), lift(w1, y + 0.06), lift(w0, y + 0.06));
-    triQuad(w0, w1, lift(w1, 1.15), lift(w0, 1.15));
+    const [p0, p1] = [at(r, i, s * (e + 0.25)), at(r, i + 1, s * (e + 0.25))];
+    barrier(p0, p1, -1.2, 0.42, 0.5);
+    railing(p0, p1, 0.7);
   }
 }
 
@@ -419,7 +421,9 @@ export function buildRoads(k: Kit) {
               at(r, i, -hw - 0.35, -1.3),
               [0, r.s[j], 9, r.s[i]],
             );
-          triQuad(at(r, i, s * hw), at(r, j, s * hw), at(r, j, s * hw, 1.15), at(r, i, s * hw, 1.15));
+          const [p0, p1] = [at(r, i, s * (hw + 0.175)), at(r, j, s * (hw + 0.175))];
+          barrier(p0, p1, -1.3, 1, 0.35);
+          railing(p0, p1, 0.55);
           continue;
         }
         if (!r.walk)

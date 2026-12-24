@@ -20,7 +20,7 @@ import {
   STONE,
 } from './arch';
 import { fac } from './city';
-import { ramp, solid } from './colliders';
+import { railing, ramp, solid } from './colliders';
 import { groundY, SEA_Y } from './layout';
 import { addLight } from './lightmap';
 import { mainBuilding } from './main-building';
@@ -303,6 +303,7 @@ function streetAndPond(k: Kit) {
   k.box({ mat: 'rubble', c: [1.05, 1.02, 0.96] }, 92, 54.9, -43.2, 84, 0.85, 0.42);
   k.box({ mat: 'stone' }, 92, 55.75, -43.2, 84.2, 0.12, 0.56);
   solid(k, 92, 54.9, -43.2, 84, 1, 0.5);
+  railing([50, 55, -43.2], [134, 55, -43.2], 0.7);
   ramp(144, 54.7, -36, 137.6, 55.05, -36, 7.5);
   k.box({ mat: 'paver' }, 154, 54.22, 4, 18, 0.85, 66, 'b');
   solid(k, 154, 54.4, 4, 18, 0.67, 66);
@@ -329,7 +330,10 @@ function streetAndPond(k: Kit) {
   const ring = Array.from({ length: n }, (_, i) => (i * Math.PI * 2) / n);
   for (const a of ring) {
     const r = 1 + 0.1 * Math.sin(a * 3 + 1);
-    k.at(px + Math.cos(a) * rx * r, 60, pz + Math.sin(a) * rz * r, -a, () => k.box(stone, 0, -0.1, 0, 0.9, 0.62, 2.1));
+    k.at(px + Math.cos(a) * rx * r, 60, pz + Math.sin(a) * rz * r, -a, () => {
+      k.box(stone, 0, -0.1, 0, 0.9, 0.62, 2.1);
+      solid(k, 0, -0.1, 0, 0.9, 0.62, 2.1);
+    });
   }
   const water = new CylinderGeometry(1, 1, 0.02, 40);
   k.add(

@@ -82,7 +82,9 @@ export class Vehicle {
       .setTranslation(x, y, z)
       .setRotation(flat)
       .setLinearDamping(0.06)
-      .setAngularDamping(0.9);
+      .setAngularDamping(0.9)
+      // a railing is thinner than the distance covered in one step at full speed
+      .setCcdEnabled(true);
     this.body = world.createRigidBody(desc);
     const [hx, hy, hz] = model.half;
     const r = Math.min(0.12, hx * 0.3);

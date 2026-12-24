@@ -63,7 +63,8 @@ export async function createPhysics(): Promise<PhysicsWorld> {
   await init();
   const world = new World({ x: 0, y: -16, z: 0 });
   const g = groups(GROUP.world, EVERYTHING);
-  const fixed = (d: ColliderDesc) => world.createCollider(d.setCollisionGroups(g).setFriction(0.9));
+  const fixed = (d: ColliderDesc, soft = false) =>
+    world.createCollider(d.setCollisionGroups(soft ? groups(GROUP.prop, EVERYTHING) : g).setFriction(0.9));
   const { v, idx } = hillside();
   fixed(ColliderDesc.trimesh(v, idx));
   fixed(ColliderDesc.trimesh(Float32Array.from(tri.v), Uint32Array.from(tri.i)));
@@ -72,6 +73,7 @@ export async function createPhysics(): Promise<PhysicsWorld> {
       ColliderDesc.cuboid(b.hx, b.hy, b.hz)
         .setTranslation(b.x, b.y, b.z)
         .setRotation({ x: 0, y: Math.sin(b.ry / 2), z: 0, w: Math.cos(b.ry / 2) }),
+      b.soft,
     );
   return world;
 }

@@ -12,7 +12,7 @@ import {
 
 import { hex, type Kit, type RGB, type Style } from '../core/geometry-builder';
 import { fac } from './city';
-import { solid } from './colliders';
+import { railing, solid } from './colliders';
 
 export const STONE: Style = { mat: 'stone' };
 export const PLASTER: Style = { mat: 'concrete', c: hex('#f6e9d8') };
@@ -79,6 +79,7 @@ export function balustrade(k: Kit, x0: number, x1: number, y: number, z: number,
   const len = x1 - x0;
   k.box(PLASTER, mid, y, z, len, 0.12, 0.26);
   k.box(PLASTER, mid, y + 0.82, z, len, 0.13, 0.32);
+  solid(k, mid, y, z, len, 0.95, 0.32);
   const n = Math.max(1, Math.floor(len / step));
   for (let i = 0; i < n; i++) k.add(PLASTER, baluster, move(x0 + (len * (i + 0.5)) / n, y + 0.12, z));
 }
@@ -209,6 +210,8 @@ export function steps(k: Kit, w: number, rise: number, run: number, s: Style = C
     const x = q * (w / 2 + 0.06);
     for (let i = 0; i <= 3; i++) k.box(IRON, x, (rise * i) / 3, (-run * i) / 3, 0.06, 1, 0.06);
     k.sheet(IRON, [x - 0.04, 1, 0], [x + 0.04, 1, 0], [x + 0.04, rise + 1, -run], [x - 0.04, rise + 1, -run]);
+    for (let i = 0; i < 3; i++)
+      railing(k.world(x, (rise * i) / 3, (-run * i) / 3), k.world(x, (rise * (i + 1)) / 3, (-run * (i + 1)) / 3));
   }
 }
 

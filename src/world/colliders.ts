@@ -11,6 +11,7 @@ export interface BoxC {
   hy: number;
   hz: number;
   ry: number;
+  /** Stops bodies but not bullets, sight or the camera, like the bars of a railing. */
   soft?: boolean;
 }
 export const boxes: BoxC[] = [];
@@ -36,6 +37,37 @@ export function solid(k: Kit, x: number, y: number, z: number, sx: number, sy: n
     ry: 2 * Math.atan2(q.y, q.w),
   });
 }
+/** Solid box from one post of a wall or railing to the next, `thick` metres deep, so that nothing is pushed through it. */
+export function barrier(
+  a: readonly number[],
+  b: readonly number[],
+  low: number,
+  high: number,
+  thick: number,
+  soft = false,
+) {
+  const [dx, dz] = [b[0] - a[0], b[2] - a[2]];
+  const [y0, y1] = [Math.min(a[1], b[1]) + low, Math.max(a[1], b[1]) + high];
+  boxes.push({
+    x: (a[0] + b[0]) / 2,
+    y: (y0 + y1) / 2,
+    z: (a[2] + b[2]) / 2,
+    hx: Math.hypot(dx, dz) / 2,
+    hy: (y1 - y0) / 2,
+    hz: thick / 2,
+    ry: Math.atan2(-dz, dx),
+    soft,
+  });
+}
+/** The highest jump clears 1.33 metres and then steps up another 0.42, so railings stop bodies up to here. */
+const REACH = 2.2;
+/**
+ * What stops people and vehicles at a railing. It is taller than the bars, and you can see and shoot through it. Over a
+ * solid base, make it 0.2 metres thicker than that base: a capsule finds a foothold on any edge that sticks out.
+ */
+export const railing = (a: readonly number[], b: readonly number[], thick = 0.12) => {
+  barrier(a, b, -0.4, REACH, thick, true);
+};
 export function triQuad(a: number[], b: number[], c: number[], d: number[]) {
   const o = tri.v.length / 3;
   tri.v.push(...a, ...b, ...c, ...d);

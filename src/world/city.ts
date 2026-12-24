@@ -5,7 +5,7 @@ import type { RGB, Style } from '../core/geometry-builder';
 import { hex, Kit } from '../core/geometry-builder';
 import type { Rng } from '../core/rng';
 import { rng, clamp } from '../core/rng';
-import { solid } from './colliders';
+import { railing, solid } from './colliders';
 import type { Road } from './layout';
 import { BOUNDS, KERB, PADS, ROADS, SIZE, groundY, road, roadsNear, terrainY, verge } from './layout';
 import { addLight } from './lightmap';
@@ -532,6 +532,7 @@ export function buildCity(k: Kit, detail: number) {
           k.box(rail, 0, 0.18, 0, 2, 0.04, 0.04);
           if (detail > 0) for (let b = -0.9; b < 1; b += 0.3) k.box(rail, b, 0.2, 0, 0.025, 0.8, 0.025, 'tb');
           k.box(rail, -1, 0, 0, 0.07, 1.08, 0.07);
+          railing(k.world(-1, 0, 0), k.world(1, 0, 0));
         });
       }
   }
