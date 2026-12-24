@@ -16,7 +16,7 @@ const SIZES = [
 const faults = (page: Page, edge = { side: 0, bottom: 0 }) =>
   page.evaluate((inset) => {
     // the signal badge drops in from above
-    for (const a of document.getAnimations()) a.finish();
+    for (const a of document.getAnimations()) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
     const things = [...document.querySelectorAll('#ui :is(button, canvas, p, progress, output, time)')]
       .filter((e) => e instanceof HTMLCanvasElement || !e.closest('[aria-hidden=true]'))
       // words inside a key or a badge belong to it
