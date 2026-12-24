@@ -3,14 +3,5 @@
   "printWidth": 120,
   "singleQuote": true,
   "sortImports": {},
-  "ignorePatterns": [
-    ".claude/**",
-    "dist",
-    "dist/**",
-    "package-lock.json",
-    "project.inlang/**",
-    "reports",
-    "src/assets",
-    "src/paraglide/**"
-  ]
+  "ignorePatterns": [".claude/**", "project.inlang/**", "src/assets", "src/paraglide/**"]
 }

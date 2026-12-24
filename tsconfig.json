@@ -2,18 +2,14 @@
   "compilerOptions": {
     "target": "ES2023",
     "module": "ESNext",
-    "moduleResolution": "bundler",
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
-    "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
-    "resolveJsonModule": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "types": ["vite/client", "bun"],
     "paths": { "three/tsl": ["./types/three-tsl.d.ts"], "three/addons/tsl/display/*": ["./types/three-display.d.ts"] }
