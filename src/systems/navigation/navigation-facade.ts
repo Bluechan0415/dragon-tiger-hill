@@ -2,8 +2,8 @@
 import { Crowd, type CrowdAgent, importNavMesh, init, NavMeshQuery } from 'recast-navigation';
 import type { Vector3 } from 'three/webgpu';
 
-import { attachment } from '../core/attachment';
-import { castWorld, type PhysicsWorld } from '../core/physics';
+import { attachment } from '../../core/attachment';
+import { castWorld, type PhysicsWorld } from '../../core/physics';
 
 export interface Spot {
   x: number;

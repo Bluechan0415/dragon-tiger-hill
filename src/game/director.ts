@@ -24,8 +24,8 @@ import {
 import { flow } from '../state/flow-machine';
 import { useStore } from '../state/settings';
 import { Camera35, HeatState, notify, Objective, Prompt, world } from '../state/traits';
-import type { Effects } from '../systems/effects';
-import type { Gunman, Gunmen } from '../systems/gunmen';
+import type { Gunman, Gunmen } from '../systems/combat/gunmen';
+import type { Effects } from '../systems/presentation/effects';
 import { SPOTS } from '../world/campus';
 import { road } from '../world/layout';
 import { COURSES, MISSIONS, SCENES, TARGETS } from './story';

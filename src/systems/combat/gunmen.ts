@@ -2,13 +2,13 @@
 import type { CrowdAgent } from 'recast-navigation';
 import { type Material, type Scene, Vector3 } from 'three/webgpu';
 
-import type { Firearm } from '../actors/people/firearm-factory';
-import { type Look, Person } from '../actors/people/person';
-import { rng } from '../core/rng';
-import { type Gun, GUNS, KICK } from '../logic/arms';
-import { damp, wrapPi } from '../logic/math';
+import type { Firearm } from '../../actors/people/firearm-factory';
+import { type Look, Person } from '../../actors/people/person';
+import { rng } from '../../core/rng';
+import { type Gun, GUNS, KICK } from '../../logic/arms';
+import { damp, wrapPi } from '../../logic/math';
+import type { Navigation, Spot } from '../navigation/navigation-facade';
 import type { Ballistics, Mark, Shot } from './ballistics';
-import type { Navigation, Spot } from './navigation';
 
 export interface Gunman {
   person: Person;

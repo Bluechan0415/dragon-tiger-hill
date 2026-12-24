@@ -4,8 +4,8 @@
  */
 import * as Tone from 'tone';
 
-import { attachment } from '../core/attachment';
-import { clamp } from '../logic/math';
+import { attachment } from '../../core/attachment';
+import { clamp } from '../../logic/math';
 
 interface Song {
   file: string;

@@ -7,7 +7,7 @@ import { EVERYTHING, GROUP, groups } from '../../core/physics';
 import { fallDamage, glide, type Flight } from '../../logic/glide';
 import { damp, wrapPi } from '../../logic/math';
 import type { Mode } from '../../logic/mission-machine';
-import type { Intent } from '../../systems/input';
+import type { Intent } from '../../systems/input/input-adapter';
 import type { Vehicle } from '../vehicles/vehicle';
 import type { Look } from './person';
 import { Person } from './person';

@@ -38,17 +38,17 @@ import {
   Whereabouts,
   world as state,
 } from '../state/traits';
-import { Sound, STATIONS } from '../systems/audio';
-import { Ballistics, type Shot } from '../systems/ballistics';
-import { Blobs } from '../systems/blob-pool';
-import { CameraRig } from '../systems/camera';
-import { Combat } from '../systems/combat';
-import { Crowd } from '../systems/crowd';
-import { Effects, GROW_LAMP, PLAIN, tigerGeometry } from '../systems/effects';
-import { Gunmen } from '../systems/gunmen';
-import { Input, type Intent } from '../systems/input';
-import { Navigation, type Spot } from '../systems/navigation';
-import { Police } from '../systems/police';
+import { Ballistics, type Shot } from '../systems/combat/ballistics';
+import { Combat } from '../systems/combat/combat';
+import { Gunmen } from '../systems/combat/gunmen';
+import { Police } from '../systems/combat/police';
+import { Input, type Intent } from '../systems/input/input-adapter';
+import { Crowd } from '../systems/navigation/crowd';
+import { Navigation, type Spot } from '../systems/navigation/navigation-facade';
+import { Sound, STATIONS } from '../systems/presentation/audio-facade';
+import { CameraRig } from '../systems/presentation/camera';
+import { Blobs } from '../systems/presentation/contact-shadow-pool';
+import { Effects, GROW_LAMP, PLAIN, tigerGeometry } from '../systems/presentation/effects';
 import { SPOTS } from '../world/campus';
 import { FOOTPRINTS } from '../world/city';
 import { beyond, groundY, placeAt, roadsNear, safeStreet, terrainY } from '../world/layout';

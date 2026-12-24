@@ -10,10 +10,10 @@ import {
   Vector3,
 } from 'three/webgpu';
 
-import type { Person } from '../actors/people/person';
-import type { BoneName } from '../actors/people/skeleton';
-import { clamp } from '../logic/math';
-import type { Spot } from './navigation';
+import type { Person } from '../../actors/people/person';
+import type { BoneName } from '../../actors/people/skeleton';
+import { clamp } from '../../logic/math';
+import type { Spot } from '../navigation/navigation-facade';
 
 const MOST = 320;
 /** How far away, in metres, the feet stop having shadows of their own. */

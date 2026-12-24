@@ -1,9 +1,9 @@
 /** The player's side of a gunfight: aiming, shooting, what each shot meets, and what it does there. */
 import { type Material, type PerspectiveCamera, Vector3 } from 'three/webgpu';
 
-import type { Firearm } from '../actors/people/firearm-factory';
-import type { Player } from '../actors/people/player';
-import type { Vehicle } from '../actors/vehicles/vehicle';
+import type { Firearm } from '../../actors/people/firearm-factory';
+import type { Player } from '../../actors/people/player';
+import type { Vehicle } from '../../actors/vehicles/vehicle';
 import {
   type Arms,
   damage,
@@ -19,17 +19,17 @@ import {
   swap,
   take,
   UNARMED,
-} from '../logic/arms';
-import type { Crime } from '../logic/heat';
-import { damp } from '../logic/math';
-import { Weapon, world as state } from '../state/traits';
-import type { Cue, Sound } from './audio';
+} from '../../logic/arms';
+import type { Crime } from '../../logic/heat';
+import { damp } from '../../logic/math';
+import { Weapon, world as state } from '../../state/traits';
+import type { Input, Intent } from '../input/input-adapter';
+import type { Crowd } from '../navigation/crowd';
+import type { Cue, Sound } from '../presentation/audio-facade';
+import type { CameraRig } from '../presentation/camera';
+import type { Effects } from '../presentation/effects';
 import type { Ballistics } from './ballistics';
-import type { CameraRig } from './camera';
-import type { Crowd } from './crowd';
-import type { Effects } from './effects';
 import type { Gunman, Gunmen } from './gunmen';
-import type { Input, Intent } from './input';
 import type { Guard, Police } from './police';
 
 const SOUNDS: Record<Gun, readonly Cue[]> = {

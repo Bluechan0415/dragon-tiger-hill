@@ -3,20 +3,20 @@ import type { World } from '@dimforge/rapier3d-compat';
 import type { CrowdAgent } from 'recast-navigation';
 import { type Material, type Scene, Vector3 } from 'three/webgpu';
 
-import type { Firearm } from '../actors/people/firearm-factory';
-import { type Look, Person } from '../actors/people/person';
-import type { Player } from '../actors/people/player';
-import { directions, NET, onRoad } from '../actors/vehicles/road-network';
-import type { Controls, Vehicle } from '../actors/vehicles/vehicle';
-import type { Garage } from '../actors/vehicles/vehicle-registry';
-import { castWorld } from '../core/physics';
-import { rng } from '../core/rng';
-import { KICK } from '../logic/arms';
-import { clamp, damp, wrapPi } from '../logic/math';
-import type { Stretch } from '../logic/network';
-import { STEP } from '../world/layout';
+import type { Firearm } from '../../actors/people/firearm-factory';
+import { type Look, Person } from '../../actors/people/person';
+import type { Player } from '../../actors/people/player';
+import { directions, NET, onRoad } from '../../actors/vehicles/road-network';
+import type { Controls, Vehicle } from '../../actors/vehicles/vehicle';
+import type { Garage } from '../../actors/vehicles/vehicle-registry';
+import { castWorld } from '../../core/physics';
+import { rng } from '../../core/rng';
+import { KICK } from '../../logic/arms';
+import { clamp, damp, wrapPi } from '../../logic/math';
+import type { Stretch } from '../../logic/network';
+import { STEP } from '../../world/layout';
+import type { Navigation } from '../navigation/navigation-facade';
 import type { Ballistics, Shot } from './ballistics';
-import type { Navigation } from './navigation';
 
 export interface Force {
   foot: number;

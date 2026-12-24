@@ -5,15 +5,15 @@
 import type { CrowdAgent } from 'recast-navigation';
 import { type PerspectiveCamera, type Scene, Vector3 } from 'three/webgpu';
 
-import { CROWD, type Look, Person, PERSON_REACH } from '../actors/people/person';
-import type { Vehicle } from '../actors/vehicles/vehicle';
-import { noticed } from '../core/detail';
-import { rng } from '../core/rng';
-import { meet } from '../logic/collision';
-import { damp, wrapPi } from '../logic/math';
-import { stroll, type Way, ways } from '../logic/stroll';
-import { KERB, ROADS, roadsNear } from '../world/layout';
-import type { Navigation, Spot } from './navigation';
+import { CROWD, type Look, Person, PERSON_REACH } from '../../actors/people/person';
+import type { Vehicle } from '../../actors/vehicles/vehicle';
+import { noticed } from '../../core/detail';
+import { rng } from '../../core/rng';
+import { meet } from '../../logic/collision';
+import { damp, wrapPi } from '../../logic/math';
+import { stroll, type Way, ways } from '../../logic/stroll';
+import { KERB, ROADS, roadsNear } from '../../world/layout';
+import type { Navigation, Spot } from './navigation-facade';
 
 /** Places on campus worth walking to. Streets are added from the road survey. */
 const CAMPUS: readonly Spot[] = [

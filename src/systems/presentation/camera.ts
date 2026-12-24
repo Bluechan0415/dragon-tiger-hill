@@ -14,8 +14,8 @@ import {
   Vector4,
 } from 'three/webgpu';
 
-import { castWorld } from '../core/physics';
-import { damp, wrapPi } from '../logic/math';
+import { castWorld } from '../../core/physics';
+import { damp, wrapPi } from '../../logic/math';
 
 CameraControls.install({
   THREE: { Box3, Matrix4, Quaternion, Raycaster, Sphere, Spherical, Vector2, Vector3, Vector4 },

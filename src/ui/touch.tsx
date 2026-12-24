@@ -22,7 +22,7 @@ import type { PointerEvent } from 'react';
 
 import { m } from '../i18n';
 import { Prompt, Ride, Weapon, world } from '../state/traits';
-import { type Button, touch } from '../systems/input';
+import { type Button, touch } from '../systems/input/input-adapter';
 
 interface KeyProps {
   readonly name: Button;
