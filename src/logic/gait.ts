@@ -10,8 +10,10 @@ export function inPlace(hip: Float32Array): Float32Array {
   return hip.map((v, i) => v - (hip[last + (i % 3)] - hip[i % 3]) * (Math.floor(i / 3) / (last / 3)));
 }
 
-/** Hardest cornering a scooter is allowed, in m/s². It works out as a lean of about 35 degrees. */
-const CORNERING = 7;
+/** Hardest cornering a scooter is allowed, in m/s². More than a real one could hold, because these streets are narrow. */
+const CORNERING = 13;
+/** Furthest it tips over, as rise over run. Leaning also pulls it into the turn, so this limits that as well. */
+const LEAN = 0.6;
 /**
  * Largest front wheel angle at a speed, in radians. Cars narrow it steadily towards their top speed. A scooter is half
  * as long, so the same angle turns it twice as fast; its angle comes from how hard it may corner instead.
@@ -22,4 +24,4 @@ export function steerLimit(speed: number, top: number, wheelbase: number, wheels
 }
 /** Sideways tilt that balances a turn, as rise over run, towards the side the front wheel points to. */
 export const lean = (speed: number, steer: number, wheelbase: number): number =>
-  (speed * speed * Math.tan(steer)) / (wheelbase * 9.81);
+  clamp((speed * speed * Math.tan(steer)) / (wheelbase * 9.81), -LEAN, LEAN);

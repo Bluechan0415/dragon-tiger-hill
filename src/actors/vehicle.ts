@@ -170,7 +170,7 @@ export class Vehicle {
           (input.throttle < 0 ? 0.9 : 1) *
           (v < 9 ? 1.45 : 1);
     const most = steerLimit(v, model.top, this.wheelbase, n);
-    this.steer = damp(this.steer, input.steer * most, n === 2 ? 5 : 9, dt);
+    this.steer = damp(this.steer, input.steer * most, 9, dt);
     // the limit shrinks as a scooter gathers speed, faster than the bars would follow
     if (n === 2) this.steer = clamp(this.steer, -most, most);
     const idle = !input.throttle ? model.mass * 0.0042 : 0;

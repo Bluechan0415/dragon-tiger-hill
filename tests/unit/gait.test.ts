@@ -27,8 +27,8 @@ const turn = (v: number, wheelbase: number, wheels: number) =>
   (v * Math.tan(steerLimit(v, 25, wheelbase, wheels))) / wheelbase;
 describe('steering', () => {
   it('never spins a scooter round faster than a rider could hold', () => {
-    for (const v of [4, 8, 12, 20, 25]) expect(turn(v, 1.3, 2) * v, `${v} m/s`).toBeLessThanOrEqual(7.01);
-    expect(turn(10, 1.3, 2)).toBeCloseTo(0.7, 2);
+    for (const v of [4, 8, 12, 20, 25]) expect(turn(v, 1.3, 2) * v, `${v} m/s`).toBeLessThanOrEqual(13.01);
+    expect(turn(10, 1.3, 2)).toBeCloseTo(1.3, 2);
   });
   it('still lets a scooter turn tightly at walking pace, and in reverse', () => {
     expect(steerLimit(0, 25, 1.3, 2)).toBe(0.5);
@@ -40,7 +40,9 @@ describe('steering', () => {
   });
   it('leans a scooter into the turn', () => {
     const v = 12;
-    expect(lean(v, steerLimit(v, 25, 1.3, 2), 1.3)).toBeCloseTo(7 / 9.81, 3);
+    expect(lean(5, 0.1, 1.3)).toBeCloseTo((25 * Math.tan(0.1)) / (1.3 * 9.81), 5);
+    expect(lean(v, steerLimit(v, 25, 1.3, 2), 1.3)).toBe(0.6);
+    expect(lean(v, -steerLimit(v, 25, 1.3, 2), 1.3)).toBe(-0.6);
     expect(lean(v, -0.05, 1.3)).toBeLessThan(0);
     // backing up with the wheel turned the same way circles round the same side
     expect(lean(-v, 0.05, 1.3)).toBeGreaterThan(0);
