@@ -1,0 +1,382 @@
+[
+  {
+    "licence": "2218811111",
+    "road": "QRW",
+    "number": 165,
+    "side": -1,
+    "at": 466,
+    "zh": "平記餐廳",
+    "en": "",
+    "category": "cha-chaan-teng"
+  },
+  {
+    "licence": "2218813010",
+    "road": "QRW",
+    "number": 172,
+    "side": 1,
+    "at": 438,
+    "zh": "",
+    "en": "TANDOORI BITES BAR + KITCHEN",
+    "category": "restaurant"
+  },
+  {
+    "licence": "2218818954",
+    "road": "QRW",
+    "number": 189,
+    "side": -1,
+    "at": 453,
+    "zh": "",
+    "en": "DARA",
+    "category": "restaurant"
+  },
+  {
+    "licence": "2218807349",
+    "road": "QRW",
+    "number": 210,
+    "side": 1,
+    "at": 405,
+    "zh": "金星餐廳",
+    "en": "GOLDEN STAR RESTAURANT",
+    "category": "cha-chaan-teng"
+  },
+  {
+    "licence": "2214213498",
+    "road": "QRW",
+    "number": 230,
+    "side": 1,
+    "at": 382,
+    "zh": "客常臨",
+    "en": "",
+    "category": "restaurant"
+  },
+  {
+    "licence": "3118807602",
+    "road": "QRW",
+    "number": 248,
+    "side": 1,
+    "at": 366,
+    "zh": "阿一豬扒酸辣米綫",
+    "en": "",
+    "category": "restaurant"
+  },
+  {
+    "licence": "2214175871",
+    "road": "QRW",
+    "number": 253,
+    "side": -1,
+    "at": 366,
+    "zh": "生記鹵味",
+    "en": "",
+    "category": "roast-meat"
+  },
+  {
+    "licence": "3118812778",
+    "road": "QRW",
+    "number": 256,
+    "side": 1,
+    "at": 360,
+    "zh": "生記潮童麵館",
+    "en": "",
+    "category": "cha-chaan-teng"
+  },
+  {
+    "licence": "3118806797",
+    "road": "QRW",
+    "number": 269,
+    "side": -1,
+    "at": 349,
+    "zh": "肥仔記麵家",
+    "en": "",
+    "category": "cha-chaan-teng"
+  },
+  {
+    "licence": "3118812121",
+    "road": "QRW",
+    "number": 282,
+    "side": 1,
+    "at": 338,
+    "zh": "袁記雲餃",
+    "en": "",
+    "category": "restaurant"
+  },
+  {
+    "licence": "2218805422",
+    "road": "QRW",
+    "number": 309,
+    "side": -1,
+    "at": 294,
+    "zh": "麥明記",
+    "en": "Mak Ming Noodles",
+    "category": "restaurant"
+  },
+  {
+    "licence": "3118804454",
+    "road": "QRW",
+    "number": 330,
+    "side": 1,
+    "at": 225,
+    "zh": "太平洋酒吧",
+    "en": "BAR PACIFIC",
+    "category": "restaurant"
+  },
+  {
+    "licence": "3118810781",
+    "road": "QRW",
+    "number": 368,
+    "side": 1,
+    "at": 84,
+    "zh": "睡飽吃吃",
+    "en": "SLEEP WELL EAT MORE",
+    "category": "restaurant"
+  },
+  {
+    "licence": "2218804793",
+    "road": "QRW",
+    "number": 384,
+    "side": 1,
+    "at": 47,
+    "zh": "",
+    "en": "616",
+    "category": "restaurant"
+  },
+  {
+    "licence": "2218801314",
+    "road": "QRW",
+    "number": 425,
+    "side": -1,
+    "at": -130,
+    "zh": "波記燒臘粉麵店",
+    "en": "",
+    "category": "roast-meat"
+  },
+  {
+    "licence": "2218804216",
+    "road": "QRW",
+    "number": 455,
+    "side": -1,
+    "at": -242,
+    "zh": "客尚來",
+    "en": "",
+    "category": "restaurant"
+  },
+  {
+    "licence": "3114223336",
+    "road": "QRW",
+    "number": 455,
+    "side": -1,
+    "at": -242,
+    "zh": "翁記潮州麵",
+    "en": "",
+    "category": "cha-chaan-teng"
+  },
+  {
+    "licence": "3118811483",
+    "road": "QRW",
+    "number": 455,
+    "side": -1,
+    "at": -242,
+    "zh": "王幺妹",
+    "en": "WONG YIU MUI",
+    "category": "restaurant"
+  },
+  {
+    "licence": "2218808430",
+    "road": "QRW",
+    "number": 484,
+    "side": 1,
+    "at": -199,
+    "zh": "山道冰室",
+    "en": "",
+    "category": "cha-chaan-teng"
+  },
+  {
+    "licence": "2218820128",
+    "road": "QRW",
+    "number": 513,
+    "side": -1,
+    "at": -335,
+    "zh": "初遇上海上海",
+    "en": "MEET CUTE SHANGHAI SHANGHAI",
+    "category": "restaurant"
+  },
+  {
+    "licence": "2218819665",
+    "road": "QRW",
+    "number": 554,
+    "side": 1,
+    "at": -293,
+    "zh": "三公叉燒皇",
+    "en": "KING OF CHARSIU",
+    "category": "roast-meat"
+  },
+  {
+    "licence": "2218802584",
+    "road": "DVR",
+    "number": 143,
+    "side": -1,
+    "at": 407,
+    "zh": "濠景茶餐廳",
+    "en": "GOOD LUCK CAFE",
+    "category": "cha-chaan-teng"
+  },
+  {
+    "licence": "3118809273",
+    "road": "DVR",
+    "number": 215,
+    "side": -1,
+    "at": 300,
+    "zh": "蘭記潮州粉麵",
+    "en": "LAN KEE NOODLE SHOP",
+    "category": "cha-chaan-teng"
+  },
+  {
+    "licence": "3114072136",
+    "road": "DVR",
+    "number": 231,
+    "side": -1,
+    "at": 262,
+    "zh": "富興潮州麵家",
+    "en": "",
+    "category": "cha-chaan-teng"
+  },
+  {
+    "licence": "2214114881",
+    "road": "DVR",
+    "number": 233,
+    "side": -1,
+    "at": 262,
+    "zh": "群記茶檔",
+    "en": "",
+    "category": "cha-chaan-teng"
+  },
+  {
+    "licence": "2218817605",
+    "road": "DVR",
+    "number": 243,
+    "side": -1,
+    "at": 225,
+    "zh": "偉偉川菜(西營盤店)",
+    "en": "Andy's Kitchen (Sai Ying Pun)",
+    "category": "restaurant"
+  },
+  {
+    "licence": "2218804191",
+    "road": "DVR",
+    "number": 247,
+    "side": -1,
+    "at": 217,
+    "zh": "營拉麵",
+    "en": "RAMEN SHOP",
+    "category": "cha-chaan-teng"
+  },
+  {
+    "licence": "2218800038",
+    "road": "DVR",
+    "number": 260,
+    "side": 1,
+    "at": 208,
+    "zh": "渝記山西刀削麵",
+    "en": "",
+    "category": "cha-chaan-teng"
+  },
+  {
+    "licence": "2214172854",
+    "road": "DVR",
+    "number": 299,
+    "side": -1,
+    "at": 42,
+    "zh": "德利潮州菜館",
+    "en": "",
+    "category": "restaurant"
+  },
+  {
+    "licence": "2218812202",
+    "road": "DVR",
+    "number": 321,
+    "side": -1,
+    "at": 9,
+    "zh": "",
+    "en": "FEATHER AND BONE",
+    "category": "restaurant"
+  },
+  {
+    "licence": "2218812497",
+    "road": "DVR",
+    "number": 321,
+    "side": -1,
+    "at": 9,
+    "zh": "",
+    "en": "NOC",
+    "category": "coffee"
+  },
+  {
+    "licence": "2218816994",
+    "road": "DVR",
+    "number": 321,
+    "side": -1,
+    "at": 9,
+    "zh": "",
+    "en": "Le Colvert",
+    "category": "restaurant"
+  },
+  {
+    "licence": "2214188701",
+    "road": "BON",
+    "number": 37,
+    "side": 1,
+    "at": 272,
+    "zh": "潮串屋",
+    "en": "chill skewer",
+    "category": "restaurant"
+  },
+  {
+    "licence": "3118812422",
+    "road": "THI",
+    "number": 67,
+    "side": -1,
+    "at": 311,
+    "zh": "半路咖啡",
+    "en": "HALFWAY COFFEE",
+    "category": "coffee"
+  },
+  {
+    "licence": "2218818103",
+    "road": "THI",
+    "number": 69,
+    "side": -1,
+    "at": 300,
+    "zh": "",
+    "en": "Mangia",
+    "category": "restaurant"
+  },
+  {
+    "licence": "3118812051",
+    "road": "THI",
+    "number": 101,
+    "side": -1,
+    "at": 206,
+    "zh": "",
+    "en": "OOH LA LA",
+    "category": "restaurant"
+  },
+  {
+    "licence": "2218811087",
+    "road": "CRW",
+    "number": 180,
+    "side": 1,
+    "at": -110,
+    "zh": "回家湘",
+    "en": "",
+    "category": "restaurant"
+  },
+  {
+    "licence": "3118810958",
+    "road": "CRW",
+    "number": 188,
+    "side": 1,
+    "at": -181,
+    "zh": "",
+    "en": "PACIFIC COFFEE",
+    "category": "coffee"
+  }
+]

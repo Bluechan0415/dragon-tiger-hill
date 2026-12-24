@@ -8,6 +8,21 @@ The streets, track alignments and shop locations use © [OpenStreetMap contribut
 
 Building outlines, storeys and terrain were checked against [Hong Kong government open data](https://data.gov.hk/en/terms-and-conditions), © The Government of the Hong Kong Special Administrative Region. Exact layer addresses and photo authors are in [the reference catalogue](references/places.json). Photos are used for comparison only. New architecture, shop displays, street props, vehicle details and lighting are original procedural work under the project's AGPL-3.0-or-later licence.
 
+The 24 December 2026 update adds ground-floor [Food and Environmental Hygiene Department restaurant licences and Lands Department address data](https://data.gov.hk/en/terms-and-conditions) © The Government of the Hong Kong Special Administrative Region. Street sides are estimated from house numbers. Unassigned bays use fictional names.
+
+Shop names and logos are trade marks of their owners, shown only to depict the real street. The owners have no link to the game and have not approved it.
+
+`bun run shops` also builds `src/assets/shops/marks.webp`. The source SVGs in `references/research/shops/marks/` are public domain per Wikimedia Commons. The signs scale the artwork and combine it with shop lettering. The Standard Chartered lettering is reversed to white.
+
+- `7-eleven.svg` by [7-Eleven, Inc.](https://commons.wikimedia.org/wiki/File:7-eleven_logo.svg)
+- `watsons.svg` by [A.S. Watson Group](https://commons.wikimedia.org/wiki/File:Watsons_logotype.svg)
+- `mcdonalds.svg` by [McDonald's](https://commons.wikimedia.org/wiki/File:McDonald%27s_Golden_Arches.svg)
+- `yoshinoya.svg` by [YOSHINOYA CO.,LTD.](https://commons.wikimedia.org/wiki/File:Yoshinoya_Logo.svg)
+- `miniso.svg` by [Miniso](https://commons.wikimedia.org/wiki/File:Miniso_2023.svg)
+- `standard-chartered.svg` by [Standard Chartered](<https://commons.wikimedia.org/wiki/File:Standard_Chartered_(2021).svg>)
+
+The window atlas in `src/assets/shops/windows.webp` is painted by `scripts/bake-windows.ts`. All other sign artwork and interiors are original drawings under AGPL-3.0-or-later. The Western District reference photographs and non-free logos were used for visual comparison only. No photo pixels are included.
+
 ## Assets
 
 | What                                                       | Who                                                                                                                                | Licence     | Changes                                      |

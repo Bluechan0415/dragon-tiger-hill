@@ -37,7 +37,10 @@ const config = (web: boolean): UserConfig => ({
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     tailwind(),
-    attachments(['src/assets/audio', 'src/assets/surfaces', 'src/assets/people', 'src/assets/navigation'], web),
+    attachments(
+      ['src/assets/audio', 'src/assets/surfaces', 'src/assets/people', 'src/assets/navigation', 'src/assets/shops'],
+      web,
+    ),
     web && homescreen(),
     !web && viteSingleFile({ removeViteModuleLoader: true }),
   ],
