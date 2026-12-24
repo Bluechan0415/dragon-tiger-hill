@@ -3,7 +3,7 @@
  * at the phone, and runs from cars and gunfire. They come and go out of sight, never in front of you.
  */
 import type { CrowdAgent } from 'recast-navigation';
-import type { PerspectiveCamera, Scene, Vector3 } from 'three/webgpu';
+import { type PerspectiveCamera, type Scene, Vector3 } from 'three/webgpu';
 
 import { CROWD, type Look, Person, PERSON_REACH } from '../actors/people';
 import type { Vehicle } from '../actors/vehicle';
@@ -85,7 +85,10 @@ interface Walk {
   pace: number;
 }
 const NEAR = 42;
-const FAR = PERSON_REACH + 5;
+/** People appear up to here, far beyond where they are drawn, so that a street ahead is busy before it comes into view. */
+const FAR = PERSON_REACH + 60;
+/** Someone who covers this much ground in one frame has not walked there: the street around them has to be filled anew. */
+const ELSEWHERE = 30;
 
 export class Crowd {
   readonly walks: Walk[] = [];
@@ -96,6 +99,10 @@ export class Crowd {
   private timer = 0;
   private frame = 0;
   private shadow: CrowdAgent | null = null;
+  private readonly ahead = new Vector3();
+  private readonly last = new Vector3(1e6, 0, 0);
+  /** Seconds left in which people may appear in view, because the view itself has only just appeared. */
+  private settling = 0;
 
   constructor(
     private readonly scene: Scene,
@@ -112,11 +119,34 @@ export class Crowd {
   private noticed(x: number, y: number, z: number) {
     return noticed(this.camera, x, y, z, NEAR * 0.6, PERSON_REACH - 5);
   }
+  /** Where the next person should come from. Mostly the street you are on and looking along, and not where others are. */
+  private somewhere(focus: Vector3) {
+    this.camera.getWorldDirection(this.ahead);
+    const worth = (i: number) => {
+      const { x, y, z } = this.map[i];
+      const [dx, dz] = [x - focus.x, z - focus.z];
+      const d = Math.hypot(dx, dz) || 1;
+      const company = this.walks.filter(
+        (w) => Math.hypot(w.agent.position().x - x, w.agent.position().z - z) < 14,
+      ).length;
+      if (d > FAR) return -9;
+      return ((dx * this.ahead.x + dz * this.ahead.z) / d) * 1.2 - Math.abs(y - focus.y) / 6 - d / FAR - company * 0.5;
+    };
+    const some = Array.from({ length: this.r.chance(0.75) ? 24 : 1 }, () => this.r.int(0, this.map.length - 1));
+    return some.map((i) => [i, worth(i)]).reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+  }
   private spawn(focus: Vector3) {
-    const at = this.r.int(0, this.map.length - 1);
+    const at = this.somewhere(focus);
     const { x, y, z, next } = this.map[at];
     const d = Math.hypot(x - focus.x, z - focus.z);
-    if (d < NEAR * 0.5 || d > FAR || Math.abs(y - focus.y) > 24 || !next.length || this.noticed(x, y, z)) return;
+    if (
+      d < NEAR * 0.5 ||
+      d > FAR ||
+      Math.abs(y - focus.y) > 24 ||
+      !next.length ||
+      (this.settling <= 0 && this.noticed(x, y, z))
+    )
+      return;
     const look = this.looks.get(this.r.pick(CROWD));
     const from = this.nav.wander({ x, y, z }, 1.6);
     const pace = this.r.range(1.05, 1.55);
@@ -162,6 +192,8 @@ export class Crowd {
   update(dt: number, player: Vector3, cars: Iterable<Vehicle>, driven: Vehicle | null, storm: number) {
     this.frame += 1;
     this.timer -= dt;
+    this.settling = this.last.distanceTo(player) > ELSEWHERE ? 0.5 : this.settling - dt;
+    this.last.copy(player);
     if (this.timer < 0) {
       this.timer = 0.08;
       for (let i = 0; i < 10 && this.walks.length < this.max * (1 - storm * 0.7); i++) this.spawn(player);
@@ -173,7 +205,10 @@ export class Crowd {
       const w = this.walks[i];
       const p = w.agent.position();
       const d = Math.hypot(p.x - player.x, p.z - player.z);
-      if (d > FAR + 25 || (d > NEAR * 1.6 && !this.noticed(p.x, p.y, p.z) && this.r.chance(dt * 0.05))) {
+      if (
+        d > FAR + 25 ||
+        (d > NEAR && !this.noticed(p.x, p.y, p.z) && this.r.chance(dt * (Math.abs(p.y - player.y) > 6 ? 0.4 : 0.12)))
+      ) {
         this.remove(i);
         continue;
       }

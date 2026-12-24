@@ -45,7 +45,7 @@ export const TIERS: Record<Tier, Quality> = {
     interiors: false,
     tex: 256,
     cars: 12,
-    people: 10,
+    people: 20,
   },
   medium: {
     lite: true,
@@ -65,7 +65,7 @@ export const TIERS: Record<Tier, Quality> = {
     interiors: true,
     tex: 512,
     cars: 18,
-    people: 16,
+    people: 32,
   },
   high: {
     lite: false,
@@ -85,7 +85,7 @@ export const TIERS: Record<Tier, Quality> = {
     interiors: true,
     tex: 1024,
     cars: 26,
-    people: 28,
+    people: 56,
   },
   ultra: {
     lite: false,
@@ -105,7 +105,7 @@ export const TIERS: Record<Tier, Quality> = {
     interiors: true,
     tex: 1024,
     cars: 32,
-    people: 36,
+    people: 72,
   },
 };
 /** What the browser calls the graphics chip, or nothing if it will not say. */

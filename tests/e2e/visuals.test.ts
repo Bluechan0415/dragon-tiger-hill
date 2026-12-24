@@ -226,3 +226,28 @@ test('people stand on the ground, also on steep streets', async ({ page, play })
   expect(floating.people).toBeGreaterThan(20);
   expect(floating.found).toEqual([]);
 });
+
+test('there are people in view on most streets', async ({ page, play }) => {
+  await roam(page, play, 'medium');
+  const inView = await page.evaluate(() => {
+    const { game } = window;
+    const streets = game.lanes().filter((l) => l.points.length > 30);
+    return streets.map(({ points }) => {
+      const i = Math.floor(points.length / 2);
+      const [a, b] = [points[i], points[i + 1]];
+      const heading = Math.atan2(b[0] - a[0], b[2] - a[2]);
+      game.player.teleport(a[0], a[1] + 0.3, a[2], heading);
+      game.rig.snap(game.player.position, heading);
+      for (let k = 0; k < 150; k++) game.tick(1 / 12);
+      game.camera.updateMatrixWorld();
+      return game.crowd.walks.filter(({ person }) => {
+        const at = person.root.position.clone();
+        const near = at.distanceTo(game.camera.position) < 80;
+        const { x, y, z } = at.setY(at.y + 1).project(game.camera);
+        return near && Math.abs(x) < 1 && Math.abs(y) < 1 && z < 1;
+      }).length;
+    });
+  });
+  const mean = inView.reduce((sum, n) => sum + n, 0) / inView.length;
+  expect(mean, `people in view per street: ${inView.join(', ')}`).toBeGreaterThan(2);
+});

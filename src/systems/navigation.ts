@@ -22,7 +22,7 @@ export class Navigation {
     private readonly world: PhysicsWorld,
   ) {
     this.query = new NavMeshQuery(mesh);
-    this.crowd = new Crowd(mesh, { maxAgents: 96, maxAgentRadius: 0.6 });
+    this.crowd = new Crowd(mesh, { maxAgents: 160, maxAgentRadius: 0.6 });
   }
   static async load(world: PhysicsWorld): Promise<Navigation> {
     const [data] = await Promise.all([attachment('navigation/mesh.bin').then((b) => b.arrayBuffer()), init()]);
