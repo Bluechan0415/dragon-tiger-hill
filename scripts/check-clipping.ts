@@ -401,18 +401,26 @@ const islands: number[] = [];
 const joins = new Map<string, number>();
 const root = (k: number): number => (islands[k] === k ? k : (islands[k] = root(islands[k])));
 const corners = Array.from(triangles, (v) => {
-  const key = a.fromArray(ground, v * 3).toArray().map((x) => Math.round(x * 4)).join();
-  const found = joins.get(key) ?? joins.size;
-  joins.set(key, found);
-  islands[found] ??= found;
-  return found;
+  const key = a
+    .fromArray(ground, v * 3)
+    .toArray()
+    .map((x) => Math.round(x * 4))
+    .join();
+  const known = joins.get(key) ?? joins.size;
+  joins.set(key, known);
+  islands[known] ??= known;
+  return known;
 });
-for (let t = 0; t < triangles.length; t += 3)
-  for (const k of [1, 2]) islands[root(corners[t + k])] = root(corners[t]);
+for (let t = 0; t < triangles.length; t += 3) for (const k of [1, 2]) islands[root(corners[t + k])] = root(corners[t]);
 const areas = new Map<number, number>();
 for (let t = 0; t < triangles.length; t += 3) {
   a.fromArray(ground, triangles[t] * 3);
-  const area = n.fromArray(ground, triangles[t + 1] * 3).sub(a).cross(q.fromArray(ground, triangles[t + 2] * 3).sub(a)).length() / 2;
+  const area =
+    n
+      .fromArray(ground, triangles[t + 1] * 3)
+      .sub(a)
+      .cross(q.fromArray(ground, triangles[t + 2] * 3).sub(a))
+      .length() / 2;
   areas.set(root(corners[t]), (areas.get(root(corners[t])) ?? 0) + area);
 }
 for (let t = 0; t < triangles.length; t += 3) {
@@ -453,12 +461,12 @@ for (const p of walkers.values()) {
       // the top of a ramp, a roof or a sloping kerb is ground, not something that stands in the way
       if (Math.abs(hit.face.normal.y) > 0.7) continue;
       const what = built.owner[hit.faceIndex ?? 0];
-      const at = hit.point.clone();
-      const key = `${what}|${Math.round(at.x * 2)}|${Math.round(at.y * 2)}|${Math.round(at.z * 2)}`;
+      const surface = hit.point.clone();
+      const key = `${what}|${Math.round(surface.x * 2)}|${Math.round(surface.y * 2)}|${Math.round(surface.z * 2)}`;
       if (taken.has(key)) continue;
       // thinner than 0.3 m front to back, side to side or top to bottom: a sheet, a rail, a post, a board or a ledge.
       // Front to back, something solid has a far side that faces on, away from whoever is looking.
-      const back = reach(built.bvh, n.copy(at).addScaledVector(way, 0.002), way, 30);
+      const back = reach(built.bvh, n.copy(surface).addScaledVector(way, 0.002), way, 30);
       if (!back?.face || back.distance < 0.3 || back.face.normal.dot(way) <= 0) continue;
       const slim = [
         side.set(-way.z, 0, way.x).multiplyScalar(0.15).clone(),
@@ -470,55 +478,50 @@ for (const p of walkers.values()) {
       taken.add(key);
       const { normal } = hit.face;
       rays.push(eye.x, eye.y, eye.z, way.x, way.z, hit.distance, normal.x, normal.y, normal.z);
-      spotted.push({ what, at, by: hit.distance });
+      spotted.push({ what, at: surface, by: hit.distance });
     }
 }
 // ask the physics world itself, the way a bullet does: railings and other soft shapes do not count
-const through = await game.page.evaluate((packed) => {
-  const all = new Float32Array(Uint8Array.fromBase64(packed).buffer);
-  const { physics } = window.game;
-  physics.step();
-  const [origin, dir] = [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }];
-  const missed: number[] = [];
-  // what is felt at the drawn surface but stops no bullet is a railing, which is meant to be seen and shot through
-  const railing = (ray: Parameters<typeof physics.castRay>[0], at: number) =>
-    Math.abs((physics.castRay(ray, at + 0.6, true)?.timeOfImpact ?? 1e9) - at) < 0.3;
-  for (let k = 0; k < all.length; k += 9) {
-    Object.assign(origin, { x: all[k], y: all[k + 1], z: all[k + 2] });
-    Object.assign(dir, { x: all[k + 3], z: all[k + 4] });
-    // every group asking for the world's, as castWorld does in core/physics.ts
-    const ray = { origin, dir, pointAt: () => origin };
-    if (physics.castRay(ray, all[k + 5] + 0.6, true, undefined, 0xffff0001)) continue;
-    // a slope or a flight of steps is felt as a ramp, a hand's width under its treads: not a way through
-    if (railing(ray, all[k + 5])) continue;
-    // a ray that only grazes a surface can slip past the shape behind it, so look straight into the surface as well
-    const [nx, ny, nz] = [all[k + 6], all[k + 7], all[k + 8]];
-    const into = { origin: { x: 0, y: 0, z: 0 }, dir: { x: -nx, y: -ny, z: -nz }, pointAt: () => origin };
-    Object.assign(into.origin, {
-      x: origin.x + dir.x * all[k + 5] + nx * 0.05,
-      y: origin.y + ny * 0.05,
-      z: origin.z + dir.z * all[k + 5] + nz * 0.05,
-    });
-    if (physics.castRay(into, 0.65, true, undefined, 0xffff0001)) continue;
-    origin.y -= 0.2;
-    if (!physics.castRay(ray, all[k + 5] + 0.6, true, undefined, 0xffff0001)) missed.push(k / 9);
-  }
-  return missed;
-}, new Uint8Array(new Float32Array(rays).buffer).toBase64());
+const through = await game.page.evaluate(
+  (packed) => {
+    const all = new Float32Array(Uint8Array.fromBase64(packed).buffer);
+    const { physics } = window.game;
+    physics.step();
+    const [origin, dir, from, into] = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, z: 0 }));
+    const missed: number[] = [];
+    const stops = (start: typeof origin, way: typeof dir, far: number) =>
+      window.cast(physics, start, way, far) !== null;
+    for (let k = 0; k < all.length; k += 9) {
+      const [x, y, z, dx, dz, far, nx, ny, nz] = all.subarray(k, k + 9);
+      Object.assign(origin, { x, y, z });
+      Object.assign(dir, { x: dx, z: dz });
+      if (stops(origin, dir, far + 0.6)) continue;
+      // what is felt at the drawn surface but stops no bullet is a railing, which is meant to be seen and shot through
+      const felt = window.cast(physics, origin, dir, far + 0.6, 0xffff);
+      if (felt !== null && Math.abs(felt - far) < 0.3) continue;
+      // a ray that only grazes a surface can slip past the shape behind it, so look straight into the surface as well
+      Object.assign(from, { x: x + dx * far + nx * 0.05, y: y + ny * 0.05, z: z + dz * far + nz * 0.05 });
+      Object.assign(into, { x: -nx, y: -ny, z: -nz });
+      if (stops(from, into, 0.65)) continue;
+      // a slope or a flight of steps is felt as a ramp, a hand's width under its treads: not a way through
+      origin.y -= 0.2;
+      if (!stops(origin, dir, far + 0.6)) missed.push(k / 9);
+    }
+    return missed;
+  },
+  new Uint8Array(new Float32Array(rays).buffer).toBase64(),
+);
 await game.close();
 /** Whether somebody can walk right up to a surface, so that it matters what it stops. */
 const close = ({ x, y, z }: Vector3) =>
   [-1, 0, 1].some((i) =>
     [-1, 0, 1].some((j) =>
       [-1, 0, 1].some((up) => {
-        const p = walkers.get(
-          `${Math.round(x / 3) + i}|${Math.round(y / 2) - 1 + up}|${Math.round(z / 3) + j}`,
-        );
+        const p = walkers.get(`${Math.round(x / 3) + i}|${Math.round(y / 2) - 1 + up}|${Math.round(z / 3) + j}`);
         return p !== undefined && Math.hypot(p.x - x, p.z - z) < 4 && y - p.y > 0.3 && y - p.y < 2.4;
       }),
     ),
   );
-await Bun.write('reports/ghost.json', JSON.stringify(through.filter((k) => close(spotted[k].at)).map((k) => [spotted[k].what, ...rays.slice(k * 9, k * 9 + 3), ...spotted[k].at.toArray()])));
 for (const k of through) if (close(spotted[k].at)) report('ghost', spotted[k].what, spotted[k].at, spotted[k].by);
 const most = Number(values.list);
 for (const kind of KINDS) {

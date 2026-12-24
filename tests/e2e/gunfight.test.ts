@@ -354,8 +354,7 @@ test('nobody shoots through a thick wall, on the campus, in the street or under 
       for (let x = -120; x < 120; x += 1) {
         const y = navigation.floor({ x, y: 12.2, z: -199 });
         const origin = { x, y: y + 1.1, z: -199 };
-        const ray = { origin, dir: { x: 0, y: 0, z: 1 }, pointAt: () => origin };
-        const wall = physics.castRay(ray, 12, true, undefined, 0xffff0001)?.timeOfImpact;
+        const wall = window.cast(physics, origin, { x: 0, y: 0, z: 1 }, 12);
         if (wall && wall > 2) return stand([x, y, -199 + wall - 0.6], [x, y, -199 + wall + 7.4]);
       }
       throw new Error('no house');

@@ -2,7 +2,7 @@
 import { bind } from 'cuelume';
 
 import { directions, onRoad } from '../actors/vehicles/road-network';
-import { collisionMesh } from '../core/physics';
+import { castWorld, collisionMesh } from '../core/physics';
 import { clamp, wrapPi } from '../logic/math';
 import { flow } from '../state/flow-machine';
 import { Boot, world } from '../state/observable-traits';
@@ -22,7 +22,7 @@ export async function boot(stage: HTMLElement): Promise<Game> {
   const game = await Game.create(stage, useStore.getState().settings.tier, query.has('webgl'), (label, amount) => {
     world.set(Boot, { label, amount });
     // the navigation bake reads the collision shapes before the navigation mesh exists
-    if (query.has('e2e') && amount > 0.8) Object.assign(window, { collision: collisionMesh });
+    if (query.has('e2e') && amount > 0.8) Object.assign(window, { collision: collisionMesh, cast: castWorld });
   });
   follow(game);
   flow.send({ type: 'READY' });
