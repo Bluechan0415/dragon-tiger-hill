@@ -50,8 +50,9 @@ export class Graphics {
 
   static async create(stage: HTMLElement, quality: Quality, forceWebGL: boolean) {
     const renderer = new WebGPURenderer({
-      antialias: quality.msaa > 0,
-      samples: quality.msaa,
+      // the desktop chain has its own samples, and only copies the finished picture to the canvas
+      antialias: quality.lite && quality.msaa > 0,
+      samples: quality.lite ? quality.msaa : 0,
       forceWebGL,
       powerPreference: 'high-performance',
     });

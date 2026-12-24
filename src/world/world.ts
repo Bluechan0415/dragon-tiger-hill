@@ -50,7 +50,13 @@ export async function buildWorld(
   const movers = q.movers ? new DirectionalLight() : null;
   const lite = q.lite ? await createLite(sun, movers, q.tex, q.msaa > 0) : null;
   const { mats, noise, person } =
-    lite ?? (await createMaterials({ reflectSamples: q.reflect, interiors: q.interiors, texSize: q.tex }));
+    lite ??
+    (await createMaterials({
+      reflectSamples: q.reflect,
+      interiors: q.interiors,
+      texSize: q.tex,
+      smooth: q.msaa > 0,
+    }));
   const root = new Group();
   const kit = new Kit();
   progress(m.load_roads, 0.22);

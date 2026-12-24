@@ -55,6 +55,8 @@ export interface MatOptions {
   reflectSamples: number;
   interiors: boolean;
   texSize: number;
+  /** Several samples per pixel, so hair and leaves can have soft edges. */
+  smooth: boolean;
 }
 
 const mapUV = (xz: Nd) => vec2(xz.x.sub(BOUNDS.minX).div(SIZE.x), xz.y.sub(BOUNDS.minZ).div(SIZE.z));
@@ -124,18 +126,21 @@ function lit(slots: Slots, col: Nd, extra: Nd = vec3(0), bias: Num = 1) {
 }
 
 /** One material per person: their texture atlas, lit by the street around them. */
-const person = (map: Texture, normal: Texture, crew: boolean): Material => {
-  const slots: Slots = {};
-  const m = std({ alphaTest: 0.45 });
-  const t = dress(texture(map, uv()), crew);
-  const col = t.rgb.mul(1.12);
-  slots.colorNode = col.mul(mix(1, 0.8, U.wet));
-  slots.opacityNode = t.a;
-  slots.normalNode = normalMap(texture(normal, uv()));
-  slots.roughnessNode = mix(0.78, 0.5, U.wet);
-  lit(slots, col, vec3(0), 0.35);
-  return Object.assign(m, slots);
-};
+const person =
+  (alphaToCoverage: boolean) =>
+  (map: Texture, normal: Texture, crew: boolean): Material => {
+    const slots: Slots = {};
+    // cloth and hair hardly mirror the sky. At full strength it drew a pale line round everybody in the shade.
+    const m = new MeshPhysicalNodeMaterial({ metalness: 0, alphaTest: 0.45, alphaToCoverage, specularIntensity: 0.3 });
+    const t = dress(texture(map, uv()), crew);
+    const col = t.rgb.mul(1.12);
+    slots.colorNode = col.mul(mix(1, 0.8, U.wet));
+    slots.opacityNode = t.a;
+    slots.normalNode = normalMap(texture(normal, uv()));
+    slots.roughnessNode = mix(0.78, 0.5, U.wet);
+    lit(slots, col, vec3(0), 0.35);
+    return Object.assign(m, slots);
+  };
 
 export async function createMaterials(o: MatOptions) {
   const N = noiseTexture(256),
@@ -492,7 +497,7 @@ export async function createMaterials(o: MatOptions) {
   // Foliage
   const foliage = (sway: number) => {
     const slots: Slots = {};
-    const m = std({ side: DoubleSide, alphaTest: 0.42 }),
+    const m = std({ side: DoubleSide, alphaTest: 0.42, alphaToCoverage: o.smooth }),
       t = texture(leaves, uv()),
       ph = nse(wp.xz.mul(0.05)).r;
     const w = aux.x,
@@ -520,7 +525,6 @@ export async function createMaterials(o: MatOptions) {
       .mul(cityGlow(wp, vec3(0, 1, 0), 0.6))
       .mul(0.9)
       .add(col.mul(U.sunCol).mul(back));
-    m.envMapIntensity = 0.6;
     return Object.assign(m, slots);
   };
 
@@ -639,5 +643,5 @@ export async function createMaterials(o: MatOptions) {
   };
   for (const m of Object.values(mats))
     if (m instanceof MeshStandardNodeMaterial) Object.assign(m, { aoNode: openness(normalWorld) });
-  return { mats, noise: N, person };
+  return { mats, noise: N, person: person(o.smooth) };
 }
