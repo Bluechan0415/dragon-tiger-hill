@@ -10,10 +10,10 @@
 | Rules                     | Vitest and fast-check  | Lines 95%, branches 90% in `src/logic`                                                                      |
 | Are the tests any good    | Stryker                | At least 88% of mutants killed                                                                              |
 | The game itself           | Playwright             | Story, driving, menus, touch layout, no console errors, no outside requests                                 |
-| The build for web hosts   | Playwright, `SITE=web` | It starts from a folder, and survives one failed download                                                   |
+| The build for web hosts   | Playwright, `SITE=web` | It starts from a folder and survives one failed download                                                    |
 | The story                 | `bun run playthrough`  | A bot finishes all five chapters with the player's own controls                                             |
-| The scenery               | `bun run clipping`     | Thirteen kinds of fault, among them holes, pits, floating edges, open steps, paving inside and buried signs |
-| Hands and guns            | `bun run poses`        | Both hands on every gun, no gun in a face, and barrels that point where the body aims                       |
+| The scenery               | `bun run clipping`     | Fourteen kinds of fault, among them holes, pits, floating edges, open steps, paving inside and buried signs |
+| Hands and guns            | `bun run poses`        | Both hands on every gun, no gun in a face, and barrels point where the body aims                            |
 | The crowd                 | `bun run crowd`        | Nobody jumps, gets lost or paces on the spot for a minute                                                   |
 | Accessibility             | axe on every screen    | No WCAG 2.2 AA violations                                                                                   |
 | The page                  | Lighthouse             | Accessibility, best practices and SEO all 100                                                               |
@@ -21,21 +21,21 @@
 
 Lighthouse prints a performance score that is not gated. Build servers have no graphics card, so the number says nothing about a player's machine.
 
-CodeQL also runs, on pushes to `main`, on pull requests and once a week, with the settings in `.github/codeql.yml`. What it finds is listed under Security on GitHub.
+CodeQL also runs on pushes to `main`, on pull requests and once a week, using the settings in `.github/codeql.yml`. Its findings appear under Security on GitHub.
 
 ## Numbers
 
-The badges in the README come from `bun run coverage`, which CI runs after the tests and publishes with the site, beside `badges/summary.json`.
+The badges in the README come from `bun run coverage`. CI runs it after the tests and publishes the badges with the site, beside `badges/summary.json`.
 
-| Badge          | Meaning                                                                                            |
-| -------------- | -------------------------------------------------------------------------------------------------- |
-| Unit coverage  | Lines of `src/logic` that a unit test runs                                                         |
-| Mutation score | Share of deliberate bugs Stryker plants in `src/logic` that a unit test catches                    |
-| One per folder | Lines of that folder of `src` that a unit test or a Chromium browser test on desktop or phone runs |
+| Badge          | Meaning                                                                                      |
+| -------------- | -------------------------------------------------------------------------------------------- |
+| Unit coverage  | Lines of `src/logic` run by a unit test                                                      |
+| Mutation score | Share of deliberate bugs Stryker plants in `src/logic` that a unit test catches              |
+| One per folder | Lines of that `src` folder run by a unit test or a Chromium browser test on desktop or phone |
 
-Browser coverage says that a line ran, not that anything checked what it did. A line that the minifier folded into another is left out, unless a unit test runs it. Colours: 90 and above bright green, 75 green, 60 yellow-green, 40 yellow, 20 orange, below that red.
+Browser coverage shows that a line ran, not that anything checked what it did. A line the minifier folds into another is left out unless a unit test runs it. Colours: 90 and above bright green, 75 green, 60 yellow-green, 40 yellow, 20 orange, below that red.
 
-To measure here: `bun run build`, then `bun run test`, `bun run test:mutation`, the browser tests with `COVERAGE=1`, and `bun run coverage`. Empty `reports/v8` first.
+To measure locally, empty `reports/v8` first. Run `bun run build`, then run `bun run test`, `bun run test:mutation`, the browser tests with `COVERAGE=1`, and `bun run coverage`.
 
 ## No suppressions
 

@@ -2,27 +2,27 @@
 
 What each part uses and what it was weighed against, as of December 2026.
 
-| Need                   | Chosen                                             | Also considered                                                                                          |
-| ---------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Rendering              | three.js WebGPURenderer with TSL, WebGL 2 fallback | Babylon.js, PlayCanvas. TSL lets one shader source serve both backends                                   |
-| Physics, cars, walking | Rapier                                             | Jolt. ecctrl needs React Three Fiber                                                                     |
-| Live state             | koota                                              | miniplex has no reactive React hooks of the same kind. bitECS is lower level than a game this size needs |
-| Flow                   | XState 5                                           | robot, hand-written reducers                                                                             |
-| Settings               | Zustand with Zod                                   | Jotai, Valtio, TanStack Store                                                                            |
-| Translation            | Paraglide JS 3.5                                   | See below                                                                                                |
-| Camera                 | camera-controls                                    | OrbitControls, a hand-written rig                                                                        |
-| Keyboard and gamepad   | ritmo                                              | tinykeys has no gamepad support                                                                          |
-| Touch stick            | nipplejs                                           |                                                                                                          |
-| Music and effects      | Tone.js                                            | Howler plays files but does not synthesise, and engines and weather are still made in code               |
-| Interface sounds       | cuelume                                            |                                                                                                          |
-| Failed downloads       | p-retry                                            | A loop by hand. On a web host the game is about 60 files, and one lost packet used to stop it starting   |
-| Walking and crowds     | recast-navigation                                  | yuka, used in 1.0, steers without knowing where the walls are, so people drifted and had to be moved     |
-| Fewer triangles        | meshoptimizer                                      | three's SimplifyModifier, which has no WebAssembly                                                       |
-| Clipping checks        | three-mesh-bvh                                     | Rapier queries see collision shapes only, not what is drawn                                              |
-| Road graph and GPS     | graphology                                         | ngraph                                                                                                   |
-| Menus                  | Radix                                              | Base UI, Ark UI                                                                                          |
-| Trees                  | EZ-Tree, baked                                     |                                                                                                          |
-| Sun position           | suncalc                                            |                                                                                                          |
+| Need                   | Chosen                                             | Also considered                                                                                                    |
+| ---------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Rendering              | three.js WebGPURenderer with TSL, WebGL 2 fallback | Babylon.js, PlayCanvas. TSL lets one shader source serve both backends                                             |
+| Physics, cars, walking | Rapier                                             | Jolt. ecctrl needs React Three Fiber                                                                               |
+| Live state             | koota                                              | miniplex has no reactive React hooks of the same kind. bitECS is lower level than a game this size needs           |
+| Flow                   | XState 5                                           | robot, hand-written reducers                                                                                       |
+| Settings               | Zustand with Zod                                   | Jotai, Valtio, TanStack Store                                                                                      |
+| Translation            | Paraglide JS 3.5                                   | See below                                                                                                          |
+| Camera                 | camera-controls                                    | OrbitControls, a hand-written rig                                                                                  |
+| Keyboard and gamepad   | ritmo                                              | tinykeys has no gamepad support                                                                                    |
+| Touch stick            | nipplejs                                           |                                                                                                                    |
+| Music and effects      | Tone.js                                            | Howler plays files but does not synthesise, and engines and weather are still made in code                         |
+| Interface sounds       | cuelume                                            |                                                                                                                    |
+| Failed downloads       | p-retry                                            | A manual retry loop. On a web host, the game is about 100 files, and one lost packet used to stop it from starting |
+| Walking and crowds     | recast-navigation                                  | yuka, used in 1.0, steers without knowing where the walls are, so people drifted and had to be moved               |
+| Fewer triangles        | meshoptimizer                                      | three's SimplifyModifier, which has no WebAssembly                                                                 |
+| Clipping checks        | three-mesh-bvh                                     | Rapier queries see collision shapes only, not what is drawn                                                        |
+| Road graph and GPS     | graphology                                         | ngraph                                                                                                             |
+| Menus                  | Radix                                              | Base UI, Ark UI                                                                                                    |
+| Trees                  | EZ-Tree, baked                                     |                                                                                                                    |
+| Sun position           | suncalc                                            |                                                                                                                    |
 
 ## Translation
 

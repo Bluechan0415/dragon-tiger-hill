@@ -4,7 +4,7 @@ There are two renderers. Low and medium, which phones get, use one short shader 
 
 ## Against version 1.0
 
-Measured for version 2.0 by `bun run bench --tier medium` in an 844x390 window. The times come from SwiftShader, which draws on the processor, so they only compare builds. The counts do not depend on the machine.
+Version 2.0 was measured with `bun run bench --tier medium` in an 844x390 window. The times come from SwiftShader, which draws on the processor, so they only compare builds. The counts do not depend on the machine.
 
 | Place         | Frame at equal size | Draw calls | Triangles     |
 | ------------- | ------------------- | ---------- | ------------- |
@@ -31,7 +31,7 @@ Measured on 24 December 2026 by `GPU=1 bun run drive --webgpu --seconds 10`, whi
 
 Auto used to pick High on this machine and now picks Medium, which is part of the gain. Medium has shadows, but not the reflections and bloom of High.
 
-Sixty frames a second is not reached with the processor slowed down four times. What is left there is the cost of handing about 90 draw calls to the browser. No old laptop was measured.
+With the processor slowed down four times, the game does not reach sixty frames a second. What remains is the cost of handing about 90 draw calls to the browser. No old laptop was measured.
 
 ### Single changes
 
@@ -44,7 +44,7 @@ Each was measured the same evening on the same chip, against the build before it
 | Pedestrians drawn together, scenery sent to the chip once                           | High about 19% faster, 8.8 to 7.2 ms over three rounds. Medium the same within noise | Yes                                    |
 | Multisampling, which smooths edges                                                  | 0.3 to 1.6 ms on medium and high                                                     | Yes. Low has none, and ultra uses FXAA |
 
-`GPU=fast` draws on the strongest card in the computer, to finish tests sooner. Its times say nothing about a player's machine. `GPU=1` is for timing.
+`GPU=fast` draws on the strongest card in the computer to finish tests sooner. Its times say nothing about a player's machine. `GPU=1` is for timing.
 
 ## What was done
 
