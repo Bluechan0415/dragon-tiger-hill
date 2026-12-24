@@ -5,7 +5,7 @@
  * This declares what the game uses: chainable nodes, swizzles and the functions below. Because the
  * module itself is typed here, no source file needs a cast to write shaders.
  */
-import type { Color, DirectionalLight, LightShadow, Texture, Vector2, Vector3, Vector4 } from 'three/webgpu';
+import type { Color, DirectionalLight, LightShadow, Object3D, Texture, Vector2, Vector3, Vector4 } from 'three/webgpu';
 
 type C = 'x' | 'y' | 'z' | 'w';
 type K = 'r' | 'g' | 'b' | 'a';
@@ -20,6 +20,7 @@ type Unary =
   | 'oneMinus'
   | 'normalize'
   | 'saturate'
+  | 'not'
   | 'fract'
   | 'exp'
   | 'floor';
@@ -50,6 +51,8 @@ export interface Nd extends Chain {
 export interface UniformNd<T> extends Nd {
   value: T;
   setGroup(group: object): this;
+  /** Asked again for every object that is drawn. */
+  onObjectUpdate(value: (frame: { object: Object3D }) => T): this;
 }
 /** Uniforms that are the same for everything drawn in one go. */
 export const renderGroup: object;
@@ -86,6 +89,7 @@ export const cameraPosition: Nd,
   positionGeometry: Nd,
   positionLocal: Nd,
   positionWorld: Nd,
+  screenCoordinate: Nd,
   screenUV: Nd,
   time: Nd;
 export function uv(): Nd;

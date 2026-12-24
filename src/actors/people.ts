@@ -27,6 +27,7 @@ import {
 import motion from '../assets/people/motion.json';
 import { attachment } from '../core/attachment';
 import { bytes } from '../core/baked';
+import { fading } from '../core/detail';
 import { MOVING } from '../core/geometry-builder';
 import { simplifierReady, simplify } from '../core/lod';
 import { inPlace } from '../logic/gait';
@@ -50,6 +51,8 @@ const files = import.meta.glob<BakedBody>(
   '../assets/people/{kit,dot,lin,bing,sung,guard1,guard2,p1,p2,p3,p4,p5,p6,p7,p8}.json',
   { eager: true, import: 'default' },
 );
+/** People have dissolved into the distance by here, in metres. */
+export const PERSON_REACH = 110;
 const PATH = '../assets/people/';
 const CAST_NAMES = Object.keys(files).map((f) => f.slice(PATH.length, -5));
 export const CROWD = CAST_NAMES.filter((n) => /^p\d/.test(n));
@@ -184,7 +187,7 @@ export async function loadCast(
       const look = {
         geometry,
         far: simplify(whole, 0.14, 0.04),
-        material: material(map, normal, false),
+        material: fading(material(map, normal, false)),
         rest: body.rest,
         female: WOMEN.has(name),
       };
@@ -192,7 +195,7 @@ export async function loadCast(
       return CROWD.includes(name) && !look.female
         ? [
             [name, look],
-            [`${name}-crew`, { ...look, material: material(map, normal, true) }],
+            [`${name}-crew`, { ...look, material: fading(material(map, normal, true)) }],
           ]
         : [[name, look]];
     }),
@@ -414,7 +417,8 @@ export class Person {
   seen(from: number, share: number, armed: boolean) {
     this.near = from <= 22 * share;
     this.shape();
-    this.mesh.visible = from < 140 * (armed ? 1 : share);
+    this.mesh.userData['reach'] = armed ? undefined : PERSON_REACH;
+    this.mesh.visible = armed || from < PERSON_REACH * share + 1;
   }
 
   dispose() {

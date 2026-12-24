@@ -1,12 +1,13 @@
 /** Ambient traffic. Keeps left, queues, yields at junctions, and turns into real wreckage when you hit it. */
-import type { Vector3 } from 'three/webgpu';
+import type { PerspectiveCamera, Vector3 } from 'three/webgpu';
 
+import { noticed } from '../core/detail';
 import { rng } from '../core/rng';
 import { clamp, damp, wrapPi } from '../logic/math';
 import { turns } from '../logic/network';
 import { groundY, openEnds, road, STEP } from '../world/layout';
 import type { Kind } from './fleet';
-import type { Garage } from './garage';
+import { CAR_REACH, type Garage } from './garage';
 import { NET, onRoad } from './roadnet';
 import type { Vehicle } from './vehicle';
 
@@ -42,6 +43,7 @@ export class Traffic {
 
   constructor(
     private readonly garage: Garage,
+    private readonly camera: PerspectiveCamera,
     private readonly max: number,
   ) {
     for (const [s, dir] of [
@@ -87,11 +89,15 @@ export class Traffic {
       const car = this.strays[i];
       const crowded = this.strays.length > 8 && i === 0;
       if (!this.garage.has(car)) this.strays.splice(i, 1);
-      else if (car !== player && !car.pinned && far(car) > (crowded ? 40 : 95)) {
+      else if (car !== player && !car.pinned && far(car) > (crowded ? 40 : 95) && !this.seen(car.position)) {
         this.garage.remove(car);
         this.strays.splice(i, 1);
       }
     }
+  }
+  /** Whether anyone would see a car come or go at a place. */
+  private seen({ x, y, z }: { x: number; y: number; z: number }) {
+    return noticed(this.camera, x, y, z, 40, CAR_REACH - 12);
   }
   private spawn(focus: Vector3, near: number) {
     const edge = this.r.pick(this.edges);
@@ -102,7 +108,8 @@ export class Traffic {
     const lane = -dir * (a.road === 'DVR' ? 5.7 : q.lanes === 4 ? this.r.pick([0.27, 0.74]) * q.hw : q.hw * 0.48);
     const p = onRoad(a.road, s, q.elevated ? -Math.abs(lane) : lane);
     const d = Math.hypot(p.x - focus.x, p.z - focus.z);
-    if (d < near || d > 210 || this.drivers.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 14)) return;
+    if (d < near || d > CAR_REACH || this.seen(p) || this.drivers.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 14))
+      return;
     const kind = this.r.pick(MIX);
     if (kind === 'bus' && ['WES', 'CEN', 'THI', 'HIL', 'WAT', 'UD'].includes(a.road)) return;
     const heading = Math.atan2(p.tx * dir, p.tz * dir);
@@ -130,11 +137,11 @@ export class Traffic {
     if (this.timer <= 0) {
       this.timer = 0.12;
       this.tidy(focus, player);
-      if (this.drivers.length - 4 < count) this.spawn(focus, 85);
+      for (let i = 0; i < 6 && this.drivers.length - 4 < count; i++) this.spawn(focus, 60);
     }
     for (let i = this.drivers.length - 1; i >= 0; i--) {
       const d = this.drivers[i];
-      const gone = Math.hypot(d.x - focus.x, d.z - focus.z) > 240 && !d.tram;
+      const gone = Math.hypot(d.x - focus.x, d.z - focus.z) > CAR_REACH + 10 && !d.tram;
       if (gone || d.car.simulated) {
         if (gone && !d.car.pinned && d.car !== player) this.garage.remove(d.car);
         else this.adopt(d.car);

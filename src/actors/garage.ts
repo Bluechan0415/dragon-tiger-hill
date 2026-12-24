@@ -8,6 +8,10 @@ import { buildFleet, type Kind, wheelGeometry } from './fleet';
 import { type Controls, IDLE, Vehicle } from './vehicle';
 
 const WHEELS = 260;
+/** Vehicles have dissolved into the distance by here, in metres. Trams are bigger and keep to a timetable. */
+export const CAR_REACH = 230;
+/** Wheels are too small to see sooner than the rest. */
+const WHEEL_REACH = 130;
 
 export class Garage {
   readonly group = new Group();
@@ -25,6 +29,7 @@ export class Garage {
     this.wheels.instanceMatrix.setUsage(DynamicDrawUsage);
     this.wheels.frustumCulled = false;
     this.wheels.castShadow = true;
+    this.wheels.userData['reach'] = WHEEL_REACH;
     this.wheels.layers.enable(MOVING);
     this.group.add(this.wheels);
   }
@@ -41,6 +46,7 @@ export class Garage {
       heading,
       simulated,
     );
+    v.mesh.userData['reach'] = kind === 'tram' ? 420 : CAR_REACH;
     this.all.push(v);
     this.group.add(v.mesh);
     return v;
@@ -96,7 +102,7 @@ export class Garage {
       // never nearer on a slow machine: the shape of a car is easy to see, and the processor gains nothing
       v.mesh.geometry = away > 40 ? v.model.far : v.model.geometry;
       v.mesh.visible = from < 420;
-      if (from > 130) continue;
+      if (from > WHEEL_REACH + 3) continue;
       if (slot + 4 <= WHEELS) slot = v.writeWheels(this.wheels, slot);
     }
     this.wheels.count = slot;

@@ -2,7 +2,7 @@
 import type { Material } from 'three/webgpu';
 import { BufferAttribute, BufferGeometry, Color, Group, Matrix4, Mesh, Vector3 } from 'three/webgpu';
 
-import { CELL, type Size, sizeOf } from './detail';
+import { CELL, fading, type Size, sizeOf } from './detail';
 
 export type V3 = [number, number, number];
 export type RGB = [number, number, number];
@@ -245,14 +245,15 @@ export class Kit {
     }
     const group = new Group();
     for (const [id, b] of batches) {
-      const mesh = new Mesh(pack.build([...b.parts.values()], b.bucket), materials[b.bucket]);
+      const reach = this.chunk ? o.reach?.[b.size] : undefined;
+      const material = materials[b.bucket];
+      const mesh = new Mesh(pack.build([...b.parts.values()], b.bucket), reach ? fading(material) : material);
       mesh.name = id;
       mesh.matrixAutoUpdate = false;
       mesh.castShadow = b.size > 0 && (o.cast ? o.cast(b.bucket) : true);
       if (mesh.castShadow) mesh.layers.enable(STILL);
       mesh.receiveShadow = true;
-      const reach = o.reach?.[b.size];
-      if (reach !== undefined && this.chunk) mesh.userData['reach'] = reach;
+      if (reach) mesh.userData['reach'] = reach;
       group.add(mesh);
     }
     this.geos.clear();

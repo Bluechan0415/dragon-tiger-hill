@@ -1,6 +1,6 @@
 /** Trees, palms and undergrowth. Trees were grown by ez-tree at build time; palms are swept here. */
 import KDBush from 'kdbush';
-import { attribute, sqrt, texture, uv, vec4 } from 'three/tsl';
+import { attribute, cameraPosition, sqrt, texture, uv, varying, vec4 } from 'three/tsl';
 import {
   Box3,
   BufferAttribute,
@@ -28,9 +28,9 @@ import {
 
 import trees from '../assets/trees.json';
 import { bytes } from '../core/baked';
+import { dissolving } from '../core/detail';
 import { Geo, hex, type RGB, STILL, type V4 } from '../core/geometry-builder';
 import { rng } from '../core/rng';
-import { U } from '../core/shared-uniforms';
 import { FOOTPRINTS, isFree } from './city';
 import { BOUNDS, groundY, PADS, road, roadsNear, terrainY, verge } from './layout';
 
@@ -265,6 +265,8 @@ export function buildNature(mats: Record<string, Material>, density: number): Gr
 /** How close a plant has to be before it is drawn as real branches instead of a picture. */
 const NEAR: Record<Species, number> = { banyan: 60, street: 44, forest: 44, shrub: 26, palm: 60 };
 const POOL = 90;
+/** The near trees are gone this much before they leave the list, which is made again a metre sooner than that. */
+const STRIDE = 4;
 const CELL = 512;
 
 /** The same trees for phones: real ones nearby, pictures of them further away, in a dozen draws all told. */
@@ -294,7 +296,7 @@ export class Grove {
     far.setAttribute(
       'turn',
       new InstancedBufferAttribute(
-        new Float32Array(all.flatMap((t) => [t.k / 5 + 0.05, t.reach / 255, t.wide, t.tall])),
+        new Float32Array(all.flatMap((t) => [t.k / 5 + 0.05, (t.reach - STRIDE) / 255, t.wide, t.tall])),
         4,
       ),
     );
@@ -302,9 +304,15 @@ export class Grove {
     const cards = new Mesh(far, impostor(shots.texture));
     cards.frustumCulled = false;
     this.group.add(cards);
+    // a whole tree goes at once, by the distance of its trunk, exactly as its picture comes
+    const away = varying(attribute('root', 'vec2').sub(cameraPosition.xz).length());
+    const solid = { wood: dissolving(mats['prop'], away), leaf: dissolving(mats['leaf'], away) };
     for (const kind of KINDS) {
       const near = (['wood', 'leaf'] as const).map((part) => {
-        const mesh = new InstancedMesh(parts[kind][part], part === 'wood' ? mats['prop'] : mats['leaf'], POOL);
+        const roots = new InstancedBufferAttribute(new Float32Array(POOL * 2), 2);
+        parts[kind][part].setAttribute('root', roots.setUsage(DynamicDrawUsage));
+        const mesh = new InstancedMesh(parts[kind][part], solid[part], POOL);
+        mesh.userData['reach'] = NEAR[kind] - STRIDE;
         mesh.instanceMatrix.setUsage(DynamicDrawUsage);
         mesh.frustumCulled = false;
         mesh.castShadow = kind !== 'shrub';
@@ -320,13 +328,17 @@ export class Grove {
   }
 
   update(eye: Vector3) {
-    if (Math.hypot(eye.x - this.last.x, eye.z - this.last.z) < 4) return;
+    if (Math.hypot(eye.x - this.last.x, eye.z - this.last.z) < STRIDE - 1) return;
     this.last.copy(eye);
-    U.grove.value.copy(eye);
     for (const s of this.species) {
       const close = s.index.within(eye.x, eye.z, s.reach).slice(0, POOL);
       for (const mesh of s.near) {
-        for (const [i, id] of close.entries()) mesh.setMatrixAt(i, stand(s.plants[id]));
+        const roots = mesh.geometry.getAttribute('root');
+        for (const [i, id] of close.entries()) {
+          mesh.setMatrixAt(i, stand(s.plants[id]));
+          roots.setXY(i, s.plants[id].x, s.plants[id].z);
+        }
+        Object.assign(roots, { needsUpdate: true });
         mesh.count = close.length;
         mesh.instanceMatrix.needsUpdate = true;
       }

@@ -55,6 +55,7 @@ import {
   type Texture,
 } from 'three/webgpu';
 
+import { presence, speckle } from '../../core/detail';
 import { dress } from '../../core/dress';
 import { type Packer, type Part, plain } from '../../core/geometry-builder';
 import { grade } from '../../core/grade';
@@ -464,12 +465,13 @@ export async function createLite(sun: DirectionalLight, movers: DirectionalLight
   const impostor = (atlas: Texture): Material => {
     const [root, turn] = [attribute('root', 'vec4'), attribute('turn', 'vec4')];
     const to = root.xz.sub(cameraPosition.xz);
-    const gap = root.xz.sub(U.grove.xz).length();
     const side = vec2(to.y.negate(), to.x).div(max(to.length(), 0.001));
     const p = positionLocal;
     const wide = p.x.mul(turn.z).mul(root.w);
     const tall = p.y.mul(turn.w).mul(root.w);
-    const show = step(turn.y.mul(255), gap);
+    // the real tree takes over pixel by pixel as you come closer
+    const real = varying(presence(turn.y.mul(255), to.length()));
+    const show = step(real, 0.999);
     const bend = p.y
       .mul(p.y)
       .mul(U.gust)
@@ -507,7 +509,7 @@ export async function createLite(sun: DirectionalLight, movers: DirectionalLight
     return basic(
       {
         positionNode: mix(vec3(0, -900, 0), at, show),
-        fragmentNode: cut(col.mul(mix(1, 0.75, U.wet)).mul(light), alpha),
+        fragmentNode: cut(col.mul(mix(1, 0.75, U.wet)).mul(light), alpha.mul(step(real, speckle()))),
       },
       { side: DoubleSide, alphaToCoverage: true },
     );

@@ -111,14 +111,16 @@ for (const tier of TIERS) {
           game.world.sky.storm = 0.9;
           game.tick(1 / 30);
         }
+        // only the middle third counts, because there are courtyards with real rain on both sides of the hall
         const { group } = game.world.weather;
         const wet = await window.snap();
         group.visible = false;
         const dry = await window.snap();
         group.visible = true;
-        // only the middle third, because there are courtyards with real rain on both sides of the hall
-        const middle = (i: number) => Math.floor(((i / 4) % 480) / 160) === 1;
-        return { pixels: wet.filter((v, i) => middle(i) && Math.abs(v - dry[i]) > 8).length, heard };
+        return {
+          pixels: wet.filter((v, i) => Math.abs(((i / 4) % 480) - 240) < 80 && Math.abs(v - dry[i]) > 8).length,
+          heard,
+        };
       }, place);
     const street = await rain([60, 12.4, -187, 1.57]);
     expect(street.pixels).toBeGreaterThan(50);
@@ -126,3 +128,75 @@ for (const tier of TIERS) {
     expect(await rain([98, 55.3, -19, 0])).toEqual({ pixels: 0, heard: 0 });
   });
 }
+
+for (const tier of TIERS) {
+  test(`cars and people never come or go in plain view, ${tier}`, async ({ page, play }) => {
+    await roam(page, play, tier);
+    const seen = await page.evaluate(() => {
+      const { game } = window;
+      const lane = game.lanes().find((l) => l.name === 'QRW lane')?.points ?? [];
+      const found: string[] = [];
+      let last = new Map<object, number>();
+      // 100 km/h for twenty seconds
+      for (let i = 0; i < 600; i++) {
+        let [k, left] = [30, (i / 30) * 28];
+        const long = () => Math.hypot(lane[k + 1][0] - lane[k][0], lane[k + 1][2] - lane[k][2]);
+        for (; left > long(); k++) left -= long();
+        const [a, b, f] = [lane[k], lane[k + 1], left / long()];
+        const heading = Math.atan2(b[0] - a[0], b[2] - a[2]);
+        game.player.teleport(a[0] + (b[0] - a[0]) * f, a[1] + 0.4, a[2] + (b[2] - a[2]) * f, heading);
+        game.rig.snap(game.player.position, heading);
+        game.tick(1 / 30);
+        game.camera.updateMatrixWorld();
+        const now = new Map<object, number>();
+        /** How much nearer something on screen is than the place where it has faded away. */
+        const note = (o: object, p: typeof game.player.position, reach: number) => {
+          const { x, y, z } = p
+            .clone()
+            .setY(p.y + 0.8)
+            .project(game.camera);
+          const shown = Math.abs(x) < 1 && Math.abs(y) < 1 && z < 1;
+          now.set(o, shown ? reach - p.distanceTo(game.camera.position) : 0);
+        };
+        for (const v of game.garage.all) note(v, v.position, 200);
+        for (const w of game.crowd.walks) note(w, w.person.root.position, 95);
+        if (i > 60) {
+          for (const [o, near] of now) if (!last.has(o) && near > 0) found.push(`came ${Math.round(near)} m too near`);
+          for (const [o, near] of last) if (!now.has(o) && near > 0) found.push(`went ${Math.round(near)} m too near`);
+        }
+        last = now;
+      }
+      return found;
+    });
+    expect(seen).toEqual([]);
+  });
+}
+
+test('trees and street furniture do not pop up as you walk', async ({ page, play }) => {
+  await roam(page, play, 'medium');
+  const worst = await page.evaluate(async () => {
+    const { game } = window;
+    game.world.sky.minutes = 1050;
+    const lane = game.lanes().find((l) => l.name === 'PFL lane')?.points ?? [];
+    const [a, b] = [lane[90], lane[91]];
+    const long = Math.hypot(b[0] - a[0], b[2] - a[2]);
+    let most = 0;
+    const walk = async (step: number): Promise<void> => {
+      if (step === 16) return;
+      const at = (i: 0 | 1 | 2) => a[i] + ((b[i] - a[i]) / long) * step;
+      game.camera.position.set(at(0), at(1) + 2.2, at(2));
+      game.camera.lookAt(at(0) + b[0] - a[0], at(1) + 2.2, at(2) + b[2] - a[2]);
+      game.camera.updateMatrixWorld();
+      // the same view before and after the world picks what to draw from here
+      const before = step ? await window.snap() : null;
+      game.world.focus(game.camera.position);
+      const after = before && (await window.snap());
+      if (after) most = Math.max(most, after.filter((v, i) => Math.abs(v - before[i]) > 16).length / after.length);
+      await walk(step + 1);
+    };
+    await walk(0);
+    return most;
+  });
+  // leaves glitter a little from one frame to the next; a single tree popping up is more than 1% of the picture
+  expect(worst).toBeLessThan(0.001);
+});

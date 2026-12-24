@@ -8,6 +8,7 @@ import { Player } from '../actors/player';
 import { directions } from '../actors/roadnet';
 import { Traffic } from '../actors/traffic';
 import type { Controls, Vehicle } from '../actors/vehicle';
+import { fading } from '../core/detail';
 import { castWorld, createPhysics } from '../core/physics';
 import { detectTier, type Quality, type Tier, TIERS } from '../core/quality';
 import { Graphics } from '../core/renderer';
@@ -196,7 +197,7 @@ export class Game {
     };
     const nav = await Navigation.load();
     const guns = firearms();
-    const garage = new Garage(physics, w.mats['body'], q.lite);
+    const garage = new Garage(physics, fading(w.mats['body']), q.lite);
     const player = new Player(physics, look('kit'), w.mats['body']);
     const effects = new Effects();
     scene.add(garage.group, player.group, effects.group);
@@ -210,7 +211,7 @@ export class Game {
       gfx,
       w,
       garage,
-      new Traffic(garage, q.cars),
+      new Traffic(garage, camera, q.cars),
       new Crowd(scene, cast, nav, camera, q.people),
       new Police(scene, physics, garage, ballistics, cast, nav, guns.get('pistol') ?? null, w.mats['body']),
       new Gunmen(scene, ballistics, cast, nav, guns, w.mats['body']),
@@ -1081,7 +1082,7 @@ export class Game {
     const people = [...this.extras, ...crowd.walks.map((w) => w.person), ...armed];
     for (const [i, p] of people.entries()) {
       const from = p.root.position.distanceTo(eye);
-      p.seen(from, this.gfx.reach, i >= people.length - armed.length);
+      p.seen(from, U.reach.value, i >= people.length - armed.length);
       if (from < 60) blobs.lay(p.root.position.x, p.root.position.y, p.root.position.z, p.root.rotation.y, 0.95, 0.8);
     }
     if (!player.vehicle) {

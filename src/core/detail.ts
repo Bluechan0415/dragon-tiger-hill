@@ -1,5 +1,22 @@
 /** Leaves out things too small to see. Every mesh may carry a reach, in metres, beyond which it is hidden. */
-import { Mesh, type Object3D, type Vector3 } from 'three/webgpu';
+import {
+  cameraPosition,
+  Discard,
+  dot,
+  float,
+  Fn,
+  fract,
+  type Nd,
+  positionWorld,
+  saturate,
+  screenCoordinate,
+  uniform,
+  vec2,
+} from 'three/tsl';
+import { type Material, Mesh, type Object3D, type PerspectiveCamera, Vector3 } from 'three/webgpu';
+
+import { clamp } from '../logic/math';
+import { U } from './shared-uniforms';
 
 /** Size classes: railings and window ledges, then street furniture and awnings, then buildings and ground. */
 export type Size = 0 | 1 | 2;
@@ -10,6 +27,56 @@ export const sizeOf = (a: number, b: number, c = 0): Size => {
 };
 /** Small things are culled in small cells, so a street of railings is not all or nothing. */
 export const CELL: Record<Size, number> = { 0: 32.5, 1: 65, 2: 130 };
+
+/** How much of something is there, from 1 in the first three quarters of its reach to 0 at the end of it. */
+export const presence = (reach: Nd, away: Nd) => {
+  const end = reach.mul(U.reach);
+  return saturate(end.sub(away).div(end.mul(0.25)));
+};
+/** An even pattern of thresholds from 0 to 1. Drawing only the pixels below a share fades things without blending. */
+export const speckle = () => fract(fract(dot(screenCoordinate.xy, vec2(0.067_110_56, 0.005_837_15))).mul(52.982_918_9));
+
+const FOREVER = 1e6;
+const reachOf = uniform(FOREVER).onObjectUpdate(({ object }) => Number(object.userData['reach'] ?? FOREVER));
+/**
+ * The same material, for things that carry a reach: they dissolve towards the end of it, so nothing is ever seen to
+ * appear. Skipping pixels has a cost, so walls and ground, which are always drawn, keep the original.
+ */
+export function dissolving(material: Material, away: Nd): Material {
+  const soft = material.clone();
+  const there = speckle().lessThan(presence(reachOf, away));
+  const whole: Nd | null = Reflect.get(material, 'fragmentNode');
+  if (whole)
+    Object.assign(soft, {
+      fragmentNode: Fn(() => {
+        Discard(there.not());
+        return whole;
+      })(),
+    });
+  // seen from the sun nothing is far away, and its shadow stays whole
+  else Object.assign(soft, { maskNode: there, maskShadowNode: float(0).lessThan(1) });
+  return soft;
+}
+const softened = new WeakMap<Material, Material>();
+/** The usual way to dissolve: by the distance of every pixel. All users of a material share the result. */
+export function fading(material: Material): Material {
+  const soft = softened.get(material) ?? dissolving(material, positionWorld.sub(cameraPosition).length());
+  softened.set(material, soft);
+  return soft;
+}
+
+const gaze = new Vector3();
+/** Whether something coming or going at a place would be seen, given how far away it has faded out. */
+export function noticed(camera: PerspectiveCamera, x: number, y: number, z: number, near: number, far: number) {
+  const [dx, dy, dz] = [x - camera.position.x, y + 1 - camera.position.y, z - camera.position.z];
+  const d = Math.hypot(dx, dy, dz);
+  if (d < near) return true;
+  const { x: gx, y: gy, z: gz } = camera.getWorldDirection(gaze);
+  return d < far && (dx * gx + dy * gy + dz * gz) / d > 0.55;
+}
+
+/** Distances are looked at again every 2 m, so things are switched on this much before they start to show. */
+const SLACK = 3;
 
 export class Detail {
   private readonly items: { mesh: Mesh; x: number; y: number; z: number; reach: number; radius: number }[] = [];
@@ -27,12 +94,15 @@ export class Detail {
       this.items.push({ mesh: o, x: center.x, y: center.y, z: center.z, reach, radius });
     });
   }
-  /** `share` is how much of its usual reach everything keeps. */
-  update(eye: Vector3, share: number) {
+  /** `goal` is how much of its usual reach everything should keep. It gets there gradually, or it would show. */
+  update(eye: Vector3, goal: number) {
+    U.reach.value += clamp(goal - U.reach.value, -0.004, 0.004);
+    const share = U.reach.value;
     if (share === this.last.share && Math.hypot(eye.x - this.last.x, eye.y - this.last.y, eye.z - this.last.z) < 2)
       return;
     Object.assign(this.last, { x: eye.x, y: eye.y, z: eye.z, share });
     for (const i of this.items)
-      i.mesh.visible = (i.x - eye.x) ** 2 + (i.y - eye.y) ** 2 + (i.z - eye.z) ** 2 < (i.reach * share + i.radius) ** 2;
+      i.mesh.visible =
+        (i.x - eye.x) ** 2 + (i.y - eye.y) ** 2 + (i.z - eye.z) ** 2 < (i.reach * share + i.radius + SLACK) ** 2;
   }
 }

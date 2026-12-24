@@ -3,10 +3,11 @@
  * at the phone, and runs from cars and gunfire. They come and go out of sight, never in front of you.
  */
 import type { CrowdAgent } from 'recast-navigation';
-import { type PerspectiveCamera, type Scene, Vector3 } from 'three/webgpu';
+import type { PerspectiveCamera, Scene, Vector3 } from 'three/webgpu';
 
-import { CROWD, type Look, Person } from '../actors/people';
+import { CROWD, type Look, Person, PERSON_REACH } from '../actors/people';
 import type { Vehicle } from '../actors/vehicle';
+import { noticed } from '../core/detail';
 import { rng } from '../core/rng';
 import { meet } from '../logic/collision';
 import { damp, wrapPi } from '../logic/math';
@@ -84,7 +85,7 @@ interface Walk {
   pace: number;
 }
 const NEAR = 42;
-const FAR = 105;
+const FAR = PERSON_REACH + 5;
 
 export class Crowd {
   readonly walks: Walk[] = [];
@@ -95,7 +96,6 @@ export class Crowd {
   private timer = 0;
   private frame = 0;
   private shadow: CrowdAgent | null = null;
-  private readonly look = new Vector3();
 
   constructor(
     private readonly scene: Scene,
@@ -110,11 +110,7 @@ export class Crowd {
 
   /** Whether a place is on screen and close enough for someone popping up there to be noticed. */
   private noticed(x: number, y: number, z: number) {
-    const eye = this.camera.position;
-    this.look.set(x - eye.x, y + 1 - eye.y, z - eye.z);
-    const d = this.look.length();
-    if (d < NEAR * 0.6) return true;
-    return d < 62 && this.look.divideScalar(d).dot(this.camera.getWorldDirection(new Vector3())) > 0.55;
+    return noticed(this.camera, x, y, z, NEAR * 0.6, PERSON_REACH - 5);
   }
   private spawn(focus: Vector3) {
     const at = this.r.int(0, this.map.length - 1);
