@@ -189,7 +189,14 @@ export class Vehicle {
     if (n === 2 || up.y < 0.35) {
       const tilt = n === 2 ? lean(v, this.steer, this.wheelbase) : 0;
       const side = new Vector3(this.forward.z, 0, -this.forward.x);
-      const want = UP.clone().addScaledVector(side, tilt).normalize();
+      const want = UP.clone().addScaledVector(side, tilt);
+      // a scooter with both wheels down follows the ground, or one tyre hangs over a slope and the other sinks into it
+      const [ahead, behind] = [c.wheelContactPoint(0), c.wheelContactPoint(1)];
+      if (n === 2 && c.wheelIsInContact(0) && c.wheelIsInContact(1) && ahead && behind) {
+        const along = new Vector3().copy(ahead).sub(behind);
+        want.addScaledVector(along, -along.y / along.lengthSq());
+      }
+      want.normalize();
       const fix = up.cross(want).multiplyScalar(n === 2 ? 11 : 5);
       this.body.setAngvel({ x: damp(w.x, fix.x, 12, dt), y: w.y, z: damp(w.z, fix.z, 12, dt) }, true);
     }

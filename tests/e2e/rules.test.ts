@@ -107,6 +107,47 @@ test('nothing can interrupt the fade back to a checkpoint', async ({ page, play 
   expect(status).toBe('active');
 });
 
+test('a scooter gets back onto a pavement, and keeps both tyres on a hill', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  const { across, worst } = await page.evaluate(() => {
+    const { game } = window;
+    const { garage, nav, player } = game;
+    const scooter = garage.spawn('scooter', -36, 11.6, -207.5, Math.PI / 2, true);
+    player.board(scooter);
+    const step = garage.step.bind(garage);
+    const hands = { throttle: 0, steer: 0, handbrake: true };
+    garage.step = (dt, wet) => {
+      step(dt, wet, new Map([[scooter, hands]]));
+    };
+    const run = (frames: number) => {
+      for (let i = 0; i < frames; i++) game.tick(1 / 60);
+    };
+    // out of the empty plot beside Water Street
+    run(40);
+    Object.assign(hands, { throttle: 0.5, handbrake: false });
+    run(180);
+    const { x } = scooter.position;
+    // and slowly up the steep part of the street itself
+    scooter.place(-22, 6, -232, 0);
+    Object.assign(hands, { throttle: 0.4 });
+    run(60);
+    let most = 0;
+    for (let i = 0; i < 60; i++) {
+      run(1);
+      for (const w of scooter.model.wheels) {
+        const sole = scooter.position.clone().set(w.x, scooter.sole, w.z);
+        sole.applyQuaternion(scooter.rotation).add(scooter.position);
+        most = Math.max(most, Math.abs(sole.y - nav.floor(sole)));
+      }
+    }
+    return { across: x, worst: most };
+  });
+  expect(across).toBeGreaterThan(-24);
+  expect(worst).toBeLessThan(0.05);
+});
+
 test('settings from an old or broken version are put right', async ({ page, play }) => {
   await page.addInitScript(() => {
     const settings = { tier: 'epic', music: 'loud', effects: 9, locale: 'fr', shake: false };
