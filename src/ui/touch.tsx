@@ -223,7 +223,7 @@ function Strip() {
   const sniping = useTrait(world, Weapon)?.gun === 'sniper';
   const hunted = heatLevel(useTrait(world, HeatState)?.points ?? 0) > 0;
   return (
-    <div className="flex gap-2 portrait:gap-1">
+    <div className="flex gap-2 max-[700px]:max-w-44 max-[700px]:flex-wrap">
       <PadKey name="map" label={m.pad_pause()} tag="" icon={Pause} />
       {photo && <PadKey name="photo" label={m.pad_lower()} tag="" icon={X} />}
       {!photo && <FullscreenKey />}
@@ -326,7 +326,7 @@ function Photographing() {
 function Acting() {
   return (
     <>
-      <div className="absolute top-17 left-4 max-w-[28vw] portrait:max-w-[55vw]">
+      <div className="absolute top-17 left-4 max-w-[28vw] max-[700px]:top-34 portrait:max-w-[55vw]">
         <Goal />
       </div>
       <Sights />

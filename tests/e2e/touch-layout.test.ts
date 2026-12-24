@@ -50,8 +50,14 @@ const faults = (page: Page, edge = { side: 0, bottom: 0 }) =>
     return { wrong, names: things.map((t) => t.name) };
   }, edge);
 
-const look = (page: Page, play: Play, state: string, expected: readonly (string | RegExp)[]) =>
-  inOrder(SIZES, async ([width, height]) => {
+const look = (
+  page: Page,
+  play: Play,
+  state: string,
+  expected: readonly (string | RegExp)[],
+  sizes: readonly (readonly [number, number])[] = SIZES,
+) =>
+  inOrder(sizes, async ([width, height]) => {
     await page.setViewportSize({ width, height });
     await expect.poll(() => page.evaluate(() => innerWidth)).toBe(width);
     await play.draw(`${state} ${width}x${height}`);
@@ -113,6 +119,17 @@ for (const locale of ['yue-HK', 'en-HK'] as const) {
     await play.run(0.1);
     await fire.dispatchEvent('pointerup');
     await look(page, play, 'wanted, armed and out of bullets', [/^10$/u, say('冇晒子彈', 'Out of')]);
+
+    // as many keys along the top as there can be
+    await page.evaluate(() => {
+      const { combat } = window.game;
+      combat.give('grenade', 4);
+      combat.give('sniper', 10);
+      combat.draw('sniper');
+    });
+    await play.run(0.2);
+    const keys = [say('開鏡', 'Scope'), say('掟錢', 'Bribe'), say('掟手榴彈', 'Throw grenade')];
+    await look(page, play, 'every key at once', keys, [...SIZES, [360, 640]]);
 
     await page.evaluate(() => {
       const { vehicleRegistry, player } = window.game;
