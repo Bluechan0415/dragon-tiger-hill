@@ -4,7 +4,6 @@ import {
   dot,
   exp,
   float,
-  Fn,
   max,
   mix,
   normalize,
@@ -14,7 +13,6 @@ import {
   reflect,
   saturate,
   smoothstep,
-  step,
   texture,
   transformNormalToView,
   uv,
@@ -47,6 +45,7 @@ import { rng } from '../../core/rng';
 import { skyGradient } from '../atmosphere/sky';
 import { fac } from '../buildings/facade';
 import { BOUNDS, SEA_Y, terrainY } from '../layout';
+import { skylineMirror, waterDeep } from '../material-factory/shared';
 
 const FAR_Z = -1650;
 const SPAN = 4400;
@@ -147,28 +146,12 @@ function waterMaterial(noise: Texture, sky: Texture) {
   const fresnel = pow(oneMinus(saturate(dot(V.negate(), n))), 5)
     .mul(0.94)
     .add(0.04);
-  const mirrored = Fn(() => {
-    const dir = normalize(vec3(R.x, max(R.y, 0.02), R.z));
-    const s = skyGradient(dir);
-    // reflect the painted skyline by intersecting the ray with its plane
-    const k = float(FAR_Z).sub(positionWorld.z).div(R.z.min(-0.02));
-    const hx = positionWorld.x.add(R.x.mul(k)).div(SPAN).add(0.5);
-    const hy = max(R.y.mul(k), 0).div(TALL);
-    const t = texture(sky, vec2(hx, oneMinus(hy)));
-    const mask = step(R.z, -0.02).mul(step(hy, 0.98)).mul(t.a);
-    const city = t.rgb
-      .mul(t.rgb)
-      .mul(2.6)
-      .mul(U.night)
-      .add(U.horizon.mul(0.22).mul(oneMinus(U.night)));
-    return mix(s, city, mask.mul(0.85));
-  })();
-  const depth = mix(vec3(0.012, 0.05, 0.055), vec3(0.04, 0.09, 0.085), oneMinus(U.night));
+  const mirrored = skylineMirror(sky, PLANE, R, skyGradient);
   const crest = smoothstep(0.3, 0.52, a.x.add(b.y).add(c.x.mul(0.5)))
     .mul(U.storm)
     .mul(calm);
   const shore = smoothstep(-352, -343, positionWorld.z).mul(0.35);
-  const body = mix(depth, vec3(0.55, 0.6, 0.6).mul(oneMinus(U.night.mul(0.8))), crest.add(shore).mul(0.55));
+  const body = mix(waterDeep(), vec3(0.55, 0.6, 0.6).mul(oneMinus(U.night.mul(0.8))), crest.add(shore).mul(0.55));
   return Object.assign(m, {
     colorNode: body.mul(0.6),
     roughnessNode: float(0.16),
