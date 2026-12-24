@@ -39,7 +39,14 @@ test('chapter one plays from the café to the courtyard', async ({ page, play })
   await page.evaluate(() => {
     for (const g of window.game.gunmen.standing) window.game.gunmen.wound(g, 999);
   });
-  await play.run(0.4);
+  expect(await play.run(1), 'the end of the fight is seen').toMatchObject({ mission: 'm1', phase: 'playing' });
+  const dark = await page.evaluate(() => {
+    const { game } = window;
+    for (let i = 0; i < 90 && game.stats().phase === 'playing'; i++) game.tick(1 / 30);
+    return game.veil;
+  });
+  expect(dark, 'the cut to the conversation happens in the dark').toBeGreaterThan(0.9);
+  expect(await play.run(0)).toMatchObject({ phase: 'scene' });
   await play.skipScenes();
   expect(await play.run(0.1)).toMatchObject({ mission: 'm2', phase: 'playing' });
 });

@@ -536,8 +536,9 @@ export class Game {
       this.fadeAt -= dt;
       this.veil = Math.min(1, this.veil + dt * 2.6);
       if (this.fadeAt <= 0) {
-        this.afterFade?.();
+        const then = this.afterFade;
         this.afterFade = null;
+        then?.();
         this.rig.snap(this.player.position, this.player.heading);
       }
     } else this.veil = Math.max(0, this.veil - dt * 1.7);

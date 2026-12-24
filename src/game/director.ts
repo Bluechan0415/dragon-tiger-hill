@@ -66,6 +66,9 @@ const REASONS: Record<Failure, Text> = {
   taken: m.fail_taken,
 };
 
+/** Seconds a won fight stays on screen before the picture fades into what comes next. */
+const LULL = 1.1;
+
 export class Director {
   run: Run | null = null;
   mission: Mission | null = null;
@@ -80,6 +83,8 @@ export class Director {
   private spoken = -1;
   /** The step whose crew is already in place. */
   private posted = -1;
+  /** Seconds since the last of the crew fell. */
+  private calm = 0;
   /** Whether the ending is due once the last scene is over. */
   private finale = false;
   /** Where a failed attempt starts again. */
@@ -400,7 +405,17 @@ export class Director {
       const { standing } = this.s.gunmen;
       this.target = this.nearest(standing, p) ?? TARGETS[step.at];
       // the crew only counts as beaten once it has had the chance to arrive
-      if (this.posted === this.run?.step) this.signal({ type: 'felled', left: standing.length });
+      if (this.posted === this.run?.step && this.run.status === 'active') {
+        this.calm = standing.length ? 0 : this.calm + dt;
+        if (standing.length) this.signal({ type: 'felled', left: standing.length });
+        else if (this.calm > LULL) {
+          // starts over, in case something else fades the picture first
+          this.calm = -1;
+          this.s.fade(() => {
+            this.signal({ type: 'felled', left: 0 });
+          });
+        }
+      }
     } else if (step.kind === 'cool') this.signal({ type: 'heat', level: heatLevel(world.get(HeatState)?.points ?? 0) });
     const left = this.mission && this.run ? remaining(this.mission, this.run) : null;
     const t = this.target;
