@@ -6,6 +6,7 @@ import { useId } from 'react';
 import { onRoad } from '../actors/vehicles/road-network';
 import { context2d } from '../core/rendering/canvas';
 import type { Game } from '../game/game';
+import { JOB_STARTS } from '../game/jobs';
 import { TIGERS } from '../game/story';
 import { m, nameOf } from '../i18n';
 import { Atlas, world } from '../state/observable-traits';
@@ -129,6 +130,7 @@ function drawMap(
     stamp(g, MARKS[mark], { x, z }, view, { large, ...(colour && { colour }) });
   };
   for (const b of BUSINESSES) put(b.trade, b.x, b.z);
+  for (const kind of ['delivery', 'race', 'taxi'] as const) put(kind, JOB_STARTS[kind].x, JOB_STARTS[kind].z);
   // jade tigers still to be found show once they are close
   const { tigers } = useStore.getState().save;
   const at = game.player.position;

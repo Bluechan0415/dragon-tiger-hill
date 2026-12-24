@@ -37,8 +37,8 @@ describe('a running job', () => {
   });
 });
 
+const text = () => '';
 it('keeps jobs out of the way of the story', () => {
-  const text = () => '';
   const mission: Mission = {
     id: 'm',
     title: text,
@@ -58,8 +58,8 @@ it('keeps jobs out of the way of the story', () => {
 });
 
 describe('pay', () => {
-  it('a delivery pays 300 to 700, never more for a crash', () => {
-    fc.assert(
+  it('a delivery pays 300 to 700, never more for a crash', async () => {
+    await fc.assert(
       fc.property(metres, crashes, roll, (m, c, r) => {
         const pay = deliveryPay(m, c, r);
         expect(pay).toBeGreaterThanOrEqual(300);
@@ -68,15 +68,15 @@ describe('pay', () => {
       }),
     );
   });
-  it('a longer round is never given less time', () => {
-    fc.assert(
+  it('a longer round is never given less time', async () => {
+    await fc.assert(
       fc.property(metres, metres, (a, b) => {
         expect(deliveryClock(a + b)).toBeGreaterThanOrEqual(deliveryClock(a));
       }),
     );
   });
-  it('gold is the hardest medal', () => {
-    fc.assert(
+  it('gold is the hardest medal', async () => {
+    await fc.assert(
       fc.property(metres, (m) => {
         const [bronze, silver, gold] = medalTimes(m);
         expect(gold).toBeLessThanOrEqual(silver);
@@ -90,8 +90,8 @@ describe('pay', () => {
     expect([racePay(1, 0, 0.5), racePay(2, 1, 0.5), racePay(3, 0, 0.5)]).toEqual([200, 400, 800]);
     expect([racePay(2, 2, 0.5), racePay(1, 3, 0.5), racePay(0, 0, 0.5)]).toEqual([100, 100, 0]);
   });
-  it('a frightening ride pays less', () => {
-    fc.assert(
+  it('a frightening ride pays less', async () => {
+    await fc.assert(
       fc.property(metres, fc.integer({ min: 0, max: 900 }), crashes, roll, (m, s, c, r) => {
         const fare = farePay(m, s, c, r);
         expect(fare).toBeGreaterThan(0);

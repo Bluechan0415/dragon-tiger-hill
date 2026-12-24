@@ -13,6 +13,8 @@ const schema = z.object({
   // saves from before the count was kept go on getting four
   grenades: z.int().min(0).default(4),
   ending: z.enum(['court', 'harbour']).nullable().default(null),
+  /** Best time for the scooter time trial, in seconds. */
+  trial: z.number().positive().nullable().default(null),
 });
 export type Save = z.infer<typeof schema>;
 export const FRESH: Save = {
@@ -24,6 +26,7 @@ export const FRESH: Save = {
   guns: [],
   grenades: 4,
   ending: null,
+  trial: null,
 };
 
 export function parseSave(text: string | null): Save {

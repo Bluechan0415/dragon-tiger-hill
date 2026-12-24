@@ -67,6 +67,7 @@ import { stepLamps } from '../world/streets/lamps';
 import { JUNCTIONS, lanes } from '../world/streets/roads';
 import { breathe, buildWorld, type World } from '../world/world';
 import { Director } from './director';
+import { Jobs } from './jobs';
 import { COURSES, LANDMARKS, SCENES, syncTargets, TARGETS, TIGERS } from './story';
 
 const FIXED = 1 / 60;
@@ -351,6 +352,7 @@ export class Game {
   readonly combat: Combat;
   readonly gore: Gore;
   readonly businesses: Businesses;
+  readonly jobs = new Jobs(this);
 
   private populate(body: Parameters<typeof tigerMesh>[0], flyweight: (n: string) => CharacterFlyweight) {
     this.world.weather.onThunder = (p) => {
@@ -703,6 +705,7 @@ export class Game {
     this.ram(v);
     this.justice(dt, hurt);
     director.update(dt, this.inputs);
+    this.jobs.update(dt, intent);
     this.interact(intent);
     this.collectables(intent, photo);
     U.brake.value = damp(U.brake.value, v && (intent.y > 0.1 || intent.held.jump) && v.speed > 1 ? 1 : 0, 14, dt);
@@ -1053,6 +1056,7 @@ export class Game {
   respawn() {
     const { how } = flow.getSnapshot().context;
     this.businesses.close();
+    this.jobs.drop();
     const { save, record } = useStore.getState();
     record({ cash: Math.round(save.cash * 0.9) });
     state.set(HeatState, { points: 0, unseen: 0 });
@@ -1158,7 +1162,7 @@ export class Game {
           player.teleport(next.at.x, next.at.y + 0.3, next.at.z);
         });
     }
-    prompt = this.businesses.prompt() ?? prompt;
+    prompt = this.jobs.prompt() ?? this.businesses.prompt() ?? prompt;
     const unarmed = dry(this.combat.arms);
     if (held) state.set(Prompt, { text: m.kick_free, kick: true });
     else if (unarmed && this.gunmen.standing.some((g) => g.person.root.position.distanceTo(p) < KICK.reach))

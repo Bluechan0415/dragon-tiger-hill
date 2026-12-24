@@ -16,7 +16,19 @@ export interface Mark {
 }
 
 /** In the order the key lists them. */
-export const KINDS = ['you', 'target', 'dealer', 'clinic', 'shop', 'police', 'gang', 'tiger'] as const;
+export const KINDS = [
+  'you',
+  'target',
+  'dealer',
+  'clinic',
+  'shop',
+  'police',
+  'gang',
+  'tiger',
+  'delivery',
+  'race',
+  'taxi',
+] as const;
 export type Kind = (typeof KINDS)[number];
 
 export const MARKS: Record<Kind, Mark> = {
@@ -75,5 +87,26 @@ export const MARKS: Record<Kind, Mark> = {
     size: [13, 17],
     name: m.mark_tiger,
     hint: m.mark_tiger_hint,
+  },
+  delivery: {
+    colour: '#ff9ecb',
+    path: 'M2 9H9V3H15V9H22V21H2Z',
+    size: [13, 17],
+    name: m.mark_delivery,
+    hint: m.mark_delivery_hint,
+  },
+  race: {
+    colour: '#b6ff5c',
+    path: 'M4 2H7V4H21L17 9L21 14H7V22H4Z',
+    size: [13, 17],
+    name: m.mark_race,
+    hint: m.mark_race_hint,
+  },
+  taxi: {
+    colour: '#ff5a5a',
+    path: 'M8 4H16V8H19L23 13V19H1V13L5 8H8Z',
+    size: [13, 17],
+    name: m.mark_taxi,
+    hint: m.mark_taxi_hint,
   },
 };
