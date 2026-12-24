@@ -23,7 +23,7 @@ import {
 import type { Crime } from '../../logic/heat';
 import { damp } from '../../logic/math';
 import { Weapon, world as state } from '../../state/observable-traits';
-import type { Input, Intent } from '../input/input-adapter';
+import type { InputAdapter, Intent } from '../input/input-adapter';
 import type { Crowd } from '../navigation/crowd';
 import type { Cue, Sound } from '../presentation/audio-facade';
 import type { CameraRig } from '../presentation/camera';
@@ -48,7 +48,7 @@ export interface Field {
   crowd: Crowd;
   effects: Effects;
   sound: Sound;
-  input: Input;
+  input: InputAdapter;
   material: Material;
   guns: ReadonlyMap<Gun, Firearm>;
   crime(c: Crime): void;

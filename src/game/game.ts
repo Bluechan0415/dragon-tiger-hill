@@ -42,7 +42,7 @@ import { Ballistics, type Shot } from '../systems/combat/ballistics';
 import { Combat } from '../systems/combat/combat';
 import { Gunmen } from '../systems/combat/gunmen';
 import { Police } from '../systems/combat/police';
-import { Input, type Intent } from '../systems/input/input-adapter';
+import { InputAdapter, type Intent } from '../systems/input/input-adapter';
 import { Crowd } from '../systems/navigation/crowd';
 import { NavigationFacade, type Spot } from '../systems/navigation/navigation-facade';
 import { Sound, STATIONS } from '../systems/presentation/audio-facade';
@@ -107,7 +107,7 @@ export class Game {
     readonly rig: CameraRig,
     readonly effects: Effects,
     readonly sound: Sound,
-    readonly input: Input,
+    readonly input: InputAdapter,
     readonly physics: Awaited<ReturnType<typeof createPhysics>>,
     readonly cast: Map<string, CharacterFlyweight>,
     private readonly contactShadowPool: ContactShadowPool,
@@ -229,7 +229,7 @@ export class Game {
       new CameraRig(camera, physics),
       effects,
       new Sound(),
-      new Input(gfx.renderer.domElement),
+      new InputAdapter(gfx.renderer.domElement),
       physics,
       cast,
       contactShadowPool,

@@ -86,7 +86,7 @@ const each = (f: (b: Button) => boolean): Record<Button, boolean> => ({
   guide: f('guide'),
 });
 
-export class Input {
+export class InputAdapter {
   private readonly keyboard = Keyboard.actions(window, keys);
   private readonly gamepad = Gamepad.actions(window, pad);
   private mouseX = 0;
