@@ -161,10 +161,14 @@ const swayed = () => {
   );
 };
 
-/** Soft dark patch under anything that moves. It shows even where the sun does not reach. */
+/**
+ * Soft dark patch under anything that moves. It shows even where the sun does not reach. Each patch brings how far its
+ * even middle reaches, 0 for an oval and towards 1 for a box, and how dark it is.
+ */
 export const blob = (): Material => {
   // a rounded box: nearly full strength at the sills of a car, which hide everything further in
-  const p = max(abs(uv().sub(0.5).mul(2)).sub(0.55), 0).div(0.45);
+  const form = attribute('form', 'vec2');
+  const p = max(abs(uv().sub(0.5).mul(2)).sub(form.x), 0).div(oneMinus(form.x));
   const r = saturate(oneMinus(p.length()));
   return basic(
     {
@@ -173,7 +177,7 @@ export const blob = (): Material => {
         r
           .mul(oneMinus(r).mul(2).add(1))
           .mul(r)
-          .mul(0.72)
+          .mul(form.y)
           .mul(oneMinus(saturate(away.length().div(70)))),
       ),
     },

@@ -1073,17 +1073,17 @@ export class Game {
   private appear() {
     const eye = this.camera.position;
     const { player, garage, crowd, police, blobs } = this;
+    const floor = (p: Spot) => this.nav.floor(p);
     const armed = [...police.guards, ...this.gunmen.list].map((g) => g.person);
     const people = [...this.extras, ...crowd.walks.map((w) => w.person), ...armed];
     for (const [i, p] of people.entries()) {
       const from = p.root.position.distanceTo(eye);
       p.seen(from, U.reach.value, i >= people.length - armed.length);
-      if (from < 60) blobs.lay(p.root.position.x, p.root.position.y, p.root.position.z, p.root.rotation.y, 0.95, 0.8);
+      if (from < 60) blobs.person(p, p.root.position.y, from, floor);
     }
     if (!player.vehicle) {
       const lift = Math.max(0, player.position.y - groundY(player.position.x, player.position.z));
-      const y = lift > 1.2 ? player.position.y - lift : player.position.y;
-      blobs.lay(player.position.x, y, player.position.z, player.heading, 0.95 + lift * 0.08, 0.8 + lift * 0.08);
+      blobs.person(player.person, lift > 1.2 ? player.position.y - lift : player.position.y, 0, floor);
     }
     for (const c of garage.all) {
       if (c.position.distanceTo(eye) > 75) continue;
