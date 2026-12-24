@@ -124,6 +124,8 @@ test('the key that took a delivery does not call it off, and getting on a vehicl
     game.player.leave(() => false);
     for (const v of game.vehicleRegistry.all.filter((c) => c.position.distanceTo(game.player.position) < 6))
       game.vehicleRegistry.remove(v);
+    // a scooter is what the story asked for, so riding one has started somebody talking
+    for (let i = 0; i < 4; i++) if (game.stats().phase === 'scene') window.flow.send({ type: 'SKIP' });
     go(at.x);
     return { again, beside, riding, last: press() };
   });
