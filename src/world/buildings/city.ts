@@ -9,6 +9,7 @@ import { along, clearOfStory, isLadder } from '../../logic/shops';
 import { railing, solid } from '../colliders';
 import type { Road } from '../layout';
 import { BOUNDS, KERB, PADS, ROADS, SIZE, groundY, road, roadName, roadsNear, terrainY, verge } from '../layout';
+import { inDepotMouth } from '../streets/beside';
 import { con, fac, metal } from './facade';
 import { bays, dressShopfronts, homeless, placeCopyShop, shopfront, verticalSign } from './shopfronts';
 import { CAFE_SIGN } from './signs';
@@ -479,7 +480,7 @@ export function buildCity(k: GeometryBuilder, detail: number) {
         const o = s * (q.hw + 0.3),
           x = q.x[i] - q.tz[i] * o,
           z = q.z[i] + q.tx[i] * o;
-        if (id === 'DVR' && s < 0 && x >= -344 && x <= -312) continue;
+        if (id === 'DVR' && s < 0 && inDepotMouth(x)) continue;
         if (Math.sin(i * 0.11 + s) < 0.2 || roadsNear(x, z, 22).some((n) => n.road !== q && n.d < n.road.hw + 9))
           continue;
         k.at(x, q.y[i] + KERB, z, Math.atan2(-q.tz[i], q.tx[i]), () => {

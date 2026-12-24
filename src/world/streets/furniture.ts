@@ -6,6 +6,7 @@ import { clearance } from '../../logic/footprint';
 import { IRON, paint } from '../buildings/arch';
 import { boxes, posts, roundPost, solid } from '../colliders';
 import { KERB, road, roadsNear, verge, type Road } from '../layout';
+import { beside, inDepotMouth } from './beside';
 
 const orange = paint('#f06819');
 const green = paint('#227565', 0.45, 0.35);
@@ -120,11 +121,9 @@ function vacant(x: number, y: number, z: number, reach: number) {
 
 /** Only on the flat streets. Keep the tram depot throat, side roads and crossing approaches clear. */
 function site(k: GeometryBuilder, r: Road, i: number, s: number, draw: (k: GeometryBuilder) => void) {
-  const off = s * (r.hw + 0.92);
-  const x = r.x[i] - r.tz[i] * off,
-    z = r.z[i] + r.tx[i] * off,
-    y = r.y[i] + KERB;
-  if (r.tram && s < 0 && x > -347 && x < -309) return false;
+  const [x, y, z] = beside(r, i, s * (r.hw + 0.92), KERB);
+  if (r.tram && s < 0 && inDepotMouth(x, 3)) return false;
+  // the forecourt of the cafe
   if (r.id === 'QRW' && Math.abs(x - 60) < 14) return false;
   if (
     roadsNear(x, z, 22).some((n) => n.road !== r && n.d < verge(n.road) + 8) ||

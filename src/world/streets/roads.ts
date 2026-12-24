@@ -25,11 +25,11 @@ import {
   terrainY,
   verge,
 } from '../layout';
+import { beside as at } from './beside';
 import { buildFurniture, tactile } from './furniture';
 import { buildStations } from './stations';
 import { escalators, routeFour, tramway } from './transit';
 
-const at = (r: Road, i: number, o: number, y = 0): V3 => [r.x[i] - r.tz[i] * o, r.y[i] + y, r.z[i] + r.tx[i] * o];
 const other = (r: Road, x: number, z: number, pad: number, higherOnly = false, walks = false) =>
   roadsNear(x, z, 16).some(
     (n) =>

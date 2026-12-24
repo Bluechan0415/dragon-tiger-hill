@@ -4,6 +4,7 @@ import { CatmullRomCurve3, CylinderGeometry, Matrix4, Vector3 } from 'three/webg
 import { hex, type GeometryBuilder, type Style, type V3 } from '../../core/geometry/geometry-builder';
 import { railing, roundPost, solid } from '../colliders';
 import { KERB, road, roadsNear, type Road } from '../layout';
+import { beside, inDepotMouth } from './beside';
 
 const concrete: Style = { mat: 'concrete', c: hex('#bdbaae') };
 const steel: Style = { mat: 'prop', c: hex('#4b5555'), a: [0.35, 0.7, 0, 0] };
@@ -40,6 +41,8 @@ export function routeFour(k: GeometryBuilder) {
     });
   }
 }
+/** Height of the overhead line, in metres above the rails. */
+const WIRE = 5.65;
 const raised = ([x, y, z]: V3): V3 => [x, y + 0.04, z];
 function wire(k: GeometryBuilder, a: V3, b: V3) {
   k.sheet(steel, a, b, raised(b), raised(a));
@@ -62,30 +65,26 @@ function siding(k: GeometryBuilder, points: number[][]) {
       const d = s * 0.53;
       k.quad(steel, a(d - 0.055, 0.051), a(d + 0.055, 0.051), b(d + 0.055, 0.051), b(d - 0.055, 0.051));
     }
-    wire(k, a(0, 5.65), b(0, 5.65));
+    wire(k, a(0, WIRE), b(0, WIRE));
   }
 }
 
 /** The main line bends with Des Voeux Road West. Depot tracks branch north and fan out to the east. */
 export function tramway(k: GeometryBuilder) {
   const r = road('DVR');
-  const at = (i: number, offset: number, dy: number): V3 => [
-    r.x[i] - r.tz[i] * offset,
-    r.y[i] + dy,
-    r.z[i] + r.tx[i] * offset,
-  ];
   for (let i = 0; i < r.n - 1; i += 4) {
-    for (const lane of [-1.5, 1.5]) wire(k, at(i, lane, 5.65), at(Math.min(r.n - 1, i + 4), lane, 5.65));
+    const next = Math.min(r.n - 1, i + 4);
+    for (const lane of [-1.5, 1.5]) wire(k, beside(r, i, lane, WIRE), beside(r, next, lane, WIRE));
   }
   for (let i = 10; i < r.n - 8; i += 16) {
     if (roadsNear(r.x[i], r.z[i], 18).some((n) => n.road !== r && n.d < n.road.hw + 5)) continue;
-    if (r.x[i] > -344 && r.x[i] < -312) continue;
+    if (inDepotMouth(r.x[i])) continue;
     for (const s of [-1, 1]) {
       const off = s * (r.hw + 1.5);
-      const [x, y, z] = at(i, off, KERB);
+      const [x, y, z] = beside(r, i, off, KERB);
       k.box(steel, x, y, z, 0.095, 6.25, 0.095);
       roundPost(k, x, y, z, 0.055, 6.25, true);
-      wire(k, at(i, off, 6.3), at(i, 0, 5.65));
+      wire(k, beside(r, i, off, 6.3), beside(r, i, 0, WIRE));
     }
   }
   k.box(concrete, -299, 3, -278.7, 108, 1.56, 28.6);
