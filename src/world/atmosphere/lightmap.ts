@@ -223,7 +223,7 @@ export const ripples = Fn(([wet]: [Nd]) => {
       ring(p.mul(2.6), t)
         .add(ring(q.mul(4.1), t.mul(1.27)))
         .mul(wet)
-        .mul(smoothstep(0.08, 0.02, fine)),
+        .mul(oneMinus(smoothstep(0.02, 0.08, fine))),
     );
   });
   return out;

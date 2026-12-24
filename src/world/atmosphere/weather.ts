@@ -113,8 +113,8 @@ function rain(count: number) {
           .mul(sqrt(thin.div(thick)))
           .mul(0.7)
           .mul(smoothstep(1.5, 7, far))
-          .mul(smoothstep(0.5, 0.35, p.length().div(wide))),
-      ).mul(smoothstep(0.5, 0.1, uv().y.sub(0.5).abs())),
+          .mul(oneMinus(smoothstep(0.35, 0.5, p.length().div(wide)))),
+      ).mul(oneMinus(smoothstep(0.1, 0.5, uv().y.sub(0.5).abs()))),
       fog: false,
     }),
   );
@@ -155,9 +155,9 @@ function splashes(count: number) {
         .mul(0.6)
         .add(0.2),
     );
-    return smoothstep(0.09, 0, q.sub(place).length());
+    return oneMinus(smoothstep(0, 0.09, q.sub(place).length()));
   };
-  const crown = smoothstep(0.5, 0, q.mul(vec2(1, 1.3)).length())
+  const crown = oneMinus(smoothstep(0, 0.5, q.mul(vec2(1, 1.3)).length()))
     .add(bead(20), bead(22), bead(24))
     .mul(0.6);
   return swarm(
@@ -173,7 +173,7 @@ function splashes(count: number) {
           visible
             .mul(size.div(drawn))
             .mul(oneMinus(age))
-            .mul(smoothstep(0.5, 0.35, p.length().div(wide))),
+            .mul(oneMinus(smoothstep(0.35, 0.5, p.length().div(wide)))),
         ),
       ),
       fog: false,

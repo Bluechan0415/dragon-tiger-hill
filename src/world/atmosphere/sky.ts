@@ -77,7 +77,7 @@ function domeColor(noise: Texture, full: boolean) {
       col.addAssign(U.sunCol.mul(disc).mul(mix(16, 2.2, U.night)));
       const grid = d.mul(210);
       const star = step(0.9965, hash(dot(floor(grid), vec3(1, 157, 113)))).mul(
-        smoothstep(0.5, 0.1, fract(grid).sub(0.5).length()),
+        oneMinus(smoothstep(0.1, 0.5, fract(grid).sub(0.5).length())),
       );
       col.addAssign(
         vec3(0.85, 0.9, 1)
@@ -96,7 +96,7 @@ function domeColor(noise: Texture, full: boolean) {
     const n3 = texture(noise, p.mul(0.52).add(drift.mul(2.6))).b;
     const density = n1.mul(0.56).add(n2.mul(0.29)).add(n3.mul(0.15));
     const cover = smoothstep(mix(0.53, 0.2, U.storm), mix(0.74, 0.6, U.storm), density).mul(smoothstep(0.0, 0.14, d.y));
-    const edge = smoothstep(0.75, 0.3, density);
+    const edge = oneMinus(smoothstep(0.3, 0.75, density));
     const silver = pow(saturate(cs), 7).mul(1.3).add(0.22);
     const litCloud = mix(U.horizon.mul(0.85), U.sunCol, 0.35).mul(silver.mul(edge).add(0.5));
     const dark = mix(litCloud, U.horizon.mul(0.42).add(vec3(0.012, 0.014, 0.02)), U.storm.mul(0.85));

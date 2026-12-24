@@ -170,7 +170,7 @@ export class Effects {
     );
     this.rings.count = 0;
     this.rings.frustumCulled = false;
-    const soft = smoothstep(0.5, 0.05, uv().sub(0.5).length());
+    const soft = oneMinus(smoothstep(0.05, 0.5, uv().sub(0.5).length()));
     this.smoke = new InstancedMesh(
       new PlaneGeometry(1, 1),
       Object.assign(new MeshBasicNodeMaterial({ transparent: true, depthWrite: false }), {
@@ -192,7 +192,7 @@ export class Effects {
         }),
         {
           colorNode: vec3(3.6, 2.3, 1.1),
-          opacityNode: smoothstep(0.5, 0.1, uv().y.sub(0.5).abs()).mul(smoothstep(0, 0.35, uv().x)),
+          opacityNode: oneMinus(smoothstep(0.1, 0.5, uv().y.sub(0.5).abs())).mul(smoothstep(0, 0.35, uv().x)),
         },
       ),
       TRACERS,

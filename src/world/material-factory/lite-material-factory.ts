@@ -298,7 +298,7 @@ export async function createLiteMaterials(lamps: Lamps, size: number, soft: bool
     const lined = mix(mix(slab, vec3(0.75, 0.74, 0.7), white), vec3(0.72, 0.5, 0.06), kerb.mul(clear).mul(wear));
     const col = mix(lined, vec3(0.42, 0.4, 0.37), rails).toVar();
     const wet = wetness(still);
-    const puddle = smoothstep(0.62, 0.42, b.r.mul(0.75).add(grain.b.mul(0.25)).add(oneMinus(wet).mul(0.55)));
+    const puddle = oneMinus(smoothstep(0.42, 0.62, b.r.mul(0.75).add(grain.b.mul(0.25)).add(oneMinus(wet).mul(0.55))));
     const rough = mix(0.09, 0.015, puddle);
     const drops = ripples(wet)
       .mul(mix(0.2, 0.28, puddle))
