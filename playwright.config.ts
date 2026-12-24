@@ -22,7 +22,8 @@ const web = process.env['SITE'] === 'web';
 const own = Array.from(import.meta.dirname).reduce((sum, c) => (sum * 31 + (c.codePointAt(0) ?? 0)) % 2000, 0);
 const port = process.env['PORT'] ?? String(4200 + own);
 const url = `http://localhost:${port}/${web ? 'dragon-tiger-hill/' : ''}`;
-const command = `bunx vite preview --port ${port} --strictPort${web ? ' --mode web --outDir dist-web --base /dragon-tiger-hill/' : ''}`;
+// Vite allows one preview for each folder unless told otherwise, and test runs side by side need one each
+const command = `bunx vite preview --port ${port} --strictPort --bypass-lock${web ? ' --mode web --outDir dist-web --base /dragon-tiger-hill/' : ''}`;
 
 export default defineConfig({
   testDir: 'tests/e2e',
