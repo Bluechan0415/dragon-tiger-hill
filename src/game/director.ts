@@ -1,5 +1,5 @@
 /** Runs the story: feeds events to the mission reducer and stages whatever each step needs. */
-import type { Vector3 } from 'three/webgpu';
+import { Vector3 } from 'three/webgpu';
 
 import type { Player } from '../actors/people/player';
 import { Runner } from '../actors/vehicles/runner';
@@ -22,6 +22,7 @@ import {
   type Step,
   type Text,
 } from '../logic/mission-machine';
+import { gap, ramDamage } from '../logic/ram';
 import { flow } from '../state/flow-machine';
 import { Camera35, HeatState, notify, Objective, Prompt, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
@@ -72,6 +73,8 @@ export class Director {
   forecast = 0;
   target: { x: number; y: number; z: number } | null = null;
   quarry: Runner | null = null;
+  /** How you stand with the van: whether you are against it, how fast you were closing, and seconds since. */
+  private readonly contact = { touching: false, closing: 0, since: 9 };
   props = new Map<string, Vehicle>();
   private queue: string[] = [];
   private spoken = -1;
@@ -323,6 +326,38 @@ export class Director {
     flow.send({ type: 'PICKED' });
   }
 
+  /**
+   * Counts a ram once, by how fast you closed, and the van being sent into a wall by one. Returns whether what you just
+   * hit was the van, which is no crime.
+   */
+  ram(dt: number): boolean {
+    const q = this.quarry?.car;
+    const k = this.contact;
+    k.since += dt;
+    if (!q) return false;
+    const car = this.s.player.vehicle;
+    let pain = 0;
+    let apart = true;
+    if (car && Math.abs(car.position.y - q.position.y) < 2) {
+      const d = gap(car, q);
+      apart = d > (k.touching ? 0.8 : 0.35);
+      const way = new Vector3().subVectors(q.position, car.position).setY(0).normalize();
+      const closing = new Vector3().subVectors(car.velocity, q.velocity).dot(way);
+      // by the first frame of a contact the physics has already taken the speed off, so the frame before counts too
+      if (!apart && !k.touching && k.since > 0.6) pain = ramDamage(Math.max(closing, k.closing));
+      k.closing = apart ? closing : 0;
+      if (!apart) k.since = pain ? 0 : Math.min(k.since, 0.6);
+    }
+    k.touching = !apart;
+    // shoved, and then stopped short by something else
+    if (apart && k.since > 0.3 && k.since < 1.5 && q.impact > 2.4) {
+      pain = ramDamage(q.impact);
+      k.since = 1.5;
+    }
+    if (pain) this.signal({ type: 'hit', amount: pain });
+    return !apart || k.since < 0.6;
+  }
+
   /** Per-frame checks that turn positions into mission signals. */
   update(dt: number, inputs: Map<Vehicle, Controls>) {
     const step = this.step;
@@ -332,11 +367,11 @@ export class Director {
     this.signal({ type: 'tick', dt });
     if (this.quarry) {
       const v = this.quarry.car;
-      const gap = v.position.distanceTo(p);
-      this.quarry.update(dt, inputs, gap);
+      const away = v.position.distanceTo(p);
+      this.quarry.update(dt, inputs, away);
       this.target = v.position;
       this.s.effects.hover(v.position, 3.4);
-      if (gap > 260) this.signal({ type: 'fail', reason: 'van' });
+      if (away > 260) this.signal({ type: 'fail', reason: 'van' });
       else if (v.position.y < -2) this.signal({ type: 'hit', amount: 100 });
     }
     if (step.kind === 'enter' && this.target) this.s.effects.hover(this.target, step.vehicle === 'minibus' ? 3.4 : 2.3);

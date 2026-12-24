@@ -56,7 +56,7 @@ export class Vehicle {
   private readonly wheelbase: number;
   private controller: DynamicRayCastVehicleController | null = null;
   private lastSpeed = 0;
-  private readonly velocity = new Vector3();
+  readonly velocity = new Vector3();
 
   constructor(
     readonly kind: Kind,

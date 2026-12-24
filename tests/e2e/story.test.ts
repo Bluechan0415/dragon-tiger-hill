@@ -202,3 +202,46 @@ test('every chapter starts on top of the ground', async ({ page, play }) => {
   });
   expect(ends).toEqual([0, 1, 2, 3, 4].map(() => ({ sunk: false, lost: false })));
 });
+
+test('a few solid rams stop the van, and bring no trouble', async ({ play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  await play.chapter(1);
+  await play.page.evaluate(() => {
+    window.game.director.signal({ type: 'entered', vehicle: 'any' });
+  });
+  await play.skipScenes();
+  const got = await play.page.evaluate(() => {
+    const { game } = window;
+    const { director, player, vehicleRegistry } = game;
+    const { quarry } = director;
+    if (!quarry) return null;
+    const van = quarry.car;
+    // it waits, so that every hit is the same
+    quarry.update = (_, inputs) => {
+      inputs.set(van, { throttle: 0, steer: 0, handbrake: true });
+    };
+    const { x, y, z } = van.position;
+    const way = van.heading;
+    const [fx, fz] = [Math.sin(way), Math.cos(way)];
+    let heat = 0;
+    for (let ram = 0; ram < 4; ram++) {
+      // the last one ends the chase, and the story itself then brings the police
+      if (ram === 3) ({ heat } = game.stats());
+      van.place(x, y + 0.3, z, way);
+      player.leave(() => false);
+      const car = vehicleRegistry.spawn('sedan', x - fx * 6, y + 0.3, z - fz * 6, way, true);
+      player.teleport(car.position.x, car.position.y, car.position.z);
+      player.board(car);
+      for (let i = 0; i < 20; i++) game.tick(1 / 30);
+      car['body'].setLinvel({ x: fx * 6.5, y: 0, z: fz * 6.5 }, true);
+      for (let i = 0; i < 45; i++) game.tick(1 / 30);
+      player.leave(() => false);
+      vehicleRegistry.remove(car);
+      for (let i = 0; i < 20; i++) game.tick(1 / 30);
+    }
+    return { stopped: director.quarry === null, heat };
+  });
+  expect(got).toEqual({ stopped: true, heat: 0 });
+});

@@ -941,6 +941,7 @@ export class Game {
       this.rig.jolt(0.6);
       this.audio.crash(0.5);
     }
+    const onQuarry = this.director.ram(dt);
     for (const c of this.vehicleRegistry.all) {
       if (c.impact < 2.4 || !c.simulated) continue;
       c.health = Math.max(0, c.health - (c.impact - 2) * 1.7);
@@ -948,9 +949,8 @@ export class Game {
       this.rig.jolt(c.impact / 13);
       this.audio.crash(c.impact / 14);
       health -= Math.max(0, c.impact - 9) * 1.9;
-      const q = this.director.quarry?.car;
-      if (q && q.position.distanceTo(c.position) < c.model.half[2] + q.model.half[2] + 1.2)
-        this.director.signal({ type: 'hit', amount: Math.min(34, c.impact * 4.2) });
+      // running the van down is the job, so it brings no trouble
+      if (onQuarry) continue;
       if (this.police.units.some((u) => u.car.position.distanceTo(c.position) < 5.5)) this.crime('ram');
       else if (c.impact > 5 && this.bolted <= 0) {
         this.crime('wreck');
