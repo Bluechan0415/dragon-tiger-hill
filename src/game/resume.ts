@@ -1,0 +1,140 @@
+/** Carries play across a reload of the page, so that a new graphics setting does not cost you your place. */
+import { z } from 'zod';
+
+import type { Kind } from '../actors/vehicles/vehicle-model-factory';
+import { ORDER, UNARMED } from '../logic/arms';
+import { flow, phase } from '../state/flow-machine';
+import { HeatState, Vitals, world } from '../state/observable-traits';
+import { useStore } from '../state/settings';
+import type { Game } from './game';
+import { MISSIONS } from './story';
+
+const KEY = 'dragon-tiger-hill-resume';
+const spot = z.object({ x: z.number(), y: z.number(), z: z.number() });
+const count = z.int().min(0);
+const rounds = z.partialRecord(z.enum(ORDER), count);
+const KINDS = ['sedan', 'taxi', 'minibus', 'van', 'patrol', 'bus', 'coupe', 'scooter'] as const satisfies Kind[];
+const schema = z.object({
+  at: spot,
+  heading: z.number(),
+  /** In the air, where nobody can be put back. */
+  aloft: z.boolean(),
+  car: spot
+    .extend({ kind: z.enum(KINDS), heading: z.number(), health: z.number().positive(), prop: z.string().nullable() })
+    .nullable(),
+  health: z.number().positive().max(100),
+  held: z.enum(ORDER).nullable(),
+  loaded: rounds,
+  spare: rounds,
+  points: z.number().min(0).max(100),
+  minutes: z.number(),
+  storm: z.number(),
+  forecast: z.number(),
+  story: z
+    .object({
+      chapter: count,
+      run: z.object({ step: count, elapsed: z.number().min(0), progress: z.number().min(0) }),
+      checkpoint: spot.extend({ step: count }),
+    })
+    .nullable(),
+});
+export type Snapshot = z.infer<typeof schema>;
+
+function snapshot(game: Game): Snapshot {
+  const { player, director, combat, world: scenery } = game;
+  const { mission, run } = director;
+  const v = player.vehicle;
+  const prop = [...director.props].find(([, car]) => car === v)?.[0] ?? null;
+  return schema.parse({
+    at: player.position,
+    heading: player.heading,
+    aloft: !v && (player.mode === 'glide' || !player.grounded),
+    car: v && {
+      x: v.position.x,
+      y: v.position.y,
+      z: v.position.z,
+      kind: v.kind,
+      heading: v.heading,
+      health: v.health,
+      prop,
+    },
+    health: world.get(Vitals)?.health,
+    held: combat.arms.held,
+    loaded: combat.arms.loaded,
+    spare: combat.arms.spare,
+    points: world.get(HeatState)?.points,
+    minutes: scenery.sky.minutes,
+    storm: scenery.sky.storm,
+    forecast: director.forecast,
+    story: mission && run && { chapter: MISSIONS.indexOf(mission), run, checkpoint: director.savedCheckpoint },
+  });
+}
+
+/** Loads the page again. Anything already played is set aside first, and picked up by `resume`. */
+export function reload(game: Game) {
+  const now = phase();
+  // only these have a place to come back to; anywhere else the title screen is where you were
+  if (now === 'playing' || now === 'paused') sessionStorage.setItem(KEY, JSON.stringify(snapshot(game)));
+  location.reload();
+}
+
+/** Reads what was set aside, once. */
+function take(): Snapshot | null {
+  const text = sessionStorage.getItem(KEY);
+  sessionStorage.removeItem(KEY);
+  if (text === null) return null;
+  try {
+    return schema.safeParse(JSON.parse(text)).data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** A browser only allows sound after a key or a click, and the reload has used up the last one. */
+function soundOnNextInput(game: Game) {
+  const once = new AbortController();
+  const start = async () => {
+    once.abort();
+    await game.audio.start();
+    const { music, effects } = useStore.getState().settings;
+    game.audio.levels(music, effects);
+  };
+  window.addEventListener('pointerdown', () => void start(), { signal: once.signal });
+  window.addEventListener('keydown', () => void start(), { signal: once.signal });
+}
+
+/** Goes straight back into play, if the last page set anything aside. */
+export function resume(game: Game) {
+  const kept = take();
+  if (!kept) return;
+  const { player, director, combat } = game;
+  const chapter = game.setOut();
+  const { story, car } = kept;
+  // a chase or a flight cannot be picked up half way, so those go back to where they can be tried from
+  const steps = story && MISSIONS[story.chapter]?.steps;
+  const step = steps?.[story?.run.step ?? 0];
+  const again = story !== null && (step?.kind === 'chase' || kept.aloft);
+  const at = again ? story.checkpoint : (kept.aloft && game.navigation.rescue(kept.at)) || kept.at;
+  player.teleport(at.x, at.y, at.z, kept.heading);
+  if (car && !again) {
+    const v = game.vehicleRegistry.spawn(car.kind, car.x, car.y, car.z, car.heading, true);
+    v.health = car.health;
+    if (car.prop) director.props.set(car.prop, v);
+    game.board(v);
+  }
+  if (story && steps) {
+    const run = again ? { step: story.checkpoint.step, elapsed: 0, progress: 0 } : story.run;
+    director.resume(story.chapter, { ...run, status: 'active' }, story.checkpoint);
+  } else director.start(chapter);
+  // after the step has been staged, which sets some of these itself
+  combat.arms = { ...UNARMED, held: kept.held, loaded: kept.loaded, spare: kept.spare };
+  world.set(HeatState, { points: kept.points, unseen: 0 });
+  world.set(Vitals, { health: kept.health });
+  game.world.sky.minutes = kept.minutes;
+  game.world.sky.storm = kept.storm;
+  director.forecast = kept.forecast;
+  game.rig.snap(player.position, player.heading);
+  soundOnNextInput(game);
+  // a mouse can only be taken back after a click, so a mouse player is met by the pause screen and its Resume button
+  if (game.input.precise) flow.send({ type: 'PAUSE' });
+}

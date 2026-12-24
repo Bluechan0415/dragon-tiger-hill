@@ -9,6 +9,7 @@ import { Boot, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
 import { Game } from './game';
 import { follow, listen } from './report';
+import { resume } from './resume';
 
 /** The street graph, for the bot that plays the story in the tests. */
 const streets = { directions, onRoad, wrapPi, clamp };
@@ -25,6 +26,7 @@ export async function boot(stage: HTMLElement): Promise<Game> {
   });
   follow(game);
   flow.send({ type: 'READY' });
+  resume(game);
   if (query.has('e2e')) Object.assign(window, { game, flow, streets });
   else game.loop();
   return game;

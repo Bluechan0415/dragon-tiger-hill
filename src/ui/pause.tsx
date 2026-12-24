@@ -4,6 +4,7 @@ import { Camera } from 'lucide-react';
 import { Dialog, Label, RadioGroup, Slider, Switch, Tabs } from 'radix-ui';
 import { type ReactNode, useId } from 'react';
 
+import { reload } from '../game/resume';
 import { LANDMARKS, MISSIONS, TIGERS } from '../game/story';
 import { isLocale, LANGUAGES, locales, m, nameOf, percent } from '../i18n';
 import type { Text } from '../logic/mission-machine';
@@ -166,8 +167,10 @@ function Language() {
     />
   );
 }
+/** The arrow keys choose as they move, so the page waits until the choosing has stopped. */
+let settling = 0;
 function Graphics() {
-  const { gfx } = useGame();
+  const game = useGame();
   const tier = useStore((s) => s.settings.tier);
   const set = useStore((s) => s.set);
   return (
@@ -177,10 +180,15 @@ function Graphics() {
         value={tier}
         options={Object.entries(QUALITY).map(([id, label]) => [id, label()] as const)}
         onPick={(v) => {
-          if (isTier(v)) set({ tier: v });
+          if (!isTier(v)) return;
+          set({ tier: v });
+          clearTimeout(settling);
+          settling = window.setTimeout(() => {
+            reload(game);
+          }, 600);
         }}
       />
-      <p className="mt-3 text-base">{m.graphics_note({ backend: gfx.backend })}</p>
+      <p className="mt-3 text-base">{m.graphics_note({ backend: game.gfx.backend })}</p>
     </>
   );
 }

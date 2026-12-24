@@ -202,7 +202,7 @@
   "pace_short": "{fps} FPS",
   "language": "語言",
   "graphics": "畫質",
-  "graphics_note": "重新載入網頁之後先會生效。呢部機用緊 {backend}。",
+  "graphics_note": "一改就會自動重新載入，返返你原本嘅位置。呢部機用緊 {backend}。",
   "q_auto": "自動",
   "q_low": "低",
   "q_medium": "中",

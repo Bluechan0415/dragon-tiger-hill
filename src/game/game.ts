@@ -358,6 +358,11 @@ export class Game {
     await this.audio.start();
     // a double click asks twice
     if (phase() !== 'title') return;
+    this.director.start(this.setOut());
+  }
+
+  /** Leaves the title screen with what the save says you have. Returns the chapter you are on. */
+  setOut() {
     const { settings, save } = useStore.getState();
     this.audio.levels(settings.music, settings.effects);
     state.set(Vitals, { health: 100, arrest: 0, cash: save.cash });
@@ -371,7 +376,7 @@ export class Game {
     }
     this.rig.snap(this.player.position, this.player.heading);
     flow.send({ type: 'START' });
-    this.director.start(start);
+    return start;
   }
 
   /** Runs `draw` on the game clock, at most `hz` times a second, until the returned function is called. */
@@ -1052,7 +1057,7 @@ export class Game {
       this.crime('shove');
     }
   }
-  private board(car: Vehicle) {
+  board(car: Vehicle) {
     car.release();
     if (car.occupied) this.crime('joyride');
     car.occupied = true;

@@ -202,7 +202,7 @@
   "pace_short": "{fps} FPS",
   "language": "Language",
   "graphics": "Graphics",
-  "graphics_note": "Reload the page to apply the new graphics setting. This device is using {backend}.",
+  "graphics_note": "A change reloads the game by itself and puts you back where you were. This device is using {backend}.",
   "q_auto": "Auto",
   "q_low": "Low",
   "q_medium": "Medium",

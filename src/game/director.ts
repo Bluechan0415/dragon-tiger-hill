@@ -139,6 +139,22 @@ export class Director {
     this.say(next.intro);
     this.enter();
   }
+  /** Where a failed attempt would start again. */
+  get savedCheckpoint() {
+    return this.checkpoint;
+  }
+  /** Picks a chapter up in the middle, with nothing said again. */
+  resume(index: number, run: Run, checkpoint: Director['checkpoint']) {
+    const mission = MISSIONS.at(index);
+    if (!mission) return;
+    this.mission = mission;
+    this.run = run;
+    this.spoken = run.step;
+    this.posted = -1;
+    this.checkpoint = checkpoint;
+    this.dress();
+    this.enter();
+  }
   say(id: string) {
     if (!SCENES[id]) return;
     this.queue.push(id);

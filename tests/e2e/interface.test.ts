@@ -323,3 +323,48 @@ test('the globe changes the language from the keyboard, on the title screen', as
   await expect(page.getByRole('button', { name: '開始' })).toBeVisible();
   expect(await audit(page)).toEqual([]);
 });
+
+test('a new graphics setting reloads the page and puts you back where you were', async ({ page, play }) => {
+  const look = () =>
+    page.evaluate(() => {
+      const { game } = window;
+      const { x, z } = game.player.position;
+      const { mission, step, phase, health, heat, gun, loaded } = game.stats();
+      return {
+        place: [Math.round(x), Math.round(z), game.player.vehicle?.kind ?? null],
+        kept: { mission, step, health: Math.round(health), heat: Math.round(heat), gun, loaded },
+        phase,
+        minutes: Math.floor(game.world.sky.minutes),
+      };
+    });
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  await play.chapter(0);
+  await page.evaluate(() => {
+    window.game.director.signal({ type: 'entered', vehicle: 'scooter' });
+  });
+  await play.skipScenes();
+  await page.evaluate(() => {
+    const { game, flow } = window;
+    const car = game.vehicleRegistry.spawn('taxi', 128, 56, -30, 1, true);
+    game.player.teleport(128, 56, -30);
+    game.board(car);
+    window.game.world.sky.minutes = 1300;
+    game.combat.give('pistol', 30);
+    for (let i = 0; i < 30; i++) game.tick(1 / 30);
+    flow.send({ type: 'PAUSE' });
+  });
+  const before = await look();
+  await page.getByRole('tab', { name: '設定' }).click();
+  const again = page.waitForEvent('load');
+  await page.getByRole('radio', { name: '低' }).click();
+  await again;
+  await page.waitForFunction(() => 'game' in window, null, { timeout: 120_000 });
+  await expect(page.getByRole('dialog', { name: '暫停' })).toBeVisible();
+  const after = await look();
+  expect(after).toEqual(before);
+  expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
+  await page.getByRole('button', { name: '繼續' }).click();
+  expect(await play.run(0.3)).toMatchObject({ phase: 'playing', mode: 'vehicle' });
+});
