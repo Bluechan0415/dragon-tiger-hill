@@ -53,6 +53,11 @@ import { Director } from './director';
 import { COURSES, LANDMARKS, SCENES, syncTargets, TARGETS, TIGERS } from './story';
 
 const FIXED = 1 / 60;
+/** A vehicle going faster than this, in m/s, cannot be got into. */
+const SLOW = 3;
+/** How far a spot is from the bodywork of a vehicle, in metres, or how far inside as a negative number. */
+const beside = ({ position: { x, z }, heading: ry, model: { half } }: Vehicle, at: { x: number; z: number }) =>
+  clearance({ x, z, ry, w: half[0] * 2, d: half[2] * 2 }, at.x, at.z);
 const LIFTS = [
   { at: SPOTS.liftBase, to: { ...SPOTS.liftRoof, y: SPOTS.liftRoof.y + 0.2 }, text: m.lift_up },
   { at: SPOTS.liftRoof, to: { x: SPOTS.liftBase.x, y: 58.1, z: 57.4 }, text: m.lift_down },
@@ -820,7 +825,11 @@ export class Game {
     if (player.vehicle) {
       const v = player.vehicle;
       if (intent.pressed.enter && Math.abs(v.speed) < 9) {
-        player.leave((x, z) => FOOTPRINTS.some((f) => clearance(f, x, z) < 0));
+        player.leave(
+          (x, z) =>
+            FOOTPRINTS.some((f) => clearance(f, x, z) < 0) ||
+            this.garage.all.some((c) => c !== v && Math.abs(c.position.y - p.y) < 3 && beside(c, { x, z }) < 0.3),
+        );
         v.occupied = false;
       }
       if (intent.pressed.horn) this.sound.honk(v.model.mass > 2400);
@@ -848,13 +857,15 @@ export class Game {
     }
     const car = this.garage.all
       .filter((c) => c.kind !== 'tram' && c.health > 0 && c.position.distanceTo(p) < c.model.half[2] + 1.9)
-      .toSorted((a, b) => a.position.distanceToSquared(p) - b.position.distanceToSquared(p))
+      .filter((c) => Math.abs(c.speed) < SLOW && beside(c, p) < 1.9)
+      .toSorted((a, b) => beside(a, p) - beside(b, p))
       .at(0);
     const door = LIFTS.find((l) => Math.hypot(p.x - l.at.x, p.z - l.at.z) < 4 && Math.abs(p.y - l.at.y) < 3);
     const stop = STOPS.findIndex((s) => Math.hypot(p.x - s.at.x, p.z - s.at.z) < 4.5 && Math.abs(p.y - s.at.y) < 4);
     if (car && player.mode === 'foot') {
       prompt = () => (car.occupied ? m.enter_borrow : m.enter_vehicle)({ vehicle: nameOf(car.model) });
-      if (intent.pressed.enter) this.board(car);
+      // the press that got you out, or one made while being thrown off, must not put you in the next vehicle
+      if (intent.pressed.enter && player.grounded) this.board(car);
     } else if (door) {
       prompt = door.text;
       if (intent.pressed.enter)

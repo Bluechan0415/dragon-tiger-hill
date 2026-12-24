@@ -108,6 +108,7 @@ export class Player {
     );
     const p = spot.find((q) => !blocked(q.x, q.z)) ?? v.position.clone().setY(v.position.y + v.model.half[1] * 2 + 1);
     this.teleport(p.x, p.y, p.z, v.heading);
+    this.grounded = false;
     this.velocity.copy(v.forward).multiplyScalar(v.speed * 0.5);
     return v;
   }
