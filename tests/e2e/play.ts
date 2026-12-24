@@ -102,6 +102,17 @@ function pretendPointerLock() {
   Document.prototype.exitPointerLock = () => {
     change(null);
   };
+  // whoever holds the mouse gets all of its events, wherever the cursor is
+  for (const type of ['pointerdown', 'pointerup', 'pointermove', 'mousedown', 'mouseup', 'click', 'wheel'] as const)
+    window.addEventListener(
+      type,
+      (e) => {
+        if (!holder || e.target === holder) return;
+        e.stopImmediatePropagation();
+        holder.dispatchEvent(Reflect.construct(e.constructor, [type, e]));
+      },
+      true,
+    );
 }
 
 export const test = base.extend<{ play: Play }>({
