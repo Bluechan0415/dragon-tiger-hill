@@ -3,10 +3,9 @@ on:
   push: { branches-ignore: [main, 'dependabot/**'] } # pages.yml tests main
   pull_request:
   workflow_call:
+  workflow_dispatch:
+  schedule: [{ cron: '41 3 * * 1' }] # a break from outside (browser update, runner image) shows up without a push
 permissions: {}
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   check:
@@ -156,7 +155,7 @@ jobs:
         with: { name: web, path: dist-web }
       - run: bun run coverage dist-web/badges
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main'
         with: { path: dist-web }
 
   lighthouse:
