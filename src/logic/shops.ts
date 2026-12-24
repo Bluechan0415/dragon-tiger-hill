@@ -30,14 +30,59 @@ export const DISPLAYS = [
   'clothes',
   'electronics',
   'workshop',
-  'shutter',
+  'fruit',
+  'seafood',
+  'hardware',
 ] as const;
-export type Display = (typeof DISPLAYS)[number];
-export const displayIndex = (display: Display) => DISPLAYS.indexOf(display);
-export const SHUTTER = displayIndex('shutter');
-
+type Display = (typeof DISPLAYS)[number];
+/** Two arrangements of each trade, followed by the rooms with their own fittings. */
+export const SPECIALS: readonly (readonly [string, Display])[] = [
+  ['7-Eleven', 'convenience'],
+  ['Circle K', 'convenience'],
+  ['Wellcome', 'supermarket'],
+  ['PARKnSHOP', 'supermarket'],
+  ['Mannings', 'pharmacy'],
+  ['Watsons', 'pharmacy'],
+  ["McDonald's", 'fast-food'],
+  ['Fairwood', 'fast-food'],
+  ['Yoshinoya', 'fast-food'],
+  ['MINISO', 'convenience'],
+  ['Starbucks', 'coffee'],
+  ['PACIFIC COFFEE', 'coffee'],
+  ['759 Store', 'convenience'],
+  ['Best Mart 360', 'convenience'],
+  ['Fortress', 'electronics'],
+  ['Centaline Property', 'agency'],
+  ['Hang Seng Bank', 'bank'],
+  ['Bank of China (Hong Kong)', 'bank'],
+  ['ICBC (Asia)', 'bank'],
+  ['Bank of East Asia', 'bank'],
+  ['Chong Hing Bank', 'bank'],
+  ['Standard Chartered', 'bank'],
+  ['CCB (Asia)', 'bank'],
+  ['China CITIC Bank International', 'bank'],
+  ['super super', 'fast-food'],
+  ['Super Farm', 'fast-food'],
+  ['KING OF CHARSIU', 'roast-meat'],
+  ['DS Groceries', 'supermarket'],
+  ['U Select', 'supermarket'],
+  ['International by PARKnSHOP', 'supermarket'],
+  ['Nanyang Commercial Bank', 'bank'],
+  ['DBS', 'bank'],
+  ['群記茶檔', 'teahouse'],
+  ['山道冰室', 'teahouse'],
+  ['錢大媽', 'fruit'],
+  ["Tang's Roast", 'roast-meat'],
+];
+export const displayIndex = (display: Display) => 2 * DISPLAYS.indexOf(display);
+export const SHUTTER = DISPLAYS.length * 2 + SPECIALS.length;
+export const SHOP_COLS = 8;
+export const SHOP_ROWS = Math.ceil(SHUTTER / SHOP_COLS);
 const DISPLAY_OF: Partial<Record<string, Display>> = {
   convenience: 'convenience',
+  hardware: 'hardware',
+  fruit: 'fruit',
+  seafood: 'seafood',
   general: 'convenience',
   stationer: 'convenience',
   pet: 'convenience',
@@ -60,7 +105,12 @@ const DISPLAY_OF: Partial<Record<string, Display>> = {
   laundry: 'workshop',
 };
 /** The window for a kind of shop in the survey. A kind nobody has painted keeps its shutter down. */
-export const displayFor = (category: string) => displayIndex(DISPLAY_OF[category] ?? 'shutter');
+export function displayFor(category: string, name = '', variant = 0) {
+  const special = SPECIALS.findIndex(([brand]) => brand === name);
+  if (special >= 0) return DISPLAYS.length * 2 + special;
+  const trade = DISPLAY_OF[category];
+  return trade ? displayIndex(trade) + variant : SHUTTER;
+}
 
 type Zone = readonly [x: number, z: number, radius: number];
 const RING = 18;

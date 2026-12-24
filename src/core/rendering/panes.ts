@@ -13,7 +13,8 @@ import {
   UnsignedByteType,
 } from 'three/webgpu';
 
-import { DISPLAYS, type Display } from '../../logic/shops';
+import { SHOP_COLS, SHOP_ROWS, SHUTTER } from '../../logic/shops';
+import { attachment } from '../attachment';
 import { rng } from '../rng';
 import { context2d } from './canvas';
 import { canvas, type Surfaces } from './textures';
@@ -86,219 +87,34 @@ const campus = (lit: boolean) => (s: Sheet, r: Rand) => {
       );
 };
 
-/** Shelves of stock, seen through the glass. */
-const shelves = (palette: string[], rows: number) => (s: Sheet, r: Rand) => {
-  s.glass('#2a2420', 0, 0, N, N, 0.5);
-  s.glass('#fff8e6', 20, 6, N - 40, 7, 1);
-  const h = 196 / rows;
-  for (let j = 0; j < rows; j++) {
-    const y = 20 + j * h;
-    for (let x = 6; x < N - 8;) {
-      const w = r.int(5, 15);
-      const t = r.range(0.45, 0.9) * h;
-      s.glass(r.pick(palette), x, y + h - 5 - t, w, t, r.range(0.55, 0.95));
-      x += w + r.int(1, 4);
-    }
-    s.glass('#b08a5a', 0, y + h - 5, N, 5, 0.7);
-  }
-  s.glass('#8f867a', 0, 222, N, 34, 0.45);
-};
-
-/** Tiled walls, a menu board, a counter and stools. */
-const teahouse = (s: Sheet, r: Rand) => {
-  s.glass('#e6e9df', 0, 0, N, 150, 0.8);
-  s.glass('#5f8f7a', 0, 118, N, 60, 0.6);
-  for (let x = 0; x < N; x += 16) s.glass('#c7cfc4', x, 0, 1, 178, 0.6);
-  for (let y = 0; y < 178; y += 16) s.glass('#c7cfc4', 0, y, N, 1, 0.6);
-  for (let i = 0; i < 6; i++) {
-    s.glass(i % 2 ? '#a8261c' : '#f2e3b6', 10 + i * 40, 24, 34, 66, 0.9);
-    for (let q = 0; q < 5; q++) s.glass(i % 2 ? '#ffe9b0' : '#8c2219', 16 + i * 40, 30 + q * 12, r.int(12, 24), 5, 0.9);
-  }
-  s.glass('#fffbe8', 30, 6, 196, 7, 1);
-  s.glass('#6d4630', 0, 178, N, 34, 0.5);
-  s.glass('#cfd6d8', 0, 174, N, 5, 0.8);
-  s.glass('#b9b2a2', 0, 212, N, 44, 0.45);
-  for (const x of [34, 104, 174]) s.glass('#a02a20', x, 196, 34, 8, 0.6);
-};
-const pharmacy = (s: Sheet, r: Rand) => {
-  shelves(['#f4f6f2', '#d8e8ea', '#e23d3d', '#f2f2f2', '#6fb0c8', '#f0d25a'], 6)(s, r);
-  s.glass('#f3f5f0', 0, 176, N, 46, 0.8);
-  s.glass('#d23a34', 112, 184, 32, 8, 0.9);
-  s.glass('#d23a34', 124, 178, 8, 28, 0.9);
-};
-const clothes = (s: Sheet, r: Rand) => {
-  s.glass('#efe6da', 0, 0, N, N, 0.65);
-  s.glass('#fffaf0', 16, 8, N - 32, 7, 1);
-  s.glass('#80807c', 10, 60, N - 20, 4, 0.5);
-  for (let x = 14; x < N - 24; x += r.int(14, 20))
-    s.glass(
-      r.pick(['#c14a5a', '#31506e', '#e0c25a', '#5b7a58', '#efeae2', '#2b2b30', '#c98a5a']),
-      x,
-      64,
-      13,
-      r.int(70, 104),
-      0.6,
-    );
-  s.glass('#a89a88', 0, 214, N, 42, 0.45);
-};
-const shutter = (c: string) => (s: Sheet) => {
-  s.wall(c, 0, 0, N, N);
-  for (let y = 0; y < N; y += 9) {
-    s.wall('rgb(0 0 0 / 34%)', 0, y, N, 3);
-    s.wall('rgb(255 255 255 / 16%)', 0, y + 4, N, 2);
-  }
-  s.wall(grey(60), N / 2 - 10, 232, 20, 6);
-};
-/** Frame every shopfront the same way, so a row of them reads as one street. */
-const shop = (inside: (s: Sheet, r: Rand) => void) => (s: Sheet, r: Rand) => {
-  inside(s, r);
-  s.glass('#9aa09c', 0, 0, 7, N, 0.04);
-  s.glass('#9aa09c', N - 7, 0, 7, N, 0.04);
-  s.glass('#9aa09c', N / 2 - 2, 0, 5, N, 0.04);
-  s.glass('#9aa09c', 0, 0, N, 5, 0.04);
-  s.wall(grey(120), 0, N - 14, N, 14);
-};
-
-interface Premises {
-  /** Red-brown walls under a yellow light, where food is cooked. */
-  warm?: boolean;
-  counter?: boolean;
+const windows = async () => createImageBitmap(await attachment('shops/windows.webp'));
+export async function shopTexture() {
+  const atlas = await windows();
+  const texture = canvas(atlas.width, atlas.height, (g) => g.drawImage(atlas, 0, 0));
+  atlas.close();
+  return texture;
 }
-/** The room behind a trade: a wall, a strip light and a floor, then what it sells, then the counter in front. */
-const premises =
-  ({ warm = false, counter = false }: Premises, goods: (s: Sheet, r: Rand) => void) =>
-  (s: Sheet, r: Rand) => {
-    s.glass(warm ? '#694335' : '#b8c8c6', 0, 0, N, N, 0.45);
-    s.glass(warm ? '#ffe0a4' : '#fffdec', 32, 7, N - 64, 7, 1);
-    s.glass('#606365', 0, 195, N, 61, 0.15);
-    goods(s, r);
-    if (!counter) return;
-    s.glass(warm ? '#8b5031' : '#e5e1cf', 0, 152, N, 53, 0.57);
-    s.glass('#f8ead7', 0, 152, N, 5, 0.75);
-  };
-/** A wall of small drawers, and jars on the counter. */
-const medicine = premises({ counter: true }, (s) => {
-  for (let x = 6; x < 244; x += 20)
-    for (let y = 26; y < 160; y += 20) {
-      s.glass('#442f21', x, y, 19, 19, 0.55);
-      s.glass('#dec486', x + 6, y + 9, 7, 2, 0.8);
+/** Four rooms per layer, so the extra shops cost only a few layers on a phone. */
+const pages = Math.ceil(SHUTTER / 4);
+function shopPage(sheet: Sheet, g: Brush, image: ImageBitmap, page: number) {
+  const half = N / 2;
+  for (let i = 0; i < 4; i++) {
+    const x = (i % 2) * half,
+      y = Math.floor(i / 2) * half;
+    if (page === pages) {
+      sheet.wall('#80908c', x, y, half, half);
+      for (let j = 0; j < half; j += 4) sheet.wall('#596966', x, y + j, half, 1);
+      sheet.wall('#454440', x + 59, y + 114, 10, 3);
+      continue;
     }
-  for (let x = 10; x < 240; x += 35) {
-    s.glass('#c68240', x, 119, 27, 40, 0.65);
-    s.glass('#d9ddd4', x, 115, 27, 5, 0.7);
-    s.glass('#ffdf8e', x + 3, 130, 19, 10, 0.7);
+    const id = page * 4 + i;
+    if (id >= SHUTTER) continue;
+    const w = image.width / SHOP_COLS,
+      h = image.height / SHOP_ROWS;
+    // The top quarter of a bay sits behind its lightbox.
+    sheet.glass('#333', x, y + 30, half, half - 30, 0.74);
+    g.drawImage(image, (id % SHOP_COLS) * w, Math.floor(id / SHOP_COLS) * h, w, h, x, y + 30, half, half - 30);
   }
-});
-/** Menu boards over the machines. */
-const menus = (warm: boolean, board: string) =>
-  premises({ warm, counter: true }, (s, r) => {
-    for (let x = 10; x < 225; x += 60) {
-      s.glass(board, x, 24, 55, 60, 0.68);
-      for (let i = 0; i < 6; i++) s.glass('#f5e6cb', x + 6, 32 + i * 7, r.int(16, 40), 2, 0.86);
-      s.glass('#302c29', x + 10, 112, 32, 25, 0.3);
-    }
-  });
-/** Geese on hooks, each under a lamp. */
-const roastMeat = premises({ warm: true, counter: true }, (s) => {
-  for (let x = 22; x < 247; x += 41) {
-    s.glass('#494443', x, 10, 2, 46, 0.4);
-    s.glass('#c84921', x - 13, 41, 28, 13, 0.95);
-    s.glass('#ffcd5b', x - 12, 54, 26, 4, 1);
-    s.glass('#612f1a', x - 4, 72, 8, 22, 0.7);
-    s.glass('#a83e13', x - 12, 89, 24, 48, 0.78);
-    s.glass('#eb8e34', x - 9, 91, 6, 38, 0.9);
-  }
-});
-const bakery = premises({ warm: true }, (s) => {
-  for (let y = 46; y < 210; y += 33) {
-    s.glass('#403630', 0, y, N, 6, 0.35);
-    for (let x = 8; x < 230; x += 28) {
-      s.glass('#c77126', x, y - 13, 24, 13, 0.72);
-      s.glass('#ffbb51', x + 4, y - 17, 16, 7, 0.9);
-    }
-  }
-});
-/** Cash machines. */
-const bank = premises({ counter: true }, (s) => {
-  for (let x = 18; x < 220; x += 72) {
-    s.glass('#545e63', x, 43, 63, 105, 0.4);
-    s.glass('#abc8cc', x + 6, 54, 51, 39, 0.85);
-    s.glass('#212a2c', x + 18, 112, 29, 4, 0.2);
-  }
-});
-/** Flats for sale, on cards that cover the window. */
-const agency = premises({}, (s, r) => {
-  for (let x = 4; x < 240; x += 42)
-    for (let y = 20; y < 208; y += 44) {
-      s.glass(r.chance(0.5) ? '#fff5cd' : '#feede4', x, y, 38, 40, 0.8);
-      s.glass('#d04230', x + 4, y + 5, 30, 5, 0.8);
-      s.glass('#828984', x + 4, y + 14, 13, 15, 0.4);
-      for (let line = 0; line < 4; line++) s.glass('#666863', x + 20, y + 14 + line * 4, 14, 2, 0.5);
-    }
-});
-/** Lit mirrors and chairs. */
-const salon = premises({}, (s) => {
-  for (let x = 16; x < 230; x += 78) {
-    s.glass('#f8f4db', x, 22, 58, 118, 0.88);
-    s.glass('#88968a', x + 4, 28, 50, 106, 0.68);
-    s.glass('#372c26', x, 110, 58, 54, 0.45);
-  }
-});
-/** Screens that are all switched on. */
-const electronics = premises({}, (s, r) => {
-  for (let x = 6; x < 240; x += 62)
-    for (let y = 28; y < 180; y += 50) {
-      s.glass('#231e1d', x, y, 59, 46, 0.35);
-      s.glass(r.pick(['#5277a0', '#4bb7ad', '#b35b5d']), x + 4, y + 5, 51, 36, 0.8);
-    }
-});
-/** Tool drawers and shelves in a dark garage. */
-const workshop = premises({}, (s) => {
-  s.glass('#383a39', 0, 0, N, N, 0.26);
-  s.glass('#fcd398', 48, 12, 160, 5, 0.8);
-  for (let i = 0; i < 6; i++) {
-    s.glass('#a03827', 12, 90 + i * 16, 96, 14, 0.5);
-    s.glass('#ddddcf', 60, 92 + i * 16, 40, 3, 0.7);
-    s.glass('#181b19', 142, 55 + i * 25, 95, 22, 0.36);
-    s.glass('#595b58', 148, 58 + i * 25, 87, 3, 0.4);
-  }
-});
-
-/** Each card is a layer of the phone's texture and the back wall of the desktop's shops. */
-const CARD_OF: Record<Display, (s: Sheet, r: Rand) => void> = {
-  convenience: shelves(['#b8443a', '#d8b04a', '#3f7a68', '#e6dcc6', '#a65a34', '#5d7fa0'], 7),
-  supermarket: shelves(['#c3564a', '#e0b85a', '#6a9a86', '#f0e6d0'], 9),
-  pharmacy,
-  medicine,
-  'fast-food': menus(false, '#b83422'),
-  coffee: menus(true, '#242824'),
-  teahouse,
-  'roast-meat': roastMeat,
-  bakery,
-  bank,
-  agency,
-  salon,
-  clothes,
-  electronics,
-  workshop,
-  shutter: shutter('#80908c'),
-};
-const CARDS = DISPLAYS.map((display) => CARD_OF[display]);
-/** All cards on one sheet, four to a row. */
-export function shopTexture() {
-  return canvas(1024, 1024, (g) => {
-    const r = rng(2019);
-    const rect = (c: string, x: number, y: number, w: number, h: number) => fill(g, c, x, y, w, h);
-    for (const [i, paint] of CARDS.entries()) {
-      g.save();
-      g.translate((i % 4) * N, Math.floor(i / 4) * N);
-      g.beginPath();
-      g.rect(0, 0, N, N);
-      g.clip();
-      paint({ wall: rect, glass: rect }, r);
-      g.restore();
-    }
-  });
 }
 
 const same = (paint: (s: Sheet, r: Rand) => void, times: number) => Array.from({ length: times }, () => paint);
@@ -319,15 +135,15 @@ export const PANES = {
   forest: { layer: 11, looks: 1 },
   home: { layer: 12, looks: 5 },
   office: { layer: 22, looks: 2 },
-  shop: { layer: 26, looks: CARDS.length },
-  campus: { layer: 26 + CARDS.length, looks: 2 },
+  shop: { layer: 26, looks: pages + 1 },
+  campus: { layer: 26 + pages + 1, looks: 2 },
 } as const;
 const WINDOWS = [
   ...same(home(false), 5),
   ...same(home(true), 5),
   ...same(office(false), 2),
   ...same(office(true), 2),
-  ...CARDS.map(shop),
+  ...Array.from({ length: pages + 1 }, () => null),
   ...same(campus(false), 2),
   ...same(campus(true), 2),
 ];
@@ -350,7 +166,8 @@ const fill = (g: Brush, c: string, x: number, y: number, w: number, h: number) =
   g.fillRect(x, y, w, h);
 };
 
-export function paneTexture(surfaces: Surfaces, size: number): DataArrayTexture {
+export async function paneTexture(surfaces: Surfaces, size: number) {
+  const image = await windows();
   const layers = 1 + SURFACES.length + WINDOWS.length;
   const page = size * size * 4;
   const data = new Uint8Array(page * layers);
@@ -385,9 +202,11 @@ export function paneTexture(surfaces: Surfaces, size: number): DataArrayTexture 
   };
   for (const [i, paint] of WINDOWS.entries()) {
     sheet.wall(grey(246), 0, 0, N, N);
-    paint(sheet, r);
+    const layer = 1 + SURFACES.length + i;
+    if (paint) paint(sheet, r);
+    else shopPage(sheet, colour, image, layer - PANES.shop.layer);
     const [c, m] = [colour, mask].map((g) => g.getImageData(0, 0, size, size).data);
-    const to = (1 + SURFACES.length + i) * page;
+    const to = layer * page;
     // canvas rows run downwards and texture rows run upwards
     for (let y = 0; y < size; y++)
       for (let x = 0; x < size; x++) {
@@ -398,6 +217,7 @@ export function paneTexture(surfaces: Surfaces, size: number): DataArrayTexture 
         data[q + 3] = m[p];
       }
   }
+  image.close();
   const t = new DataArrayTexture(data, size, size, layers);
   return Object.assign(t, {
     format: RGBAFormat,

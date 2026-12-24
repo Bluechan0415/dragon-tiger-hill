@@ -48,7 +48,7 @@ import { shopTexture } from '../../core/rendering/panes';
 import { U } from '../../core/rendering/shared-uniforms';
 import type { Surf } from '../../core/rendering/textures';
 import { foliageAtlas, noiseTexture, surfaces } from '../../core/rendering/textures';
-import { SHUTTER } from '../../logic/shops';
+import { SHUTTER, SHOP_COLS, SHOP_ROWS } from '../../logic/shops';
 import { glowTex, heightTex, openness, relief, ripples, sparkTex, wetness } from '../atmosphere/lightmap';
 import { signAtlas } from '../buildings/signs';
 import { BOUNDS, SIZE } from '../layout';
@@ -159,7 +159,8 @@ const person =
 export async function createStandardMaterials(o: MatOptions) {
   const N = noiseTexture(256),
     S = await surfaces(o.texSize),
-    signs = signAtlas(),
+    signs = await signAtlas(),
+    shops = await shopTexture(),
     leaves = foliageAtlas(),
     streaks = neonStreaks(o.reflectSamples);
   const wp = positionWorld,
@@ -314,21 +315,20 @@ export async function createStandardMaterials(o: MatOptions) {
       T = normalize(cross(vec3(0, 1, 0), n).add(vec3(1e-4, 0, 0)));
     // interior mapping: intersect the view ray with an imaginary room behind each pane
     // The phone's painted window layers double as the back and side walls of a room on desktop.
-    const shops = shopTexture();
     const card = floor(aux.w.add(0.5));
     const trade = (along: Nd, y: Nd) => {
-      const tile = vec2(card.mod(4), floor(card.div(4)));
-      const at = vec2(fract(along.div(cw)), oneMinus(y.div(ch)))
+      const tile = vec2(card.mod(SHOP_COLS), floor(card.div(SHOP_COLS)));
+      const at = vec2(fract(along.div(cw)), oneMinus(saturate(y.sub(c.y).div(wh).add(0.5))))
         .mul(0.96)
         .add(0.02);
-      return texture(shops, tile.add(at).div(4)).rgb;
+      return texture(shops, tile.add(at).div(vec2(SHOP_COLS, SHOP_ROWS))).rgb;
     };
     const room = Fn(() => {
       const v = normalize(wp.sub(cameraPosition)),
         dx = dot(v, T),
         dy = v.y,
         dz = max(dot(v, n).negate(), 0.03),
-        depth = 3.6;
+        depth = select(kind.equal(2), 1.45, 3.6);
       const tx = select(dx.greaterThan(0), cw.sub(f.x), f.x).div(max(abs(dx), 1e-3)),
         ty = select(dy.greaterThan(0), ch.sub(f.y), f.y).div(max(abs(dy), 1e-3)),
         tz = float(depth).div(dz),
@@ -464,7 +464,7 @@ export async function createStandardMaterials(o: MatOptions) {
         avg,
         lod,
       );
-    slots.emissiveNode = em.mul(select(kind.equal(2), U.night.mul(0.6).add(0.62), U.night.mul(0.79).add(0.26))).add(
+    slots.emissiveNode = em.mul(select(kind.equal(2), U.night.mul(0.87).add(0.33), U.night.mul(0.79).add(0.26))).add(
       mix(wall2, winCol, M)
         .mul(cityGlow(wp, normalWorld, 1))
         .mul(ground),

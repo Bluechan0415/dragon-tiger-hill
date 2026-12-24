@@ -1,8 +1,10 @@
 /**
- * Every shop sign, street plate and road legend in the game, painted onto one atlas. The names from OpenStreetMap are only
+ * Every shop sign, street plate and road legend in the game, painted onto one atlas. Surveyed businesses only appear as
  * scenery. The two businesses that the story uses are invented.
  */
 import shopData from '../../assets/shops.json';
+import marks from '../../assets/shops/marks.json';
+import { attachment } from '../../core/attachment';
 import { canvas } from '../../core/rendering/textures';
 
 interface SignDef {
@@ -11,23 +13,17 @@ interface SignDef {
   c: string;
   bg: string;
   accent?: string;
+  mark?: number;
   style?: 'box';
 }
 /** The colours of a fascia: the board, its letters and the stripes along its edges. */
 type Livery = readonly [bg: string, c: string, accent: string];
-/** Chains are known by their colours. */
-const CHAINS: Partial<Record<string, Livery>> = {
-  '7-Eleven': ['#f6f4e9', '#006b4a', '#ef6524'],
-  'Circle K': ['#c91a2d', '#fff8e7', '#ffa628'],
-  Mannings: ['#ee621c', '#ffffec', '#f6e1ae'],
-  Wellcome: ['#c0141d', '#fff3dc', '#ffc400'],
-  Watsons: ['#007f85', '#ffffff', '#aadb4b'],
-  PARKnSHOP: ['#00538b', '#ffffff', '#ffcd29'],
-  "McDonald's": ['#193f33', '#ffc849', '#ffc849'],
-  'Centaline Property': ['#b91024', '#ffeccd', '#ebcb8a'],
-  'Midland Realty': ['#103d81', '#ffd239', '#ffd239'],
-  Fairwood: ['#ed5915', '#fff8ed', '#fdd025'],
-  Starbucks: ['#174733', '#fff6e0', '#ecdfbb'],
+const PAINT: Partial<Record<string, Livery>> = {
+  山道冰室: ['#13392f', '#fff7d9', '#b1dad0'],
+  群記茶檔: ['#fffbeb', '#ba2522', '#19724c'],
+  "Tang's Roast": ['#ff7928', '#4b2019', '#753215'],
+  明星海鮮酒家: ['#ae7143', '#ffd999', '#502923'],
+  錢大媽: ['#ed67a5', '#ffffff', '#9e1545'],
 };
 const INDEPENDENTS: readonly Livery[] = [
   ['#f0e9d8', '#211e1c', '#c03824'],
@@ -41,11 +37,43 @@ const INDEPENDENTS: readonly Livery[] = [
 export const CAFE_SIGN = 0;
 export const COPY_SHOP_SIGN = 1;
 export const TENANTS = shopData.shops.map((s, i) => Object.assign({ id: i + 2 }, s));
+/** Fictional, one-off neighbours. The full names are checked against the survey. */
+const TRADES = [
+  ['果欄', 'fruit'],
+  ['茶檔', 'cha-chaan-teng'],
+  ['五金', 'hardware'],
+  ['餅家', 'bakery'],
+  ['海味', 'seafood'],
+  ['髮廊', 'hair'],
+  ['燒味', 'roast-meat'],
+  ['辦館', 'general'],
+  ['藥行', 'chinese-medicine'],
+  ['時裝', 'clothes'],
+  ['冰室', 'cha-chaan-teng'],
+  ['電器', 'electronics'],
+  ['麵包店', 'bakery'],
+  ['士多', 'convenience'],
+  ['咖啡', 'coffee'],
+];
+const NAMES =
+  '晴渡 岩仔 棠灣 銅雀 汐記 榕巷 朗坡 松仔 藍灣 喜棠 橋仔 柚記 南堤 榕尾 月帆 樂埠 西窗 橙巷 柏浪 星井 藍榕 燕渡'.split(
+    ' ',
+  );
+export const NEIGHBOURS = NAMES.flatMap((_, i) =>
+  TRADES.map(([trade, category], j) => ({
+    id: 2 + TENANTS.length + i * TRADES.length + j,
+    zh: NAMES[(i + j * 7) % NAMES.length] + trade,
+    en: '',
+    category,
+  })),
+);
 export const HORIZONTAL: SignDef[] = [
   { zh: '永發冰室', en: 'WING FAT CAFE', c: '#fff4dc', bg: '#0f5a4c' },
   { zh: '港大影印', en: 'THESIS BINDING', c: '#101010', bg: '#ffd91a' },
-  ...TENANTS.map(({ zh, en, id }) => {
-    const [bg, c, accent] = CHAINS[en] ?? INDEPENDENTS[id % INDEPENDENTS.length];
+  ...[...TENANTS, ...NEIGHBOURS].map(({ zh, en, id }) => {
+    const mark = marks.findIndex((m) => m.name === en);
+    if (mark >= 0) return { zh: zh || en, mark, bg: marks[mark].bg, c: '#fff' };
+    const [bg, c, accent] = PAINT[zh || en] ?? INDEPENDENTS[id % INDEPENDENTS.length];
     return { zh: zh || en, en: zh && zh !== en ? en : '', bg, c, accent };
   }),
 ];
@@ -53,19 +81,23 @@ const HAN = /[\u3400-\u9fff]/u;
 /** A name that reads well from top to bottom: Chinese throughout, and neither one character nor a whole sentence. */
 const SHORT_HAN = /^[\u3400-\u9fff]{2,7}$/u;
 /** Which shops also have a sign over the pavement, by their place in `HORIZONTAL`. */
-const HANGING = [CAFE_SIGN, COPY_SHOP_SIGN, ...TENANTS.filter((s) => SHORT_HAN.test(s.zh)).map((s) => s.id)];
+const HANGING = [
+  CAFE_SIGN,
+  COPY_SHOP_SIGN,
+  ...TENANTS.filter((s) => SHORT_HAN.test(s.zh) || HORIZONTAL[s.id].mark !== undefined).map((s) => s.id),
+];
 const NIGHT = ['#112829', '#26141d', '#20152a'];
 const NEON = ['#ff6555', '#ffca64', '#5fead6', '#ff8ccd'];
 /** Every third one is a lit box in the colours of the shop, and the others are neon on a dark board. */
 export const VERTICAL: SignDef[] = HANGING.map((id, i) => {
   const sign = HORIZONTAL[id];
-  if (i % 3 === 1) return { ...sign, style: 'box' };
+  if (sign.mark !== undefined || i % 3 === 1) return { ...sign, style: 'box' };
   return { ...sign, bg: NIGHT[i % NIGHT.length], c: NEON[i % NEON.length] };
 });
 /** The place of a shop in `VERTICAL`, or -1 if it only has a fascia. */
 export const verticalIndex = (id: number) => HANGING.indexOf(id);
 /** Cells kept for each kind of sign. */
-const ROOM = { fascias: 224, hanging: 80 };
+const ROOM = { fascias: 640, hanging: 176 };
 if (HORIZONTAL.length > ROOM.fascias || VERTICAL.length > ROOM.hanging) throw new Error('Sign atlas full');
 
 const PLATES: SignDef[] = [
@@ -81,10 +113,10 @@ const PLATES: SignDef[] = [
   { zh: '西環海旁', en: 'Harbourfront', c: '#ffffff', bg: '#25637e' },
 ];
 const WIDTH = 2048;
-const HEIGHT = 3072;
+const HEIGHT = 4096;
 /**
- * The part of the atlas a sign is painted on, as a UV rectangle. From the top: 128 fascias, eight plates, the road legends
- * with two more plates beside them, the clock with 48 hanging signs beside it, 96 more fascias and 32 more hanging signs.
+ * The part of the atlas a sign is painted on, as a UV rectangle. From the top: 128 fascias, plates and road legends,
+ * clock and 48 blades, then smaller fascias and the remaining blades.
  */
 export function signUV(kind: 'v' | 'h' | 'p' | 'look' | 'clock' | 'slow', i = 0): [number, number, number, number] {
   let x = 0,
@@ -92,16 +124,16 @@ export function signUV(kind: 'v' | 'h' | 'p' | 'look' | 'clock' | 'slow', i = 0)
     w = 0,
     h = 0;
   if (kind === 'h') {
-    w = 256;
-    h = 64;
-    x = (i % 8) * w;
-    y = Math.floor(i / 8) * h + (i >= 128 ? 1024 : 0);
+    w = i < 128 ? 256 : 128;
+    h = w / 4;
+    x = i < 128 ? (i % 8) * w : ((i - 128) % 16) * w;
+    y = i < 128 ? Math.floor(i / 8) * h : 2048 + Math.floor((i - 128) / 16) * h;
   }
   if (kind === 'v') {
     w = 64;
     h = 256;
-    x = i < 48 ? 512 + (i % 24) * w : (i - 48) * w;
-    y = i < 48 ? 1536 + Math.floor(i / 24) * h : 2816;
+    x = i < 48 ? 512 + (i % 24) * w : ((i - 48) % 32) * w;
+    y = i < 48 ? 1536 + Math.floor(i / 24) * h : 3072 + Math.floor((i - 48) / 32) * h;
   }
   if (kind === 'p') {
     w = 512;
@@ -131,8 +163,9 @@ export function signUV(kind: 'v' | 'h' | 'p' | 'look' | 'clock' | 'slow', i = 0)
   return [(x + p) / WIDTH, (y + h - p) / HEIGHT, (x + w - p) / WIDTH, (y + p) / HEIGHT];
 }
 const rect = (uv: number[]) => [uv[0] * WIDTH, uv[3] * HEIGHT, (uv[2] - uv[0]) * WIDTH, (uv[1] - uv[3]) * HEIGHT];
-export function signAtlas() {
-  return canvas(WIDTH, HEIGHT, (g) => {
+export async function signAtlas() {
+  const sheet = await createImageBitmap(await attachment('shops/marks.webp'));
+  const atlas = canvas(WIDTH, HEIGHT, (g) => {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.lineJoin = 'round';
@@ -152,6 +185,10 @@ export function signAtlas() {
       const [x, y, w, h] = rect(signUV('v', i));
       g.fillStyle = s.bg;
       g.fillRect(x, y, w, h);
+      if (s.mark !== undefined) {
+        g.drawImage(sheet, 384, s.mark * 80, 80, 80, x, y, w, h);
+        return;
+      }
       const n = Array.from(s.zh),
         step = (h - 44) / n.length,
         px = Math.min(w - 16, step * 0.9);
@@ -172,18 +209,31 @@ export function signAtlas() {
         n.forEach((ch, k) => glow(ch, x + w / 2, y + 26 + step * (k + 0.5), s.c, px));
       }
     });
-    const board = (s: SignDef, r: number[], serif = false) => {
+    const board = (s: SignDef, r: number[], serif = false, variant = 0) => {
       const [x, y, w, h] = r;
       g.fillStyle = s.bg;
       g.fillRect(x, y, w, h);
-      if (s.accent) {
+      if (s.mark !== undefined) {
+        g.drawImage(sheet, 0, s.mark * 80, 384, 80, x, y, w, h);
+        return;
+      }
+      if (s.accent && variant === 1) {
+        g.strokeStyle = s.accent;
+        g.lineWidth = 1.4;
+        g.strokeRect(x + 3, y + 3, w - 6, h - 6);
+      } else if (s.accent) {
         g.fillStyle = s.accent;
         g.fillRect(x, y, w, 3);
         g.fillRect(x, y + h - 3, w, 3);
       }
       g.fillStyle = s.c;
-      const face = HAN.test(s.zh) ? '"Chiron Hei HK"' : '"Barlow Semi Condensed"';
-      g.font = `900 ${h * 0.6}px ${face}, sans-serif`;
+      const face =
+        variant === 2
+          ? 'KaiTi, "Chiron Hei HK", serif'
+          : HAN.test(s.zh)
+            ? '"Chiron Hei HK"'
+            : '"Barlow Semi Condensed"';
+      g.font = `${variant === 3 ? 600 : 900} ${h * (s.en ? 0.56 : 0.67)}px ${face}, sans-serif`;
       const room = w * 0.92;
       g.fillText(s.zh, x + w / 2, y + h * (s.en ? 0.39 : 0.5), room);
       if (s.en) {
@@ -191,7 +241,7 @@ export function signAtlas() {
         g.fillText(s.en, x + w / 2, y + h * 0.83, room);
       }
     };
-    HORIZONTAL.forEach((s, i) => board(s, rect(signUV('h', i))));
+    HORIZONTAL.forEach((s, i) => board(s, rect(signUV('h', i)), false, i % 4));
     PLATES.forEach((s, i) => {
       const r = rect(signUV('p', i));
       board(s, r, true);
@@ -262,4 +312,6 @@ export function signAtlas() {
       g.restore();
     }
   });
+  sheet.close();
+  return atlas;
 }

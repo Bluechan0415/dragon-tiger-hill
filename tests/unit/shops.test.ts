@@ -1,22 +1,33 @@
 import { expect, it, vi } from 'vitest';
 
+import licences from '../../references/research/shops/licences.json';
 import source from '../../references/research/shops/shops.json';
 import { GeometryBuilder, type Style, type V3, type V4 } from '../../src/core/geometry/geometry-builder';
 import { COURSES, TARGETS } from '../../src/game/story';
-import { along, clearOfStory, displayFor, matchFronts, SHUTTER } from '../../src/logic/shops';
+import { along, clearOfStory, displayFor, matchFronts, SHUTTER, SPECIALS } from '../../src/logic/shops';
 import { buildCity } from '../../src/world/buildings/city';
-import { HORIZONTAL, VERTICAL, signUV, TENANTS } from '../../src/world/buildings/signs';
-import { roadName, roadsNear } from '../../src/world/layout';
+import { bays } from '../../src/world/buildings/shopfronts';
+import { HORIZONTAL, NEIGHBOURS, VERTICAL, signUV, TENANTS, verticalIndex } from '../../src/world/buildings/signs';
+import { groundY, roadName, roadsNear } from '../../src/world/layout';
 
 vi.mock('../../src/world/atmosphere/lightmap', () => ({ addLight: vi.fn<() => void>() }));
 vi.mock('../../src/i18n', () => ({ m: {} }));
 
 it('uses addressed ground-floor survey entries with names, displays and valid quarter-hour schedules', () => {
-  for (const s of TENANTS) {
+  const surveyed = TENANTS.filter((s) => !s.osm.startsWith('fehd/'));
+  for (const s of surveyed) {
     const r = source.find((row) => row.osm === s.osm);
     expect(r?.roadFrom).toBe('address');
     expect([null, '0', 'G']).toContain(r?.level);
     expect(s.road).toBe(r?.street?.startsWith('般咸道') ? 'BON' : r?.road);
+    expect(r?.hours !== '24/7' || s.duration === 96).toBe(true);
+  }
+  for (const s of TENANTS.filter((shop) => shop.osm.startsWith('fehd/'))) {
+    const record = licences.find((row) => 'fehd/' + row.licence === s.osm);
+    expect(record?.number).toBeGreaterThan(0);
+    expect(record).toMatchObject({ road: s.road, side: s.side, at: s.at, zh: s.zh, en: s.en });
+  }
+  for (const s of TENANTS) {
     expect(s.zh || s.en).toBeTruthy();
     expect(s.zh).not.toMatch(/撚|永發冰室|港大影印/);
     expect(displayFor(s.category)).toBeLessThan(SHUTTER);
@@ -24,12 +35,17 @@ it('uses addressed ground-floor survey entries with names, displays and valid qu
     expect(s.opens).toBeLessThan(96);
     expect(s.duration).toBeGreaterThan(0);
     expect(s.duration).toBeLessThanOrEqual(96);
-    expect(r?.hours !== '24/7' || s.duration === 96).toBe(true);
   }
   expect(TENANTS.find((s) => s.zh === '坤記煲仔小菜')).toMatchObject({ opens: 44, duration: 54 });
   expect(displayFor('vacant')).toBe(SHUTTER);
 });
 
+it('keeps branch IDs and invented names unique', () => {
+  expect(new Set(TENANTS.map((s) => s.osm)).size).toBe(TENANTS.length);
+  const names = new Set(NEIGHBOURS.map((s) => s.zh));
+  expect(names.size).toBe(NEIGHBOURS.length);
+  for (const s of [...source, ...licences]) expect(names.has(s.zh ?? '')).toBe(false);
+});
 const bay = (at: number, side = 1, road = 'DVR') => ({ at, side, road });
 it('matches on the same side and block, keeps order and leaves excess bays vacant', () => {
   const slots = [bay(110), bay(20), bay(-23), bay(35), bay(130, -1), bay(95, 1, 'PFL')];
@@ -43,6 +59,14 @@ it('matches on the same side and block, keeps order and leaves excess bays vacan
   expect(matchFronts([bay(151)], [bay(149)]).size).toBe(0);
 });
 
+it('gives each featured shop its own window, including aliases at different addresses', () => {
+  const displays = SPECIALS.map(([name, category]) => displayFor(category, name));
+  expect(new Set(displays).size).toBe(SPECIALS.length);
+  for (const id of displays) expect(id).toBeLessThan(SHUTTER);
+  const branches = TENANTS.filter((s) => s.en === '759 Store');
+  expect(branches).toHaveLength(2);
+  expect(branches.map((s) => HORIZONTAL[s.id].mark)).toEqual([expect.any(Number), HORIZONTAL[branches[0].id].mark]);
+});
 it('keeps the story and every checkpoint clear of real names', () => {
   for (const { x, z } of Object.values(TARGETS)) expect(clearOfStory(x, z)).toBe(false);
   for (const [x, , z] of Object.values(COURSES).flat()) expect(clearOfStory(x, z)).toBe(false);
@@ -70,16 +94,46 @@ it('keeps neon, fascia, transport and road lettering in separate atlas cells', (
 
 it('installs the right signs on the built streets and retains the two fictional boards', () => {
   const signs = new Set<number>();
+  const blades = new Set<number>();
   const order = new Map<string, { at: number; survey: number }[]>();
+  const displays = new Map<string, { at: number; card: number }[]>();
+  const clearances: number[] = [];
+  const daytime = new Map<string, boolean[]>();
   class Survey extends GeometryBuilder {
     override quad(s: Style, a: V3, b: V3, _c: V3, _d: V3, uv?: V4) {
+      if (s.mat === 'facade' && s.a?.[2] === 2) {
+        const [x, , z] = this.world(0, 0, 0);
+        const slot = bays.find((p) => p.x === x && p.z === z);
+        if (!slot) throw new Error('Shop outside a bay');
+        if (!s.d) throw new Error('Missing shop window dimensions');
+        const [, height, width, glass] = s.d;
+        const sill = a[1] + 0.45 * height - glass / 2;
+        for (const dx of [-width / 2, 0, width / 2]) {
+          const [px, py, pz] = this.world(dx, sill, 0.4);
+          clearances.push(py - groundY(px, pz));
+        }
+        const [opens, duration, , card] = s.a;
+        const row = daytime.get(slot.road) ?? [];
+        row.push(card !== SHUTTER && (52 + 96 - Math.round(opens * 255)) % 96 < Math.round(duration * 255));
+        daytime.set(slot.road, row);
+        const key = slot.road + slot.side;
+        const fronts = displays.get(key) ?? [];
+        fronts.push({ at: slot.at, card });
+        displays.set(key, fronts);
+      }
       if (s.mat !== 'sign' || !uv) return;
       const id = HORIZONTAL.findIndex((_, i) => signUV('h', i)[0] === uv[0] && signUV('h', i)[1] === uv[1]);
-      if (id < 0) return;
+      if (id < 0) {
+        const blade = VERTICAL.findIndex((_, i) => signUV('v', i)[0] === uv[0] && signUV('v', i)[1] === uv[1]);
+        if (blade >= 0) blades.add(blade);
+        return;
+      }
       expect(signs.has(id)).toBe(false);
       signs.add(id);
       if (id < 2) return;
       const store = TENANTS[id - 2];
+      expect(s.a?.[3]).toBe((store?.duration ?? 0) / 255);
+      if (!store) return;
       const [x, , z] = this.world((a[0] + b[0]) / 2, 0, 0);
       const near = roadsNear(x, z, 20).find((n) => roadName(n.road, n.i).id === store.road);
       expect(near?.side, store.osm).toBe(store.side);
@@ -94,6 +148,22 @@ it('installs the right signs on the built streets and retains the two fictional 
     override add() {}
   }
   buildCity(new Survey(), 1);
+  expect(Math.min(...clearances)).toBeGreaterThan(0.25);
+  for (const street of ['QRW', 'DVR', 'CEN', 'WAT']) {
+    const row = daytime.get(street) ?? [];
+    expect(row.length, street).toBeGreaterThan(0);
+    expect(row.filter((open) => !open).length * 8, street).toBeLessThanOrEqual(row.length);
+  }
+  for (const [street, fronts] of displays) {
+    fronts.sort((a, b) => a.at - b.at);
+    for (const [i, front] of fronts.entries()) {
+      expect(front.card, street + ' at ' + front.at).not.toBe(fronts[i - 1]?.card);
+    }
+  }
+  for (const id of [...signs].filter((i) => HORIZONTAL[i].mark !== undefined)) {
+    expect(blades.has(verticalIndex(id))).toBe(true);
+    expect(VERTICAL[verticalIndex(id)].mark).toBe(HORIZONTAL[id].mark);
+  }
   expect(signs.size).toBeGreaterThan(120);
   expect(signs.has(0) && signs.has(1)).toBe(true);
   for (const row of order.values()) {

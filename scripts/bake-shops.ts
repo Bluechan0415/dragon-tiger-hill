@@ -11,6 +11,7 @@ import { createHash } from 'node:crypto';
 import { z as schema } from 'zod';
 
 import references from '../references/places.json';
+import licences from '../references/research/shops/licences.json';
 import records from '../references/research/shops/shops.json';
 import { clamp, lerp } from '../src/logic/math';
 import { isLadder } from '../src/logic/shops';
@@ -188,7 +189,7 @@ const DAY = 96;
 /** The game has one day that repeats, a Saturday. */
 const SATURDAY = /Sa|Mo-Su|Tu-Su/;
 /** Opening time and duration, in quarter-hours. */
-function hours(s: Entry) {
+function hours(s: Pick<Entry, 'osm' | 'category'> & { hours?: string | null }) {
   if (s.hours === '24/7') return [0, DAY];
   const spell = s.hours?.split(';').find((part) => SATURDAY.test(part)) ?? s.hours;
   const times = Array.from(spell?.matchAll(/(\d\d):(\d\d)/g) ?? [], (m) => Number(m[1]) * 4 + Number(m[2]) / 15);
@@ -201,6 +202,7 @@ function hours(s: Entry) {
 
 /** Typing mistakes in OpenStreetMap. */
 const TYPOS = [
+  ['fairwood', 'Fairwood'],
   ['潮洲', '潮州'],
   ['Siu Hinf', 'Siu Hing'],
   ['Lense Centre', 'Lens Centre'],
@@ -216,7 +218,13 @@ const shops = addressed.flatMap((s) => {
   const [opens, duration] = hours(s);
   const [zh, en] = [corrected(s.zh), corrected(s.en)];
   const category = s.type === 'beauty' ? 'hair' : s.category;
-  return [{ osm, road: roadOf(s), side, at, zh, en, category, opens, duration }];
+  return [{ osm, road: roadOf(s), side, at, zh, en: en === '759' ? '759 Store' : en, category, opens, duration }];
 });
+// Ground-floor FEHD licences, 24 December 2026. The survey's sides take precedence over number parity.
+for (const { licence, road, side, at, zh, en, category } of licences) {
+  const osm = 'fehd/' + licence;
+  const [opens, duration] = hours({ osm, category });
+  shops.push({ osm, road, side, at, zh, en, category, opens, duration });
+}
 await write('src/assets/shops.json', { attribution: ATTRIBUTION, shops });
 process.stdout.write(`${shops.length} street-level shops\n`);

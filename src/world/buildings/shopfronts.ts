@@ -8,9 +8,10 @@ import { along, clearOfStory, displayFor, displayIndex, type Front, matchFronts,
 import { addLight } from '../atmosphere/lightmap';
 import { groundY, roadName, roadsNear } from '../layout';
 import { con, fac, metal } from './facade';
-import { CAFE_SIGN, COPY_SHOP_SIGN, HORIZONTAL, signUV, TENANTS, VERTICAL, verticalIndex } from './signs';
+import { CAFE_SIGN, COPY_SHOP_SIGN, HORIZONTAL, signUV, NEIGHBOURS, TENANTS, VERTICAL, verticalIndex } from './signs';
 
 type Tenant = (typeof TENANTS)[number];
+type Neighbour = (typeof NEIGHBOURS)[number];
 /** A sign that sticks out over the pavement. */
 interface Blade {
   h: number;
@@ -34,6 +35,25 @@ interface Bay extends Front {
   invented?: number;
 }
 export const bays: Bay[] = [];
+const corners: Bay[] = [];
+/** Use the side wall of an existing corner building, just proud of the masonry. */
+function sideWindows(k: GeometryBuilder, w: number, d: number, ry: number, paint: string) {
+  if (Math.abs(Math.sin(ry)) > 0.1) return;
+  const n = Math.floor(d / 5);
+  const width = (d - 1) / n;
+  for (const side of [-1, 1])
+    for (let i = 0; i < n; i++) {
+      const [x, y, z] = k.world(side * (w / 2 + 0.04), 0, (i - (n - 1) / 2) * width);
+      const facing = ry + (side * Math.PI) / 2;
+      const street = roadsNear(x, z, 12).find(
+        (p) => (p.road.id === 'WAT' || p.road.id === 'CEN') && p.side * Math.sin(facing) > 0,
+      );
+      if (!street) continue;
+      const heights = [-0.5, 0, 0.5].map((t) => groundY(x + 0.4 * Math.sin(facing), z + t * width) - y);
+      if (Math.max(...heights) > 0.1 || Math.min(...heights) < -0.65) continue;
+      corners.push({ road: street.road.id, side: street.side, at: z, x, y, z, ry: facing, width, paint });
+    }
+}
 
 /** Height of the ground floor. */
 const STOREY = 4.3;
@@ -58,6 +78,7 @@ export function shopfront(k: GeometryBuilder, r: Rng, w: number, d: number, firs
   const width = w / n;
   const ry = Math.atan2(k.m.elements[8], k.m.elements[10]);
   const paint = r.pick(['#cec7b3', '#aba99f', '#ddcaae', '#c1cdc4']);
+  sideWindows(k, w, d, ry, paint);
   k.box({ ...con, c: hex(paint) }, 0, 0, 0, w, STOREY, d, 'tbs');
   for (let i = 0; i < n; i++) {
     const middle = -w / 2 + width * (i + 0.5);
@@ -106,17 +127,20 @@ function hang(k: GeometryBuilder, ry: number, id: number, { opens, duration }: H
   if (index < 0) return;
   const { bg, c, style } = VERTICAL[index];
   const box = style === 'box';
-  const w = b.h / 4;
-  const reach = b.depth + b.out;
+  const square = VERTICAL[index].mark !== undefined;
+  const w = square ? 1.12 : b.h / 4;
+  const h = square ? w : b.h;
+  // Keep the square lightboxes outside the outer rail of the bamboo scaffold.
+  const reach = square ? 2.85 : b.depth + b.out;
   const z = reach + w / 2;
   const y = Math.max(b.low, climb(k, 0, z) + HEADROOM);
   const lit: Style = { mat: 'sign', a: [opens, b.flick, box ? 1.6 : 2.5, duration] };
   for (const s of [-1, 1]) {
     const [x, e] = [s * 0.13, (s * w) / 2];
-    k.quad(lit, [x, y, z + e], [x, y, z - e], [x, y + b.h, z - e], [x, y + b.h, z + e], signUV('v', index));
+    k.quad(lit, [x, y, z + e], [x, y, z - e], [x, y + h, z - e], [x, y + h, z + e], signUV('v', index));
   }
-  k.box(metal('#2a2d2d'), 0, y - 0.05, z, 0.24, b.h + 0.1, w + 0.06, 'ew');
-  for (const q of [0.2, 0.85]) k.box(metal('#3a3f3e'), 0, y + b.h * q, reach / 2, 0.08, 0.08, reach + 0.2);
+  k.box(metal('#2a2d2d'), 0, y - 0.05, z, 0.24, h + 0.1, w + 0.06, 'ew');
+  for (const q of [0.2, 0.85]) k.box(metal('#3a3f3e'), 0, y + h * q, reach / 2, 0.08, 0.08, reach + 0.2);
   const p = k.world(0, 0, z);
   addLight(p[0], p[2], 10, box ? bg : c, 0.44, { dx: Math.sin(ry), dz: Math.cos(ry), w: w / 2 });
 }
@@ -125,32 +149,84 @@ const INVENTED = new Map([
   [CAFE_SIGN, displayIndex('teahouse')],
   [COPY_SHOP_SIGN, displayIndex('convenience')],
 ]);
+/** Shallow stacks against the jamb, leaving two metres between the display and the kerb. */
+function stock(k: GeometryBuilder, b: Bay, tenant: Tenant | Neighbour) {
+  const { category, en, id } = tenant;
+  const produce = category === 'fruit' || en === 'Wellcome' || en === 'PARKnSHOP';
+  const dried = category === 'seafood';
+  if (!produce && !dried && !['7-Eleven', 'Circle K', '759 Store'].includes(en)) return;
+  const x = (id % 2 ? 1 : -1) * (b.width / 2 - 0.72);
+  const [wx, , wz] = k.world(x, 0, 0.48);
+  const near = roadsNear(wx, wz, 14);
+  if (!near.some((p) => p.road.id === b.road && p.road.walk >= 2.5) || near.some((p) => p.d - p.road.hw < 2)) return;
+  const floor = climb(k, x, 0.28);
+  if (Math.abs(floor) > 0.14 || [-0.44, 0.44].some((dx) => Math.abs(climb(k, x + dx, 0.48) - floor) > 0.04)) return;
+  if (produce || dried) {
+    k.box(metal('#39352c'), x, floor, 0.26, 0.78, 0.53, 0.4, 'bn');
+    k.box(metal(dried ? '#d34e1c' : '#226744'), x, floor + 0.53, 0.26, 0.88, 0.24, 0.44, 'bn');
+    for (let i = 0; i < 3; i++)
+      k.box(
+        metal(dried ? '#c88c4d' : ['#cc3626', '#efab37', '#9eb944'][i]),
+        x + (i - 1) * 0.27,
+        floor + 0.77,
+        0.26,
+        0.25,
+        0.1,
+        0.36,
+        'bn',
+      );
+  } else {
+    for (let i = 0; i < 3; i++) {
+      const y = floor + i * 0.29;
+      k.box(metal(i % 2 ? '#b47942' : '#e6c692'), x, y, 0.26, 0.78, 0.29, 0.4, 'bn');
+      k.box(metal('#f5ecd3'), x, y + 0.07, 0.469, 0.32, 0.14, 0.015, 'tbenw');
+    }
+  }
+}
 /** Draws one bay in its own frame, with the glass at z = 0. */
-function dress(k: GeometryBuilder, b: Bay, shop?: Tenant) {
+function dress(k: GeometryBuilder, b: Bay, display: number, shop?: Tenant | Neighbour) {
   const id = b.invented ?? shop?.id;
   const { width: w, ry } = b;
-  const [opens, duration] = [(shop?.opens ?? 0) / 255, (shop?.duration ?? 96) / 255];
-  const display = shop ? displayFor(shop.category) : (INVENTED.get(id ?? -1) ?? SHUTTER);
+  const real = shop && 'osm' in shop;
+  const [opens, duration] = real ? [shop.opens / 255, shop.duration / 255] : [0, 96 / 255];
+  // On a slope, put a shorter window above a solid plinth, clear of the uphill pavement.
+  const width = w - 0.45;
+  const rise = Math.max(...[-width / 2, 0, width / 2].map((x) => climb(k, x, 0.4)));
+  const base = rise > 0.1 ? rise : 0;
+  const height = STOREY - base;
+  if (base) k.quad(con, [-w / 2, 0, 0], [w / 2, 0, 0], [w / 2, base, 0], [-w / 2, base, 0], [0, 0, w, base]);
   const wall: Style = {
-    ...fac(hex(b.paint), opens, duration, 2, w, STOREY, w - 0.45, 3.12),
+    ...fac(hex(b.paint), opens, duration, 2, w, height, width, 3.12 - base),
     a: [opens, duration, 2, display],
   };
-  k.quad(wall, [-w / 2, 0, 0], [w / 2, 0, 0], [w / 2, STOREY, 0], [-w / 2, STOREY, 0], [0, 0, w, STOREY]);
+  k.quad(wall, [-w / 2, base, 0], [w / 2, base, 0], [w / 2, STOREY, 0], [-w / 2, STOREY, 0], [0, 0, w, height]);
   k.box(metal('#555b59'), 0, 3.21, 0.088, w - 0.24, 0.13, 0.18, 'n');
   if (id === undefined) return;
 
   const edge = w / 2 - 0.15;
-  const hours = { opens, duration: shop ? duration : 0 };
+  const hours = { opens, duration: real ? duration : 0 };
   const fascia: Style = { mat: 'sign', a: [opens, 0, 1.18, hours.duration] };
-  k.quad(fascia, [-edge, 3.35, 0.36], [edge, 3.35, 0.36], [edge, 4.43, 0.36], [-edge, 4.43, 0.36], signUV('h', id));
-  k.box(metal('#33302c'), 0, 3.32, 0.17, w - 0.24, 1.14, 0.34);
+  const branded = HORIZONTAL[id].mark !== undefined;
+  const half = branded ? Math.min(edge, 2.59) : edge;
+  const dh = branded ? half / 4.8 : 0.54;
+  k.quad(
+    fascia,
+    [-half, 3.89 - dh, 0.36],
+    [half, 3.89 - dh, 0.36],
+    [half, 3.89 + dh, 0.36],
+    [-half, 3.89 + dh, 0.36],
+    signUV('h', id),
+  );
+  k.box(metal('#33302c'), 0, 3.32, 0.17, w - 0.24, 1.14, 0.34, 'n');
   // the door jambs stand out from the glass and leave the pavement free
   for (const x of [-w / 2 + 0.1, w / 2 - 0.1]) k.box({ ...con, c: hex(b.paint) }, x, 0, 0.065, 0.2, 3.31, 0.14, 'tbn');
-  if (b.awning && climb(k, 0, 1.35) < 0.23) {
+  if (!branded && b.awning && climb(k, 0, 1.35) < 0.23) {
     const cloth: Style = { mat: 'prop', c: hex(b.awning), a: [0.8, 0, 0.02, 0] };
     k.sheet(cloth, [-edge, 2.85, 1.35], [edge, 2.85, 1.35], [edge, 3.28, 0.23], [-edge, 3.28, 0.23]);
   }
-  const blade = b.blade ?? (id % 2 ? undefined : { h: 4.4, out: 0.8, flick: 0, low: 5, depth: 1.4 });
+  if (shop) stock(k, b, shop);
+  const blade =
+    b.blade ?? (!branded && (!real || id % 2) ? undefined : { h: 4.4, out: 0.8, flick: 0, low: 5, depth: 1.4 });
   if (blade) hang(k, ry, id, hours, blade);
   const p = k.world(0, 0, 1.25);
   addLight(p[0], p[2], 8, '#ffe4b4', 0.32);
@@ -162,19 +238,54 @@ export function placeCopyShop() {
   const bay = bays.find((b) => b.road === 'PFL' && b.at > -120);
   if (bay) bay.invented = COPY_SHOP_SIGN;
 }
-const fit = (free: readonly Bay[]) =>
+const fit = (free: readonly Bay[], tenants = TENANTS) =>
   matchFronts(
     free.filter((b) => clearOfStory(b.x, b.z)),
-    TENANTS,
+    tenants,
   );
 /** The shops of the survey that no bay is left for. */
 export function homeless() {
-  const housed = new Set(fit(bays).values());
-  return TENANTS.filter((shop) => !housed.has(shop));
+  // Only the original survey determines the solid shophouses and the navigation mesh.
+  const survey = TENANTS.filter((s) => !s.osm.startsWith('fehd/'));
+  const housed = new Set(fit(bays, survey).values());
+  return survey.filter((shop) => !housed.has(shop));
 }
 /** Moves the shops in and draws every bay. */
 export function dressShopfronts(k: GeometryBuilder) {
-  const shops = fit(bays.filter((b) => b.invented === undefined));
-  for (const b of bays) k.at(b.x, b.y, b.z, b.ry, () => dress(k, b, shops.get(b)));
+  bays.push(...corners);
+  corners.length = 0;
+  const free = bays.filter((b) => b.invented === undefined);
+  const shops = new Map<Bay, Tenant | Neighbour>(fit(free));
+  const views = new Map<Bay, number>();
+  const available = [...NEIGHBOURS];
+  for (const row of Map.groupBy(free, (b) => b.road + b.side).values()) {
+    row.sort((a, b) => a.at - b.at);
+    for (const [i, b] of row.entries()) {
+      if (shops.has(b)) continue;
+      const next = shops.get(row[i + 1]),
+        prev = shops.get(row[i - 1]);
+      const at = available.findIndex((s) =>
+        [prev, next].every((n) => !n || displayFor(n.category) !== displayFor(s.category)),
+      );
+      if (at < 0) throw new Error('No shopfront left');
+      const [neighbour] = available.splice(at, 1);
+      shops.set(b, neighbour);
+    }
+    let previous = -1;
+    for (const b of row) {
+      const tenant = shops.get(b);
+      if (!tenant) continue;
+      const name = tenant.en || tenant.zh;
+      const base = displayFor(tenant.category, name);
+      const alternate = displayFor(tenant.category, name, 1);
+      const view = previous === base ? alternate : previous === alternate ? base : tenant.id % 2 ? alternate : base;
+      views.set(b, view);
+      previous = view;
+    }
+  }
+  for (const b of bays)
+    k.at(b.x, b.y, b.z, b.ry, () =>
+      dress(k, b, views.get(b) ?? INVENTED.get(b.invented ?? -1) ?? SHUTTER, shops.get(b)),
+    );
   bays.length = 0;
 }

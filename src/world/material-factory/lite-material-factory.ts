@@ -199,9 +199,9 @@ export async function createLiteMaterials(lamps: Lamps, size: number, soft: bool
         })();
   const N = noiseTexture(256);
   const S = await surfaces(size);
-  const signs = signAtlas();
+  const signs = await signAtlas();
   const leaves = foliageAtlas();
-  const panes = paneTexture(S, size);
+  const panes = await paneTexture(S, size);
   const wp = positionWorld;
   const vc = attribute('color', 'vec4');
   const tag = attribute('tag', 'vec4');
@@ -232,7 +232,7 @@ export async function createLiteMaterials(lamps: Lamps, size: number, soft: bool
     const lit = step(h, tag.z.mul(U.night.mul(0.85).add(0.1))).mul(oneMinus(shop));
     const look = select(
       shop.greaterThan(0.5),
-      mix(float(PANES.shop.layer + SHUTTER).sub(layer), 0, trading(tag.w, tag.z).mul(nameVisible(tag.z))),
+      mix(float(PANES.shop.layer + PANES.shop.looks - 1).sub(layer), 0, trading(tag.w, tag.z).mul(nameVisible(tag.z))),
       floor(fract(h.mul(91.7)).mul(looks)).add(lit.mul(looks)),
     );
     const t = texture(panes, uv())
@@ -254,7 +254,7 @@ export async function createLiteMaterials(lamps: Lamps, size: number, soft: bool
       t.rgb
         .mul(glow)
         .mul(fract(h.mul(457.3)).mul(0.6).add(0.55))
-        .mul(select(shop.greaterThan(0.5), U.night.mul(0.6).add(0.55), U.night.mul(0.75).add(0.25))),
+        .mul(select(shop.greaterThan(0.5), U.night.mul(0.95).add(0.14), U.night.mul(0.75).add(0.25))),
       pane,
     );
     const high = varying(normalAbove());
@@ -622,11 +622,22 @@ function createLitePackingStrategy(S: Record<Surface, { metres: number }>): Geom
     }
     if (p.mat === 'facade') {
       const kind = KINDS[Math.round(aux[2])] ?? PANES.home;
+      if (kind === PANES.shop) {
+        const card = aux[3];
+        const corner = card === SHUTTER ? 0 : card % 4;
+        return {
+          layer: kind.layer + (card === SHUTTER ? kind.looks - 1 : Math.floor(card / 4)),
+          u: ((corner % 2) + 0.012 + (u / d[i * 4]) * 0.976) / 2,
+          v: (1 - Math.floor(corner / 2) + 0.012 + (v / d[i * 4 + 1]) * 0.976) / 2,
+          tag: [kind.looks / 255, aux[1], aux[0]],
+          alpha: 0,
+        };
+      }
       return {
         layer: kind.layer + aux[3],
         u: u / d[i * 4],
         v: v / d[i * 4 + 1],
-        tag: [kind.looks / 255, aux[1], kind === PANES.shop ? aux[0] : (aux[0] * 997) % 1],
+        tag: [kind.looks / 255, aux[1], (aux[0] * 997) % 1],
         alpha: 0,
       };
     }
