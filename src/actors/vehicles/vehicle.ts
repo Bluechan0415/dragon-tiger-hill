@@ -14,7 +14,7 @@ import { EVERYTHING, GROUP, groups } from '../../core/physics';
 import { lean, steerLimit } from '../../logic/gait';
 import { clamp, damp, lerp } from '../../logic/math';
 import type { Kind, Model } from './vehicle-model-factory';
-import type { WheelPool } from './wheel-instance-pool';
+import type { WheelInstancePool } from './wheel-instance-pool';
 
 export interface Controls {
   throttle: number;
@@ -261,7 +261,7 @@ export class Vehicle {
   }
 
   /** Adds this vehicle's wheels to the ones drawn this frame. */
-  writeWheels(pool: WheelPool, near: boolean) {
+  writeWheels(pool: WheelInstancePool, near: boolean) {
     m4.compose(this.position, this.rotation, new Vector3(1, 1, 1));
     const detail = near ? (this.blurred ? 'fast' : 'still') : 'far';
     // a scooter turns by leaning, and its fork does not swing round with the wheel

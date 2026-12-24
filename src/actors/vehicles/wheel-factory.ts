@@ -298,7 +298,7 @@ function rail(k: Kit, around: number) {
 
 /** Up close, up close at speed, and from a distance. */
 export type Detail = 'still' | 'fast' | 'far';
-export function buildWheel(design: WheelDesign, detail: Detail): BufferGeometry {
+export function createWheelGeometry(design: WheelDesign, detail: Detail): BufferGeometry {
   const k = new Kit(0);
   const around = detail === 'far' ? 20 : 48;
   if (design === 'rail') rail(k, around);

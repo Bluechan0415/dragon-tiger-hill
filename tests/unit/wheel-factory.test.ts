@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildWheel, DESIGN_NAMES } from '../../src/actors/vehicles/wheel-factory';
+import { createWheelGeometry, DESIGN_NAMES } from '../../src/actors/vehicles/wheel-factory';
 
 describe('wheels', () => {
   it.each(DESIGN_NAMES.flatMap((d) => (['still', 'fast', 'far'] as const).map((detail) => [d, detail] as const)))(
     '%s, %s: round, centred on the axle and light enough to draw by the dozen',
     (design, detail) => {
-      const g = buildWheel(design, detail);
+      const g = createWheelGeometry(design, detail);
       const p = g.getAttribute('position');
       const rim = Array.from({ length: 20 }, () => 0);
       for (let i = 0; i < p.count; i++) {

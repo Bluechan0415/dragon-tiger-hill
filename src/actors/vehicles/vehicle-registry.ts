@@ -4,7 +4,7 @@ import { Group, type Material, type Vector3 } from 'three/webgpu';
 
 import { type Controls, IDLE, Vehicle } from './vehicle';
 import { buildFleet, type Kind } from './vehicle-model-factory';
-import { WheelPool } from './wheel-instance-pool';
+import { WheelInstancePool } from './wheel-instance-pool';
 
 /** Vehicles have dissolved into the distance by here, in metres. Trams are bigger and keep to a timetable. */
 export const CAR_REACH = 230;
@@ -18,7 +18,7 @@ export class Garage {
   readonly group = new Group();
   readonly all: Vehicle[] = [];
   private readonly fleet: ReturnType<typeof buildFleet>;
-  private readonly wheels: WheelPool;
+  private readonly wheelPool: WheelInstancePool;
 
   constructor(
     private readonly world: World,
@@ -26,7 +26,7 @@ export class Garage {
     lite: boolean,
   ) {
     this.fleet = buildFleet(lite);
-    this.wheels = new WheelPool(this.group, material, WHEEL_REACH);
+    this.wheelPool = new WheelInstancePool(this.group, material, WHEEL_REACH);
   }
 
   spawn(kind: Kind, x: number, y: number, z: number, heading: number, simulated: boolean): Vehicle {
@@ -89,7 +89,7 @@ export class Garage {
    * everything between the last two physics steps.
    */
   sync(dt: number, eye: Vector3, share = 1, part = 1) {
-    this.wheels.clear();
+    this.wheelPool.clear();
     for (const v of this.all) {
       v.sync(dt, part);
       const away = v.position.distanceTo(eye);
@@ -97,8 +97,8 @@ export class Garage {
       // never nearer on a slow machine: the shape of a car is easy to see, and the processor gains nothing
       v.mesh.geometry = away > 40 ? v.model.far : v.model.geometry;
       v.mesh.visible = from < 420;
-      if (from < WHEEL_REACH + 3) v.writeWheels(this.wheels, away < WHEEL_DETAIL);
+      if (from < WHEEL_REACH + 3) v.writeWheels(this.wheelPool, away < WHEEL_DETAIL);
     }
-    this.wheels.commit();
+    this.wheelPool.commit();
   }
 }
