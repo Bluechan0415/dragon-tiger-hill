@@ -9,7 +9,7 @@ import { directions } from '../actors/vehicles/road-network';
 import { Traffic } from '../actors/vehicles/traffic';
 import type { Controls, Vehicle } from '../actors/vehicles/vehicle';
 import { VehicleRegistry } from '../actors/vehicles/vehicle-registry';
-import { castWorld, createPhysics } from '../core/physics';
+import { castWorld, createPhysics, GROUP } from '../core/physics';
 import { fading } from '../core/rendering/detail';
 import { detectTier, type Quality, type Tier, TIERS } from '../core/rendering/quality';
 import { Graphics } from '../core/rendering/renderer';
@@ -904,6 +904,14 @@ export class Game {
     return this.director.quarry?.car === car || this.police.units.some((u) => u.car === car);
   }
 
+  /** Whether a wall or a railing stands between a vehicle and a place beside it. */
+  private fenced({ x, y, z }: Vector3, toX: number, toZ: number) {
+    const [dx, dz] = [toX - x, toZ - z];
+    const d = Math.hypot(dx, dz);
+    const dir = { x: dx / d, y: 0, z: dz / d };
+    return castWorld(this.physics, { x, y: y + 0.8, z }, dir, d + 0.35, GROUP.world | GROUP.prop) !== null;
+  }
+
   private interact(intent: Intent) {
     // on the way somewhere already, perhaps back to a checkpoint
     if (this.afterFade) return;
@@ -917,6 +925,7 @@ export class Game {
           (x, z) =>
             beyond(x, z) > -0.5 ||
             FOOTPRINTS.some((f) => clearance(f, x, z) < 0) ||
+            this.fenced(v.position, x, z) ||
             this.vehicleRegistry.all.some(
               (c) => c !== v && Math.abs(c.position.y - p.y) < 3 && beside(c, { x, z }) < 0.3,
             ),

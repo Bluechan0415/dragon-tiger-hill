@@ -92,9 +92,15 @@ interface P3 {
   y: number;
   z: number;
 }
-/** Distance to the first static surface along a normalised direction, or null. */
-export function castWorld(world: PhysicsWorld, from: P3, dir: P3, max: number): number | null {
+/** Distance to the first static surface along a normalised direction, or null. Railings only count if `what` has them. */
+export function castWorld(
+  world: PhysicsWorld,
+  from: P3,
+  dir: P3,
+  max: number,
+  what: number = GROUP.world,
+): number | null {
   Object.assign(ray.origin, from);
   Object.assign(ray.dir, dir);
-  return world.castRay(ray, max, true, undefined, groups(EVERYTHING, GROUP.world))?.timeOfImpact ?? null;
+  return world.castRay(ray, max, true, undefined, groups(EVERYTHING, what))?.timeOfImpact ?? null;
 }

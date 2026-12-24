@@ -105,6 +105,20 @@ test('getting off beside a minibus leaves you next to it, not inside', async ({ 
   expect(seen.again).toBe('scooter');
 });
 
+test('getting off beside a railing leaves you on this side of it', async ({ page, play }) => {
+  await forecourt(page, play);
+  const z = await page.evaluate(() => {
+    const { game, lab } = window;
+    // the railing of the courtyard runs along z = -43.2, with a long drop behind it
+    game.player.board(game.vehicleRegistry.spawn('scooter', 98, 55.6, -42.4, Math.PI / 2, true));
+    lab.run(3);
+    lab.press();
+    lab.run(30);
+    return game.player.position.z;
+  });
+  expect(z).toBeGreaterThan(-43.2);
+});
+
 test('only a vehicle within reach that has all but stopped can be taken', async ({ page, play }) => {
   await forecourt(page, play);
   const seen = await page.evaluate(() => {
