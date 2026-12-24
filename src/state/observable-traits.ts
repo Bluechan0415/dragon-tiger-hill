@@ -52,6 +52,13 @@ export const world = createWorld(
   Boot,
 );
 
+/** Returns true when every key in `patch` already matches `current` by `Object.is`. */
+export function unchanged(current: object | undefined, patch: object): boolean {
+  if (!current) return false;
+  for (const [k, v] of Object.entries(patch)) if (!Object.is(Reflect.get(current, k), v)) return false;
+  return true;
+}
+
 /** Shows a message long enough to read it, then clears it on the game clock. */
 export function notify(title: Text, body: Text = blank, tone: 'info' | 'good' | 'bad' = 'info') {
   world.set(Notice, { title, body, tone, seconds: 2.6 + body().length * 0.07 });

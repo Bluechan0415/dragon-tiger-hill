@@ -38,6 +38,7 @@ import {
   Prompt,
   Ride,
   Stance,
+  unchanged,
   Vitals,
   Whereabouts,
   Atlas,
@@ -1024,7 +1025,8 @@ export class Game {
     if (this.police.paid) notify(m.bribe_done, m.bribe_done_body, 'good');
     const cooled = cool(this.police.paid ? eased(heat) : heat, dt, seen);
     const storm = stormFor(cooled.points, this.director.forecast);
-    state.set(HeatState, { ...cooled, storm });
+    const nextHeat = { ...cooled, storm };
+    if (!unchanged(heat, nextHeat)) state.set(HeatState, nextHeat);
     const held = arrest(vit.arrest, dt, {
       distance: heat.points > 0 ? this.police.nearest : Infinity,
       speed: player.speed,
@@ -1035,7 +1037,8 @@ export class Game {
     health -= vit.health - (state.get(Vitals)?.health ?? vit.health);
     if (health < 100 && this.unhurt > 5) health = Math.min(100, health + dt * 9);
     U.hurt.value = damp(U.hurt.value, clamp((60 - health) / 60) + held * 0.4, 5, dt);
-    state.set(Vitals, { health: Math.max(0, health), arrest: held });
+    const nextVitals = { health: Math.max(0, health), arrest: held };
+    if (!unchanged(state.get(Vitals), nextVitals)) state.set(Vitals, nextVitals);
     if (held >= 1) this.fall('nicked');
     else if (health <= 0 || drowned) this.fall('wiped');
   }
@@ -1185,10 +1188,12 @@ export class Game {
     }
     prompt = this.jobs.prompt() ?? this.businesses.prompt() ?? prompt;
     const unarmed = dry(this.combat.arms);
-    if (held) state.set(Prompt, { text: m.kick_free, kick: true });
-    else if (unarmed && this.gunmen.standing.some((g) => g.person.root.position.distanceTo(p) < KICK.reach))
-      state.set(Prompt, { text: m.kick_him, kick: true });
-    else state.set(Prompt, { text: prompt, kick: false });
+    const nextPrompt = held
+      ? { text: m.kick_free, kick: true }
+      : unarmed && this.gunmen.standing.some((g) => g.person.root.position.distanceTo(p) < KICK.reach)
+        ? { text: m.kick_him, kick: true }
+        : { text: prompt, kick: false };
+    if (!unchanged(state.get(Prompt), nextPrompt)) state.set(Prompt, nextPrompt);
   }
   /** Kicks an officer, one of the crew or a bystander, in that order. It always works on an officer close enough to grab you. */
   private kick() {
@@ -1359,25 +1364,25 @@ export class Game {
     const { player } = this;
     const v = player.vehicle;
     const p = player.position;
-    state.set(Clock, { minutes: Math.floor(this.world.sky.minutes) });
-    state.set(
-      Ride,
-      v
-        ? {
-            name: v.model.name,
-            zh: v.model.zh,
-            kind: v.kind,
-            speed: Math.round(Math.abs(v.speed) * 3.6),
-            health: Math.round(v.health),
-            tuned: this.audio.station,
-            // on its side, or the throttle held for a while with nothing to show for it
-            stuck: this.struggle > 1.5 || UP.clone().applyQuaternion(v.rotation).y < 0.5,
-          }
-        : { name: '', zh: '', kind: '', speed: 0, health: 100, tuned: this.audio.station, stuck: false },
-    );
+    const nextClock = { minutes: Math.floor(this.world.sky.minutes) };
+    if (!unchanged(state.get(Clock), nextClock)) state.set(Clock, nextClock);
+    const nextRide = v
+      ? {
+          name: v.model.name,
+          zh: v.model.zh,
+          kind: v.kind,
+          speed: Math.round(Math.abs(v.speed) * 3.6),
+          health: Math.round(v.health),
+          tuned: this.audio.station,
+          // on its side, or the throttle held for a while with nothing to show for it
+          stuck: this.struggle > 1.5 || UP.clone().applyQuaternion(v.rotation).y < 0.5,
+        }
+      : { name: '', zh: '', kind: '', speed: 0, health: 100, tuned: this.audio.station, stuck: false };
+    if (!unchanged(state.get(Ride), nextRide)) state.set(Ride, nextRide);
     this.aloft = v || player.grounded ? 0 : this.aloft + dt;
     // as long as the umbrella needs, and too long for a kerb
-    state.set(Stance, { doing: player.mode === 'glide' ? 'glide' : this.aloft > 0.18 ? 'air' : 'stand' });
+    const nextStance = { doing: player.mode === 'glide' ? 'glide' : this.aloft > 0.18 ? 'air' : 'stand' } as const;
+    if (!unchanged(state.get(Stance), nextStance)) state.set(Stance, nextStance);
     const place = placeAt(p.x, p.z);
     const near = roadsNear(p.x, p.z, 14)[0];
     const here = place && place.r < 80 ? place : near ? roadName(near.road, near.i) : place;
@@ -1386,7 +1391,8 @@ export class Game {
     this.saved += dt;
     if (this.saved > 1) {
       this.saved = 0;
-      state.set(Vitals, { cash: useStore.getState().save.cash });
+      const nextCash = { cash: useStore.getState().save.cash };
+      if (!unchanged(state.get(Vitals), nextCash)) state.set(Vitals, nextCash);
     }
     this.gpsTimer -= dt;
     if (this.gpsTimer < 0) {

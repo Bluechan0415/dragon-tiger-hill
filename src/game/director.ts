@@ -24,7 +24,7 @@ import {
 } from '../logic/mission-machine';
 import { gap, ramDamage } from '../logic/ram';
 import { flow } from '../state/flow-machine';
-import { Camera35, HeatState, notify, Objective, Prompt, world } from '../state/observable-traits';
+import { Camera35, HeatState, notify, Objective, Prompt, unchanged, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
 import type { Gunman, Gunmen } from '../systems/combat/gunmen';
 import type { Effects } from '../systems/presentation/effects';
@@ -418,10 +418,11 @@ export class Director {
     } else if (step.kind === 'cool') this.signal({ type: 'heat', level: heatLevel(world.get(HeatState)?.points ?? 0) });
     const left = this.mission && this.run ? remaining(this.mission, this.run) : null;
     const t = this.target;
-    world.set(Objective, {
+    const nextObj = {
       seconds: left === null ? -1 : Math.ceil(left),
       metres: t ? Math.round(Math.hypot(t.x - p.x, t.z - p.z)) : -1,
-    });
+    };
+    if (!unchanged(world.get(Objective), nextObj)) world.set(Objective, nextObj);
   }
   private nearest(list: readonly Gunman[], p: Vector3) {
     return list
