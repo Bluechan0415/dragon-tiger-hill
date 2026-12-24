@@ -120,7 +120,10 @@ export class Crowd {
     const look = this.looks.get(this.r.pick(CROWD));
     const from = this.nav.wander({ x, y, z }, 1.6);
     const pace = this.r.range(1.05, 1.55);
-    const agent = look && from ? this.nav.enter(from, pace) : null;
+    // two people in the same spot are shoved apart in a single frame, which looks like a jump
+    if (!from || this.walks.some((w) => Math.hypot(w.agent.position().x - from.x, w.agent.position().z - from.z) < 1))
+      return;
+    const agent = look ? this.nav.enter(from, pace) : null;
     if (!look || !agent) return;
     const person = new Person(look);
     this.scene.add(person.root);
