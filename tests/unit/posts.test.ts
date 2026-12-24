@@ -40,8 +40,10 @@ it('uses the same rotated, scaled post in the walking map and Rapier', async () 
 it('keeps collision for the street trees independent of forest detail', () => {
   const materials = { prop: new Material(), leaf: new Material() };
   buildNature(materials, 0.3);
-  const sparse = posts.splice(0);
+  // forest trunks are solid too, but they stay out of the walking map
+  const sparse = posts.splice(0).filter((p) => !p.offMap);
   expect(sparse.length).toBeGreaterThan(50);
   buildNature(materials, 1);
-  expect(posts).toEqual(sparse);
+  expect(posts.filter((p) => !p.offMap)).toEqual(sparse);
+  expect(posts.length).toBeGreaterThan(sparse.length);
 });

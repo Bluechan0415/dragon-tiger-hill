@@ -220,3 +220,16 @@ test('a tram waits at the end of the line and never turns round in front of anyo
   expect(back.dir).toBe(-1);
   expect(back.heading).toBeCloseTo(-Math.PI / 2, 1);
 });
+
+test('the trees on Lung Fu Shan are solid', async ({ play }) => {
+  await play.open();
+  const trunks = await play.page.evaluate(() => {
+    let found = 0;
+    window.game.physics.forEachCollider((c) => {
+      // only cylinders have both, out here
+      if ('halfHeight' in c.shape && 'radius' in c.shape && c.translation().z > 150 && c.radius() > 0.2) found += 1;
+    });
+    return found;
+  });
+  expect(trunks).toBeGreaterThan(150);
+});

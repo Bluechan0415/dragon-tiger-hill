@@ -217,12 +217,13 @@ function plant(density: number) {
         put('street', x, z, 0.78);
     }
   }
-  // Street-level trunks are solid. The later forest depends on quality and cannot enter the shared navigation map.
+  // Every trunk is solid. The later forest depends on quality and cannot enter the shared navigation map.
   for (const kind of ['palm', 'banyan', 'street'] as const) {
     const radius = { palm: 0.25, banyan: 0.55, street: 0.2 }[kind];
     for (const p of plants[kind])
       posts.push({ x: p.x, y: p.y + 2 * p.s, z: p.z, radius: radius * p.s, hy: 2 * p.s, soft: false });
   }
+  const planted = plants.street.length;
   // forest on the slopes of Lung Fu Shan and every unbuilt bank below it
   const gap = 11.5 / Math.sqrt(density);
   for (let z = -120; z < BOUNDS.maxZ - 4; z += gap)
@@ -239,6 +240,8 @@ function plant(density: number) {
       put(r.chance(0.16) ? 'street' : 'forest', px, pz, r.range(0.95, 1.6), terrainY(px, pz));
       if (r.chance(0.35 * density)) put('shrub', px + 3, pz + 2, r.range(0.9, 1.5), terrainY(px + 3, pz + 2));
     }
+  for (const p of plants.forest.concat(plants.street.slice(planted)))
+    posts.push({ x: p.x, y: p.y + 2 * p.s, z: p.z, radius: 0.22 * p.s, hy: 2 * p.s, soft: false, offMap: true });
   const bark = hex('#5b4a3a');
   const grown = (kind: Exclude<Species, 'palm'>, tint: string) => ({
     wood: decode(trees[kind].wood, false, bark),

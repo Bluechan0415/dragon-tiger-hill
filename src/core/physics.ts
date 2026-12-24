@@ -57,7 +57,7 @@ export function collisionMesh() {
   }
   // An octagon is enough for navigation. Wind the top and the walls outwards for Recast.
   const sides = 8;
-  for (const post of posts) {
+  for (const post of posts.filter((p) => !p.offMap)) {
     const base = positions.length / 3;
     for (const y of [post.y - post.hy, post.y + post.hy])
       for (let i = 0; i < sides; i++) {
@@ -91,7 +91,8 @@ export async function createPhysics(): Promise<PhysicsWorld> {
         .setRotation({ x: 0, y: Math.sin(b.ry / 2), z: 0, w: Math.cos(b.ry / 2) }),
       b.soft,
     );
-  for (const p of posts) fixed(ColliderDesc.cylinder(p.hy, p.radius).setTranslation(p.x, p.y, p.z), p.soft);
+  for (const p of posts)
+    p.collider = fixed(ColliderDesc.cylinder(p.hy, p.radius).setTranslation(p.x, p.y, p.z), p.soft);
   // the edge of the map is solid all the way out and all the way up, so no speed, ramp or umbrella gets past it
   for (const [x, z, nx, nz] of [
     [EDGE.minX, 0, 1, 0],

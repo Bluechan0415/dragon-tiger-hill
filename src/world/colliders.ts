@@ -1,3 +1,4 @@
+import type { Collider } from '@dimforge/rapier3d-compat';
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 
 /** Collects static collision while the world is being drawn, then hands it to Rapier in one go. */
@@ -22,6 +23,10 @@ export interface Post {
   radius: number;
   hy: number;
   soft: boolean;
+  /** Left out of the walking map, for trees whose number depends on the graphics setting. */
+  offMap?: boolean;
+  /** Its shape in the physics world, once there is one. */
+  collider?: Collider;
 }
 export const posts: Post[] = [];
 export function roundPost(
