@@ -66,6 +66,7 @@ export const abs: F1,
   cos: F1,
   exp: F1,
   float: F1,
+  int: F1,
   floor: F1,
   fract: F1,
   fwidth: F1,
@@ -79,10 +80,13 @@ export const abs: F1,
   transformNormalToView: F1;
 export const cross: F2, dot: F2, pow: F2, reflect: F2, step: F2, atan: F2;
 export const clamp: F3, mix: F3, select: F3, smoothstep: F3;
-export const max: FN, min: FN, vec2: FN, vec3: FN, vec4: FN;
+export const max: FN, min: FN, vec2: FN, vec3: FN, vec4: FN, ivec2: FN, mat4: FN;
+/** Which of the objects in a `BatchedMesh` is being drawn, in the vertex stage. */
+export const batchIndirectIndex: Nd;
 export const cameraPosition: Nd,
   instanceIndex: Nd,
   normalGeometry: Nd,
+  normalLocal: Nd,
   normalView: Nd,
   normalWorld: Nd,
   output: Nd,
@@ -98,6 +102,8 @@ export const cameraProjectionMatrix: { element(column: number): Nd },
 export function uv(): Nd;
 export function attribute(name: string, type: string): Nd;
 export function texture(map: Texture, uv?: Nd): Nd;
+/** One texel, by its whole-numbered place. */
+export function textureLoad(map: Texture, at: Nd): Nd;
 export function normalMap(sample: Nd, scale?: Num): Nd;
 export function uniform(value: number): UniformNd<number>;
 export function uniform<T extends Color | Vector2 | Vector3 | Vector4>(value: T): UniformNd<T>;

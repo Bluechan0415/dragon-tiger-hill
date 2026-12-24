@@ -3,7 +3,7 @@
  * at the phone, and runs from cars and gunfire. They come and go out of sight, never in front of you.
  */
 import type { CrowdAgent } from 'recast-navigation';
-import { type PerspectiveCamera, type Scene, Vector3 } from 'three/webgpu';
+import { type PerspectiveCamera, Vector3 } from 'three/webgpu';
 
 import { CROWD, type CharacterFlyweight, Person, PERSON_REACH } from '../../actors/people/person';
 import type { Vehicle } from '../../actors/vehicles/vehicle';
@@ -105,7 +105,6 @@ export class Crowd {
   private settling = 0;
 
   constructor(
-    private readonly scene: Scene,
     private readonly flyweights: ReadonlyMap<string, CharacterFlyweight>,
     private readonly navigation: NavigationFacade,
     private readonly camera: PerspectiveCamera,
@@ -157,7 +156,6 @@ export class Crowd {
     if (!flyweight || !agent) return;
     const person = new Person(flyweight);
     person.root.position.set(from.x, this.navigation.floor(from), from.z);
-    this.scene.add(person.root);
     const w: Walk = { person, agent, at, from: at, heading: this.r.range(0, 6.28), still: 0, down: 0, scared: 0, pace };
     this.walks.push(w);
     this.go(w);
@@ -281,6 +279,7 @@ export class Crowd {
       else w.person.move(speed);
     }
     const from = root.position.distanceTo(this.camera.position);
-    if (from < 45 || i % 3 === this.frame % 3) w.person.update(from < 45 ? dt : dt * 3);
+    // beyond their reach nobody is drawn; they take up a pose just before they come into it
+    if (from < 45 || (from < PERSON_REACH + 5 && i % 3 === this.frame % 3)) w.person.update(from < 45 ? dt : dt * 3);
   }
 }

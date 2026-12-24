@@ -128,16 +128,16 @@ function lit(slots: Slots, col: Nd, extra: Nd = vec3(0), bias: Num = 1) {
 /** One material per person: their texture atlas, lit by the street around them. */
 const person =
   (alphaToCoverage: boolean) =>
-  (map: Texture, normal: Texture, crew: boolean): Material => {
+  (map: Texture, normal: Texture, crew: boolean, layer: Nd): Material => {
     const slots: Slots = {};
     // cloth and hair hardly mirror the sky. At full strength it drew a pale line round everybody in the shade.
     const m = new MeshPhysicalNodeMaterial({ metalness: 0, alphaTest: 0.45, alphaToCoverage, specularIntensity: 0.3 });
-    const t = dress(texture(map, uv()), crew);
+    const t = dress(texture(map, uv()).depth(layer), crew);
     const col = t.rgb.mul(1.12);
     const wet = wetness(vec3(0));
     slots.colorNode = col.mul(mix(1, 0.8, wet));
     slots.opacityNode = t.a;
-    slots.normalNode = normalMap(texture(normal, uv()));
+    slots.normalNode = normalMap(texture(normal, uv()).depth(layer));
     slots.roughnessNode = mix(0.78, 0.5, wet);
     lit(slots, col, vec3(0), 0.35);
     return Object.assign(m, slots);

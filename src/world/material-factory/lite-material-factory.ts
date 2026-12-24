@@ -459,8 +459,8 @@ export async function createLiteMaterials(lamps: Lamps, size: number, soft: bool
       .add(pools(wp, n, above(1)));
     return basic({ fragmentNode: done(attribute('color', 'vec3').mul(light)) });
   };
-  const person = (map: Texture, _normal: Texture, crew: boolean): Material => {
-    const t = dress(texture(map, uv()), crew);
+  const person = (map: Texture, _normal: Texture, crew: boolean, layer: Nd): Material => {
+    const t = dress(texture(map, uv()).depth(layer), crew);
     const n = normalWorld;
     const light = sunlight(n, 0.15)
       .mul(cast)

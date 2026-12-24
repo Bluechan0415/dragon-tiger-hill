@@ -36,10 +36,12 @@ export class ContactShadowPool {
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 1;
   }
-  /** Two soles that darken the ground as they come down on it, and a faint patch below the body, standing or lying. */
+  /**
+   * Two soles that darken the ground as they come down on it, and a faint patch below the body, standing or lying. The
+   * bones have to be up to date.
+   */
   person(p: Person, ground: number, from: number, { alongX, alongZ }: Footing) {
     const { x, z } = p.root.position;
-    p.root.updateWorldMatrix(true, true);
     // close by, the patches lie flat on the slope, below the shoes; from afar it is enough that they stay in sight
     const near = from < FEET;
     slope.set(0, 1, 0);

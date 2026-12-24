@@ -1,4 +1,5 @@
 /** Loads the baked cast and drives them with three.js' AnimationMixer. */
+import { type Nd, uniform } from 'three/tsl';
 import {
   AnimationClip,
   AnimationMixer,
@@ -6,6 +7,7 @@ import {
   Bone,
   BufferAttribute,
   BufferGeometry,
+  DataArrayTexture,
   LinearFilter,
   LinearMipmapLinearFilter,
   LoopOnce,
@@ -155,21 +157,36 @@ export interface CharacterFlyweight {
   geometry: BufferGeometry;
   /** The same body for when it is a few dozen pixels tall. */
   far: BufferGeometry;
+  /** Which of the pictures is theirs. */
+  layer: number;
   material: Material;
   rest: number[];
   female: boolean;
 }
 /** Atlases are 8 by 5. This makes one as large in memory as a square of the size asked for, and equally sharp both ways. */
 const WIDE = 1.25;
-async function picture(file: string, srgb: boolean, most: number) {
-  const image = await createImageBitmap(await attachment(`people/${file}.webp`), {
-    resizeWidth: WIDE * most,
-    resizeHeight: (WIDE * most) / 1.6,
-    resizeQuality: 'high',
-  });
-  return Object.assign(new Texture(image), {
+/** Everybody's picture, one to a layer, in the order of the cast. */
+async function pictures(kind: 'color' | 'normal', srgb: boolean, most: number) {
+  const [wide, high] = [WIDE * most, (WIDE * most) / 1.6];
+  const page = wide * high * 4;
+  const data = new Uint8Array(page * CAST_NAMES.length);
+  const g = new OffscreenCanvas(wide, high).getContext('2d', { willReadFrequently: true });
+  if (!g) throw new Error('No 2D canvas');
+  await Promise.all(
+    CAST_NAMES.map(async (name, i) => {
+      const image = await createImageBitmap(await attachment(`people/${name}-${kind}.webp`), {
+        resizeWidth: wide,
+        resizeHeight: high,
+        resizeQuality: 'high',
+      });
+      g.drawImage(image, 0, 0);
+      data.set(g.getImageData(0, 0, wide, high).data, i * page);
+      image.close();
+    }),
+  );
+  return Object.assign(new DataArrayTexture(data, wide, high, CAST_NAMES.length), {
     colorSpace: srgb ? SRGBColorSpace : NoColorSpace,
-    flipY: false,
+    generateMipmaps: true,
     anisotropy: 8,
     minFilter: LinearMipmapLinearFilter,
     magFilter: LinearFilter,
@@ -178,38 +195,37 @@ async function picture(file: string, srgb: boolean, most: number) {
 }
 /** Decodes every body and texture once; individual people are cheap clones afterwards. */
 export async function loadCharacterFlyweights(
-  material: (map: Texture, normal: Texture, crew: boolean) => Material,
+  material: (map: Texture, normal: Texture, crew: boolean, layer: Nd) => Material,
   lite: boolean,
-): Promise<Map<string, CharacterFlyweight>> {
-  await simplifierReady;
-  const flyweights = await Promise.all(
-    CAST_NAMES.map(async (name): Promise<[string, CharacterFlyweight][]> => {
-      const body = files[`${PATH}${name}.json`];
-      const most = lite ? 512 : 1024;
-      const [map, normal] = await Promise.all([
-        picture(`${name}-color`, true, most),
-        // the short shader has no use for bumps
-        lite ? new Texture() : picture(`${name}-normal`, false, most),
-      ]);
-      const whole = decode(body);
-      const geometry = lite ? simplify(whole, 0.45, 0.01) : whole;
-      const flyweight = {
-        geometry,
-        far: simplify(whole, 0.14, 0.04),
-        material: fading(material(map, normal, false)),
-        rest: body.rest,
-        female: WOMEN.has(name),
-      };
-      // the men in the crowd double as Sung's crew, dressed in black
-      return CROWD.includes(name) && !flyweight.female
-        ? [
-            [name, flyweight],
-            [`${name}-crew`, { ...flyweight, material: fading(material(map, normal, true)) }],
-          ]
-        : [[name, flyweight]];
-    }),
-  );
-  return new Map(flyweights.flat());
+): Promise<{ cast: Map<string, CharacterFlyweight>; clothe: (layer: Nd) => Material }> {
+  const most = lite ? 512 : 1024;
+  const [map, normal] = await Promise.all([
+    pictures('color', true, most),
+    // the short shader has no use for bumps
+    lite ? new Texture() : pictures('normal', false, most),
+    simplifierReady,
+  ]);
+  const flyweights = CAST_NAMES.map((name, layer): [string, CharacterFlyweight][] => {
+    const body = files[`${PATH}${name}.json`];
+    const whole = decode(body);
+    const geometry = lite ? simplify(whole, 0.45, 0.01) : whole;
+    const flyweight = {
+      geometry,
+      far: simplify(whole, 0.14, 0.04),
+      layer,
+      material: fading(material(map, normal, false, uniform(layer))),
+      rest: body.rest,
+      female: WOMEN.has(name),
+    };
+    // the men in the crowd double as Sung's crew, dressed in black
+    return CROWD.includes(name) && !flyweight.female
+      ? [
+          [name, flyweight],
+          [`${name}-crew`, { ...flyweight, material: fading(material(map, normal, true, uniform(layer))) }],
+        ]
+      : [[name, flyweight]];
+  });
+  return { cast: new Map(flyweights.flat()), clothe: (layer) => material(map, normal, false, layer) };
 }
 
 const at = (b: BoneName) => BONES.indexOf(b) * 3;
@@ -253,7 +269,7 @@ export class Person {
   readonly root = new Object3D();
   readonly bones: ReadonlyMap<BoneName, Bone>;
   private readonly arms: Record<Side, Arm>;
-  private readonly mesh: SkinnedMesh;
+  readonly mesh: SkinnedMesh;
   private readonly mixer: AnimationMixer;
   private readonly actions = new Map<ClipName, AnimationAction>();
   private current: ClipName | null = null;

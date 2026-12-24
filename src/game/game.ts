@@ -2,6 +2,7 @@
 import { Mesh, PerspectiveCamera, Quaternion, Scene, Vector3 } from 'three/webgpu';
 
 import { createFirearms } from '../actors/people/firearm-factory';
+import { PedestrianBatch } from '../actors/people/pedestrian-batch';
 import { loadCharacterFlyweights, type CharacterFlyweight, Person } from '../actors/people/person';
 import { Player } from '../actors/people/player';
 import { directions } from '../actors/vehicles/road-network';
@@ -111,6 +112,7 @@ export class Game {
     readonly input: InputAdapter,
     readonly physics: Awaited<ReturnType<typeof createPhysics>>,
     readonly cast: Map<string, CharacterFlyweight>,
+    private readonly pedestrians: PedestrianBatch,
     private readonly contactShadowPool: ContactShadowPool,
     ballistics: Ballistics,
     guns: ReturnType<typeof createFirearms>,
@@ -190,7 +192,7 @@ export class Game {
     progress(m.load_physics, 0.8);
     const physics = await createPhysics();
     progress(m.load_people, 0.88);
-    const cast = await loadCharacterFlyweights(w.person, q.lite);
+    const { cast, clothe } = await loadCharacterFlyweights(w.person, q.lite);
     const flyweight = (n: string): CharacterFlyweight => {
       const l = cast.get(n);
       if (!l) throw new Error(`No look ${n}`);
@@ -203,7 +205,8 @@ export class Game {
     const effects = new Effects();
     scene.add(vehicleRegistry.group, player.group, effects.group);
     const contactShadowPool = new ContactShadowPool(w.mats['contactShadow']);
-    scene.add(contactShadowPool.mesh);
+    const pedestrians = new PedestrianBatch(cast, clothe, q.people);
+    scene.add(contactShadowPool.mesh, pedestrians.mesh);
     const camera = new PerspectiveCamera(60, 1, 0.3, 5200);
     const ballistics = new Ballistics(physics, vehicleRegistry);
     const game = new Game(
@@ -213,7 +216,7 @@ export class Game {
       w,
       vehicleRegistry,
       new Traffic(vehicleRegistry, camera, q.cars),
-      new Crowd(scene, cast, navigation, camera, q.people),
+      new Crowd(cast, navigation, camera, q.people),
       new Police(
         scene,
         physics,
@@ -233,6 +236,7 @@ export class Game {
       new InputAdapter(gfx.renderer.domElement),
       physics,
       cast,
+      pedestrians,
       contactShadowPool,
       ballistics,
       guns,
@@ -260,7 +264,11 @@ export class Game {
     const everyone = [...cast.values()].map((l) => new Person(l));
     for (const p of everyone) scene.add(p.root);
     game.tick(1 / 60);
+    for (const p of everyone) pedestrians.add(p);
+    pedestrians.commit();
+    pedestrians.mesh.perObjectFrustumCulled = false;
     await gfx.warm(scene, camera);
+    pedestrians.mesh.perObjectFrustumCulled = true;
     for (const p of everyone) p.dispose();
     progress(m.load_ready, 1);
     return game;
@@ -1087,15 +1095,19 @@ export class Game {
   /** Level of detail for people, and contact shadows for everyone and everything that moves. */
   private appear() {
     const eye = this.camera.position;
-    const { player, vehicleRegistry, crowd, police, contactShadowPool } = this;
+    const { player, vehicleRegistry, crowd, police, contactShadowPool, pedestrians } = this;
     const armed = [...police.guards, ...this.gunmen.list].map((g) => g.person);
     const people = [...this.extras, ...crowd.walks.map((w) => w.person), ...armed];
     for (const [i, p] of people.entries()) {
       const from = p.root.position.distanceTo(eye);
       p.seen(from, U.reach.value, i >= people.length - armed.length);
+      if (p.mesh.visible || from < 60) p.root.updateWorldMatrix(true, true);
       if (from < 60) contactShadowPool.person(p, p.root.position.y, from, this.navigation.footing(p, p.root.position));
     }
+    for (const w of crowd.walks) pedestrians.add(w.person);
+    pedestrians.commit();
     if (!player.vehicle) {
+      player.person.root.updateWorldMatrix(true, true);
       const lift = Math.max(0, player.position.y - groundY(player.position.x, player.position.z));
       const ground = lift > 1.2 ? player.position.y - lift : player.position.y;
       const { x, z } = player.position;
