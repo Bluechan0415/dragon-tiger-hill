@@ -5,6 +5,7 @@
 import * as Tone from 'tone';
 
 import { attachment } from '../../core/attachment';
+import { brief, trace } from '../../core/trace';
 import { clamp } from '../../logic/math';
 
 interface Song {
@@ -57,6 +58,10 @@ const CUES = [
 export type Cue = (typeof CUES)[number];
 
 /** One recording at a time, streamed from memory and cross-faded into the next. */
+/** Silence is no reason to stop the game, but it belongs in the problem report. */
+const mute = (fault: unknown) => {
+  trace('audio', brief(fault));
+};
 class Player {
   private playing: { file: string; element: HTMLAudioElement; gain: Tone.Gain } | null = null;
   private readonly links = new Map<string, Promise<string>>();
@@ -106,14 +111,14 @@ class Player {
     });
     this.playing = { file, element, gain };
     gain.gain.rampTo(1, old ? fade : 0.4);
-    await element.play().catch(() => undefined);
+    await element.play().catch(mute);
   }
   /** Lets the page go quiet while the game is paused. */
   hold(paused: boolean) {
     const e = this.playing?.element;
     if (!e || e.paused === paused || e.ended) return;
     if (paused) e.pause();
-    else void e.play().catch(() => undefined);
+    else void e.play().catch(mute);
   }
 }
 
@@ -182,6 +187,11 @@ export class AudioFacade {
   private driving = false;
   private heard = -1;
   private hushed = false;
+
+  /** What the browser lets the sound do: it stays suspended until a tap, and iPhones interrupt it for a call. */
+  get state() {
+    return Tone.getContext().state;
+  }
 
   /** Must be called from a user gesture. */
   async start() {

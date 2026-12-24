@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import babel from '@rolldown/plugin-babel';
 import tailwind from '@tailwindcss/vite';
@@ -5,13 +7,25 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig, type UserConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
+import { version } from './package.json';
 import { attachments } from './vite.attachments';
+
+/** The version and commit, which a problem report has to name. A copy without git still builds. */
+function facts(): string {
+  try {
+    const commit = execFileSync('git', ['describe', '--always', '--dirty', '--exclude', '*'], { encoding: 'utf8' });
+    return `${version} ${commit.trim()}`;
+  } catch {
+    return version;
+  }
+}
 
 // One command, one file: every script, style, font and the Rapier WASM are inlined.
 // `--mode web` leaves them as separate files, because web hosts limit the size of each one.
 const config = (web: boolean): UserConfig => ({
   base: './',
   publicDir: web && 'public',
+  define: { 'import.meta.env.BUILD': JSON.stringify(facts()) },
   plugins: [
     paraglideVitePlugin({
       project: './project.inlang',

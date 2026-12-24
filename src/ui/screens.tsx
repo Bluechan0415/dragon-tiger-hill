@@ -11,6 +11,7 @@ import { useStore } from '../state/settings';
 import { useGame } from './context';
 import { Key } from './key';
 import { Sheet } from './pause';
+import { ProblemReport } from './problem';
 
 /** Puts the keyboard on the main action when a screen opens. */
 const focus = (el: HTMLButtonElement | null) => {
@@ -34,8 +35,8 @@ function Nameplate() {
 
 function Curtain({ children }: { readonly children: ReactNode }) {
   return (
-    <main className="absolute inset-0 grid place-items-center bg-soot p-6">
-      <div className="w-[min(30rem,84vw)]">
+    <main className="pointer-events-auto absolute inset-0 grid overflow-y-auto bg-soot p-6 short:py-4">
+      <div className="m-auto w-[min(30rem,84vw)]">
         <Nameplate />
         {children}
       </div>
@@ -68,20 +69,23 @@ function Halt({
 }) {
   return (
     <Curtain>
-      <div role="alert" className="mt-8 text-lg">
+      <div role="alert" className="mt-8 text-lg short:mt-3 short:leading-snug">
         <p className="font-bold">{title}</p>
         <p>{body}</p>
         {reason && <p className="mt-2 break-words opacity-80">{reason}</p>}
       </div>
-      <button
-        type="button"
-        className="arrow mt-6 text-lg"
-        onClick={() => {
-          location.reload();
-        }}
-      >
-        {m.reload()}
-      </button>
+      <div className="mt-6 flex flex-wrap items-start gap-3 short:mt-3 short:flex-nowrap">
+        <button
+          type="button"
+          className="arrow shrink-0 text-lg"
+          onClick={() => {
+            location.reload();
+          }}
+        >
+          {m.reload()}
+        </button>
+        <ProblemReport />
+      </div>
     </Curtain>
   );
 }
@@ -96,7 +100,9 @@ export function Title() {
   return (
     <main className="absolute inset-0 flex flex-col justify-end bg-linear-to-t from-soot/85 to-transparent to-60% p-5 pb-8 md:p-12">
       <Nameplate />
-      <p className="over mt-4 max-w-lg text-xl font-semibold">{m.title_pitch()}</p>
+      <p className="over mt-4 max-w-lg text-xl font-semibold short:mt-2 short:text-lg short:leading-snug">
+        {m.title_pitch()}
+      </p>
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <button ref={focus} type="button" data-cuelume-tap="success" className="arrow text-xl" onClick={play}>
           {started ? m.continue_game() : m.start()}

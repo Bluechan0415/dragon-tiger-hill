@@ -8,12 +8,14 @@ import { flow } from '../state/flow-machine';
 import { Boot, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
 import { Game } from './game';
+import { follow, listen } from './report';
 
 /** The street graph, for the bot that plays the story in the tests. */
 const streets = { directions, onRoad, wrapPi, clamp };
 export type Streets = typeof streets;
 
 export async function boot(stage: HTMLElement): Promise<Game> {
+  listen();
   bind();
   const query = new URLSearchParams(location.search);
   const game = await Game.create(stage, useStore.getState().settings.tier, query.has('webgl'), (label, amount) => {
@@ -21,6 +23,7 @@ export async function boot(stage: HTMLElement): Promise<Game> {
     // the navigation bake reads the collision shapes before the navigation mesh exists
     if (query.has('e2e') && amount > 0.8) Object.assign(window, { collision: collisionMesh });
   });
+  follow(game);
   flow.send({ type: 'READY' });
   if (query.has('e2e')) Object.assign(window, { game, flow, streets });
   else game.loop();

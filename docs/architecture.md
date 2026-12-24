@@ -21,7 +21,7 @@ flowchart LR
 | ------------------------------------ | ---------------------------------------------------------------------------------------- |
 | `src/core/rendering/`                | The renderer, quality tiers, shared shader values, textures, and what is hidden far away |
 | `src/core/geometry/`                 | Building, unpacking and simplifying meshes                                               |
-| `src/core/`                          | Physics, seeded randomness and files that ship with the page                             |
+| `src/core/`                          | Physics, seeded randomness, files that ship with the page, and notes on what happened    |
 | `src/world/buildings/`               | The campus, the Main Building, the city, and the signs on them                           |
 | `src/world/streets/`                 | Roads, and pressing the hillside down below them                                         |
 | `src/world/landscape/`               | Terrain, trees and the harbour                                                           |
@@ -58,6 +58,10 @@ Most frames of a fast screen fall between two physics steps. Vehicles, and the p
 After each frame `Graphics.govern` compares the time it took with 60 frames a second. `src/logic/governor.ts` then decides whether to give up sharpness, when the graphics chip is late, or how far small things are drawn, when the processor is. It remembers which steps did not hold and takes the rest back when there is time to spare.
 
 Shadows come from three maps, set up in `src/world/atmosphere/shadows.ts`. A sharp one near you and a wide one beyond it hold everything that stands still, and each is redrawn only after you have walked some way or the light has turned. The third holds people and vehicles near you and is redrawn every frame. An object says which it belongs to with a layer in `src/core/geometry/geometry-builder.ts`: `STILL`, `FINE` for railings, which only the sharp map can show, or `MOVING`.
+
+## When something goes wrong
+
+`trace(event, detail)` in `src/core/trace.ts` notes a change or a fault in a list of the last 48, with repeats merged and addresses taken out. `src/game/report.ts` adds what the device is, how the game is doing and a measurement of memory every minute, and the button in `src/ui/problem.tsx` copies it all as text for a chat. Nothing is sent. The end of a visit is kept in the browser, so a report after a crash also shows the visit that crashed. One that does not end with `left` did not end by itself.
 
 ## Patterns
 

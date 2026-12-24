@@ -182,6 +182,7 @@
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 #ui button,
+#ui textarea,
 #ui [role='slider'],
 #ui [role='switch'],
 #ui [role='tab'],

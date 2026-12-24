@@ -13,6 +13,7 @@ import { Objective, world } from '../state/observable-traits';
 import { type Settings, useStore } from '../state/settings';
 import { useGame } from './context';
 import { CityMap } from './minimap';
+import { ProblemReport } from './problem';
 
 function Dial({
   name,
@@ -154,6 +155,7 @@ function Graphics() {
 function Options() {
   return (
     <div className="max-w-xl">
+      <ProblemReport />
       <Dial name="music" max={1}>
         {m.music()}
       </Dial>

@@ -108,8 +108,10 @@ export const TIERS: Record<Tier, Quality> = {
     people: 72,
   },
 };
-/** What the browser calls the graphics chip, or nothing if it will not say. */
-function chipName(): string {
+let chip: string | null = null;
+/** What the browser calls the graphics chip, or nothing if it will not say. Asked once, because it takes a canvas. */
+export const chipName = (): string => (chip ??= askChip());
+function askChip(): string {
   const gl = document.createElement('canvas').getContext('webgl2');
   if (!gl) return '';
   const info = gl.getExtension('WEBGL_debug_renderer_info');

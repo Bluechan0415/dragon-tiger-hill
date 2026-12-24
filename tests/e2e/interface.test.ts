@@ -145,6 +145,9 @@ test('keys and frame rate are on screen, and both can be put away', async ({ pag
 
 test('a lost graphics chip is explained instead of leaving an empty screen', async ({ page, play }) => {
   play.faults = [expect.stringContaining('Device Lost')];
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'clipboard', { get: () => undefined });
+  });
   await play.open();
   await play.start();
   await page.evaluate(() => {
@@ -152,6 +155,53 @@ test('a lost graphics chip is explained instead of leaving an empty screen', asy
     renderer.domElement.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
   });
   await expect(page.getByRole('alert')).toContainText('畫面斷咗');
+  // with the clipboard refused, the report is there to read
+  await page.getByRole('button', { name: '複製錯誤報告' }).click();
+  await expect(page.getByRole('textbox')).toHaveValue(/webglcontextlost/u);
   await page.getByRole('button', { name: '重新載入' }).click();
   await expect(page.getByRole('button', { name: '開始' })).toBeVisible({ timeout: 60_000 });
+});
+
+test('the problem report is copied, stays small, and remembers the visit before', async ({ page, play }) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  const copy = async () => {
+    await page.getByRole('button', { name: '設定' }).click();
+    await page.getByRole('button', { name: '複製錯誤報告' }).click();
+    await expect(page.getByText('已經複製咗')).toBeVisible();
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    // Windows ends lines its own way on the clipboard
+    return text.replaceAll('\r\n', '\n');
+  };
+  await play.open('?webgl&e2e&secret=chan');
+  await play.run(1);
+  await page.evaluate(() => {
+    for (let i = 0; i < 37; i++)
+      window.dispatchEvent(new ErrorEvent('error', { error: new TypeError('no picture'), message: 'no picture' }));
+  });
+  const first = await copy();
+  expect(first).toContain('no picture');
+  expect(first).toContain('x37');
+  expect(first).toMatch(/^picture (?:[\da-f]{6} ){6}calls [1-9]/mu);
+  await play.open();
+  await play.run(1);
+  const second = await copy();
+  test.info().annotations.push({ type: 'report', description: second });
+  await test.info().attach('report', { body: second, contentType: 'text/plain' });
+  expect(second).toMatch(/visit before this[\s\S]*no picture/u);
+  for (const text of [first, second]) {
+    expect(new TextEncoder().encode(text).length).toBeLessThan(6000);
+    expect(text).not.toMatch(/secret|chan|localhost|[^\n -~]/u);
+  }
+});
+
+test('the problem report can be copied by hand where the browser refuses', async ({ page, play }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'clipboard', { get: () => undefined });
+  });
+  await play.open();
+  await page.getByRole('button', { name: '設定' }).click();
+  await page.getByRole('button', { name: '複製錯誤報告' }).click();
+  const box = page.getByRole('textbox', { name: '複製錯誤報告' });
+  await expect(box).toBeFocused();
+  await expect(box).toHaveValue(/^Dragon Tiger Hill \d/u);
 });
