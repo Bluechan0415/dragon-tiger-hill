@@ -273,3 +273,29 @@ for (const kind of ['scooter', 'taxi'] as const)
     expect(metres).toBeGreaterThan(5);
     expect(metres).toBeLessThan(25);
   });
+
+test('a minibus stops at the upper floors that hang over a steep street, without leaping the kerb', async ({
+  page,
+  play,
+}) => {
+  await forecourt(page, play);
+  const seen = await page.evaluate(() => {
+    const { game, lab } = window;
+    const { bus } = lab;
+    // Water Street, where the bay windows of one block are level with the road further up
+    bus.place(-19, 34.4, -106.3, -Math.PI / 2);
+    lab.run(20);
+    game.player.teleport(-17, 34.4, -106.3);
+    game.player.board(bus);
+    bus.body.setLinvel({ x: -10, y: 0, z: 0 }, true);
+    lab.keys.gas = 1;
+    let leap = 0;
+    for (let i = 0; i < 150; i++) {
+      lab.run(1);
+      leap = Math.max(leap, bus.body.linvel().y);
+    }
+    return { front: bus.position.x - bus.model.half[2], leap };
+  });
+  expect(seen.front).toBeGreaterThan(-26.7);
+  expect(seen.leap).toBeLessThan(1.2);
+});

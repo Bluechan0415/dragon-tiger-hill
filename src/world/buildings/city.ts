@@ -209,6 +209,8 @@ function tongLau(k: GeometryBuilder, r: Rng, w: number, d: number, first?: numbe
       1.2,
       'n',
     );
+    // solid, because beside a steep street the upper floors are as low as a minibus
+    solid(k, 0, 4.55, d / 2 + 0.6, bw, (fl - 0.4) * fh, 1.2);
   }
   for (let f = 0; f < fl; f++)
     for (let i = 0; i < nb; i++) {
