@@ -31,6 +31,7 @@ export const CRIMES = {
   till: 30,
   safe: 40,
   vault: 50,
+  bribe: 14,
 } as const;
 export type Crime = keyof typeof CRIMES;
 
@@ -63,6 +64,8 @@ export function cool(h: Heat, dt: number, seen: boolean): Heat {
   const unseen = h.unseen + dt;
   return { unseen, points: unseen > COOL_DELAY ? Math.max(0, h.points - COOL_RATE * dt) : h.points };
 }
+/** The signal one notch lower, as when the officers have been paid. */
+export const eased = (h: Heat): Heat => ({ points: THRESHOLDS[Math.max(0, heatLevel(h.points) - 1)], unseen: 0 });
 /** Storm strength 0–1: whichever is worse, the forecast the story demands or the one you earned. */
 export function stormFor(points: number, forecast: number): number {
   const i = heatLevel(points);

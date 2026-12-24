@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import type { Game } from '../game/game';
 import { m, money, nameOf, percent } from '../i18n';
 import { clock } from '../logic/daylight';
-import { signalFor } from '../logic/heat';
+import { heatLevel, signalFor } from '../logic/heat';
 import type { Text } from '../logic/mission-machine';
 import {
   Counter,
@@ -342,10 +342,12 @@ function Guide() {
     ...(weapon?.gun ? ([['R', m.pad_reload]] as const) : []),
     ...(guns > 1 || (guns === 1 && !weapon?.gun) ? ([['X', m.do_swap]] as const) : []),
   ];
+  const hunted = heatLevel(useTrait(world, HeatState)?.points ?? 0) > 0;
+  const paying: readonly (readonly [string, Text])[] = hunted ? [['V', m.do_bribe]] : [];
   const asking = useTrait(world, Prompt)?.text();
   // a counter's menu takes the same side of the screen
   if (useTrait(world, Counter)?.id) return null;
-  const list = open ? (riding ? RIDING : [...WALKING, ...armed]) : [];
+  const list = open ? (riding ? RIDING : [...WALKING, ...armed, ...paying]) : [];
   const all = [...list, ['M', m.tab_map], ['G', open ? m.guide_hide : m.hud_guide], ['Esc', m.hud_menu]] as const;
   return (
     <dl

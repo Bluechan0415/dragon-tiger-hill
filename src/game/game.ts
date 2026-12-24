@@ -15,11 +15,12 @@ import { fading } from '../core/rendering/detail';
 import { detectTier, type Quality, type Tier, TIERS } from '../core/rendering/quality';
 import { Graphics } from '../core/rendering/renderer';
 import { U } from '../core/rendering/shared-uniforms';
-import { blank, gunName, m, nameOf } from '../i18n';
+import { blank, gunName, m, money, nameOf } from '../i18n';
 import { dry, type Gun, GUNS, KICK, ORDER, rounds, steady, UNARMED } from '../logic/arms';
+import { asking } from '../logic/bribe';
 import { DEADLY, meet } from '../logic/collision';
 import { clearance } from '../logic/footprint';
-import { arrest, cool, type Crime, forceFor, GRAB, heatLevel, offend, stormFor } from '../logic/heat';
+import { arrest, cool, type Crime, eased, forceFor, GRAB, heatLevel, offend, stormFor } from '../logic/heat';
 import { clamp, damp } from '../logic/math';
 import type { Stretch } from '../logic/network';
 import { collect, restock } from '../logic/save';
@@ -681,6 +682,11 @@ export class Game {
       this.leap = false;
     });
     const photo = state.get(Camera35)?.active ?? false;
+    // the pad's button for this also changes weapon, which must not happen at the same time
+    if (intent.pressed.bribe && !this.player.vehicle && heatLevel(state.get(HeatState)?.points ?? 0)) {
+      this.bribe();
+      intent.pressed.horn = false;
+    }
     this.combat.update(dt, intent, photo);
     player.animate(dt, photo);
     this.gunmen.update(
@@ -996,7 +1002,8 @@ export class Game {
     if (!heat) return;
     const force = forceFor(heat.points);
     const seen = this.police.update(dt, player, force, this.inputs);
-    const cooled = cool(heat, dt, seen);
+    if (this.police.paid) notify(m.bribe_done, m.bribe_done_body, 'good');
+    const cooled = cool(this.police.paid ? eased(heat) : heat, dt, seen);
     const storm = stormFor(cooled.points, this.director.forecast);
     state.set(HeatState, { ...cooled, storm });
     const held = arrest(vit.arrest, dt, {
@@ -1012,6 +1019,31 @@ export class Game {
     state.set(Vitals, { health: Math.max(0, health), arrest: held });
     if (held >= 1) this.fall('nicked');
     else if (health <= 0 || drowned) this.fall('wiped');
+  }
+
+  /** Throws a wad of notes at the officers after you, if there is a price for it and you have it. */
+  private bribe() {
+    const { save, record } = useStore.getState();
+    const points = state.get(HeatState)?.points ?? 0;
+    const ask = asking({ points, cash: save.cash, wait: this.police.wait });
+    if (ask === 'calm') return;
+    if (ask === 'storm') notify(m.bribe_title, m.bribe_storm, 'bad');
+    else if (ask === 'soon') notify(m.bribe_title, m.bribe_soon, 'bad');
+    else if (ask === 'poor') notify(m.bribe_title, m.bribe_poor, 'bad');
+    if (typeof ask !== 'number') return;
+    const how = this.police.bribe(this.player.position, Math.random());
+    if (how === 'nobody') {
+      notify(m.bribe_title, m.bribe_nobody);
+      return;
+    }
+    record({ cash: save.cash - ask });
+    state.set(Vitals, { cash: save.cash - ask });
+    this.effects.puff(this.player.position, 0.5);
+    this.audio.cue('rack', 0.5);
+    if (how === 'honest') {
+      this.crime('bribe');
+      notify(m.bribe_honest, m.bribe_honest_body, 'bad');
+    } else notify(() => m.bribe_thrown({ sum: money(ask) }), m.bribe_thrown_body, 'good');
   }
 
   private fall(how: 'nicked' | 'wiped') {

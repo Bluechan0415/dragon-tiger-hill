@@ -1,7 +1,7 @@
 /** Pursuit. Guards run you down on foot; patrol cars route over the street graph and close in by sight. */
 import type { World } from '@dimforge/rapier3d-compat';
 import type { CrowdAgent } from 'recast-navigation';
-import { type Material, type Scene, Vector3 } from 'three/webgpu';
+import { BoxGeometry, type Material, Matrix4, Mesh, type Scene, Vector3 } from 'three/webgpu';
 
 import type { Firearm } from '../../actors/people/firearm-factory';
 import { type CharacterFlyweight, Person } from '../../actors/people/person';
@@ -9,9 +9,11 @@ import type { Player } from '../../actors/people/player';
 import { directions, NET, onRoad } from '../../actors/vehicles/road-network';
 import type { Controls, Vehicle } from '../../actors/vehicles/vehicle';
 import type { VehicleRegistry } from '../../actors/vehicles/vehicle-registry';
+import { GeometryBuilder, hex } from '../../core/geometry/geometry-builder';
 import { castWorld } from '../../core/physics';
 import { rng } from '../../core/rng';
 import { KICK } from '../../logic/arms';
+import { AGAIN, bought, COUNT, honest, NEARBY, SEE } from '../../logic/bribe';
 import { clamp, damp, wrapPi } from '../../logic/math';
 import type { Stretch } from '../../logic/network';
 import { STEP } from '../../world/layout';
@@ -42,6 +44,8 @@ export interface Guard {
   replan: number;
   /** Their round once the search is over, or null while there is somebody to look for. */
   beat: { beat: [number, number]; to: { x: number; y: number; z: number } } | null;
+  /** Seconds left of picking up notes, with no eyes for anything else. */
+  taking: number;
   /** Seconds left of standing clear of you, and how long you have kept shoving. */
   aside: number;
   shoved: number;
@@ -53,6 +57,23 @@ interface Unit {
   stuck: number;
   sees: boolean;
   reverse: number;
+}
+
+/** A thrown wad, gone to pieces: a few flat notes in the colours of Hong Kong's. */
+function notes(material: Material): Mesh {
+  const k = new GeometryBuilder(0);
+  const inks = ['#b8453a', '#8a6a3b', '#c99b2e'];
+  for (let i = 0; i < 14; i++) {
+    const [turn, far] = [i * 2.4, 0.12 + (i % 5) * 0.14];
+    k.add(
+      { mat: 'body', c: hex(inks[i % 3]), a: [0.8, 0, 0, 0] },
+      new BoxGeometry(0.22, 0.008, 0.11),
+      new Matrix4().makeRotationY(turn * 1.7).setPosition(Math.sin(turn) * far, 0.02 + i * 0.002, Math.cos(turn) * far),
+    );
+  }
+  const mesh = new Mesh(k.geo('body', 0, 0).build(), material);
+  mesh.visible = false;
+  return mesh;
 }
 
 export class Police {
@@ -68,6 +89,12 @@ export class Police {
   });
   /** Fires when you will not stop walking into an officer. */
   onShoved: () => void = () => undefined;
+  /** Seconds before notes can be thrown again. */
+  wait = 0;
+  /** True for the one update in which the officers who were paid look the other way. */
+  paid = false;
+  private deal: { left: number; takers: Guard[]; all: boolean } | null = null;
+  private readonly wad: Mesh;
   private readonly r = rng(999);
   private timer = 0;
 
@@ -80,7 +107,55 @@ export class Police {
     private readonly navigation: NavigationFacade,
     private readonly sidearm: Firearm | null,
     private readonly material: Material,
-  ) {}
+  ) {
+    this.wad = notes(material);
+    scene.add(this.wad);
+  }
+
+  /** Throws notes down at `at`. Money is only worth throwing when an officer on foot is close enough to see it. */
+  bribe(at: Vector3, chance: number): 'taken' | 'honest' | 'nobody' {
+    const up = this.guards.filter((g) => g.dead < 0 && g.down <= 0);
+    const near = up.filter((g) => g.person.root.position.distanceTo(at) < NEARBY);
+    const seeing = near.filter((g) => {
+      const p = g.agent.position();
+      return this.sight(p.x, p.y + 1.6, p.z, at, SEE);
+    });
+    if (!seeing.length) return 'nobody';
+    const straight = honest(chance);
+    const takers = straight ? seeing.slice(1) : seeing;
+    for (const g of takers) {
+      Object.assign(g, { taking: COUNT, seen: 0, sees: false });
+      g.agent.maxSpeed = 3;
+      g.agent.requestMoveTarget(at);
+    }
+    this.deal = { left: COUNT, takers, all: bought(near.length, takers.length) };
+    this.wait = AGAIN;
+    this.wad.position.copy(at);
+    this.wad.visible = true;
+    return straight ? 'honest' : 'taken';
+  }
+  /** Once the notes are gone, whether that was enough for all of them. */
+  private settle(dt: number) {
+    this.wait -= dt;
+    this.paid = false;
+    if (!this.deal || (this.deal.left -= dt) > 0) return;
+    this.paid = this.deal.all && this.deal.takers.every((g) => g.dead < 0 && g.down <= 0);
+    this.deal = null;
+    this.wad.visible = false;
+  }
+  private pocket(g: Guard, dt: number) {
+    g.taking -= dt;
+    g.replan = 0;
+    const v = g.agent.velocity();
+    const speed = Math.hypot(v.x, v.z);
+    if (speed > 0.3) g.heading += wrapPi(Math.atan2(v.x, v.z) - g.heading) * Math.min(1, dt * 7);
+    g.person.root.rotation.y = g.heading;
+    g.person.hold(null, this.material);
+    g.person.aim = 0;
+    if (speed < 0.4 && g.person.root.position.distanceTo(this.wad.position) < 2) g.person.play('crouch', 1, 0.25);
+    else g.person.move(speed);
+    g.person.update(dt);
+  }
 
   /** Where you were last seen, which is where they look for you. */
   private readonly known = new Vector3();
@@ -121,6 +196,7 @@ export class Police {
       blocked: 0,
       replan: 0,
       beat: null,
+      taking: 0,
       aside: 0,
       shoved: 0,
     });
@@ -149,6 +225,7 @@ export class Police {
       if (fresh && this.living < force.foot && player.mode === 'foot') this.addGuard(player.position);
       if (fresh && this.units.length < force.cars) this.addUnit(player.position);
     }
+    this.settle(dt);
     this.nearest = Infinity;
     if (force.foot === 0) this.lost = 0;
     if (this.lost < 1.5) this.known.copy(player.position);
@@ -179,6 +256,10 @@ export class Police {
     const p = player.position;
     const at = g.agent.position();
     root.position.set(at.x, damp(root.position.y, this.navigation.floor(at), 14, dt), at.z);
+    if (g.taking > 0) {
+      this.pocket(g, dt);
+      return false;
+    }
     const [dx, dz] = [p.x - at.x, p.z - at.z];
     const d = Math.hypot(dx, dz);
     g.sees = active && this.sight(at.x, at.y + 1.6, at.z, p, 48);
@@ -284,6 +365,7 @@ export class Police {
   private fell(g: Guard, seconds: number) {
     g.down = seconds;
     g.seen = 0;
+    g.taking = 0;
     g.person.aim = 0;
     g.agent.resetMoveTarget();
     g.person.play('fallB', 1, 0.08);
@@ -397,5 +479,8 @@ export class Police {
     }
     for (const u of this.units) this.vehicleRegistry.remove(u.car);
     this.guards.length = this.units.length = 0;
+    this.deal = null;
+    this.wait = 0;
+    this.wad.visible = false;
   }
 }

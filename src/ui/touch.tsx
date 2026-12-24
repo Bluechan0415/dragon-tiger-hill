@@ -6,6 +6,7 @@ import { useTrait } from 'koota/react';
 import {
   Aperture,
   ArrowUp,
+  Banknote,
   Bomb,
   Camera,
   CircleStop,
@@ -30,7 +31,8 @@ import type { PointerEvent } from 'react';
 
 import { m } from '../i18n';
 import { GUNS, ORDER } from '../logic/arms';
-import { Atlas, Camera35, Prompt, Ride, Stance, Weapon, world } from '../state/observable-traits';
+import { heatLevel } from '../logic/heat';
+import { HeatState, Atlas, Camera35, Prompt, Ride, Stance, Weapon, world } from '../state/observable-traits';
 import { type Button, touch } from '../systems/input/input-adapter';
 import { canFill, fill, useFullscreen } from './fullscreen';
 import {
@@ -218,6 +220,7 @@ function Strip() {
   const photo = useTrait(world, Camera35)?.active;
   const grenades = useTrait(world, Weapon)?.grenades;
   const sniping = useTrait(world, Weapon)?.gun === 'sniper';
+  const hunted = heatLevel(useTrait(world, HeatState)?.points ?? 0) > 0;
   return (
     <div className="flex gap-2 portrait:gap-1">
       <PadKey name="map" label={m.pad_pause()} tag="" icon={Pause} />
@@ -225,6 +228,7 @@ function Strip() {
       {!photo && <FullscreenKey />}
       {!photo && !ride?.kind && <PadKey name="photo" label={m.pad_camera()} icon={Camera} />}
       {!photo && !ride?.kind && sniping && <ScopeKey />}
+      {!photo && !ride?.kind && hunted && <PadKey name="bribe" label={m.pad_bribe()} tag="" icon={Banknote} />}
       {!photo && !ride?.kind && !!grenades && <PadKey name="grenade" label={m.pad_grenade()} tag="" icon={Bomb} />}
       {ride?.kind && <PadKey name="radio" label={m.pad_radio()} tag={m.tag_radio()} icon={Radio} />}
       {ride?.kind && ride.speed < STUCK && !ride.stuck && (
