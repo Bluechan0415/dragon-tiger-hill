@@ -1,23 +1,19 @@
 # Performance
 
-Version 1.0 drew the desktop picture on phones at two thirds of the screen's sharpness, and it was still slow. Version 2.0 has a second renderer for the low and medium tiers, which is what phones get.
+There are two renderers. Low and medium, which phones get, use one short shader per surface. High and ultra use three.js's standard materials.
 
-## Results
+## Against version 1.0
 
-Measured by `bun run bench --tier medium` in an 844x390 window at twice the pixel density. There was no graphics card or phone to measure on. The times come from SwiftShader, which draws on the CPU, so read them as a comparison between builds. The counts of draw calls and triangles do not depend on the machine.
+Measured for version 2.0 by `bun run bench --tier medium` in an 844x390 window. The times come from SwiftShader, which draws on the processor, so they only compare builds. The counts do not depend on the machine.
 
-| Place         | Frame, 1.0 | Frame, 2.0 | Draw calls | Triangles     |
-| ------------- | ---------- | ---------- | ---------- | ------------- |
-| Street        | 2423 ms    | 866 ms     | 334 to 139 | 3.8 to 0.29 M |
-| Main Building | 3550 ms    | 932 ms     | 427 to 139 | 5.1 to 0.47 M |
-| Battery       | 3861 ms    | 1179 ms    | 586 to 219 | 5.1 to 0.49 M |
-| Pier          | 1912 ms    | 762 ms     | 273 to 132 | 3.2 to 0.26 M |
+| Place         | Frame at equal size | Draw calls | Triangles     |
+| ------------- | ------------------- | ---------- | ------------- |
+| Street        | 2423 to 866 ms      | 334 to 139 | 3.8 to 0.29 M |
+| Main Building | 3550 to 932 ms      | 427 to 139 | 5.1 to 0.47 M |
+| Battery       | 3861 to 1179 ms     | 586 to 219 | 5.1 to 0.49 M |
+| Pier          | 1912 to 762 ms      | 273 to 132 | 3.2 to 0.26 M |
 
-Both columns are at 1139x526, the most version 1.0 would draw. Version 2.0 draws 1688x780 by default, 2.2 times as many pixels, and still takes 1450 to 1806 ms.
-
-Most of what is left is multisampling, which SwiftShader does the slow way. Phone chips resolve it in tile memory. With it switched off, an earlier 2.0 build at 1688x780 took 266 to 361 ms against 1354 to 1575 ms for 1.0.
-
-So triangles fell by more than ten times and draw calls by more than two, and the frame is about three times faster at equal size. Whether a real phone reaches ten times is not known. If you have one, record a few seconds with the browser's remote performance panel and write the result here.
+No phone has been measured. If you have one, record a few seconds with the browser's remote performance panel and write the result here.
 
 ## Version 2.1 on a real graphics chip
 
@@ -35,7 +31,19 @@ Measured on 24 December 2026 by `GPU=1 bun run drive --webgpu --seconds 10`, whi
 
 Auto used to pick High on this machine and now picks Medium, which is part of the gain. Medium has shadows, but not the reflections and bloom of High.
 
-Sixty frames a second is not reached with the processor slowed down four times. What is left there is the cost of handing about 90 draw calls to the browser. No phone or old laptop was measured.
+Sixty frames a second is not reached with the processor slowed down four times. What is left there is the cost of handing about 90 draw calls to the browser. No old laptop was measured.
+
+### Single changes
+
+Each was measured the same evening on the same chip, against the build before it.
+
+| Change                                               | Effect on a frame                                               | Kept                                   |
+| ---------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------- |
+| Skipping shadow maps that cannot reach a pixel       | High about 8% faster, from about 9.3 ms. Medium about 5% slower | On high and ultra only                 |
+| Rain that falls in the street, with rings in puddles | Medium about 9% slower while it rains, from one round           | Yes, for the look                      |
+| Multisampling, which smooths edges                   | 0.3 to 1.6 ms on medium and high                                | Yes. Low has none, and ultra uses FXAA |
+
+`GPU=fast` draws on the strongest card in the computer, to finish tests sooner. Its times say nothing about a player's machine. `GPU=1` is for timing.
 
 ## What was done
 
