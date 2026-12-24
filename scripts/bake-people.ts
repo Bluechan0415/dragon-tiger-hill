@@ -4,6 +4,8 @@
  *
  * Every clip is stored as world-space rotation deltas from the avatars' bind pose, which makes motion
  * from differently posed skeletons (A-pose, T-pose) interchangeable.
+ *
+ *   bun scripts/bake-people.ts p7     only these people
  */
 import './lib/dom';
 import { MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
@@ -150,15 +152,16 @@ const CELL: Record<string, [x: number, y: number, s: number]> = {
 const CROP = 0.625;
 
 /** Packs body, head and hair-card textures into one image (sRGB colour with alpha, or tangent normals). */
-async function atlas(name: string, c: Casting, code: string, map: 'color' | 'normal') {
+async function atlas(name: string, c: Casting, materials: readonly string[], map: 'color' | 'normal') {
   const S = c.atlas;
+  const code = materials[0].split('_')[0];
   const layers = await Promise.all(
     Object.entries(CELL).map(async ([kind, [x, y, s]]) => {
-      const tga = await upstream(`${RB}/Avatars/${c.file}/Textures/${code}_${kind}_${map}.tga`).then(
-        (a) => new TGALoader().parse(a),
-        () => null,
-      );
-      if (!tga?.data || !tga.width || !tga.height) return null;
+      if (!materials.some((n) => n.endsWith(`_${kind}`))) return null;
+      // some avatars have a second set of heads, and their files end in _a
+      const file = `${RB}/Avatars/${c.file}/Textures/${code}_${kind}_${map}`;
+      const tga = new TGALoader().parse(await upstream(`${file}.tga`).catch(() => upstream(`${file}_a.tga`)));
+      if (!tga.data || !tga.width || !tga.height) throw new Error(`Empty texture ${file}`);
       const size = Math.round(s * S);
       const source = sharp(Buffer.from(tga.data.buffer, tga.data.byteOffset, tga.data.byteLength), {
         raw: { width: tga.width, height: tga.height, channels: 4 },
@@ -187,7 +190,6 @@ async function person(name: string, c: Casting) {
   });
   if (!mesh) throw new Error(`No mesh in ${id}`);
   const skin = mesh as SkinnedMesh;
-  const code = skin.name.split('_')[0];
   const mats = [skin.material].flat().map((m) => m.name);
   const core = new Map(BONES.map((b, i) => [`Bip01_${BIP[b]}`, i]));
   const toCore = skin.skeleton.bones.map((bone) => {
@@ -296,7 +298,7 @@ async function person(name: string, c: Casting) {
     }
   }
   const pose = readPose(root, BIP, 'Bip01_', 0.01);
-  await Promise.all([atlas(name, c, code, 'color'), atlas(name, c, code, 'normal')]);
+  await Promise.all([atlas(name, c, mats, 'color'), atlas(name, c, mats, 'normal')]);
   process.stdout.write(`${name.padEnd(7)} ${id.padEnd(24)} ${index.length / 3} → ${tri.length / 3} tris, ${m} verts\n`);
   return {
     rest: BONES.flatMap((b) => pose[b].p.toArray().map((x) => Number(x.toFixed(4)))),
@@ -439,10 +441,10 @@ async function motion(name: string, spec: (typeof CLIPS)[string]) {
   ] as const;
 }
 
+const only = process.argv.slice(2);
+const cast = Object.entries(CAST).filter(([name]) => !only.length || only.includes(name));
 await Promise.all(
-  Object.entries(CAST).map(async ([name, c]) =>
-    Bun.write(`src/assets/people/${name}.json`, JSON.stringify(await person(name, c))),
-  ),
+  cast.map(async ([name, c]) => Bun.write(`src/assets/people/${name}.json`, JSON.stringify(await person(name, c)))),
 );
 const clips = await Promise.all(Object.entries(CLIPS).map(async ([name, spec]) => motion(name, spec)));
 await Bun.write('src/assets/people/motion.json', JSON.stringify(Object.fromEntries(clips)));
