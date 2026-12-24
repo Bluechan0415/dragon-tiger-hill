@@ -11,7 +11,7 @@ test('a tap on the minimap opens the large map, and the world waits under it', a
   const map = page.getByRole('dialog', { name: '地圖' });
   await expect(map).toBeVisible();
   await expect(map).toContainText('暫停咗');
-  await expect(map.getByRole('listitem')).toHaveCount(8);
+  await expect(map.getByRole('listitem')).toHaveCount(11);
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag22aa']).analyze();
   expect(violations).toEqual([]);
   await play.run(0.2);

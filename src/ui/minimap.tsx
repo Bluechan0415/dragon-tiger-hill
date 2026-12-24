@@ -261,17 +261,17 @@ function Swatch({ mark }: { readonly mark: Kind }) {
 function MapKey() {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="map-key min-h-0 overflow-y-auto p-3">
+      <section aria-labelledby={id} className="map-key min-h-0 overflow-y-auto p-2">
       <h3 id={id} className="border-b-2 border-soot pb-1 font-bold">
         {m.map_key()}
       </h3>
-      <ul className="mt-2 grid gap-x-3 gap-y-2 short:gap-y-1">
+      <ul className="mt-2 grid gap-x-3 gap-y-1">
         {KINDS.map((mark) => (
           <li key={mark} className="flex items-center gap-2 leading-tight">
             <Swatch mark={mark} />
             <span>
               <span className="block text-base font-bold">{MARKS[mark].name()}</span>
-              <span className="block text-sm">{MARKS[mark].hint()}</span>
+              <span className="block text-sm short:sr-only">{MARKS[mark].hint()}</span>
             </span>
           </li>
         ))}
