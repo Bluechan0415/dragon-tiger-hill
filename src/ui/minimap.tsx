@@ -2,7 +2,9 @@
 import { onRoad } from '../actors/vehicles/road-network';
 import { context2d } from '../core/rendering/canvas';
 import type { Game } from '../game/game';
+import { TIGERS } from '../game/story';
 import { m, nameOf } from '../i18n';
+import { useStore } from '../state/settings';
 import { FOOTPRINTS } from '../world/buildings/city';
 import { BOUNDS, PADS, PLACES, ROADS, SIZE } from '../world/layout';
 import { useGame } from './context';
@@ -91,6 +93,11 @@ function drawMap(
   for (const { person, dead } of game.police.guards)
     if (dead < 0) dot(person.root.position.x, person.root.position.z, 3, '#4a86ff');
   for (const { person } of game.gunmen.standing) dot(person.root.position.x, person.root.position.z, 3.5, '#ff4a3a');
+  // jade tigers still to be found show once they are close
+  const { tigers } = useStore.getState().save;
+  const at = game.player.position;
+  for (const [i, [x, , z]] of TIGERS.entries())
+    if (!tigers.includes(i) && Math.hypot(x - at.x, z - at.z) < 90) dot(x, z, 4.5, '#3fe0a0');
   const t = game.director.target;
   if (t) {
     const [dx, dz] = [t.x - centre.x, t.z - centre.z];

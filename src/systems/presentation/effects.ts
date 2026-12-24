@@ -50,6 +50,11 @@ const glow = (color: [number, number, number], power: number) =>
     },
   );
 
+/** A faint column of jade light, so that a hidden tiger can be spotted from down the street. */
+export function tigerColumn() {
+  return new Mesh(new CylinderGeometry(0.16, 0.3, 4.5, 12, 1, true).translate(0, 2.25, 0), glow([0.2, 1, 0.55], 1.2));
+}
+
 /** A jade seal: a crouching tiger carved on a square stamp, modelled from overlapping ellipsoids. */
 export function tigerGeometry() {
   const k = new GeometryBuilder(0);

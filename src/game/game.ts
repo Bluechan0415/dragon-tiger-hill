@@ -50,7 +50,7 @@ import { NavigationFacade } from '../systems/navigation/navigation-facade';
 import { AudioFacade, STATIONS } from '../systems/presentation/audio-facade';
 import { CameraRig } from '../systems/presentation/camera';
 import { ContactShadowPool } from '../systems/presentation/contact-shadow-pool';
-import { Effects, GROW_LAMP, PLAIN, tigerGeometry } from '../systems/presentation/effects';
+import { Effects, GROW_LAMP, PLAIN, tigerColumn, tigerGeometry } from '../systems/presentation/effects';
 import { Gore } from '../systems/presentation/gore';
 import { ROOFS } from '../world/atmosphere/lightmap';
 import { SPOTS } from '../world/buildings/campus';
@@ -1079,7 +1079,7 @@ export class Game {
     for (const t of this.tigers) {
       if (!t.mesh.visible) continue;
       t.mesh.rotation.y = this.time * 1.4;
-      if (t.mesh.position.distanceTo(p) > 2.2 + (this.player.vehicle ? 2 : 0)) continue;
+      if (t.mesh.position.distanceTo(p) > 3.4 + (this.player.vehicle ? 2 : 0)) continue;
       t.mesh.visible = false;
       const tigers = collect(save.tigers, t.index);
       record({ tigers, cash: save.cash + 150 });
@@ -1291,5 +1291,6 @@ function tigerMesh(material: ConstructorParameters<typeof Mesh>[1]) {
   const tiger = new Mesh(TIGER, material);
   tiger.scale.setScalar(1.5);
   tiger.castShadow = true;
+  tiger.add(tigerColumn());
   return tiger;
 }
