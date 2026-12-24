@@ -201,7 +201,9 @@ export function steps(k: Kit, w: number, rise: number, run: number, s: Style = C
   const n = Math.max(2, Math.round(rise / 0.17));
   for (let i = 0; i < n; i++) {
     const y = (rise * i) / n;
-    k.box(s, 0, y - 0.6, -(run * (i + 0.5)) / n, w, rise / n + 0.6, run / n + 0.02, 'b');
+    // the lowest step goes deep, because the lawn in front of it dips
+    const deep = i ? 0.6 : 1.6;
+    k.box(s, 0, y - deep, -(run * (i + 0.5)) / n, w, rise / n + deep, run / n + 0.02, 'b');
   }
   for (const q of [-1, 1]) {
     const x = q * (w / 2 + 0.06);

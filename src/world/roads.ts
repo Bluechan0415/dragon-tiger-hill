@@ -5,6 +5,7 @@ import type { Kit, Style, V3, V4 } from '../core/geo';
 import { hex } from '../core/geo';
 import { rng } from '../core/rng';
 import { banks } from '../logic/banks';
+import { FOOTPRINTS, type Footprint } from './city';
 import { solid, triFan, triQuad } from './colliders';
 import type { Road } from './layout';
 import { KERB, ROADS, STEP, naturalHeight, outranks, road, roadsNear, terrainY, verge } from './layout';
@@ -14,39 +15,88 @@ import { signUV } from './signs';
 const at = (r: Road, i: number, o: number, y = 0): V3 => [r.x[i] - r.tz[i] * o, r.y[i] + y, r.z[i] + r.tx[i] * o];
 const other = (r: Road, x: number, z: number, pad: number, higherOnly = false, walks = false) =>
   roadsNear(x, z, 16).some(
-    (n) => n.road !== r && (!higherOnly || outranks(n.road, r)) && n.d < n.road.hw + (walks ? n.road.walk : 0) + pad,
+    (n) =>
+      n.road !== r &&
+      n.past < 0.5 &&
+      (!higherOnly || outranks(n.road, r)) &&
+      n.d < n.road.hw + (walks ? n.road.walk : 0) + pad,
   );
 
+/** Width of the strip between a pavement and the buildings, where there are none. */
+const VERGE = 1.9;
 const flat = (p: V3): [number, number] => [p[0], p[2]];
-/** Signed distance to whatever takes precedence over a surface here: positive where the surface may be drawn. */
-type Room = (r: Road, x: number, z: number, y: number) => number;
+/** Something a surface gives way to: how far outside it a point is, and how high it lies there. */
+interface Limit {
+  of: object;
+  gap: number;
+  /** Null where the two need not meet at the same height. */
+  y: number | null;
+}
+/** The height a road's surface really has at a point, given the height it was planned at. */
+type Level = (n: Road, x: number, z: number, y: number) => number;
+type Room = (r: Road, x: number, z: number, y: number) => Limit[];
 const room =
-  (margin: (n: Road, r: Road) => number | null): Room =>
-  (r, x, z, y) => {
-    let least = 9;
-    for (const n of roadsNear(x, z, 18)) {
-      // the flyover only gives way where it comes down to join a street
-      if (n.road === r || (r.elevated && Math.abs(n.y - y) > 1)) continue;
-      const m = margin(n.road, r);
-      if (m !== null) least = Math.min(least, n.d - m);
-    }
-    if (!r.elevated)
-      for (const n of roadsNear(x, z, 12, true))
-        if (Math.abs(n.y - y) < 1) least = Math.min(least, n.d - n.road.hw - 0.4);
-    return least;
-  };
+  (margin: (n: Road, r: Road) => number, flyover = true, level: Level = (_n, _x, _z, y) => y): Room =>
+  (r, x, z, y) => [
+    // the flyover only gives way where it comes down to join a street
+    ...roadsNear(x, z, 18)
+      .filter((n) => n.road !== r && !(r.elevated && Math.abs(n.y - y) > 1))
+      // a road stops square at its end, so the street it runs into carries on past it
+      .map((n) => ({
+        of: n.road,
+        y: r.elevated ? null : level(n.road, x, z, n.y),
+        gap: Math.max((n.past > 0 ? n.across : n.d) - margin(n.road, r), n.past),
+      })),
+    ...(r.elevated || !flyover ? [] : roadsNear(x, z, 12, true))
+      .filter((n) => Math.abs(n.y - y) < 1)
+      .map((n) => ({ of: n.road, y: null, gap: Math.max(n.d - n.road.hw + 0.15, n.past) })),
+  ];
 /** A carriageway gives way to busier carriageways. */
-const street = room((n, r) => (outranks(n, r) ? n.hw : null));
+const street = room((n, r) => (outranks(n, r) ? n.hw : -9), false);
 /** A pavement gives way to every carriageway and to the pavements of busier roads. */
 const path = room((n, r) => (outranks(n, r) ? n.hw + n.walk : n.hw));
-/** The strip in front of buildings gives way to every road. */
-const verges = room((n, r) => n.hw + n.walk + (outranks(n, r) && n.walk > 2.3 ? 1.9 : 0));
+/**
+ * The strip in front of buildings gives way to every road. Whatever it meets has been eased towards its own neighbours,
+ * so it takes the height that is really there.
+ */
+function strip(r: Road, x: number, z: number, y: number): Limit[] {
+  const wide = (n: Road) => outranks(n, r) && n.walk > 2.3;
+  return room(
+    (n) => n.hw + n.walk + (wide(n) ? VERGE : 0),
+    true,
+    (n, nx, nz, ny) => ease([nx, ny, nz], (wide(n) ? strip : path)(n, nx, nz, ny), 0)[1],
+  )(r, x, z, y);
+}
+/** It also stops at the buildings. */
+const verges =
+  (houses: readonly Footprint[]): Room =>
+  (r, x, z, y) => [
+    ...strip(r, x, z, y),
+    ...houses.map((h) => {
+      const [dx, dz, c, s] = [x - h.x, z - h.z, Math.cos(h.ry), Math.sin(h.ry)];
+      const gap = Math.max(Math.abs(dx * c - dz * s) - h.w / 2, Math.abs(dx * s + dz * c) - h.d / 2) + 0.1;
+      return { of: h, gap, y: null };
+    }),
+  ];
 
 interface Corner {
   p: V3;
   off: number;
   along: number;
   clear: number;
+  /** Whatever this corner was cut by. An edge between two corners cut by the same thing is a cut edge. */
+  cuts: readonly object[];
+  limits: readonly Limit[];
+}
+type Edge = (a: V3, b: V3, side: 'near' | 'far' | 'start' | 'end' | object) => void;
+const EVEN = 1;
+/** Eases a surface to the height of whatever it runs into over the last two metres, so no slit or crease is left. */
+function ease(p: V3, limits: readonly Limit[], high: number) {
+  for (const l of limits) {
+    if (l.y === null || l.gap > 2 || Math.abs(l.y + high - p[1]) > EVEN) continue;
+    p[1] += (l.y + high - p[1]) * (1 - Math.max(0, l.gap) / 2);
+  }
+  return p;
 }
 /** Lays one two-metre length of a road, cut exactly along the edges of whatever it has to give way to. */
 function surface(
@@ -59,35 +109,53 @@ function surface(
   high: number,
   allowed: Room,
   clear: readonly number[],
+  edge?: Edge,
 ): void {
   const strips = Math.ceil(to - from);
   for (let q = 0; q < strips; q++) {
     const [o0, o1] = [from + ((to - from) * q) / strips, from + ((to - from) * (q + 1)) / strips];
-    const corners: (Corner & { f: number })[] = [
+    const corners = [
       [i, o0],
       [i, o1],
       [i + 1, o1],
       [i + 1, o0],
-    ].map(([ii, off]) => {
+    ].map(([ii, off]): Corner => {
       const p = at(r, ii, off, high);
-      return { p, off, along: r.s[ii], clear: clear[ii], f: allowed(r, p[0], p[2], p[1]) };
+      const limits = allowed(r, p[0], p[2], p[1] - high);
+      return { p: ease(p, limits, high), off, along: r.s[ii], clear: clear[ii], cuts: [], limits };
     });
-    // Sutherland and Hodgman's clip against a single edge
-    const kept: Corner[] = corners.flatMap((a, n) => {
-      const b = corners[(n + 1) % 4];
-      const out: Corner[] = a.f > 0 ? [a] : [];
-      if (a.f > 0 !== b.f > 0) {
-        const t = a.f / (a.f - b.f);
-        const mix = (u: number, v: number) => u + (v - u) * t;
-        out.push({
-          p: [mix(a.p[0], b.p[0]), mix(a.p[1], b.p[1]), mix(a.p[2], b.p[2])],
-          off: mix(a.off, b.off),
-          along: mix(a.along, b.along),
-          clear: mix(a.clear, b.clear),
-        });
-      }
-      return out;
-    });
+    // Sutherland and Hodgman's clip, one edge at a time, so that two edges meet in a true corner
+    let kept = corners;
+    for (const of of new Set(corners.flatMap((c) => c.limits.map((l) => l.of)))) {
+      const gap = (c: Corner) => c.limits.find((l) => l.of === of)?.gap ?? 9;
+      if (kept.every((c) => gap(c) > 0)) continue;
+      kept = kept.flatMap((a, n) => {
+        const b = kept[(n + 1) % kept.length];
+        const [fa, fb] = [gap(a), gap(b)];
+        const out: Corner[] = fa > 0 ? [a] : [];
+        if (fa > 0 !== fb > 0) {
+          const t = fa / (fa - fb);
+          const mix = (u: number, v: number) => u + (v - u) * t;
+          const p: V3 = [mix(a.p[0], b.p[0]), mix(a.p[1], b.p[1]), mix(a.p[2], b.p[2])];
+          const limits = allowed(r, p[0], p[2], p[1] - high);
+          // meet the other surface at its own height, so no slit opens between the two
+          ease(
+            p,
+            limits.filter((l) => l.of === of),
+            high,
+          );
+          out.push({
+            p,
+            off: mix(a.off, b.off),
+            along: mix(a.along, b.along),
+            clear: mix(a.clear, b.clear),
+            cuts: [...a.cuts.filter((c) => b.cuts.includes(c)), of],
+            limits,
+          });
+        }
+        return out;
+      });
+    }
     if (kept.length < 3) continue;
     const g = k.geo(mat, corners[0].p[0], corners[0].p[2]);
     const o = g.count;
@@ -105,6 +173,19 @@ function surface(
       );
     for (let n = 2; n < kept.length; n++) g.idx.push(o, o + n - 1, o + n);
     triFan(kept.map((c) => c.p));
+    if (!edge) continue;
+    for (const [n, a] of kept.entries()) {
+      const b = kept[(n + 1) % kept.length];
+      const both = (test: (c: Corner) => boolean) => test(a) && test(b);
+      const shared = a.cuts.find((c) => b.cuts.includes(c));
+      if (shared) edge(a.p, b.p, shared);
+      else if (both((c) => Math.abs(Math.abs(c.off) - Math.min(Math.abs(from), Math.abs(to))) < 1e-4))
+        edge(a.p, b.p, 'near');
+      else if (both((c) => Math.abs(Math.abs(c.off) - Math.max(Math.abs(from), Math.abs(to))) < 1e-4))
+        edge(a.p, b.p, 'far');
+      else if (both((c) => c.along === r.s[i])) edge(a.p, b.p, 'start');
+      else if (both((c) => c.along === r.s[i + 1])) edge(a.p, b.p, 'end');
+    }
   }
 }
 
@@ -157,8 +238,36 @@ for (let a = 0; a < ROADS.length; a++)
 
 const LAMPS: { x: number; y: number; z: number; ry: number; h: number; warm: boolean }[] = [];
 
-/** Height above a crossing's centre as you move along a sloping road. */
-const heightOn = (slope: number) => (z: number) => z * slope + 0.02;
+/** Paint on a road, bent over every change of slope. `z` runs along the road from sample `c`. */
+function painter(k: Kit, r: Road, c: number) {
+  const height = (z: number) => {
+    const q = Math.max(0, Math.min(r.n - 1.001, c + z / STEP));
+    const i = Math.floor(q);
+    return r.y[i] + (r.y[i + 1] - r.y[i]) * (q - i) - r.y[c];
+  };
+  const lay = (st: Style, x: readonly [number, number], z: readonly [number, number], up: number, uv?: V4) => {
+    const way = Math.sign(z[1] - z[0]);
+    const stops = [z[0]];
+    for (let s = Math.ceil(Math.min(...z) / STEP) * STEP; s < Math.max(...z); s += STEP)
+      if (s > Math.min(...z)) stops.push(s);
+    stops.push(z[1]);
+    stops.sort((a, b) => (a - b) * way);
+    for (const [n, from] of stops.slice(0, -1).entries()) {
+      const to = stops[n + 1];
+      const v = (s: number) => (uv ? uv[1] + ((uv[3] - uv[1]) * (s - z[0])) / (z[1] - z[0]) : 0);
+      const [low, high] = [height(from) + up, height(to) + up];
+      k.quad(
+        st,
+        [x[0], low, from],
+        [x[1], low, from],
+        [x[1], high, to],
+        [x[0], high, to],
+        [uv?.[0] ?? 0, v(from), uv?.[2] ?? 1, v(to)],
+      );
+    }
+  };
+  return { height, lay };
+}
 const lift = (p: V3, y: number): V3 => [p[0], p[1] + y, p[2]];
 
 /** Whether a flyover touches down here, so nothing may be built across its mouth. */
@@ -225,6 +334,48 @@ function hillside(k: Kit, r: Road, s: number) {
   }
 }
 
+/** The higher of a kerb and the carriageway it belongs to. */
+function carriageway(r: Road, [x, y, z]: V3): V3 {
+  const own = roadsNear(x, z, 16).find((n) => n.road === r)?.y ?? y;
+  return [x, Math.max(y, ease([x, own, z], street(r, x, z, own), 0)[1]), z];
+}
+
+/** Closes the side of a raised surface, seen from either direction. */
+function skirt(k: Kit, a: V3, b: V3, deep: number, kerb: boolean) {
+  const st: Style = kerb ? { mat: 'concrete', c: [0.82, 0.8, 0.77] } : { mat: 'concrete' };
+  const long = Math.hypot(b[0] - a[0], b[2] - a[2]);
+  if (long < 0.01) return;
+  // building sites are dug out next to some streets, so reach down to whatever is there now
+  const low = [a, b].map((p) => p[1] - terrainY(p[0], p[2]) + 0.4);
+  deep = Math.max(deep, ...low);
+  k.quad(st, a, b, lift(b, -deep), lift(a, -deep), [0, deep, long, 0]);
+  k.quad(st, b, a, lift(a, -deep), lift(b, -deep), [0, deep, long, 0]);
+}
+
+/** Paves what is left between a street and its buildings. Runs after the city, so it can stop at their walls. */
+export function buildVerges(k: Kit) {
+  for (const r of ROADS.filter((q) => q.walk > 2.3))
+    for (const s of [-1, 1]) {
+      const [a, b] = [s * verge(r), s * (verge(r) + VERGE)];
+      // steeper ground than this gets a wall or a railing instead
+      const level = Array.from(
+        { length: r.n - 1 },
+        (_, i) => Math.abs(naturalHeight(...flat(at(r, i, b))) - r.y[i]) < 1.7,
+      );
+      for (const [i, open] of level.entries()) {
+        if (!open) continue;
+        const mid = at(r, i, b);
+        const houses = FOOTPRINTS.filter((h) => Math.hypot(h.x - mid[0], h.z - mid[2]) < Math.hypot(h.w, h.d) / 2 + 5);
+        const allowed = verges(houses);
+        surface(k, r, i, 'walk', Math.min(a, b), Math.max(a, b), KERB - 0.045, allowed, [], (p, q, side) => {
+          const goesOn = (side === 'start' && level[i - 1]) || (side === 'end' && level[i + 1]);
+          if (side === 'near' || (goesOn && !other(r, p[0], p[2], 3, false, true))) return;
+          skirt(k, p, q, 2, false);
+        });
+      }
+    }
+}
+
 export function buildRoads(k: Kit) {
   const r0 = rng(42),
     post: Style = { mat: 'prop', c: hex('#5d6a66'), a: [0.55, 0.6, 0, 0] };
@@ -239,9 +390,7 @@ export function buildRoads(k: Kit) {
       return c;
     });
     for (let i = 0; i < r.n - 1; i++) {
-      const j = i + 1,
-        mx = (r.x[i] + r.x[j]) / 2,
-        mz = (r.z[i] + r.z[j]) / 2;
+      const j = i + 1;
       surface(k, r, i, 'road', -hw, hw, 0, street, clear);
       for (const s of [-1, 1]) {
         const quad = (st: Style, a: V3, b: V3, c: V3, d: V3, uv?: V4) =>
@@ -259,8 +408,10 @@ export function buildRoads(k: Kit) {
             roadsNear(at(r, i, o)[0], at(r, i, o)[2], 12).some(
               (n) => Math.abs(n.y - r.y[i]) < 2.4 && n.d < n.road.hw + 1,
             )
-          )
+          ) {
+            skirt(k, inP[0], inP[1], 1.3, false);
             continue;
+          }
           const c: Style = { mat: 'concrete' };
           both(c, inP[1], inP[0], inP[3], inP[2], [0, 0, STEP, 1]);
           quad(c, at(r, i, s * hw, 1), at(r, i, o, 1), at(r, j, o, 1), at(r, j, s * hw, 1), [0, 0, 0.35, STEP]);
@@ -287,24 +438,26 @@ export function buildRoads(k: Kit) {
             [r.s[j], 1.6, r.s[i], 0],
           );
         if (r.walk) {
-          const pave = (a: number, b: number, high: number, allowed: Room) => {
-            surface(k, r, i, 'walk', Math.min(a * s, b * s), Math.max(a * s, b * s), high, allowed, clear);
-          };
-          pave(hw, W, KERB, path);
-          if (r.walk > 2.3 && Math.abs(naturalHeight(...flat(at(r, i, s * (W + 1.9)))) - r.y[i]) < 1.7)
-            pave(W, W + 1.9, KERB - 0.045, verges);
-        }
-        const wx = mx - r.tz[i] * s * (hw + r.walk / 2),
-          wz = mz + r.tx[i] * s * (hw + r.walk / 2);
-        if (r.walk && !other(r, wx, wz, 0.1) && !other(r, wx, wz, -0.2, true, true)) {
-          const a = at(r, i, s * hw, KERB),
-            b = at(r, j, s * hw, KERB),
-            c = at(r, j, s * W, KERB),
-            d = at(r, i, s * W, KERB);
-          const kb: Style = { mat: 'concrete', c: [0.82, 0.8, 0.77] };
-          both(kb, a, b, at(r, j, s * hw, -0.05), at(r, i, s * hw, -0.05));
-          both({ mat: 'concrete' }, d, c, at(r, j, s * W, -2), at(r, i, s * W, -2), [r.s[i], 2, r.s[j], 0]);
-          triQuad(at(r, i, s * hw, 0), at(r, j, s * hw, 0), b, a);
+          surface(
+            k,
+            r,
+            i,
+            'walk',
+            Math.min(hw * s, W * s),
+            Math.max(hw * s, W * s),
+            KERB,
+            path,
+            clear,
+            (a, b, side) => {
+              // the next length carries on from here, unless a junction has cut it away
+              if ((side === 'start' || side === 'end') && !other(r, a[0], a[2], 3, false, true)) return;
+              const kerb = side === 'near' || ROADS.some((n) => n === side && !outranks(n, r));
+              // easing can leave a pavement lower than its own carriageway, whose edge then needs closing
+              const [c, d] = side === 'near' ? [carriageway(r, a), carriageway(r, b)] : [a, b];
+              skirt(k, c, d, kerb ? 0.5 : 2, kerb);
+              if (side === 'near') triQuad(lift(a, -KERB), lift(b, -KERB), b, a);
+            },
+          );
         }
       }
     }
@@ -346,17 +499,10 @@ export function buildRoads(k: Kit) {
           c = i + dir * Math.round(reach / STEP);
         if (c < 3 || c > r.n - 4 || J.links.some((l) => l.road.elevated)) continue;
         const a = Math.atan2(r.tx[c], r.tz[c]),
-          slope = (r.y[c + 1] - r.y[c - 1]) / (2 * STEP);
-        k.at(r.x[c], r.y[c] + 0.06, r.z[c], a, () => {
-          const Y = heightOn(slope);
+          { height: rise, lay } = painter(k, r, c);
+        k.at(r.x[c], r.y[c], r.z[c], a, () => {
           for (let x = -r.hw + 0.5; x < r.hw - 0.6; x += 1.15)
-            k.quad(
-              { mat: 'decal', c: hex('#e0a315'), a: [0, 0, 0, 0] },
-              [x, Y(1.4), 1.4],
-              [x + 0.6, Y(1.4), 1.4],
-              [x + 0.6, Y(-1.4), -1.4],
-              [x, Y(-1.4), -1.4],
-            );
+            lay({ mat: 'decal', c: hex('#e0a315'), a: [0, 0, 0, 0] }, [x, x + 0.6], [1.4, -1.4], 0.03);
           const u = signUV('slow'),
             z0 = dir * 6.4,
             L = 2.1;
@@ -366,22 +512,14 @@ export function buildRoads(k: Kit) {
             const w = -dir * 1.5;
             const near = z0 - dir * L;
             const far = z0 + dir * L;
-            k.quad(
-              paint,
-              [X - w, Y(near), near],
-              [X + w, Y(near), near],
-              [X + w, Y(far), far],
-              [X - w, Y(far), far],
-              u,
-            );
+            lay(paint, [X - w, X + w], [near, far], 0.03, u);
           }
           // painted at the kerb, read by whoever is stepping off it
           for (const s of [-1, 1]) {
             const x0 = s * (r.hw - 0.25);
             const x1 = s * (r.hw - 1.35);
             const z = s * 1.05;
-            const y0 = Y(z) + 0.012;
-            const y1 = Y(-z) + 0.012;
+            const [y0, y1] = [rise(z) + 0.045, rise(-z) + 0.045];
             k.quad(paint, [x0, y0, z], [x0, y1, -z], [x1, y1, -z], [x1, y0, z], signUV('look', s > 0 ? 0 : 1));
           }
         });

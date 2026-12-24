@@ -10,7 +10,7 @@ const h = (i: number, j: number) =>
 /** The same height grid the physics uses, split into tiles so it can be frustum-culled. */
 export function buildTerrain(material: Material): Group {
   const group = new Group();
-  const T = 40;
+  const T = 80;
   for (let tj = 0; tj < HNZ - 1; tj += T)
     for (let ti = 0; ti < HNX - 1; ti += T) {
       const [w, d] = [Math.min(T, HNX - 1 - ti), Math.min(T, HNZ - 1 - tj)];

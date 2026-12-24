@@ -1,5 +1,5 @@
 /**
- * Looks for ground that clips. It pulls the finished geometry out of a build and asks six questions with
+ * Looks for ground that clips. It pulls the finished geometry out of a build and asks twelve questions with
  * three-mesh-bvh, half a metre at a time:
  *
  *   poke      does the hillside show through a road, pavement or floor?
@@ -8,6 +8,12 @@
  *   hole      looking around from the road, is the nearest face one that points away, and so is not drawn?
  *   snag      does an invisible collision shape stand in a lane, where a car would stop dead?
  *   uneven    is the ground you stand on more than a step above or below the paving you see?
+ *   gap       is there a street or pavement with nothing laid on it?
+ *   float     does paving end in mid-air, with no side below its edge?
+ *   inside    does paving run on into a building?
+ *   ledge     does the paving jump up or down with an open slit, or by more than a tall step?
+ *   low       does a sign hang where people would walk into it, or is it partly buried?
+ *   covered   does anything stand in front of a sign?
  *
  *   bun run clipping              report, and fail if anything is found
  *   bun run clipping --list 40    show more places
@@ -17,6 +23,7 @@ import { parseArgs } from 'node:util';
 import { BufferAttribute, BufferGeometry, DoubleSide, Ray, Vector3 } from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 
+import { KERB, ROADS } from '../src/world/layout';
 import { openGame } from './lib/game';
 
 const { values } = parseArgs({
@@ -66,7 +73,24 @@ const built = join((n) => n !== 'terrain' && !SOFT.has(n));
 /** Shop signs are lettered on both sides, so they hide the open front of the box they hang on. */
 const visible = join((n) => n !== 'terrain' && (n === 'sign' || !SOFT.has(n)));
 
-const KINDS = ['poke', 'flicker', 'blocked', 'hole', 'snag', 'uneven'] as const;
+const paving = join((n) => n === 'road' || n === 'walk');
+const walls = join((n) => n === 'facade');
+const signs = join((n) => n === 'sign');
+
+const KINDS = [
+  'poke',
+  'flicker',
+  'blocked',
+  'hole',
+  'snag',
+  'uneven',
+  'gap',
+  'float',
+  'inside',
+  'ledge',
+  'low',
+  'covered',
+] as const;
 interface Finding {
   kind: (typeof KINDS)[number];
   what: string;
@@ -78,6 +102,7 @@ interface Finding {
 const found: Finding[] = [];
 const ray = new Ray();
 const DOWN = new Vector3(0, -1, 0);
+const UP = new Vector3(0, 1, 0);
 const { g } = cover;
 const at = (v: number, out: Vector3) => out.fromBufferAttribute(g.attributes['position'], v);
 const [a, b, c, n, q] = [new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3()];
@@ -184,6 +209,119 @@ for (const lane of lanes.filter((l) => l.name !== 'flight'))
         found.push({ kind: 'hole', what, x: hit.point.x, y: hit.point.y, z: hit.point.z, by: hit.distance });
       }
   }
+/** The barriers that close the map stand outside the city, and nobody gets there. */
+const closed = (x: number, z: number) => Math.abs(x) > 450 || z > 430;
+const report = (kind: Finding['kind'], what: string, p: Vector3, by: number) => {
+  found.push({ kind, what, x: p.x, y: p.y, z: p.z, by });
+};
+/** First thing hit from a point, as a distance, or null. */
+const reach = (tree: MeshBVH, from: Vector3, way: Vector3, far: number) => {
+  ray.origin.copy(from);
+  ray.direction.copy(way);
+  return tree.raycastFirst(ray, DoubleSide, 0, far);
+};
+// every street from one side of its pavements to the other, on a half metre grid
+for (const r of ROADS) {
+  const half = r.hw + r.walk - 0.15;
+  for (let i = 0; i < r.n - 1; i++)
+    for (const t of [0.05, 0.3, 0.55, 0.8])
+      for (let off = -half; off <= half; off += 0.5) {
+        const mix = (list: Float32Array) => list[i] + (list[i + 1] - list[i]) * t;
+        q.set(mix(r.x) - mix(r.tz) * off, mix(r.y) + 1, mix(r.z) + mix(r.tx) * off);
+        if (closed(q.x, q.z)) continue;
+        const hit = reach(paving.bvh, q, DOWN, 1.45);
+        const high = Math.abs(off) > r.hw ? KERB : 0;
+        q.y -= 1;
+        if (!hit) report('gap', `${r.id} ${high ? 'pavement' : 'carriageway'}`, q, off);
+      }
+}
+const AROUND = [0, 1, 2, 3, 4, 5, 6, 7].map(
+  (k) => new Vector3(Math.cos((k * Math.PI) / 4), 0, Math.sin((k * Math.PI) / 4)),
+);
+const away = new Vector3();
+const floor = new Set<string>();
+for (let t = 0; t < paving.owner.length; t++) {
+  const corner = (k: number, out: Vector3) =>
+    out.fromBufferAttribute(paving.g.attributes['position'], paving.g.index?.getX(t * 3 + k) ?? 0);
+  corner(0, a);
+  corner(1, b);
+  corner(2, c);
+  // stairs have undersides too
+  if (paving.owner[t] !== 'walk' || n.subVectors(b, a).cross(q.subVectors(c, a)).normalize().y < 0.7) continue;
+  for (const [u, v] of [
+    [0.33, 0.33],
+    [0.8, 0.1],
+    [0.1, 0.8],
+    [0.1, 0.1],
+  ]) {
+    q.copy(a)
+      .multiplyScalar(1 - u - v)
+      .addScaledVector(b, u)
+      .addScaledVector(c, v);
+    const key = `${Math.round(q.x * 2)}|${Math.round(q.z * 2)}|${Math.round(q.y)}`;
+    if (floor.has(key) || closed(q.x, q.z)) continue;
+    floor.add(key);
+    n.copy(q).setY(q.y + 1.2);
+    const behind = AROUND.filter((way) => {
+      const hit = reach(walls.bvh, n, way, 25);
+      // paving is tucked a little way under the walls it meets
+      return hit?.face && hit.distance > 0.8 && hit.face.normal.dot(way) > 0;
+    });
+    if (behind.length > 6) report('inside', 'walk in a building', q, behind.length);
+    // paving is tucked under the edge of the flyover too, where its steps are out of sight
+    const hidden = reach(built.bvh, n.copy(q).setY(q.y + 0.02), UP, 2.5) !== null;
+    for (const way of AROUND) {
+      away.copy(q).addScaledVector(way, 0.15);
+      away.y += 1;
+      const beside = reach(paving.bvh, away, DOWN, 2);
+      const step = beside && !hidden ? 1 - beside.distance : 0;
+      if (Math.abs(step) > 0.65) report('ledge', 'step in walk', q, step);
+      else if (Math.abs(step) > 0.07) {
+        // look at the step from its lower side
+        const from = step > 0 ? n.copy(q) : n.copy(away);
+        from.y = q.y + step / 2;
+        const across = step > 0 ? way : way.clone().negate();
+        if (!reach(built.bvh, from, across, 0.2)) report('ledge', 'open step in walk', q, step);
+      }
+      away.copy(q).addScaledVector(way, 0.6);
+      away.y += 1.2;
+      // still paved, or built over, or level with the soil next to it
+      if (reach(built.bvh, away, DOWN, 1.6) || reach(land.bvh, away, DOWN, 1.55)) continue;
+      away.y = q.y - 0.1;
+      const back = n.copy(way).negate();
+      if (!reach(built.bvh, away, back, 0.62)) report('float', 'edge of walk', q, 0.6);
+    }
+  }
+}
+for (let t = 0; t < signs.owner.length; t++) {
+  const corner = (k: number, out: Vector3) =>
+    out.fromBufferAttribute(signs.g.attributes['position'], signs.g.index?.getX(t * 3 + k) ?? 0);
+  corner(0, a);
+  corner(1, b);
+  corner(2, c);
+  if (closed(a.x, a.z)) continue;
+  n.subVectors(b, a).cross(q.subVectors(c, a)).normalize();
+  if (Math.abs(n.y) > 0.5) continue;
+  for (const [u, v] of [
+    [0.33, 0.33],
+    [0.15, 0.7],
+    [0.7, 0.15],
+    [0.15, 0.15],
+  ]) {
+    q.copy(a)
+      .multiplyScalar(1 - u - v)
+      .addScaledVector(b, u)
+      .addScaledVector(c, v);
+    away.copy(q).addScaledVector(n, 0.006);
+    const front = reach(built.bvh, away, n, 0.2);
+    if (front) report('covered', `sign behind ${built.owner[front.faceIndex ?? 0]}`, q, front.distance);
+  }
+  const lowest = [a, b, c].reduce((p, r) => (r.y < p.y ? r : p));
+  away.copy(lowest).addScaledVector(n, 0.05);
+  away.y += 6;
+  const street = reach(paving.bvh, away, DOWN, 8.2);
+  if (street) report('low', 'sign over a street', lowest, 6 - street.distance);
+}
 const most = Number(values.list);
 for (const kind of KINDS) {
   const list = found.filter((f) => f.kind === kind);

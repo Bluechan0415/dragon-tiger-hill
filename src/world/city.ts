@@ -1,8 +1,8 @@
 /** Procedural Western District: tong lau with shops and neon, slab blocks, pencil towers, harbourfront offices. */
 import { CylinderGeometry, Matrix4 } from 'three/webgpu';
 
-import type { Kit, RGB, Style } from '../core/geo';
-import { hex } from '../core/geo';
+import type { RGB, Style } from '../core/geo';
+import { hex, Kit } from '../core/geo';
 import type { Rng } from '../core/rng';
 import { rng, clamp } from '../core/rng';
 import { solid } from './colliders';
@@ -126,17 +126,25 @@ function rooftop(k: Kit, r: Rng, w: number, d: number, y: number) {
 }
 
 let signN = 0;
-function verticalSign(k: Kit, r: Rng, x: number, y: number, z: number, idx?: number) {
+/** Least height of a hanging sign above the pavement. */
+const HEADROOM = 3;
+/** How far the street has climbed above a building's doorstep, at a spot in front of it. */
+function climb(k: Kit, x: number, z: number) {
+  const p = k.world(x, 0, z);
+  return groundY(p[0], p[2]) - p[1];
+}
+function verticalSign(k: Kit, r: Rng, x: number, low: number, z: number, idx?: number) {
   const i = idx ?? (signN++ * 5 + 3) % 16,
     s = VERTICAL[i],
     h = r.range(4.2, 6.6),
     w = h / 4,
-    out = r.range(0.5, 1.3),
+    out = r.range(1, 1.5),
     flick = r.chance(0.12) ? 0.35 : 0,
     u = signUV('v', i),
     box = s.style === 'box';
   const st: Style = { mat: 'sign', a: [r(), flick, box ? 2.1 : 3.4, 0] },
-    Z = z + out + w / 2;
+    Z = z + out + w / 2,
+    y = Math.max(low, climb(k, x, Z) + HEADROOM);
   k.quad(
     st,
     [x + 0.13, y, Z + w / 2],
@@ -161,16 +169,20 @@ function verticalSign(k: Kit, r: Rng, x: number, y: number, z: number, idx?: num
   addLight(p[0], p[2], 11, col, 0.62, { dx: p2[0] - p[0], dz: p2[2] - p[2], w: w / 2 });
 }
 
-function shopfront(k: Kit, r: Rng, w: number, d: number, first?: number) {
+function shopfront(town: Kit, r: Rng, w: number, d: number, first?: number) {
   const n = Math.max(1, Math.round(w / 5.5)),
     sw = w / n;
-  k.box(fac(hex('#8d877c'), r(), 0.96, 2, sw, 4.3, sw - 0.5, 3.1), 0, 0, 0, w, 4.3, d, 'tb');
+  town.box(fac(hex('#8d877c'), r(), 0.96, 2, sw, 4.3, sw - 0.5, 3.1), 0, 0, 0, w, 4.3, d, 'tb');
   for (let i = 0; i < n; i++) {
     const x = -w / 2 + sw * (i + 0.5),
       id = i === 0 && first !== undefined ? first : (signN++ * 7 + 2) % 16,
       s = HORIZONTAL[id],
       u = signUV('h', id),
       z = d / 2 + 0.35;
+    // on a steep street the uphill bays are half underground, so they are walls instead of shops
+    const buried = Math.max(...[-sw / 2, sw / 2].map((e) => climb(town, x + e, d / 2 + 0.5))) > 0.9;
+    const k = buried ? new Kit() : town;
+    if (buried) town.box(con, x, 0, d / 2 + 0.1, sw, 4.3, 0.2);
     k.quad(
       { mat: 'sign', a: [r(), r.chance(0.07) ? 0.4 : 0, 1.7, 0] },
       [x - sw / 2 + 0.15, 3.35, z],
@@ -205,6 +217,7 @@ function shopfront(k: Kit, r: Rng, w: number, d: number, first?: number) {
           0.45,
         );
       }
+    if (buried) continue;
     const p = k.world(x, 0, d / 2 + 1.7);
     addLight(p[0], p[2], 8, i % 2 ? '#ffd9a0' : s.bg === '#ffffff' ? '#e8fff4' : '#fff0cf', 0.55);
     const q = k.world(x, 0, d / 2 + 0.4),

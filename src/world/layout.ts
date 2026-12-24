@@ -358,6 +358,10 @@ export interface Near {
   d: number;
   side: number;
   y: number;
+  /** Distance to the side of the centre line, as if the road went on for ever. */
+  across: number;
+  /** Metres beyond the end of the road, negative anywhere along it. */
+  past: number;
 }
 /** Closest point on every road within `max` metres, nearest first. */
 export function roadsNear(x: number, z: number, max: number, elevated = false): Near[] {
@@ -374,12 +378,15 @@ export function roadsNear(x: number, z: number, max: number, elevated = false): 
     const dz = z - r.z[i];
     const along = clamp(dx * r.tx[i] + dz * r.tz[i], i === 0 ? 0 : -STEP, i === r.n - 1 ? 0 : STEP);
     const j = clamp(i + Math.sign(along), 0, r.n - 1);
+    const on = r.s[i] + dx * r.tx[i] + dz * r.tz[i];
     return {
       road: r,
       i,
       d: Math.hypot(dx - r.tx[i] * along, dz - r.tz[i] * along),
       side: Math.sign(-dx * r.tz[i] + dz * r.tx[i]) || 1,
       y: lerp(r.y[i], r.y[j], Math.abs(along) / STEP),
+      across: Math.abs(-dx * r.tz[i] + dz * r.tx[i]),
+      past: Math.max(-on, on - r.len),
     };
   }).toSorted((a, b) => a.d - b.d);
 }
@@ -421,6 +428,7 @@ function settle(r: Road) {
   }
 }
 for (const r of ROADS.filter((q) => !q.elevated).toSorted((a, b) => (outranks(a, b) ? -1 : 1))) settle(r);
+for (const r of ROADS.filter((q) => q.elevated)) settle(r);
 
 // Campus terraces
 export interface Pad {
