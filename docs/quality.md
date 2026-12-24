@@ -16,7 +16,7 @@
 | Hands and guns            | `bun run poses`        | Both hands on every gun, no gun in a face, and barrels that point where the body aims                       |
 | The crowd                 | `bun run crowd`        | Nobody jumps, gets lost or paces on the spot for a minute                                                   |
 | Accessibility             | axe on every screen    | No WCAG 2.2 AA violations                                                                                   |
-| The page                  | Lighthouse             | Accessibility 100, best practices 95, SEO 90                                                                |
+| The page                  | Lighthouse             | Accessibility, best practices and SEO all 100                                                               |
 | Workflows                 | actionlint and zizmor  | No findings                                                                                                 |
 
 Lighthouse prints a performance score that is not gated. Build servers have no graphics card, so the number says nothing about a player's machine.

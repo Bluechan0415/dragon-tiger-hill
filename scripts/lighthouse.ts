@@ -6,7 +6,7 @@ import lighthouse from 'lighthouse';
 
 import { serveBuild } from './lib/site';
 
-const FLOORS: Record<string, number> = { accessibility: 1, 'best-practices': 0.95, seo: 0.9 };
+const FLOORS: Record<string, number> = { accessibility: 1, 'best-practices': 1, seo: 1 };
 const DEBUG_PORT = 9333;
 
 const site = serveBuild();
