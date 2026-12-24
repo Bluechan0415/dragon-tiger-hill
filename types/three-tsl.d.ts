@@ -80,6 +80,7 @@ export const max: FN, min: FN, vec2: FN, vec3: FN, vec4: FN;
 export const cameraPosition: Nd,
   instanceIndex: Nd,
   normalGeometry: Nd,
+  normalView: Nd,
   normalWorld: Nd,
   output: Nd,
   positionGeometry: Nd,

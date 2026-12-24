@@ -305,7 +305,7 @@ export class Game {
     this.rig.snap(this.player.position, 0.6);
     this.player.person.play('idle');
   }
-  private readonly extras: Person[] = [];
+  readonly extras: Person[] = [];
 
   fade(then: () => void) {
     // pressing the button again must not start the wait again
@@ -493,6 +493,8 @@ export class Game {
     this.inputs.clear();
     if (this.player.vehicle) this.inputs.set(this.player.vehicle, { throttle: 0, steer: 0, handbrake: true });
     this.simulate(dt);
+    // a scene often starts on the very frame of a shot, whose flash would otherwise burn until the last line
+    this.effects.update(dt, this.player.vehicle, new Quaternion().copy(this.camera.quaternion));
     this.player.velocity.set(0, this.player.velocity.y, 0);
     this.player.animate(dt, false);
     if (phase() === 'ending') {
@@ -618,7 +620,7 @@ export class Game {
     );
     // a camera pressed against a wall would otherwise look through the back of your own head
     if (!v && !photo) player.person.root.visible = rig.reach > 0.85;
-    this.effects.update(dt, v, new Quaternion().copy(this.camera.quaternion));
+    this.effects.update(dt, player.vehicle, new Quaternion().copy(this.camera.quaternion));
     this.report(dt);
   }
 

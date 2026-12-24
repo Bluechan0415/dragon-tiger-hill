@@ -10,5 +10,7 @@ declare global {
     flow: typeof flow;
     streets: Streets;
     collision: typeof collisionMesh;
+    /** Draws a frame and returns a small copy of its pixels. The visual tests put it there. */
+    snap: () => Promise<Uint8ClampedArray>;
   }
 }

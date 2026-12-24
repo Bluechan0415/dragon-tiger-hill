@@ -26,6 +26,7 @@ import {
 import type { Vehicle } from '../actors/vehicle';
 import { hex, Kit, type Style, type V3 } from '../core/geometry-builder';
 import { U } from '../core/shared-uniforms';
+import { softenLamps } from '../core/soft-lamps';
 import { tracer } from '../logic/arms';
 
 const glow = (color: [number, number, number], power: number) =>
@@ -159,6 +160,7 @@ export class Effects {
   private readonly q = new Quaternion();
 
   constructor() {
+    softenLamps();
     this.rings = new InstancedMesh(
       new TorusGeometry(1, 0.055, 10, 56),
       Object.assign(new MeshBasicNodeMaterial({ fog: false }), {
