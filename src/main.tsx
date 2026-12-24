@@ -2,7 +2,7 @@ import { WorldProvider } from 'koota/react';
 import { createRoot } from 'react-dom/client';
 
 import { boot } from './game/boot';
-import { flow } from './state/flow';
+import { flow } from './state/flow-machine';
 import { world } from './state/traits';
 import { App } from './ui/app';
 

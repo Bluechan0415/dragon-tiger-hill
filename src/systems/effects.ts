@@ -24,8 +24,8 @@ import {
 } from 'three/webgpu';
 
 import type { Vehicle } from '../actors/vehicle';
-import { hex, Kit, type Style, type V3 } from '../core/geo';
-import { U } from '../core/shared';
+import { hex, Kit, type Style, type V3 } from '../core/geometry-builder';
+import { U } from '../core/shared-uniforms';
 
 const glow = (color: [number, number, number], power: number) =>
   Object.assign(

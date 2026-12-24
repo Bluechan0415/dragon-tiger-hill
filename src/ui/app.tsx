@@ -4,7 +4,7 @@ import { type ComponentType, Suspense, use } from 'react';
 import { ErrorBoundary, type FallbackProps } from 'react-error-boundary';
 
 import type { Game } from '../game/game';
-import { flow, type Phase } from '../state/flow';
+import { flow, type Phase } from '../state/flow-machine';
 import { useStore } from '../state/settings';
 import { GameContext, useGame } from './context';
 import { DesktopHud, TouchHud } from './hud';

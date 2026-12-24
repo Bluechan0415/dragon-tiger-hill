@@ -39,7 +39,7 @@ After changing streets, buildings or anything solid, rebuild the map that people
 - Places are real; people, shops, crimes and gangs are invented. Check a source before adding a fact about HKU, and never put the university's name or arms on something fictional.
 - The story is about a cannabis ring, told from the side of someone who gets caught up in it. Do not explain how to grow, sell or hide drugs, do not make using them look good, and do not base anyone on a real defendant.
 - Guns are for the crew and, from signal 8, the police. Bystanders run away and cannot be shot, and officers who go down get up again. Keep it that way.
-- There are two renderers. The low and medium tiers use `src/world/lite.ts`, with one short shader per surface and no lights except one movable lantern. High and ultra use `src/world/materials.ts`. Look at both after changing how something is lit.
+- There are two renderers. The low and medium tiers use `src/world/material-factory/lite.ts`, with one short shader per surface and no lights except one movable lantern. High and ultra use `src/world/material-factory/standard.ts`. Look at both after changing how something is lit.
 - This is an original game. Do not add names, logos, maps, characters or music from Grand Theft Auto or any other game.
 - Every asset needs a licence compatible with AGPL-3.0 and an entry in `CREDITS.md`, including the credits text in `messages/`.
 - WebGPU canvases come out blank in headless screenshots. Tests use `?webgl`. Shaders are written in TSL and must work on both backends.

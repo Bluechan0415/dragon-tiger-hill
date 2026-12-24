@@ -33,7 +33,7 @@ import {
 import { balance, FRESH, REACH, SHARP } from '../logic/governor';
 import { gradeAll } from './grade';
 import type { Quality } from './quality';
-import { U } from './shared';
+import { U } from './shared-uniforms';
 
 export class Graphics {
   private pipeline: RenderPipeline | null = null;

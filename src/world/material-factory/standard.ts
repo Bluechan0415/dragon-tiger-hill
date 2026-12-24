@@ -43,13 +43,13 @@ import {
 import type { Material, MeshStandardMaterialParameters, Texture } from 'three/webgpu';
 import { DoubleSide, MeshBasicNodeMaterial, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 
-import { dress } from '../core/dress';
-import { U } from '../core/shared';
-import type { Surf } from '../core/textures';
-import { foliageAtlas, noiseTexture, surfaces } from '../core/textures';
-import { BOUNDS, SIZE } from './layout';
-import { glowTex, heightTex, openness, sparkTex } from './lightmap';
-import { signAtlas } from './signs';
+import { dress } from '../../core/dress';
+import { U } from '../../core/shared-uniforms';
+import type { Surf } from '../../core/textures';
+import { foliageAtlas, noiseTexture, surfaces } from '../../core/textures';
+import { BOUNDS, SIZE } from '../layout';
+import { glowTex, heightTex, openness, sparkTex } from '../lightmap';
+import { signAtlas } from '../signs';
 
 export interface MatOptions {
   reflectSamples: number;

@@ -2,7 +2,7 @@
 import type { collisionMesh } from '../src/core/physics';
 import type { Streets } from '../src/game/boot';
 import type { Game } from '../src/game/game';
-import type { flow } from '../src/state/flow';
+import type { flow } from '../src/state/flow-machine';
 
 declare global {
   interface Window {

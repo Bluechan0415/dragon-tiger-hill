@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 
 import { CAST, SCENES, TIGERS } from '../game/story';
 import { m, nameOf, TITLE } from '../i18n';
-import { flow } from '../state/flow';
+import { flow } from '../state/flow-machine';
 import { useStore } from '../state/settings';
 import { Boot, world } from '../state/traits';
 import { useGame } from './context';

@@ -40,8 +40,8 @@ import {
   type WebGPURenderer,
 } from 'three/webgpu';
 
-import { MOVING, STILL } from '../core/geo';
-import { U } from '../core/shared';
+import { MOVING, STILL } from '../core/geometry-builder';
+import { U } from '../core/shared-uniforms';
 import { daylight, type Rgb } from '../logic/daylight';
 import { clamp, smooth } from '../logic/math';
 

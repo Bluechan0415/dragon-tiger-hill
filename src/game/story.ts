@@ -3,7 +3,7 @@
  * Hong Kong news supplied the setting, and nobody from any of them appears here.
  */
 import { m } from '../i18n';
-import type { Mission, Text } from '../logic/mission';
+import type { Mission, Text } from '../logic/mission-machine';
 import { SPOTS } from '../world/campus';
 import { CAFE } from '../world/city';
 

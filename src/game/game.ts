@@ -11,16 +11,16 @@ import type { Controls, Vehicle } from '../actors/vehicle';
 import { castWorld, createPhysics } from '../core/physics';
 import { detectTier, type Quality, type Tier, TIERS } from '../core/quality';
 import { Graphics } from '../core/renderer';
-import { U } from '../core/shared';
+import { U } from '../core/shared-uniforms';
 import { blank, gunName, m, nameOf } from '../i18n';
 import { type Gun, GUNS, ORDER, UNARMED } from '../logic/arms';
 import { clearance } from '../logic/footprint';
 import { arrest, cool, type Crime, forceFor, heatLevel, offend, stormFor } from '../logic/heat';
 import { clamp, damp } from '../logic/math';
-import type { Text } from '../logic/mission';
+import type { Text } from '../logic/mission-machine';
 import type { Stretch } from '../logic/network';
 import { collect } from '../logic/save';
-import { flow, phase } from '../state/flow';
+import { flow, phase } from '../state/flow-machine';
 import { useStore } from '../state/settings';
 import {
   Camera35,
@@ -35,7 +35,7 @@ import {
   world as state,
 } from '../state/traits';
 import { Sound, STATIONS } from '../systems/audio';
-import { Blobs } from '../systems/blobs';
+import { Blobs } from '../systems/blob-pool';
 import { CameraRig } from '../systems/camera';
 import { Combat } from '../systems/combat';
 import { Crowd } from '../systems/crowd';

@@ -1,8 +1,8 @@
 /** Carriageways, kerbs, retaining walls, the flyover, lamps, crossings — all swept from the survey. */
 import { CylinderGeometry, Matrix4 } from 'three/webgpu';
 
-import type { Kit, Style, V3, V4 } from '../core/geo';
-import { hex } from '../core/geo';
+import type { Kit, Style, V3, V4 } from '../core/geometry-builder';
+import { hex } from '../core/geometry-builder';
 import { rng } from '../core/rng';
 import { banks } from '../logic/banks';
 import { clearance } from '../logic/footprint';

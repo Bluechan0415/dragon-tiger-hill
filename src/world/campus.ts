@@ -1,7 +1,7 @@
 /** HKU beyond the Main Building, plus Pinewood Battery on the hill and the cargo pier on the water. */
 import { CylinderGeometry, Matrix4, SphereGeometry, TorusGeometry } from 'three/webgpu';
 
-import { hex, type Kit, type Style } from '../core/geo';
+import { hex, type Kit, type Style } from '../core/geometry-builder';
 import { rng } from '../core/rng';
 import {
   arcade,

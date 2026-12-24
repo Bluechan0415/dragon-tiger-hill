@@ -10,7 +10,7 @@ import {
   type Run,
   type Signal,
   type Step,
-} from '../../src/logic/mission';
+} from '../../src/logic/mission-machine';
 
 const text = () => 'text';
 const mission = (...steps: Step[]): Mission => ({ id: 'x', title: text, reward: 1, intro: '', outro: '', steps });

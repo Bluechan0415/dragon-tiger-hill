@@ -3,7 +3,7 @@ import { createWorld, trait } from 'koota';
 
 import { blank, m } from '../i18n';
 import { COLD } from '../logic/heat';
-import type { Text } from '../logic/mission';
+import type { Text } from '../logic/mission-machine';
 
 export const Vitals = trait({ health: 100, arrest: 0, cash: 0 });
 export const HeatState = trait({ ...COLD, storm: 0 });

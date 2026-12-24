@@ -19,7 +19,7 @@ import {
   Vector3,
 } from 'three/webgpu';
 
-import { MOVING } from '../core/geo';
+import { MOVING } from '../core/geometry-builder';
 import { EVERYTHING, GROUP, groups } from '../core/physics';
 import { lean, steerLimit } from '../logic/gait';
 import { clamp, damp, lerp } from '../logic/math';

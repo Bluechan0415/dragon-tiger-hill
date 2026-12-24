@@ -28,9 +28,9 @@ import {
 
 import trees from '../assets/trees.json';
 import { bytes } from '../core/baked';
-import { Geo, hex, type RGB, STILL, type V4 } from '../core/geo';
+import { Geo, hex, type RGB, STILL, type V4 } from '../core/geometry-builder';
 import { rng } from '../core/rng';
-import { U } from '../core/shared';
+import { U } from '../core/shared-uniforms';
 import { FOOTPRINTS, isFree } from './city';
 import { BOUNDS, groundY, PADS, road, roadsNear, terrainY, verge } from './layout';
 

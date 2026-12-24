@@ -34,9 +34,9 @@ import {
   type Texture,
 } from 'three/webgpu';
 
-import { Geo, hex, Kit, type Packer, type Style } from '../core/geo';
+import { Geo, hex, Kit, type Packer, type Style } from '../core/geometry-builder';
 import { rng } from '../core/rng';
-import { U } from '../core/shared';
+import { U } from '../core/shared-uniforms';
 import { canvas } from '../core/textures';
 import { fac } from './city';
 import { BOUNDS, SEA_Y, terrainY } from './layout';

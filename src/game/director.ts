@@ -19,8 +19,8 @@ import {
   type Signal,
   type Step,
   type Text,
-} from '../logic/mission';
-import { flow } from '../state/flow';
+} from '../logic/mission-machine';
+import { flow } from '../state/flow-machine';
 import { useStore } from '../state/settings';
 import { Camera35, HeatState, notify, Objective, Prompt, world } from '../state/traits';
 import type { Effects } from '../systems/effects';

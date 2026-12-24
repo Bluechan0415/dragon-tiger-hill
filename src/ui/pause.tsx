@@ -6,9 +6,9 @@ import { type ReactNode, useId } from 'react';
 
 import { LANDMARKS, MISSIONS, TIGERS } from '../game/story';
 import { isLocale, LANGUAGES, locales, m, nameOf, percent } from '../i18n';
-import type { Text } from '../logic/mission';
+import type { Text } from '../logic/mission-machine';
 import { completion } from '../logic/save';
-import { flow } from '../state/flow';
+import { flow } from '../state/flow-machine';
 import { type Settings, useStore } from '../state/settings';
 import { Objective, world } from '../state/traits';
 import { useGame } from './context';

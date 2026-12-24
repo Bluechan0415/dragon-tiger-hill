@@ -4,7 +4,7 @@ import { bind } from 'cuelume';
 import { directions, onRoad } from '../actors/roadnet';
 import { collisionMesh } from '../core/physics';
 import { clamp, wrapPi } from '../logic/math';
-import { flow } from '../state/flow';
+import { flow } from '../state/flow-machine';
 import { useStore } from '../state/settings';
 import { Boot, world } from '../state/traits';
 import { Game } from './game';

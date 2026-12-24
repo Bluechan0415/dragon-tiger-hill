@@ -55,15 +55,15 @@ import {
   type Texture,
 } from 'three/webgpu';
 
-import { dress } from '../core/dress';
-import { type Packer, type Part, plain } from '../core/geo';
-import { grade } from '../core/grade';
-import { PANES, paneTexture } from '../core/panes';
-import { U } from '../core/shared';
-import { foliageAtlas, noiseTexture, surfaces } from '../core/textures';
-import { BOUNDS, SIZE, terrainY } from './layout';
-import { glowTex, heightTex, openness, sparkTex } from './lightmap';
-import { signAtlas } from './signs';
+import { dress } from '../../core/dress';
+import { type Packer, type Part, plain } from '../../core/geometry-builder';
+import { grade } from '../../core/grade';
+import { PANES, paneTexture } from '../../core/panes';
+import { U } from '../../core/shared-uniforms';
+import { foliageAtlas, noiseTexture, surfaces } from '../../core/textures';
+import { BOUNDS, SIZE, terrainY } from '../layout';
+import { glowTex, heightTex, openness, sparkTex } from '../lightmap';
+import { signAtlas } from '../signs';
 
 const mapUV = (xz: Nd) => vec2(xz.x.sub(BOUNDS.minX).div(SIZE.x), xz.y.sub(BOUNDS.minZ).div(SIZE.z));
 /** Sky colour in a direction, with the powers unrolled into multiplications. */

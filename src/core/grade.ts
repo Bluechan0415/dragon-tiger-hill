@@ -2,7 +2,7 @@
 import { dot, Fn, mix, type Nd, oneMinus, output, saturate, screenUV, sqrt, vec3, vec4 } from 'three/tsl';
 import { type Material, Mesh, type Object3D } from 'three/webgpu';
 
-import { U } from './shared';
+import { U } from './shared-uniforms';
 
 const LUMA = vec3(0.299, 0.587, 0.114);
 

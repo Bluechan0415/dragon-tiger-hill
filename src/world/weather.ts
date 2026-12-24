@@ -36,7 +36,7 @@ import {
   PlaneGeometry,
 } from 'three/webgpu';
 
-import { U } from '../core/shared';
+import { U } from '../core/shared-uniforms';
 import { damp } from '../logic/math';
 import { BOUNDS, SIZE } from './layout';
 import { heightTex } from './lightmap';

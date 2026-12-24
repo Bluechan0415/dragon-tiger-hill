@@ -14,7 +14,7 @@ import {
 
 import carAsset from '../assets/car.json';
 import { unpack } from '../core/baked';
-import { hex, Kit, type RGB, type Style, type V3 } from '../core/geo';
+import { hex, Kit, type RGB, type Style, type V3 } from '../core/geometry-builder';
 import { simplify } from '../core/lod';
 
 const KINDS = ['taxi', 'sedan', 'coupe', 'patrol', 'van', 'minibus', 'bus', 'tram', 'scooter'] as const;

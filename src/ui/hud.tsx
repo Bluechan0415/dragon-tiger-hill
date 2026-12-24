@@ -6,7 +6,7 @@ import type { Game } from '../game/game';
 import { m, money, nameOf, percent } from '../i18n';
 import { clock } from '../logic/daylight';
 import { signalFor } from '../logic/heat';
-import type { Text } from '../logic/mission';
+import type { Text } from '../logic/mission-machine';
 import { useStore } from '../state/settings';
 import {
   Camera35,

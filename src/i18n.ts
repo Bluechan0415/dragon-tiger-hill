@@ -3,7 +3,7 @@
  * `project.inlang/settings.json` and drop in one JSON file.
  */
 import type { Gun } from './logic/arms';
-import type { Text } from './logic/mission';
+import type { Text } from './logic/mission-machine';
 import { m } from './paraglide/messages';
 import { getLocale, type Locale, overwriteGetLocale } from './paraglide/runtime';
 import { useStore } from './state/settings';

@@ -2,7 +2,7 @@
 import type { World } from '@dimforge/rapier3d-compat';
 import { DynamicDrawUsage, Group, InstancedMesh, type Material, type Vector3 } from 'three/webgpu';
 
-import { MOVING } from '../core/geo';
+import { MOVING } from '../core/geometry-builder';
 import { simplify } from '../core/lod';
 import { buildFleet, type Kind, wheelGeometry } from './fleet';
 import { type Controls, IDLE, Vehicle } from './vehicle';

@@ -1,7 +1,7 @@
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 
 /** Collects static collision while the world is being drawn, then hands it to Rapier in one go. */
-import type { Kit } from '../core/geo';
+import type { Kit } from '../core/geometry-builder';
 
 export interface BoxC {
   x: number;

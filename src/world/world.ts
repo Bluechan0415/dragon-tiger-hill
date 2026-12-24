@@ -2,17 +2,17 @@
 import { DirectionalLight, Group, type Material, Mesh, type Scene, type Texture, Vector3 } from 'three/webgpu';
 
 import { Detail } from '../core/detail';
-import { Kit } from '../core/geo';
+import { Kit } from '../core/geometry-builder';
 import type { Quality } from '../core/quality';
 import type { Graphics } from '../core/renderer';
 import { m } from '../i18n';
-import type { Text } from '../logic/mission';
+import type { Text } from '../logic/mission-machine';
 import { buildCampus } from './campus';
 import { buildCity, FOOTPRINTS } from './city';
 import { Harbour } from './harbour';
 import { commitLights } from './lightmap';
-import { blob, createLite } from './lite';
-import { createMaterials } from './materials';
+import { blob, createLite } from './material-factory/lite';
+import { createMaterials } from './material-factory/standard';
 import { buildNature, Grove } from './nature';
 import { pressTerrain } from './press';
 import { buildRoads, buildVerges } from './roads';

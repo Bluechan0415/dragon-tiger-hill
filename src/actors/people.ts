@@ -27,7 +27,7 @@ import {
 import motion from '../assets/people/motion.json';
 import { attachment } from '../core/attachment';
 import { bytes } from '../core/baked';
-import { MOVING } from '../core/geo';
+import { MOVING } from '../core/geometry-builder';
 import { simplifierReady, simplify } from '../core/lod';
 import { inPlace } from '../logic/gait';
 import { type Arm, orient, reach } from './arm-solver';
