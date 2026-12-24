@@ -21,7 +21,7 @@
 
 Lighthouse prints a performance score that is not gated. Build servers have no graphics card, so the number says nothing about a player's machine.
 
-CodeQL also runs on pushes to `main`, on pull requests and once a week, using the settings in `.github/codeql.yml`. Its findings appear under Security on GitHub.
+CodeQL also runs on pushes to any branch (Dependabot's through their pull requests), on pull requests to `main`, by hand and once a week, using the settings in `.github/codeql.yml`. Its findings appear under Security on GitHub.
 
 ## Numbers
 

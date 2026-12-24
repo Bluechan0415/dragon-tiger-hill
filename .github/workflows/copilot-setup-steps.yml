@@ -4,9 +4,6 @@ on:
   workflow_dispatch:
   pull_request: { paths: [.github/workflows/copilot-setup-steps.yml] }
 permissions: {}
-concurrency:
-  group: copilot-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   copilot-setup-steps:
