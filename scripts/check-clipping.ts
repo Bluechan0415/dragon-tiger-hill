@@ -1,5 +1,5 @@
 /**
- * Looks for ground that clips. It pulls the finished geometry out of a build and asks fourteen questions with
+ * Looks for ground that clips. It pulls the finished geometry out of a build and asks fifteen questions with
  * three-mesh-bvh, half a metre at a time:
  *
  *   poke      does the hillside show through a road, pavement or floor?
@@ -16,12 +16,14 @@
  *   covered   does anything stand in front of a sign?
  *   pit       does the ground beside a building drop away more steeply than a person can climb?
  *   window    is any window or louvre of a facade below the paving in front of it?
+ *   ghost     is something thick and solid-looking drawn where bodies, bullets and the camera pass through?
  *
  *   bun run clipping              report, and fail if anything is found
  *   bun run clipping --list 40    show more places
  */
 import { parseArgs } from 'node:util';
 
+import { importNavMesh, getNavMeshPositionsAndIndices, init } from 'recast-navigation';
 import { BufferAttribute, BufferGeometry, DoubleSide, Ray, Vector3 } from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 
@@ -45,7 +47,6 @@ const { meshes, lanes, solid } = await game.page.evaluate(() => {
     solid: { p: new Uint8Array(positions.buffer).toBase64(), i: new Uint8Array(indices.buffer).toBase64() },
   };
 });
-await game.close();
 
 const bytes = (s: string) => Uint8Array.fromBase64(s).buffer;
 const COVER = new Set(['road', 'walk', 'paver', 'tile']);
@@ -95,6 +96,7 @@ const KINDS = [
   'covered',
   'pit',
   'window',
+  'ghost',
 ] as const;
 interface Finding {
   kind: (typeof KINDS)[number];
@@ -389,6 +391,135 @@ for (let t = 0; t < land.owner.length; t++) {
   if (!AROUND.some((way) => reach(walls.bvh, away, way, 8))) continue;
   report('pit', 'steep ground', q, Math.max(a.y, b.y, c.y) - Math.min(a.y, b.y, c.y));
 }
+// from all over the walking map, look around at chest and eye height for something drawn that nothing solid backs up
+await init();
+const { navMesh } = importNavMesh(new Uint8Array(await Bun.file('src/assets/navigation/mesh.bin').arrayBuffer()));
+const [ground, triangles] = getNavMeshPositionsAndIndices(navMesh);
+const walkers = new Map<string, Vector3>();
+// roofs are islands in the walking map that only an umbrella reaches. Ground is in one of the big islands, or on the hill.
+const islands: number[] = [];
+const joins = new Map<string, number>();
+const root = (k: number): number => (islands[k] === k ? k : (islands[k] = root(islands[k])));
+const corners = Array.from(triangles, (v) => {
+  const key = a.fromArray(ground, v * 3).toArray().map((x) => Math.round(x * 4)).join();
+  const found = joins.get(key) ?? joins.size;
+  joins.set(key, found);
+  islands[found] ??= found;
+  return found;
+});
+for (let t = 0; t < triangles.length; t += 3)
+  for (const k of [1, 2]) islands[root(corners[t + k])] = root(corners[t]);
+const areas = new Map<number, number>();
+for (let t = 0; t < triangles.length; t += 3) {
+  a.fromArray(ground, triangles[t] * 3);
+  const area = n.fromArray(ground, triangles[t + 1] * 3).sub(a).cross(q.fromArray(ground, triangles[t + 2] * 3).sub(a)).length() / 2;
+  areas.set(root(corners[t]), (areas.get(root(corners[t])) ?? 0) + area);
+}
+for (let t = 0; t < triangles.length; t += 3) {
+  const small = (areas.get(root(corners[t])) ?? 0) < 10_000;
+  a.fromArray(ground, triangles[t] * 3);
+  b.fromArray(ground, triangles[t + 1] * 3);
+  c.fromArray(ground, triangles[t + 2] * 3);
+  const steps = Math.max(1, Math.ceil(Math.max(a.distanceTo(b), a.distanceTo(c)) / 3));
+  for (let i = 0; i < steps; i++)
+    for (let j = 0; j < steps - i; j++) {
+      const [u, v] = [(i + 0.33) / steps, (j + 0.33) / steps];
+      q.copy(a)
+        .multiplyScalar(1 - u - v)
+        .addScaledVector(b, u)
+        .addScaledVector(c, v);
+      if (closed(q.x, q.z) || (small && !reach(land.bvh, away.copy(q).setY(q.y + 1), DOWN, 2.5))) continue;
+      walkers.set(`${Math.round(q.x / 3)}|${Math.round(q.y / 2)}|${Math.round(q.z / 3)}`, q.clone());
+    }
+}
+const WAYS = Array.from(
+  { length: 16 },
+  (_, k) => new Vector3(Math.cos((k * Math.PI) / 8), 0, Math.sin((k * Math.PI) / 8)),
+);
+/** How far off something drawn is, going one way, or a long way if there is nothing. */
+const drawn = (from: Vector3, way: Vector3, far: number) => reach(built.bvh, from, way, far)?.distance ?? 99;
+const rays: number[] = [];
+const spotted: { what: string; at: Vector3; by: number }[] = [];
+const taken = new Set<string>();
+const [eye, side] = [new Vector3(), new Vector3()];
+for (const p of walkers.values()) {
+  const floorAt = reach(physical, away.copy(p).setY(p.y + 0.5), DOWN, 2);
+  for (const height of [1.1, 1.6])
+    for (const way of WAYS) {
+      eye.copy(p).setY((floorAt ? floorAt.point.y : p.y) + height);
+      const hit = reach(built.bvh, eye, way, 25);
+      // from behind it is not drawn
+      if (!hit?.face || hit.distance < 0.05 || hit.face.normal.dot(way) >= 0) continue;
+      // the top of a ramp, a roof or a sloping kerb is ground, not something that stands in the way
+      if (Math.abs(hit.face.normal.y) > 0.7) continue;
+      const what = built.owner[hit.faceIndex ?? 0];
+      const at = hit.point.clone();
+      const key = `${what}|${Math.round(at.x * 2)}|${Math.round(at.y * 2)}|${Math.round(at.z * 2)}`;
+      if (taken.has(key)) continue;
+      // thinner than 0.3 m front to back, side to side or top to bottom: a sheet, a rail, a post, a board or a ledge.
+      // Front to back, something solid has a far side that faces on, away from whoever is looking.
+      const back = reach(built.bvh, n.copy(at).addScaledVector(way, 0.002), way, 30);
+      if (!back?.face || back.distance < 0.3 || back.face.normal.dot(way) <= 0) continue;
+      const slim = [
+        side.set(-way.z, 0, way.x).multiplyScalar(0.15).clone(),
+        side.set(way.z, 0, -way.x).multiplyScalar(0.15).clone(),
+        new Vector3(0, 0.15, 0),
+        new Vector3(0, -0.15, 0),
+      ].some((shift) => Math.abs(drawn(away.copy(eye).add(shift), way, 26) - hit.distance) > 0.3);
+      if (slim) continue;
+      taken.add(key);
+      const { normal } = hit.face;
+      rays.push(eye.x, eye.y, eye.z, way.x, way.z, hit.distance, normal.x, normal.y, normal.z);
+      spotted.push({ what, at, by: hit.distance });
+    }
+}
+// ask the physics world itself, the way a bullet does: railings and other soft shapes do not count
+const through = await game.page.evaluate((packed) => {
+  const all = new Float32Array(Uint8Array.fromBase64(packed).buffer);
+  const { physics } = window.game;
+  physics.step();
+  const [origin, dir] = [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }];
+  const missed: number[] = [];
+  // what is felt at the drawn surface but stops no bullet is a railing, which is meant to be seen and shot through
+  const railing = (ray: Parameters<typeof physics.castRay>[0], at: number) =>
+    Math.abs((physics.castRay(ray, at + 0.6, true)?.timeOfImpact ?? 1e9) - at) < 0.3;
+  for (let k = 0; k < all.length; k += 9) {
+    Object.assign(origin, { x: all[k], y: all[k + 1], z: all[k + 2] });
+    Object.assign(dir, { x: all[k + 3], z: all[k + 4] });
+    // every group asking for the world's, as castWorld does in core/physics.ts
+    const ray = { origin, dir, pointAt: () => origin };
+    if (physics.castRay(ray, all[k + 5] + 0.6, true, undefined, 0xffff0001)) continue;
+    // a slope or a flight of steps is felt as a ramp, a hand's width under its treads: not a way through
+    if (railing(ray, all[k + 5])) continue;
+    // a ray that only grazes a surface can slip past the shape behind it, so look straight into the surface as well
+    const [nx, ny, nz] = [all[k + 6], all[k + 7], all[k + 8]];
+    const into = { origin: { x: 0, y: 0, z: 0 }, dir: { x: -nx, y: -ny, z: -nz }, pointAt: () => origin };
+    Object.assign(into.origin, {
+      x: origin.x + dir.x * all[k + 5] + nx * 0.05,
+      y: origin.y + ny * 0.05,
+      z: origin.z + dir.z * all[k + 5] + nz * 0.05,
+    });
+    if (physics.castRay(into, 0.65, true, undefined, 0xffff0001)) continue;
+    origin.y -= 0.2;
+    if (!physics.castRay(ray, all[k + 5] + 0.6, true, undefined, 0xffff0001)) missed.push(k / 9);
+  }
+  return missed;
+}, new Uint8Array(new Float32Array(rays).buffer).toBase64());
+await game.close();
+/** Whether somebody can walk right up to a surface, so that it matters what it stops. */
+const close = ({ x, y, z }: Vector3) =>
+  [-1, 0, 1].some((i) =>
+    [-1, 0, 1].some((j) =>
+      [-1, 0, 1].some((up) => {
+        const p = walkers.get(
+          `${Math.round(x / 3) + i}|${Math.round(y / 2) - 1 + up}|${Math.round(z / 3) + j}`,
+        );
+        return p !== undefined && Math.hypot(p.x - x, p.z - z) < 4 && y - p.y > 0.3 && y - p.y < 2.4;
+      }),
+    ),
+  );
+await Bun.write('reports/ghost.json', JSON.stringify(through.filter((k) => close(spotted[k].at)).map((k) => [spotted[k].what, ...rays.slice(k * 9, k * 9 + 3), ...spotted[k].at.toArray()])));
+for (const k of through) if (close(spotted[k].at)) report('ghost', spotted[k].what, spotted[k].at, spotted[k].by);
 const most = Number(values.list);
 for (const kind of KINDS) {
   const list = found.filter((f) => f.kind === kind);
