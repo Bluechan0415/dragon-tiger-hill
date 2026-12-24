@@ -2,6 +2,8 @@
 
 This folder is for whoever corrects the map later: positions, routes, terrain, the look of buildings, and buildings that are missing. Nothing here is loaded by the game.
 
+[`map-task.md`](map-task.md) is a complete task for a coding agent that corrects the map, and `research/` holds the reports it builds on.
+
 `places.json` lists each real place in the game, where it is, which code builds it, and photos, plans and maps of it. The files themselves are not in Git. A script downloads them.
 
 ```sh
