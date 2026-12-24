@@ -1,7 +1,8 @@
-/** Street landmarks follow the survey used by kerbs and traffic. */
+/** What the streets are known by: Route 4 overhead, the tram wires and depot, and the escalators of Centre Street. */
 import { CatmullRomCurve3, CylinderGeometry, Matrix4, Vector3 } from 'three/webgpu';
 
 import { hex, type GeometryBuilder, type Style, type V3 } from '../../core/geometry/geometry-builder';
+import { clamp } from '../../core/rng';
 import { railing, roundPost, solid } from '../colliders';
 import { KERB, road, roadsNear, type Road } from '../layout';
 import { beside, inDepotMouth } from './beside';
@@ -9,13 +10,15 @@ import { beside, inDepotMouth } from './beside';
 const concrete: Style = { mat: 'concrete', c: hex('#bdbaae') };
 const steel: Style = { mat: 'prop', c: hex('#4b5555'), a: [0.35, 0.7, 0, 0] };
 const turquoise: Style = { mat: 'prop', c: hex('#33796e'), a: [0.5, 0.4, 0, 0] };
+const yellow: Style = { mat: 'prop', c: hex('#e2af2d') };
+const red: Style = { mat: 'prop', c: hex('#944d3b') };
+const pale: Style = { mat: 'prop', c: hex('#bdc8c6') };
 
 /** The elevated road above Connaught Road West. Piers stay clear of side streets and the Hill Road ramp. */
 export function routeFour(k: GeometryBuilder) {
   const r = road('CRW');
-  const base = r.y[0],
-    soffit = base + 9.8,
-    z = r.z[0];
+  const [base, z] = [r.y[0], r.z[0]];
+  const soffit = base + 9.8;
   const width = r.len + 60;
   k.box(concrete, 0, soffit, z, width, 1.4, 12.8);
   k.box(concrete, 0, soffit + 1.4, z, width, 0.45, 15.2);
@@ -52,10 +55,9 @@ function siding(k: GeometryBuilder, points: number[][]) {
   const curve = new CatmullRomCurve3(points.map(([x, z]) => new Vector3(x, 0, z)));
   const n = 48;
   const track = Array.from({ length: n + 1 }, (_, i) => {
-    const v = curve.getPointAt(i / n),
-      t = curve.getTangentAt(i / n);
-    // The yard is level with the pavement, above the rails on the main line.
-    const y = 4.4 + KERB * Math.min(1, Math.max(0, (-v.z - 255) / 3));
+    const [v, t] = [curve.getPointAt(i / n), curve.getTangentAt(i / n)];
+    // the yard is as high as the pavement, so the track climbs a kerb on its way in
+    const y = 4.4 + KERB * clamp((-v.z - 255) / 3);
     return (offset: number, height: number): V3 => [v.x - t.z * offset, y + height, v.z + t.x * offset];
   });
   for (const [i, a] of track.entries()) {
@@ -87,6 +89,10 @@ export function tramway(k: GeometryBuilder) {
       wire(k, beside(r, i, off, 6.3), beside(r, i, 0, WIRE));
     }
   }
+  depot(k);
+}
+
+function depot(k: GeometryBuilder) {
   k.box(concrete, -299, 3, -278.7, 108, 1.56, 28.6);
   solid(k, -299, 3, -278.7, 108, 1.56, 28.6);
   k.box(turquoise, -266, 10.7, -280, 40, 0.55, 24);
@@ -95,7 +101,7 @@ export function tramway(k: GeometryBuilder) {
       k.box(steel, x, 4.56, z, 0.35, 6.14, 0.35);
       solid(k, x, 4.56, z, 0.35, 6.14, 0.35);
     }
-  // The shallow approach lifts both rails to kerb height before they reach the pavement.
+  // a short ramp from the road up to the yard
   k.quad(concrete, [-343, 4.435, -255], [-318, 4.435, -255], [-318, 4.595, -258], [-343, 4.595, -258]);
   k.box(concrete, -330.5, 4.4, -258.5, 25, 0.195, 1);
   siding(k, [
@@ -116,59 +122,57 @@ export function tramway(k: GeometryBuilder) {
   ]);
 }
 
-/** Centre Street has two separate climbs. Leave the Third Street landing open end to end. */
+/** Two metres of Centre Street climb by more than this where it is steep enough for an escalator. */
+const STEEP = 0.18;
+/** The escalators of Centre Street, in two flights. The landing at Third Street stays open from end to end. */
 export function escalators(k: GeometryBuilder) {
   const r = road('CEN');
-  for (let i = 0; i < r.n - 1; i++) if (r.z[i] > -189 && r.y[i + 1] - r.y[i] > 0.18) flight(k, r, i);
+  const climbs = (i: number) => i >= 0 && i + 1 < r.n && r.z[i] > -189 && r.y[i + 1] - r.y[i] > STEEP;
+  for (let i = 0; i < r.n - 1; i++) if (climbs(i)) flight(k, r, i, climbs(i - 1), climbs(i + 1));
 }
 
-function flight(k: GeometryBuilder, r: Road, i: number) {
-  const rise = r.y[i + 1] - r.y[i],
-    count = Math.ceil(rise / 0.17);
-  const at = (t: number, x: number, h: number): V3 => [
-    r.x[i] + (r.x[i + 1] - r.x[i]) * t + x,
-    r.y[i] + rise * t + h,
-    r.z[i] + (r.z[i + 1] - r.z[i]) * t,
-  ];
-  // The underlying street surface remains a continuous walking ramp below each tread.
-  for (let j = 0; j < count; j++) {
-    const [x, y, z] = at((j + 0.5) / count, 0, 0.035 + rise / (2 * count));
-    const depth = (r.z[i + 1] - r.z[i]) / count;
-    k.box(concrete, x - 1.65, y - 0.32, z, 5.5, 0.32, depth, 'b');
-    k.box(steel, x + 2.35, y - 0.32, z, 2.45, 0.32, depth, 'b');
-    const lip = z - depth / 2,
-      top = y + 0.018;
-    k.quad(
-      { mat: 'prop', c: hex('#e2af2d') },
-      [x + 1.19, top, lip + 0.05],
-      [x + 3.5, top, lip + 0.05],
-      [x + 3.5, top, lip],
-      [x + 1.19, top, lip],
-    );
-  }
-  const start = i === 0 || r.y[i] - r.y[i - 1] < 0.18;
-  const end = i + 2 === r.n || r.y[i + 2] - r.y[i + 1] < 0.18;
-  for (const x of [1.07, 3.61]) {
+/** A point of a flight: `t` of the way up, `x` metres to the east of the middle of the street and `h` above it. */
+type Slope = (t: number, x: number, h: number) => V3;
+/** Two metres of the flight. `below` and `above` say whether it carries on there. */
+function flight(k: GeometryBuilder, r: Road, i: number, below: boolean, above: boolean) {
+  const [rise, run] = [r.y[i + 1] - r.y[i], r.z[i + 1] - r.z[i]];
+  const at: Slope = (t, x, h) => [r.x[i] + (r.x[i + 1] - r.x[i]) * t + x, r.y[i] + rise * t + h, r.z[i] + run * t];
+  treads(k, at, rise, run);
+  for (const x of [1.07, RAIL]) {
     railing(at(0, x, 0), at(1, x, 0), 0.2);
     k.sheet(turquoise, at(0, x, 0.05), at(1, x, 0.05), at(1, x, 1.07), at(0, x, 1.07));
     k.sheet(steel, at(0, x - 0.07, 1.08), at(1, x - 0.07, 1.08), at(1, x + 0.07, 1.08), at(0, x + 0.07, 1.08));
   }
-  // A shallow barrel vault on red transverse ribs.
-  const rib: Style = { mat: 'prop', c: hex('#944d3b') };
-  const roof: Style = { mat: 'prop', c: hex('#bdc8c6') };
   const support = (t: number) => {
-    const [x, y, z] = at(t, 3.61, 0);
+    const [x, y, z] = at(t, RAIL, 0);
     k.box(steel, x, y, z, 0.16, 3.2, 0.16);
   };
-  if (start || i % 3 === 0) support(0);
-  if (end) support(1);
-  const profile = [2.94, 3.32, 3.44, 3.32, 2.94];
-  for (let q = 0; q < 4; q++) {
-    const x = 0.5 + q * 0.92,
-      h = profile[q],
-      y = profile[q + 1];
-    k.sheet(roof, at(0, x, h), at(1, x, h), at(1, x + 0.92, y), at(0, x + 0.92, y));
-    for (const t of end ? [0, 1] : [0])
-      k.sheet(rib, at(t, x, h), at(t, x + 0.92, y), at(t, x + 0.92, y - 0.14), at(t, x, h - 0.14));
+  if (!below || i % 3 === 0) support(0);
+  if (!above) support(1);
+  vault(k, at, above ? [0] : [0, 1]);
+}
+/** Where the outer handrail and the posts of the roof stand. */
+const RAIL = 3.61;
+/** Stairs on the west side and the escalator on the east side. The street below them is what people really walk on. */
+function treads(k: GeometryBuilder, at: Slope, rise: number, run: number) {
+  const count = Math.ceil(rise / 0.17);
+  const depth = run / count;
+  for (let j = 0; j < count; j++) {
+    const [x, y, z] = at((j + 0.5) / count, 0, 0.035 + rise / (2 * count));
+    k.box(concrete, x - 1.65, y - 0.32, z, 5.5, 0.32, depth, 'b');
+    k.box(steel, x + 2.35, y - 0.32, z, 2.45, 0.32, depth, 'b');
+    const [left, right, top, lip] = [x + 1.19, x + 3.5, y + 0.018, z - depth / 2];
+    k.quad(yellow, [left, top, lip + 0.05], [right, top, lip + 0.05], [right, top, lip], [left, top, lip]);
+  }
+}
+/** A shallow barrel vault, with red ribs at the given places along the flight. */
+function vault(k: GeometryBuilder, at: Slope, ribs: readonly number[]) {
+  const heights = [2.94, 3.32, 3.44, 3.32, 2.94];
+  const width = 0.92;
+  for (let q = 0; q < heights.length - 1; q++) {
+    const [x, h, next] = [0.5 + q * width, heights[q], heights[q + 1]];
+    k.sheet(pale, at(0, x, h), at(1, x, h), at(1, x + width, next), at(0, x + width, next));
+    for (const t of ribs)
+      k.sheet(red, at(t, x, h), at(t, x + width, next), at(t, x + width, next - 0.14), at(t, x, h - 0.14));
   }
 }
