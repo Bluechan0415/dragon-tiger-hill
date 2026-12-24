@@ -24,7 +24,7 @@ export const ask = (url: string, method: 'GET' | 'HEAD' = 'GET'): Promise<Respon
       if (rest > 0) throw new AbortError(`${host} wants no requests for ${rest} s, so run this again later`);
       const res = await fetch(url, {
         method,
-        headers: { 'User-Agent': 'dragon-tiger-hill-scripts/1.0 (open source game)' },
+        headers: { 'User-Agent': 'asset-downloader/1.0' },
         signal: AbortSignal.timeout(120_000),
       });
       if (res.ok) return res;
