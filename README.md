@@ -33,7 +33,9 @@ Open `Dragon Tiger Hill.html` in a current browser. It is one file and works wit
 | Next line of dialogue          | E, Enter or a click     | Y                                    |
 | Skip a scene                   | X                       | D-pad up                             |
 
-Phones get on-screen controls and the sights settle on the nearest gunman by themselves. Walk over someone you have beaten to take their ammunition.
+Phones get on-screen controls, Start fills the screen where the browser allows it, and the sights settle on the nearest gunman by themselves. Walk over someone you have beaten to take their ammunition.
+
+If something goes wrong, Settings and the error screens have a button that copies a problem report as text. Nothing is sent by itself.
 
 ## Build
 
@@ -71,4 +73,4 @@ Cloudflare refuses any file over 25 MiB, so it cannot host the single file.
 
 AGPL-3.0-or-later. Assets by other people are listed in [CREDITS.md](CREDITS.md).
 
-This is a personal, non-commercial project. It is not connected with the University of Hong Kong or with any other game. The story borrows its subject from Hong Kong news about cannabis cases. Every person, shop and event in it is made up.
+This is a personal, non-commercial project. It is not connected with the University of Hong Kong or with any other game. The story borrows its subject from Hong Kong news about cannabis cases. The people and events in it are made up.
