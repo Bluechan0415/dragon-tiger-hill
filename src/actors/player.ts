@@ -2,7 +2,7 @@
 import { ColliderDesc, type Collider, type KinematicCharacterController, type World } from '@dimforge/rapier3d-compat';
 import { Group, Matrix4, Mesh, type Material, Vector3, CylinderGeometry, SphereGeometry } from 'three/webgpu';
 
-import { hex, Kit, type Style } from '../core/geo';
+import { hex, Kit, MOVING, type Style } from '../core/geo';
 import { EVERYTHING, GROUP, groups } from '../core/physics';
 import { fallDamage, glide, type Flight } from '../logic/glide';
 import { damp, wrapPi } from '../logic/math';
@@ -39,6 +39,7 @@ function umbrella(material: Material) {
   const g = k.geo('body', 0, 0).build();
   const mesh = new Mesh(g, material);
   mesh.castShadow = true;
+  mesh.layers.enable(MOVING);
   mesh.visible = false;
   return mesh;
 }

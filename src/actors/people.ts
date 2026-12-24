@@ -18,6 +18,7 @@ import {
   QuaternionKeyframeTrack,
   Skeleton,
   SkinnedMesh,
+  Sphere,
   SRGBColorSpace,
   Texture,
   Vector3,
@@ -26,7 +27,9 @@ import {
 
 import motion from '../assets/people/motion.json';
 import { attachment } from '../core/attachment';
+import { MOVING } from '../core/geo';
 import { simplifierReady, simplify } from '../core/lod';
+import { inPlace } from '../logic/gait';
 import { BONES, type BoneName, PARENT } from './skeleton';
 
 export type ClipName = keyof typeof motion;
@@ -86,17 +89,42 @@ function decode(b: BakedBody): BufferGeometry {
   return g;
 }
 
+/**
+ * Leaning forward with both hands on the handlebar. The recorded pose sits upright and stops 40 cm short of it.
+ * Rotations are x, y, z, w; the ones for the arms are for the left side.
+ */
+const RIDING: Partial<Record<BoneName, readonly number[]>> = {
+  spine: [0.258819, 0, 0, 0.965926],
+  chest: [0, 0, 0, 1],
+  ribs: [0, 0, 0, 1],
+  neck: [-0.258819, 0, 0, 0.965926],
+  head: [0, 0, 0, 1],
+  clavL: [0, -0.300706, 0, 0.953717],
+  armL: [-0.46486, -0.012562, 0.118545, 0.877322],
+  foreL: [-0.095716, -0.130931, 0.067959, 0.984417],
+  handL: [0.082947, -0.485986, 0.086177, 0.865743],
+  clavR: [0, 0.300706, 0, 0.953717],
+  armR: [-0.46486, 0.012562, -0.118545, 0.877322],
+  foreR: [-0.095716, 0.130931, -0.067959, 0.984417],
+  handR: [0.082947, 0.485986, -0.086177, 0.865743],
+};
+
 function buildClip(name: ClipName): AnimationClip {
   const c = motion[name];
   const rot = Float32Array.from(new Int16Array(bytes(c.rot)), (v) => v / 32_767);
-  const hip = Float32Array.from(new Int16Array(bytes(c.hip)), (v) => v / 10_000);
+  const baked = Float32Array.from(new Int16Array(bytes(c.hip)), (v) => v / 10_000);
+  const hip = c.loop ? inPlace(baked) : baked;
   const times = Array.from({ length: c.frames }, (_, f) => (f / (c.frames - 1)) * c.duration);
   const tracks = BONES.map(
     (b, i) =>
       new QuaternionKeyframeTrack(
         `${b}.quaternion`,
         times,
-        times.flatMap((_, f) => Array.from(rot.subarray((f * BONES.length + i) * 4, (f * BONES.length + i) * 4 + 4))),
+        times.flatMap(
+          (_, f) =>
+            (name === 'ride' && RIDING[b]) ||
+            Array.from(rot.subarray((f * BONES.length + i) * 4, (f * BONES.length + i) * 4 + 4)),
+        ),
       ),
   );
   return new AnimationClip(name, c.duration, [...tracks, new VectorKeyframeTrack('sway.position', times, hip)]);
@@ -232,8 +260,10 @@ export class Person {
     mesh.updateMatrixWorld(true);
     mesh.bind(new Skeleton(bones));
     mesh.castShadow = true;
+    mesh.layers.enable(MOVING);
     mesh.receiveShadow = true;
-    mesh.frustumCulled = false;
+    // generous enough for someone lying down, and far cheaper than measuring the bones every frame
+    mesh.boundingSphere = new Sphere(new Vector3(0, 0.9, 0), 2);
     this.root.add(mesh);
     this.mesh = mesh;
     this.mixer = new AnimationMixer(mesh);
@@ -297,6 +327,7 @@ export class Person {
     if (this.long) gun.rotateX(-0.42);
     gun.position.set(this.long ? 0.02 : -0.085, -0.03, 0.02);
     gun.castShadow = true;
+    gun.layers.enable(MOVING);
     this.bones.get('handR')?.add(gun);
     this.gun = gun;
   }
@@ -315,14 +346,19 @@ export class Person {
       this.bones.get(name)?.quaternion.slerp(pose, this.aim);
     this.bones.get('ribs')?.quaternion.premultiply(tilt.setFromAxisAngle(SIDEWAYS, -this.pitch * this.aim));
   }
-  /** Picks how much detail to draw, given the distance to the camera in metres. */
-  seen(from: number) {
-    this.mesh.geometry = from > 22 ? this.look.far : this.look.geometry;
-    this.mesh.visible = from < 140;
+  /** Picks how much detail to draw, given the distance to the camera in metres. Anyone who can shoot stays in sight. */
+  seen(from: number, share: number, armed: boolean) {
+    this.mesh.geometry = from > 22 * share ? this.look.far : this.look.geometry;
+    this.mesh.visible = from < 140 * (armed ? 1 : share);
   }
 
   dispose() {
     this.mixer.stopAllAction();
+    this.mesh.skeleton.dispose();
+    // the renderer keeps a record of every mesh it has drawn until it is told to drop it
+    this.root.traverse((o) => {
+      if (o instanceof Mesh) o.dispose();
+    });
     this.root.removeFromParent();
   }
 }

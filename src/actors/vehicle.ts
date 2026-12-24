@@ -17,7 +17,9 @@ import {
   Vector3,
 } from 'three/webgpu';
 
+import { MOVING } from '../core/geo';
 import { EVERYTHING, GROUP, groups } from '../core/physics';
+import { lean, steerLimit } from '../logic/gait';
 import { clamp, damp, lerp } from '../logic/math';
 import type { Kind, Model } from './fleet';
 
@@ -51,6 +53,7 @@ export class Vehicle {
   /** Set once the fuel tank has gone up. */
   burnt = false;
   private roll = 0;
+  private readonly wheelbase: number;
   private controller: DynamicRayCastVehicleController | null = null;
   private lastSpeed = 0;
   private readonly velocity = new Vector3();
@@ -67,7 +70,10 @@ export class Vehicle {
     simulated: boolean,
   ) {
     this.mesh = new Mesh(model.geometry, material);
+    const axles = model.wheels.map((w) => w.z);
+    this.wheelbase = Math.max(...axles) - Math.min(...axles);
     this.mesh.castShadow = true;
+    this.mesh.layers.enable(MOVING);
     this.mesh.receiveShadow = true;
     flat.setFromAxisAngle(UP, heading);
     const desc = (simulated ? RigidBodyDesc.dynamic() : RigidBodyDesc.kinematicPositionBased())
@@ -160,7 +166,10 @@ export class Vehicle {
           Math.max(0, 1 - (input.throttle < 0 ? ratio * 3.2 : ratio) ** 2) *
           (input.throttle < 0 ? 0.9 : 1) *
           (v < 9 ? 1.45 : 1);
-    this.steer = damp(this.steer, input.steer * lerp(0.6, 0.11, clamp(ratio * 1.15)), 9, dt);
+    const most = steerLimit(v, model.top, this.wheelbase, n);
+    this.steer = damp(this.steer, input.steer * most, n === 2 ? 5 : 9, dt);
+    // the limit shrinks as a scooter gathers speed, faster than the bars would follow
+    if (n === 2) this.steer = clamp(this.steer, -most, most);
     const idle = !input.throttle ? model.mass * 0.0042 : 0;
     const brake = braking ? model.mass * 0.032 : idle;
     const grip = model.grip * lerp(1, 0.8, wet);
@@ -179,9 +188,9 @@ export class Vehicle {
     // two-wheelers balance themselves; cars that end up on their roof are nudged back over
     const up = UP.clone().applyQuaternion(this.rotation);
     if (n === 2 || up.y < 0.35) {
-      const lean = n === 2 ? -this.steer * Math.min(1, Math.abs(v) / 9) * 0.9 : 0;
+      const tilt = n === 2 ? lean(v, this.steer, this.wheelbase) : 0;
       const side = new Vector3(this.forward.z, 0, -this.forward.x);
-      const want = UP.clone().addScaledVector(side, lean).normalize();
+      const want = UP.clone().addScaledVector(side, tilt).normalize();
       const fix = up.cross(want).multiplyScalar(n === 2 ? 11 : 5);
       this.body.setAngvel({ x: damp(w.x, fix.x, 12, dt), y: w.y, z: damp(w.z, fix.z, 12, dt) }, true);
     }
