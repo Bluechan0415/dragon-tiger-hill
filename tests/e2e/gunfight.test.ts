@@ -1,0 +1,227 @@
+/** What first-time players tripped over: beams for bullets, shots through walls, aiming, an empty gun and sudden arrests. */
+import { expect, type Play, test } from './play';
+
+/** The forecourt: open, level ground with nobody's story in the way. */
+const ready = async (play: Play) => {
+  // these tests write to the input directly, so the browser has no reason to take hold of the real mouse
+  await play.page.addInitScript(() => {
+    Element.prototype.requestPointerLock = () => Promise.reject(new Error('This test leaves the mouse alone'));
+  });
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  await play.page.evaluate(() => {
+    window.game.player.teleport(98, 55.3, -36, 0);
+    window.game.rig.snap(window.game.player.position, 0);
+  });
+  await play.run(0.5);
+};
+
+test('a tracer is a short streak that flies, on some of the shots', async ({ page, play }) => {
+  await ready(play);
+  const lengths = await page.evaluate(() => {
+    const { game } = window;
+    const from = game.player.position.clone().setY(57);
+    const to = from.clone().setX(from.x + 60);
+    /** The longest side of the longest streak on screen. */
+    const longest = () => {
+      const { array } = game.effects['tracers'].instanceMatrix;
+      return Math.max(
+        ...Array.from({ length: array.length / 16 }, (_, i) => Math.hypot(...array.slice(i * 16, i * 16 + 3))),
+      );
+    };
+    for (let i = 0; i < 6; i++) game.effects.shot(from, to);
+    const list: number[] = [];
+    for (let i = 0; i < 24; i++) {
+      game.tick(1 / 60);
+      list.push(longest());
+    }
+    return list;
+  });
+  expect(Math.max(...lengths)).toBeLessThan(4);
+  expect(lengths[8]).toBeGreaterThan(2);
+  expect(lengths[23]).toBe(0);
+});
+
+test('nobody shoots through a van or a plant room', async ({ page, play }) => {
+  await ready(play);
+  const shots = await page.evaluate(() => {
+    const { game } = window;
+    const { gunmen, police, player, garage } = game;
+    let fired = 0;
+    gunmen.onShot = () => {
+      fired += 1;
+    };
+    police.onShot = gunmen.onShot;
+    /** Shots fired in 12 seconds by someone who cannot leave their spot. */
+    const watch = (you: readonly [number, number, number], them: readonly [number, number, number]) => {
+      gunmen.clear();
+      const spot = { x: them[0], y: them[1], z: them[2] };
+      gunmen.post(spot, 1, 0.5, ['pistol'], false);
+      const g = gunmen.standing.at(0);
+      if (!g) throw new Error('no gunman');
+      fired = 0;
+      for (let i = 0; i < 360; i++) {
+        player.teleport(...you);
+        g.agent.teleport(spot);
+        game.tick(1 / 30);
+      }
+      return fired;
+    };
+    const [you, them] = [
+      [98, 55.05, -36],
+      [84, 55.05, -36],
+    ] as const;
+    const open = watch(you, them);
+    const van = garage.spawn('van', 95.5, 55.3, -36, 0, true);
+    van.pinned = true;
+    const van1 = watch(you, them);
+    garage.remove(van);
+    const roof = watch([-213, 104.3, 100], [-200.8, 104.3, 100]);
+    return { open, van: van1, roof };
+  });
+  expect(shots.open).toBeGreaterThan(5);
+  expect(shots).toMatchObject({ van: 0, roof: 0 });
+});
+
+test('sights just beside someone still find them', async ({ page, play }) => {
+  await ready(play);
+  const { hurt, foe } = await page.evaluate(() => {
+    const { game } = window;
+    const { gunmen, player, combat, camera } = game;
+    game.input.precise = true;
+    const spot = { x: 82, y: 55.05, z: -36 };
+    gunmen.post(spot, 1, 0.5, ['pistol'], false);
+    const g = gunmen.standing.at(0);
+    if (!g) throw new Error('no gunman');
+    gunmen.onShot = () => undefined;
+    combat.give('pistol', 60);
+    const read = game.input.read.bind(game.input);
+    let trigger = false;
+    game.input.read = (riding) => {
+      const i = read(riding);
+      const { x, z } = g.person.root.position;
+      const y = g.person.root.position.y + 1.2;
+      // half a metre to the side of them, which is outside the body
+      const [dx, dy, dz] = [x - camera.position.x, y - camera.position.y, z + 0.5 - camera.position.z];
+      const d = camera.getWorldDirection(player.position.clone());
+      const off = Math.atan2(dx, dz) - Math.atan2(d.x, d.z);
+      i.lookX = -Math.atan2(Math.sin(off), Math.cos(off)) * 0.5;
+      i.lookY = (Math.asin(d.y) - Math.atan2(dy, Math.hypot(dx, dz))) * 0.5;
+      i.held.aim = true;
+      i.pressed.fire = trigger;
+      return i;
+    };
+    const run = (frames: number) => {
+      for (let i = 0; i < frames; i++) {
+        g.agent.teleport(spot);
+        game.tick(1 / 60);
+      }
+    };
+    run(150);
+    const health = g.health;
+    const seen = combat.sight.foe;
+    for (let n = 0; n < 2; n++) {
+      trigger = true;
+      run(1);
+      trigger = false;
+      run(40);
+    }
+    return { hurt: health - g.health, foe: seen };
+  });
+  expect(foe).toBe(true);
+  expect(hurt).toBeGreaterThanOrEqual(68);
+});
+
+test('an empty gun says what to do, and a kick gets you more bullets', async ({ page, play }) => {
+  await ready(play);
+  await page.evaluate(() => {
+    const { game } = window;
+    const { gunmen, player, combat } = game;
+    gunmen.onShot = () => undefined;
+    combat.give('pistol', 1);
+    const { x, y, z } = player.position;
+    gunmen.post({ x: x + 1.5, y, z }, 1, 0.5, ['pistol'], false);
+    const read = game.input.read.bind(game.input);
+    game.input.read = (riding) => {
+      const i = read(riding);
+      i.pressed.fire = true;
+      return i;
+    };
+    game.tick(1 / 30);
+    game.input.read = read;
+    game.tick(1 / 30);
+  });
+  await expect(page.getByText('埋身踢低佢哋')).toBeVisible();
+  await expect(page.getByText('Q踢佢')).toBeVisible();
+  const after = await page.evaluate(() => {
+    const { game } = window;
+    const { gunmen, player, combat } = game;
+    const kick = () => {
+      const read = game.input.read.bind(game.input);
+      game.input.read = (riding) => {
+        const i = read(riding);
+        i.pressed.kick = true;
+        return i;
+      };
+      game.tick(1 / 30);
+      game.input.read = read;
+      for (let i = 0; i < 30; i++) game.tick(1 / 30);
+    };
+    const g = gunmen.list[0];
+    const p = g.person.root.position;
+    let kicks = 0;
+    while (g.down < 0 && kicks < 5) {
+      player.teleport(p.x + 1, p.y, p.z);
+      for (let i = 0; i < 3; i++) game.tick(1 / 30);
+      kick();
+      kicks += 1;
+    }
+    player.teleport(p.x + 0.5, p.y, p.z);
+    for (let i = 0; i < 40; i++) game.tick(1 / 30);
+    return { kicks, loaded: (combat.arms.loaded.pistol ?? 0) + (combat.arms.spare.pistol ?? 0) };
+  });
+  expect(after).toEqual({ kicks: 2, loaded: 18 });
+  await expect(page.getByText('執到 18 發子彈')).toBeVisible();
+});
+
+test('an arrest takes a while, says what to press, and one kick ends it', async ({ page, play }) => {
+  await ready(play);
+  /** Stands still next to an officer until arrested, freed or out of time. @returns the seconds that took */
+  const held = (seconds: number, kick: boolean) =>
+    page.evaluate(
+      ([limit, kicks]) => {
+        const { game } = window;
+        const { police, player } = game;
+        const read = game.input.read.bind(game.input);
+        game.input.read = (riding) => {
+          const i = read(riding);
+          i.pressed.kick = kicks === 1;
+          return i;
+        };
+        let t = 0;
+        while (t < limit && game.stats().phase === 'playing') {
+          if (game.stats().heat < 9) game.crime('joyride');
+          const g = police.guards.find((o) => o.down <= 0);
+          const { x, y, z } = player.position;
+          if (g) {
+            g.agent.teleport({ x: x + 1.2, y, z });
+            t += 1 / 30;
+          }
+          game.tick(1 / 30);
+          if (kicks === 1 && police.guards.some((o) => o.down > 0)) break;
+        }
+        game.input.read = read;
+        return { t, phase: game.stats().phase, down: police.guards.filter((g) => g.down > 0).length };
+      },
+      [seconds, Number(kick)] as const,
+    );
+  expect(await held(3.5, false)).toMatchObject({ phase: 'playing' });
+  await expect(page.getByText('差人捉住你！')).toBeVisible();
+  await expect(page.getByText('Q踢開差人')).toBeVisible();
+  const free = await held(1, true);
+  expect(free.phase).toBe('playing');
+  expect(free.down).toBeGreaterThan(0);
+  expect(free.t).toBeLessThan(0.2);
+  expect(await held(9, false)).toMatchObject({ phase: 'down' });
+});
