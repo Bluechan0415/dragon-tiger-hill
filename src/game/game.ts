@@ -45,7 +45,7 @@ import { Gunmen } from '../systems/combat/gunmen';
 import { Police } from '../systems/combat/police';
 import { InputAdapter, type Intent } from '../systems/input/input-adapter';
 import { Crowd } from '../systems/navigation/crowd';
-import { NavigationFacade, type Spot } from '../systems/navigation/navigation-facade';
+import { NavigationFacade } from '../systems/navigation/navigation-facade';
 import { AudioFacade, STATIONS } from '../systems/presentation/audio-facade';
 import { CameraRig } from '../systems/presentation/camera';
 import { ContactShadowPool } from '../systems/presentation/contact-shadow-pool';
@@ -1088,17 +1088,18 @@ export class Game {
   private appear() {
     const eye = this.camera.position;
     const { player, vehicleRegistry, crowd, police, contactShadowPool } = this;
-    const floor = (p: Spot) => this.navigation.floor(p);
     const armed = [...police.guards, ...this.gunmen.list].map((g) => g.person);
     const people = [...this.extras, ...crowd.walks.map((w) => w.person), ...armed];
     for (const [i, p] of people.entries()) {
       const from = p.root.position.distanceTo(eye);
       p.seen(from, U.reach.value, i >= people.length - armed.length);
-      if (from < 60) contactShadowPool.person(p, p.root.position.y, from, floor);
+      if (from < 60) contactShadowPool.person(p, p.root.position.y, from, this.navigation.footing(p, p.root.position));
     }
     if (!player.vehicle) {
       const lift = Math.max(0, player.position.y - groundY(player.position.x, player.position.z));
-      contactShadowPool.person(player.person, lift > 1.2 ? player.position.y - lift : player.position.y, 0, floor);
+      const ground = lift > 1.2 ? player.position.y - lift : player.position.y;
+      const { x, z } = player.position;
+      contactShadowPool.person(player.person, ground, 0, this.navigation.footing(player.person, { x, y: ground, z }));
     }
     for (const c of vehicleRegistry.all) {
       if (c.position.distanceTo(eye) > 75) continue;

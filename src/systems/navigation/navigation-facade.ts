@@ -10,6 +10,13 @@ export interface Spot {
   y: number;
   z: number;
 }
+/** The ground around someone, taken as flat but tilted: its height, and how much it rises per metre along x and z. */
+export interface Footing extends Spot {
+  readonly alongX: number;
+  readonly alongZ: number;
+}
+/** How far someone gets, in metres, before the ground under them is looked at again. */
+const PACE = 0.2;
 const REACH = { x: 2.5, y: 3, z: 2.5 };
 const DOWN = { x: 0, y: -1, z: 0 };
 
@@ -39,6 +46,30 @@ export class NavigationFacade {
     const drop = castWorld(this.world, { x, y: y + 1, z }, DOWN, 3);
     // 0 is the inside of something solid
     return drop ? y + 1 - drop : y;
+  }
+  private readonly footings = new WeakMap<object, Footing & { even: boolean }>();
+  /**
+   * The ground under someone who is asked about in every frame. On even ground the height follows from the slope until
+   * they are a pace further on. Beside a kerb or a step it is measured every time.
+   */
+  footing(who: object, { x, y, z }: Spot): Footing {
+    const known = this.footings.get(who);
+    if (known && Math.hypot(x - known.x, z - known.z) < PACE && Math.abs(y - known.y) < 0.9)
+      return known.even
+        ? { ...known, x, y: known.y + (x - known.x) * known.alongX + (z - known.z) * known.alongZ, z }
+        : { ...known, x, y: this.floor({ x, y, z }), z };
+    const ground = this.floor({ x, y, z });
+    let even = true;
+    const rise = (dx: number, dz: number) => {
+      const ahead = this.floor({ x: x + dx, y: ground, z: z + dz });
+      const behind = this.floor({ x: x - dx, y: ground, z: z - dz });
+      even &&= Math.abs(ahead + behind - 2 * ground) < 0.02;
+      return Math.abs(ahead - behind) < 0.4 ? (ahead - behind) / 0.6 : 0;
+    };
+    const [alongX, alongZ] = [rise(0.3, 0), rise(0, 0.3)];
+    const fresh = { x, y: ground, z, alongX, alongZ, even };
+    this.footings.set(who, fresh);
+    return fresh;
   }
   /** The closest place to stand however far off it is, for getting someone out of a hole. */
   rescue(p: Spot): Spot | null {

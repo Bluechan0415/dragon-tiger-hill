@@ -252,6 +252,10 @@ test('people stand on the ground, also on steep streets', async ({ page, play })
         const above = p.y - game.navigation.floor(p);
         people += 1;
         if (Math.abs(above) > 0.12) found.push(`${above.toFixed(2)} m at ${p.x.toFixed()}, ${p.z.toFixed()}`);
+        // between two looks the ground is worked out from its slope, which has to come to the same height
+        const spot = w.agent.position();
+        const off = game.navigation.footing(w.person, spot).y - game.navigation.floor(spot);
+        if (Math.abs(off) > 0.01) found.push(`ground ${off.toFixed(3)} m off at ${p.x.toFixed()}, ${p.z.toFixed()}`);
       }
     }
     return { found, people };
