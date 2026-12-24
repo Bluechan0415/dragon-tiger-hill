@@ -5,7 +5,10 @@
  *
  *   bun run playthrough                         all five chapters, phone tier
  *   bun run playthrough --chapters 3 --verbose  only chapter 3, with a line every two seconds
+ *
+ * With 8 cores or more every chapter gets a browser and a sheet of its own. A smaller machine plays them in a row.
  */
+import { availableParallelism } from 'node:os';
 import { parseArgs } from 'node:util';
 
 import { openGame } from './lib/game';
@@ -20,6 +23,20 @@ const { values } = parseArgs({
     verbose: { type: 'boolean', default: false },
   },
 });
+const chapters = values.chapters.split(',');
+if (chapters.length > 1 && availableParallelism() >= 8) {
+  const { page, patience, verbose, out } = values;
+  const codes = await Promise.all(
+    chapters.map((c) => {
+      const options = ['--chapters', c, '--page', page, '--patience', patience, '--out', `${out}-${c}`];
+      const own = Bun.spawn([process.execPath, import.meta.path, ...options, ...(verbose ? ['--verbose'] : [])], {
+        stdio: ['ignore', 'inherit', 'inherit'],
+      });
+      return own.exited;
+    }),
+  );
+  process.exit(codes.some(Boolean) ? 1 : 0);
+}
 const game = await openGame({ page: values.page, size: '640x360' });
 const bot = await game.page.evaluateHandle(() => {
   const { game: g, flow } = window;
@@ -274,7 +291,7 @@ const play = async (chapter: number, was: Progress): Promise<boolean> => {
   shots.push({ image: await game.picture(), caption: `STUCK ${name} ${now.kind}` });
   return false;
 };
-const finished = await Array.fromAsync(values.chapters.split(',').map(Number), async (chapter) => {
+const finished = await Array.fromAsync(chapters.map(Number), async (chapter) => {
   await game.page.evaluate((i) => {
     window.game.player.leave(() => false);
     window.game.director.start(i);

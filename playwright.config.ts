@@ -24,7 +24,9 @@ export default defineConfig({
   testDir: 'tests/e2e',
   outputDir: 'reports/e2e',
   timeout: 180_000,
-  workers: 1,
+  // each test draws on several cores by itself: one at a time on a 4-core build server, six on a 24-core computer
+  workers: '25%',
+  fullyParallel: true,
   forbidOnly: true,
   reporter: [['list'], ['html', { outputFolder: 'reports/e2e-html', open: 'never' }]],
   use: { baseURL: url, launchOptions, trace: 'retain-on-failure' },
@@ -33,9 +35,9 @@ export default defineConfig({
     {
       name: 'desktop',
       testIgnore: /touch/u,
+      testMatch: web ? /web\.test/u : /(?<!web)\.test/u,
       use: { ...devices['Desktop Chrome'], viewport: { width: 960, height: 540 } },
     },
-      testMatch: web ? /web\.test/u : /(?<!web)\.test/u,
     {
       name: 'phone',
       testMatch: /touch/u,

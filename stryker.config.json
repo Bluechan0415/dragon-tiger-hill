@@ -8,6 +8,6 @@
   "reporters": ["clear-text", "progress", "html"],
   "htmlReporter": { "fileName": "reports/mutation/index.html" },
   "thresholds": { "high": 92, "low": 88, "break": 88 },
-  "concurrency": 2,
+  "concurrency": "50%",
   "tempDirName": "reports/.stryker-tmp"
 }

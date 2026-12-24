@@ -4,8 +4,8 @@ Use Bun. Do not add another lockfile.
 
 | When                                              | Run                                                                       |
 | ------------------------------------------------- | ------------------------------------------------------------------------- |
-| After every change (about 10 seconds)             | `bun run check`                                                           |
-| Before you say you are finished (about 4 minutes) | `bun run verify`                                                          |
+| After every change (about 5 seconds)              | `bun run check`                                                           |
+| Before you say you are finished (about 2 minutes) | `bun run verify`                                                          |
 | One unit test file                                | `bunx vitest run tests/unit/heat.test.ts`                                 |
 | One browser test                                  | `bunx playwright test -g "finale"`                                        |
 | To see the game                                   | `bun run build && bun run shot --chapter 2`, then open `reports/shot.jpg` |
