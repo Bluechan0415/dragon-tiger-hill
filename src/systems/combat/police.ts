@@ -13,7 +13,7 @@ import { GeometryBuilder, hex } from '../../core/geometry/geometry-builder';
 import { castWorld } from '../../core/physics';
 import { rng } from '../../core/rng';
 import { KICK } from '../../logic/arms';
-import { AGAIN, bought, COUNT, honest, NEARBY, SEE } from '../../logic/bribe';
+import { AGAIN, bought, COUNT, honest, SEE } from '../../logic/bribe';
 import { clamp, damp, wrapPi } from '../../logic/math';
 import type { Stretch } from '../../logic/network';
 import { STEP } from '../../world/layout';
@@ -114,11 +114,9 @@ export class Police {
 
   /** Throws notes down at `at`. Money is only worth throwing when an officer on foot is close enough to see it. */
   bribe(at: Vector3, chance: number): 'taken' | 'honest' | 'nobody' {
-    const up = this.guards.filter((g) => g.dead < 0 && g.down <= 0);
-    const near = up.filter((g) => g.person.root.position.distanceTo(at) < NEARBY);
-    const seeing = near.filter((g) => {
+    const seeing = this.guards.filter((g) => {
       const p = g.agent.position();
-      return this.sight(p.x, p.y + 1.6, p.z, at, SEE);
+      return g.dead < 0 && g.down <= 0 && this.sight(p.x, p.y + 1.6, p.z, at, SEE);
     });
     if (!seeing.length) return 'nobody';
     const straight = honest(chance);
@@ -128,7 +126,7 @@ export class Police {
       g.agent.maxSpeed = 3;
       g.agent.requestMoveTarget(at);
     }
-    this.deal = { left: COUNT, takers, all: bought(near.length, takers.length) };
+    this.deal = { left: COUNT, takers, all: bought(seeing.length, takers.length) };
     this.wait = AGAIN;
     this.wad.position.copy(at);
     this.wad.visible = true;

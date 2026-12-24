@@ -31,7 +31,7 @@ describe('bribes', () => {
       }),
     );
   });
-  it('bring the signal down only when every officer there took some', () => {
+  it('bring the signal down only when every officer who saw it took some', () => {
     expect([bought(2, 2), bought(2, 1), bought(0, 0)]).toEqual([true, false, false]);
     expect([honest(0), honest(0.5)]).toEqual([true, false]);
   });

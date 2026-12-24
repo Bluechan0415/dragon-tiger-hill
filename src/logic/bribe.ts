@@ -3,9 +3,8 @@ import { heatLevel } from './heat';
 
 /** The price at each notch of the signal. Nobody is after you at the first, and at No. 10 nobody takes it. */
 const PRICES = [null, 100, 300, 800, 2000, null] as const;
-/** Metres within which an officer sees the notes land, and within which one counts as being there. */
+/** Metres within which an officer sees the notes land. */
 export const SEE = 14;
-export const NEARBY = 30;
 /** Seconds they are busy picking the notes up, and seconds before it can be tried again. */
 export const COUNT = 6;
 export const AGAIN = 20;
@@ -23,5 +22,5 @@ export function asking(how: { points: number; cash: number; wait: number }): num
 }
 /** `chance` runs from 0 to 1. */
 export const honest = (chance: number) => chance < HONEST;
-/** The signal only comes down when every officer there has some of the money. */
-export const bought = (near: number, takers: number) => near > 0 && takers >= near;
+/** The signal only comes down when every officer who saw the money has some of it. */
+export const bought = (saw: number, takers: number) => saw > 0 && takers >= saw;
