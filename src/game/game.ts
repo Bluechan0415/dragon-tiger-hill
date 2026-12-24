@@ -260,6 +260,11 @@ export class Game {
       const d = at.distanceTo(this.player.position);
       if (d < 110) this.sound.dingDing(1 - d / 120);
     };
+    this.traffic.seen = (at) => {
+      const d = at.distanceTo(this.camera.position);
+      const way = at.clone().sub(this.camera.position).normalize();
+      return d < 60 || (d < 420 && way.dot(this.camera.getWorldDirection(new Vector3())) > 0.3);
+    };
     this.crowd.onBump = () => {
       this.crime('bump');
       this.thump();

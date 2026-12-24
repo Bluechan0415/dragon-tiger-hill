@@ -20,6 +20,8 @@ export interface RoadSpec {
   step: number;
   oneWay?: boolean;
   closed?: boolean;
+  /** First and last sample that can be driven, where that is not the whole road. */
+  ends?: readonly [number, number];
 }
 export type Network = DirectedGraph<{ x: number; z: number; open: boolean }, Stretch>;
 
@@ -35,11 +37,12 @@ export function buildNetwork(
     const stops = junctions
       .flatMap((j) => j.stops.filter((s) => s.road === r.id).map((s) => ({ node: j.id, i: s.i })))
       .toSorted((a, b) => a.i - b.i);
-    for (const i of [0, r.n - 1]) {
+    const ends = r.ends ?? [0, r.n - 1];
+    for (const i of ends) {
       if (stops.some((s) => Math.abs(s.i - i) * r.step < 12)) continue;
       const node = `${r.id}:${i}`;
       g.addNode(node, { ...end(r.id, i), open: false });
-      if (i === 0) stops.unshift({ node, i });
+      if (i === ends[0]) stops.unshift({ node, i });
       else stops.push({ node, i });
     }
     for (let q = 0; q + 1 < stops.length; q++) {

@@ -4,7 +4,7 @@ import type { Vector3 } from 'three/webgpu';
 import { rng } from '../core/rng';
 import { clamp, damp, wrapPi } from '../logic/math';
 import { turns } from '../logic/network';
-import { groundY, road, STEP } from '../world/layout';
+import { groundY, openEnds, road, STEP } from '../world/layout';
 import type { Kind } from './fleet';
 import type { Garage } from './garage';
 import { NET, onRoad } from './roadnet';
@@ -27,13 +27,17 @@ interface Driver {
 const MIX: readonly Kind[] = ['taxi', 'taxi', 'taxi', 'sedan', 'sedan', 'minibus', 'minibus', 'van', 'bus', 'coupe'];
 const LIMIT: Record<string, number> = { CRW: 15, DVR: 10, QRW: 10, PFL: 12, UD: 9, FLY: 13, WES: 8, CEN: 8 };
 const open = (id: string) => id !== 'HAT' && id !== 'EGD';
+/** Streets that leave the map end at a barrier. */
+const leadsOut = (edge: string) => !NET.getNodeAttribute(NET.target(edge), 'open');
 
 export class Traffic {
   readonly drivers: Driver[] = [];
   /** Fires when a tram rings its bell near the player. */
   onBell: (at: Vector3) => void = () => undefined;
+  /** Whether the player could be looking at a place. */
+  seen: (at: Vector3) => boolean = () => false;
   private readonly r = rng(7);
-  private readonly edges = NET.edges().filter((e) => open(NET.getEdgeAttribute(e, 'road')));
+  private readonly edges = NET.edges().filter((e) => open(NET.getEdgeAttribute(e, 'road')) && !leadsOut(e));
   private timer = 0;
 
   constructor(
@@ -141,6 +145,23 @@ export class Traffic {
     }
   }
 
+  /** Metres left before the barrier at the end of the street, or Infinity if it goes on. */
+  private runway(d: Driver) {
+    if (!d.tram && !leadsOut(d.edge)) return Infinity;
+    const [first, last] = openEnds(road(d.tram ? 'DVR' : NET.getEdgeAttribute(d.edge, 'road')));
+    return (d.dir > 0 ? last - d.s : d.s - first) * STEP;
+  }
+  /** Sends a tram that has reached the end of the line back on the other track. Only for when nobody is looking. */
+  private turnTram(d: Driver) {
+    if (this.drivers.some((o) => o.tram && o.dir !== d.dir && Math.abs(o.s - d.s) * STEP < 12)) return;
+    d.dir = d.dir === 1 ? -1 : 1;
+    d.lane = -d.lane;
+    const p = onRoad('DVR', d.s, d.lane);
+    [d.x, d.z, d.v] = [p.x, p.z, 0];
+    d.heading = Math.atan2(p.tx * d.dir, p.tz * d.dir);
+    d.car.place(p.x, p.y, p.z, d.heading);
+  }
+
   private step(d: Driver, dt: number, focus: Vector3, player: Vehicle | null) {
     const [fx, fz] = [Math.sin(d.heading), Math.cos(d.heading)];
     const reach = 5 + d.v * 1.15 + d.car.model.half[2];
@@ -155,15 +176,20 @@ export class Traffic {
       if (o !== d.car && Math.abs(o.position.y - d.car.position.y) < 3)
         avoid(o.position.x, o.position.z, o.model.half[2]);
     if (!player && Math.abs(focus.y - d.car.position.y) < 3) avoid(focus.x, focus.z, 0.6);
+    const left = this.runway(d);
+    v = Math.min(v, Math.max(0, left * 0.9));
+    if (left < 2 && !this.seen(d.car.position)) {
+      if (d.tram) this.turnTram(d);
+      else {
+        this.garage.remove(d.car);
+        this.drivers.splice(this.drivers.indexOf(d), 1);
+        return;
+      }
+    }
     d.v = damp(d.v, v, v < d.v ? 4 : 0.9, dt);
     d.s += (d.dir * d.v * dt) / STEP;
     let id = 'DVR';
     if (d.tram) {
-      const n = road('DVR').n;
-      if (d.s > n - 8 || d.s < 8) {
-        d.dir = d.dir === 1 ? -1 : 1;
-        d.lane = -d.lane;
-      }
       d.bell -= dt;
       if (d.bell < 0) {
         d.bell = this.r.range(9, 24);
@@ -173,9 +199,11 @@ export class Traffic {
       const a = NET.getEdgeAttributes(d.edge);
       id = a.road;
       if ((a.to - d.s) * d.dir <= 0) {
-        const options = turns(NET, d.edge, open).filter(
+        const onward = turns(NET, d.edge, open).filter(
           (e) => d.car.kind !== 'bus' || !['WES', 'CEN', 'THI'].includes(NET.getEdgeAttribute(e, 'road')),
         );
+        const through = onward.filter((e) => !leadsOut(e));
+        const options = through.length ? through : onward;
         if (!options.length) {
           this.garage.remove(d.car);
           this.drivers.splice(this.drivers.indexOf(d), 1);

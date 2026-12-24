@@ -150,3 +150,13 @@ describe('driving', () => {
     expect(route(h, { road: 'p', i: 0 }, { road: 'q', i: 50 }).map((e) => e.road)).toEqual(['p', 'q']);
   });
 });
+
+describe('a road that is closed before its end', () => {
+  it('ends at the last sample that is open', () => {
+    const coast = buildNetwork([{ id: 'coast', n: 51, step: 2, ends: [9, 50] }], [], (_, i) => ({ x: i * 2, z: 0 }));
+    expect(coast.edges().map((e) => coast.getEdgeAttributes(e))).toEqual([
+      { road: 'coast', from: 9, to: 50, length: 82 },
+      { road: 'coast', from: 50, to: 9, length: 82 },
+    ]);
+  });
+});
