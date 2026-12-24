@@ -63,11 +63,14 @@ jobs:
         with: { name: dragon-tiger-hill, path: release, if-no-files-found: error }
 
   browser:
-    name: Browser tests
+    name: Browser tests ${{ matrix.part }} of 6
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     permissions: { contents: read }
+    strategy:
+      fail-fast: false
+      matrix: { part: [1, 2, 3, 4, 5, 6] }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -75,17 +78,21 @@ jobs:
         with: { browser: 'true' }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: page, path: dist }
-      - run: bun run test:e2e
+      - run: bun run test:e2e --shard "$PART/6"
+        env: { PART: '${{ matrix.part }}' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        with: { name: browser-report, path: reports/e2e-html, if-no-files-found: ignore }
+        with: { name: 'browser-report-${{ matrix.part }}', path: reports/e2e-html, if-no-files-found: ignore }
 
   world:
-    name: Scenery, crowd and story
+    name: World ${{ matrix.part }}
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     permissions: { contents: read }
+    strategy:
+      fail-fast: false
+      matrix: { part: [clipping, crowd, poses, playthrough, bench] }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -93,14 +100,11 @@ jobs:
         with: { browser: 'true' }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: page, path: dist }
-      - run: bun run clipping
-      - run: bun run crowd
-      - run: bun run poses
-      - run: bun run playthrough
-      - run: bun run bench --tier medium --label ci
+      - run: bun run "$PART" ${{ matrix.part == 'bench' && '--tier medium --label ci' || '' }}
+        env: { PART: '${{ matrix.part }}' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        with: { name: world-report, path: reports, if-no-files-found: ignore }
+        with: { name: 'world-report-${{ matrix.part }}', path: reports, if-no-files-found: ignore }
 
   web:
     name: Build for web hosts
