@@ -185,7 +185,7 @@ export const createContactShadowMaterial = (): Material => {
   );
 };
 
-export async function createLite(lamps: Lamps, size: number, soft: boolean) {
+export async function createLiteMaterials(lamps: Lamps, size: number, soft: boolean) {
   /** Leaves. Multisampling fades their edges, and without it they have to be cut out. */
   const cut = (c: Nd, alpha: Nd) =>
     soft

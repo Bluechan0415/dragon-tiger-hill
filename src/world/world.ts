@@ -15,8 +15,8 @@ import { buildCity, FOOTPRINTS } from './buildings/city';
 import { Harbour } from './landscape/harbour';
 import { buildNature, Grove } from './landscape/nature';
 import { buildTerrain } from './landscape/terrain';
-import { createContactShadowMaterial, createLite } from './material-factory/lite-material-factory';
-import { createMaterials } from './material-factory/standard-material-factory';
+import { createContactShadowMaterial, createLiteMaterials } from './material-factory/lite-material-factory';
+import { createStandardMaterials } from './material-factory/standard-material-factory';
 import { pressTerrain } from './streets/press';
 import { buildEdge, buildRoads, buildVerges } from './streets/roads';
 
@@ -48,10 +48,10 @@ export async function buildWorld(
   await breathe();
   const sun = new DirectionalLight(0xffffff, 3);
   const lamps = { sun, wide: new DirectionalLight(), movers: q.movers ? new DirectionalLight() : null };
-  const lite = q.lite ? await createLite(lamps, q.tex, q.msaa > 0) : null;
+  const lite = q.lite ? await createLiteMaterials(lamps, q.tex, q.msaa > 0) : null;
   const { mats, noise, person } =
     lite ??
-    (await createMaterials({
+    (await createStandardMaterials({
       reflectSamples: q.reflect,
       interiors: q.interiors,
       texSize: q.tex,

@@ -143,7 +143,7 @@ const person =
     return Object.assign(m, slots);
   };
 
-export async function createMaterials(o: MatOptions) {
+export async function createStandardMaterials(o: MatOptions) {
   const N = noiseTexture(256),
     S = await surfaces(o.texSize),
     signs = signAtlas(),
