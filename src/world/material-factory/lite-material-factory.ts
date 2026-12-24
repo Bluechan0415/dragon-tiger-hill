@@ -210,7 +210,7 @@ export async function createLiteMaterials(lamps: Lamps, size: number, soft: bool
     ),
   };
   for (const l of [lamps.sun, lamps.wide, lamps.movers]) if (l) Object.assign(l.shadow, single);
-  const cast = castShadows(lamps);
+  const cast = castShadows(lamps, false);
 
   // Everything built: walls, windows, shops, paving, street furniture and neon
   const city = () => {

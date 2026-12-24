@@ -5,7 +5,7 @@
  * player or the sun has moved on, so distance costs next to nothing. The third holds people and vehicles and is drawn
  * every frame.
  */
-import { cross, mix, positionWorld, shadow, smoothstep, uniform } from 'three/tsl';
+import { cross, float, Fn, If, mix, positionWorld, shadow, smoothstep, uniform } from 'three/tsl';
 import { type DirectionalLight, Vector3 } from 'three/webgpu';
 
 import { FINE, MOVING, STILL } from '../../core/geometry/geometry-builder';
@@ -24,13 +24,32 @@ const NEARBY = 26;
 const centre = uniform(new Vector3());
 const close = uniform(1);
 
-/** How much of the sun or moon reaches a spot, 0 to 1. */
-export function castShadows({ sun, wide, movers }: Lamps) {
-  // distance from the middle of the sharp map, as the light sees it
-  const off = cross(positionWorld.sub(centre), U.sunDir).length();
-  const far = mix(shadow(wide, wide.shadow), 1, smoothstep(WIDE * 0.65, WIDE * 0.8, off));
-  const still = mix(shadow(sun, sun.shadow), far, smoothstep(close.mul(0.8), close.mul(0.95), off));
-  return movers ? still.mul(shadow(movers, movers.shadow)) : still;
+/**
+ * How much of the sun or moon reaches a spot, 0 to 1. With `soft` maps, which cost many reads each, a pixel skips the maps
+ * that cannot change it. The simple maps of the lite tiers are read faster than that question is answered.
+ */
+export function castShadows({ sun, wide, movers }: Lamps, soft: boolean) {
+  const where = soft
+    ? If
+    : (_: unknown, read: () => void) => {
+        read();
+      };
+  // made once and shared: inside the function every material would get, and keep, maps of its own
+  const [near, far] = [shadow(sun, sun.shadow), shadow(wide, wide.shadow)];
+  const moving = movers && shadow(movers, movers.shadow);
+  return Fn(() => {
+    const reach = float(1).toVar();
+    // distance from the middle of the sharp map, as the light sees it
+    const off = cross(positionWorld.sub(centre), U.sunDir).length().toVar();
+    where(off.greaterThan(close.mul(0.8)), () => {
+      reach.assign(mix(far, 1, smoothstep(WIDE * 0.65, WIDE * 0.8, off)));
+    });
+    where(off.lessThan(close.mul(0.95)), () => {
+      reach.assign(mix(near, reach, smoothstep(close.mul(0.8), close.mul(0.95), off)));
+    });
+    if (moving) reach.mulAssign(moving);
+    return reach;
+  })();
 }
 
 /** A map that is only redrawn when the player has walked `every` metres or the light has turned. */

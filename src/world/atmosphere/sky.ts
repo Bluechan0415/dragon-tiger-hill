@@ -133,7 +133,7 @@ export class Sky {
     this.sun = lamps.sun;
     this.shadows = new Shadows(lamps, q);
     // the desktop materials look their shadow up through the light, the phone ones ask for it themselves
-    if (!q.lite) Object.assign(this.sun.shadow, { shadowNode: castShadows(lamps) });
+    if (!q.lite) Object.assign(this.sun.shadow, { shadowNode: castShadows(lamps, true) });
     const make = (full: boolean) => {
       const m = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false, fog: false });
       return Object.assign(m, { colorNode: domeColor(noise, full) });
