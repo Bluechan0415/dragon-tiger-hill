@@ -40,6 +40,15 @@ test('title, dialogue and pause menu are accessible, in Cantonese', async ({ pag
     await play.draw(tab);
     expect(await audit(page)).toEqual([]);
   });
+  // the last tab drawn is the credits
+  await expect(page.getByRole('link', { name: /原始碼/u })).toHaveAttribute(
+    'href',
+    'https://github.com/eric15342335/dragon-tiger-hill',
+  );
+  await expect(page.getByRole('link', { name: /Cloudflare Workers/u })).toHaveAttribute(
+    'href',
+    'https://workers.cloudflare.com/',
+  );
 });
 
 test('Escape and M both open and close the pause menu', async ({ page, play }) => {

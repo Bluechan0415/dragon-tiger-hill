@@ -12,6 +12,7 @@
 | Footsteps, impacts, doors and other sounds                 | SpringySpringo, BMacZero, zer0_sol, qubodup, Joth and looneybits, from OpenGameArt                                                 | CC0 1.0     | Cut, levelled                                |
 | Trees                                                      | [EZ-Tree](https://github.com/dgreenheck/ez-tree) by Daniel Greenheck                                                               | MIT         | Baked and simplified                         |
 | Dela Gothic One, Chiron Hei HK, Barlow Semi Condensed      | [Google Fonts](https://github.com/google/fonts)                                                                                    | SIL OFL 1.1 | Subset                                       |
+| GitHub and Cloudflare marks on the credits screen          | [Simple Icons](https://simple-icons.org); the marks are trademarks of their owners                                                 | CC0 1.0     | None                                         |
 
 Everything else was made for this game: the city, the Main Building, other vehicles, shaders, signs, engine and weather sounds, and the story. That part is AGPL-3.0-or-later, like the code.
 
