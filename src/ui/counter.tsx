@@ -30,7 +30,7 @@ export function CounterMenu() {
         <span>{money(game.businesses.cash)}</span>
       </h2>
       <ul>
-        {game.businesses.list().map((o, i) => (
+        {game.businesses.list(counter).map((o, i) => (
           <li key={o.kind === 'heal' ? o.kind : o.gun}>
             <button
               type="button"

@@ -158,9 +158,9 @@ export class Businesses {
   get cash() {
     return this.customer.cash();
   }
-  /** What the counter in front of you lists. */
-  list(): Offer[] {
-    const b = BUSINESSES.find((o) => o.id === state.get(Counter)?.id);
+  /** What the counter in front of you lists. The menu passes its state in, or the React Compiler keeps the first list. */
+  list(open = state.get(Counter)): Offer[] {
+    const b = BUSINESSES.find((o) => o.id === open?.id);
     const { customer: c } = this;
     return b ? offers(b.trade, { arms: c.arms(), health: c.health(), cash: c.cash() }) : [];
   }

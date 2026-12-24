@@ -72,6 +72,22 @@ test('the clinic heals for money', async ({ page, play }) => {
   expect(await purse(page)).toMatchObject({ cash: 700, health: 100 });
 });
 
+test('each counter lists its own goods, and greys out what you can no longer pay for', async ({ page, play }) => {
+  await ready(play);
+  await visit(play, 'clinic');
+  await press(play, 'enter');
+  await expect(page.getByRole('heading', { name: /Ping On/u })).toBeVisible();
+  await press(play, 'kick');
+  await visit(play, 'dealer');
+  await press(play, 'enter');
+  const goods = page.getByRole('region', { name: /Uncle Ha/u }).getByRole('listitem');
+  await expect(goods).toHaveCount(5);
+  const pistol = goods.first().getByRole('button');
+  await pistol.click();
+  await expect(pistol).toHaveText(/rounds/u);
+  await expect(goods.nth(1).getByRole('button')).toHaveAttribute('aria-disabled', 'true');
+});
+
 test('holding the use key at a counter takes the till, once', async ({ page, play }) => {
   await ready(play);
   await visit(play, 'pawn');
