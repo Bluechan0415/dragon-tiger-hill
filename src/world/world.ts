@@ -8,7 +8,7 @@ import type { Quality } from '../core/rendering/quality';
 import type { Graphics } from '../core/rendering/renderer';
 import { settle } from '../core/rendering/still';
 import { m } from '../i18n';
-import type { Text } from '../logic/mission-machine';
+import type { Label } from '../state/observable-traits';
 import { commitLights, commitRoofs } from './atmosphere/lightmap';
 import { Sky } from './atmosphere/sky';
 import { Weather } from './atmosphere/weather';
@@ -44,7 +44,7 @@ export async function buildWorld(
   scene: Scene,
   gfx: Graphics,
   q: Quality,
-  progress: (label: Text, amount: number) => void,
+  progress: (label: Label, amount: number) => void,
 ): Promise<World> {
   progress(m.load_bricks, 0.08);
   await breathe();

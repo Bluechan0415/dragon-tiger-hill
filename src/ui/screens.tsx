@@ -44,12 +44,27 @@ function Curtain({ children }: { readonly children: ReactNode }) {
     </main>
   );
 }
+/** Nobody can pick a language before the game arrives, so what loads is named in both. */
+const ZH = { locale: 'yue-HK' } as const;
+const EN = { locale: 'en-HK' } as const;
 export function Loading() {
   const boot = useTrait(world, Boot);
   return (
     <Curtain>
-      <progress aria-label={m.loading()} max={1} value={boot?.amount ?? 0} className="meter mt-8 block w-full" />
-      <p className="mt-3 text-lg">{boot?.label()}…</p>
+      <progress
+        aria-label={`${m.loading({}, ZH)} ${m.loading({}, EN)}`}
+        max={1}
+        value={boot?.amount ?? 0}
+        className="meter mt-8 block w-full"
+      />
+      <p className="mt-3 text-lg">
+        <span lang="zh-Hant-HK" className="block">
+          {boot?.label({}, ZH)}…
+        </span>
+        <span lang="en" className="block">
+          {boot?.label({}, EN)}…
+        </span>
+      </p>
     </Curtain>
   );
 }

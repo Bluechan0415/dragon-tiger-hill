@@ -20,7 +20,6 @@ import { meet } from '../logic/collision';
 import { clearance } from '../logic/footprint';
 import { arrest, cool, type Crime, forceFor, GRAB, heatLevel, offend, stormFor } from '../logic/heat';
 import { clamp, damp } from '../logic/math';
-import type { Text } from '../logic/mission-machine';
 import type { Stretch } from '../logic/network';
 import { collect } from '../logic/save';
 import { exposure } from '../logic/shelter';
@@ -30,6 +29,7 @@ import {
   Clock,
   fadeNotice,
   HeatState,
+  type Label,
   Notice,
   notify,
   Prompt,
@@ -75,7 +75,7 @@ const STOPS = [
   { at: SPOTS.mtrSaiYingPun, name: 'Sai Ying Pun', zh: '西營盤' },
   { at: SPOTS.mtrPier, name: 'Harbourfront', zh: '西環海旁' },
 ];
-export type Progress = (label: Text, amount: number) => void;
+export type Progress = (label: Label, amount: number) => void;
 
 export class Game {
   readonly inputs = new Map<Vehicle, Controls>();

@@ -296,3 +296,15 @@ test('the desktop guide names the gun keys, and both X and the wheel swap guns',
   await press(page, play, 'KeyR');
   expect(await page.evaluate(() => window.game.combat.arms.reloading > 0)).toBe(true);
 });
+
+test('the loading screen says what it is doing in both languages', async ({ page, play }) => {
+  await play.speak('en-HK');
+  await page.addInitScript(() => {
+    // hold the loading screen: the first thing the game waits for is its fonts
+    document.fonts.load = () => new Promise<FontFace[]>(() => undefined);
+  });
+  await page.goto('./?webgl&e2e');
+  await expect(page.getByText('載入天氣系統…')).toBeVisible();
+  await expect(page.getByText('Loading weather…')).toBeVisible();
+  await expect(page.getByRole('progressbar', { name: '載入中 Loading' })).toBeVisible();
+});

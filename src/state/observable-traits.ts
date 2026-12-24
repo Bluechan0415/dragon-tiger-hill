@@ -25,7 +25,9 @@ export const Stance = trait<{ doing: 'stand' | 'air' | 'glide' }>({ doing: 'stan
 export const Prompt = trait({ text: () => blank, kick: false });
 export const Camera35 = trait({ active: false, hint: () => blank });
 export const Notice = trait({ title: () => blank, body: () => blank, tone: 'info', seconds: 0 });
-export const Boot = trait({ label: () => m.load_signal as Text, amount: 0 });
+export const Boot = trait({ label: () => m.load_signal, amount: 0 });
+/** A loading message, which can be asked for in either language. */
+export type Label = typeof m.load_signal;
 
 export const world = createWorld(
   Vitals,
