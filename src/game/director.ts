@@ -125,16 +125,7 @@ export class Director {
     if (!next) {
       this.mission = null;
       this.run = null;
-      world.set(Objective, {
-        text: m.roam,
-        seconds: -1,
-        total: 0,
-        progress: 0,
-        metres: -1,
-      });
-      this.target = null;
-      this.s.effects.mark(null, 1);
-      this.s.effects.course([], 0, 1);
+      this.show();
       return;
     }
     this.mission = next;
@@ -243,9 +234,16 @@ export class Director {
     gunmen.post(TARGETS[step.at], step.count, step.radius, step.armed, step.boss === true);
     if (gunmen.standing.length === step.count) this.posted = this.run.step;
   }
-  private show() {
+  /** Puts the story objective on the screen and the map, or the invitation to roam once it is over. */
+  show() {
     const step = this.step;
-    if (!step || !this.run || !this.mission) return;
+    if (!step || !this.run || !this.mission) {
+      world.set(Objective, { text: m.roam, seconds: -1, total: 0, progress: 0, metres: -1 });
+      this.target = null;
+      this.s.effects.mark(null, 1);
+      this.s.effects.course([], 0, 1);
+      return;
+    }
     const total = step.kind === 'rings' || step.kind === 'clear' ? step.count : step.kind === 'chase' ? step.health : 0;
     world.set(Objective, {
       text: step.text,
