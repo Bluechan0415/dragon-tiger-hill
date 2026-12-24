@@ -435,7 +435,7 @@ export function buildRoads(k: Kit) {
               [0, r.s[j], 9, r.s[i]],
             );
           const [p0, p1] = [at(r, i, s * (hw + 0.175)), at(r, j, s * (hw + 0.175))];
-          barrier(p0, p1, -1.3, 1, 0.35);
+          barrier(p0, p1, -1.3, 1.2, 0.35);
           railing(p0, p1, 0.55);
           continue;
         }

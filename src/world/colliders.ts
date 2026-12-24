@@ -47,7 +47,8 @@ export function barrier(
   soft = false,
 ) {
   const [dx, dz] = [b[0] - a[0], b[2] - a[2]];
-  const [y0, y1] = [Math.min(a[1], b[1]) + low, Math.max(a[1], b[1]) + high];
+  // on a slope a solid base stays below what is drawn, and the railing above it closes the difference
+  const [y0, y1] = [Math.min(a[1], b[1]) + low, (soft ? Math.max : Math.min)(a[1], b[1]) + high];
   boxes.push({
     x: (a[0] + b[0]) / 2,
     y: (y0 + y1) / 2,
