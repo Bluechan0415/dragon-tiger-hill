@@ -62,7 +62,7 @@ import { PANES, paneTexture } from '../../core/panes';
 import { U } from '../../core/shared-uniforms';
 import { foliageAtlas, noiseTexture, surfaces } from '../../core/textures';
 import { BOUNDS, SIZE, terrainY } from '../layout';
-import { glowTex, heightTex, openness, sparkTex } from '../lightmap';
+import { glowTex, heightTex, openness, sparkTex, wetness } from '../lightmap';
 import { signAtlas } from '../signs';
 
 const mapUV = (xz: Nd) => vec2(xz.x.sub(BOUNDS.minX).div(SIZE.x), xz.y.sub(BOUNDS.minZ).div(SIZE.z));
@@ -136,7 +136,7 @@ const sunlight = (n: Nd, wrap = 0) =>
         .div(1 + wrap),
     ),
   );
-const soaked = (n: Nd) => mix(1, 0.62, saturate(n.y).mul(0.75).add(0.25).mul(U.wet));
+const soaked = (n: Nd) => mix(1, 0.62, saturate(n.y).mul(0.75).add(0.25).mul(wetness(n)));
 /** A cheap sheen, so wet ground and glass answer to the sky. */
 const sheen = (n: Nd, amount: Num) => {
   const V = normalize(away);
@@ -256,7 +256,7 @@ export async function createLite(sun: DirectionalLight, movers: DirectionalLight
         glassy
           .mul(oneMinus(glow))
           .mul(0.6)
-          .add(U.wet.mul(saturate(n.y)).mul(0.45)),
+          .add(wetness(n).mul(saturate(n.y)).mul(0.45)),
       );
     return basic({ fragmentNode: done(paint.mul(soaked(n)).mul(light).add(self).add(mirror)) });
   };
@@ -288,7 +288,8 @@ export async function createLite(sun: DirectionalLight, movers: DirectionalLight
     const slab = mix(tar, vec3(0.23, 0.225, 0.215).mul(mix(0.75, 1.1, b.g)), bed);
     const lined = mix(mix(slab, vec3(0.75, 0.74, 0.7), white), vec3(0.72, 0.5, 0.06), kerb.mul(clear).mul(wear));
     const col = mix(lined, vec3(0.42, 0.4, 0.37), rails).toVar();
-    const puddle = smoothstep(0.62, 0.42, b.r.mul(0.75).add(grain.b.mul(0.25)).add(oneMinus(U.wet).mul(0.55)));
+    const wet = wetness(still);
+    const puddle = smoothstep(0.62, 0.42, b.r.mul(0.75).add(grain.b.mul(0.25)).add(oneMinus(wet).mul(0.55)));
     const rough = mix(0.09, 0.015, puddle);
     const n = normalize(still.add(vec3(grain.r.sub(0.5).mul(rough), 0, grain.g.sub(0.5).mul(rough)))).toVar();
     const V = normalize(away);
@@ -296,7 +297,7 @@ export async function createLite(sun: DirectionalLight, movers: DirectionalLight
     const f1 = oneMinus(saturate(dot(V, n).negate())).toVar();
     const f2 = f1.mul(f1).toVar();
     const fres = f2.mul(f2).mul(f1).mul(0.95).add(0.05);
-    const gloss = mix(U.wet.mul(0.4).add(0.03), 1, puddle.mul(U.wet));
+    const gloss = mix(wet.mul(0.4).add(0.03), 1, puddle.mul(wet));
     // two taps along the reflected ray instead of the desktop's march
     const slope = R.xz.div(max(R.y, 0.05)).toVar();
     const reach = slope.length().toVar();
@@ -318,7 +319,7 @@ export async function createLite(sun: DirectionalLight, movers: DirectionalLight
     return basic({
       fragmentNode: done(
         col
-          .mul(mix(1, 0.5, U.wet))
+          .mul(mix(1, 0.5, wet))
           .mul(light)
           .add(skyLite(R).mul(fres).mul(gloss).mul(0.8))
           .add(neon.mul(fres.add(0.1)).mul(gloss)),
@@ -454,7 +455,7 @@ export async function createLite(sun: DirectionalLight, movers: DirectionalLight
       fragmentNode: done(
         t.rgb
           .mul(1.12)
-          .mul(mix(1, 0.8, U.wet))
+          .mul(mix(1, 0.8, wetness(vec3(0))))
           .mul(light),
       ),
     });

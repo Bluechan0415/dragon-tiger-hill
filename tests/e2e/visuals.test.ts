@@ -92,4 +92,37 @@ for (const tier of TIERS) {
     await page.screenshot({ path: test.info().outputPath('headlight.jpg'), timeout: 90_000 });
     expect(burnt).toBeLessThan(0.01);
   });
+
+  test(`it rains in the street and not under a roof, ${tier}`, async ({ page, play }) => {
+    await roam(page, play, tier);
+    const rain = (place: readonly [number, number, number, number]) =>
+      page.evaluate(async ([x, y, z, heading]) => {
+        const { game } = window;
+        let heard = 0;
+        const update = game.sound.update.bind(game.sound);
+        game.sound.update = (s) => {
+          heard = s.rain;
+          update(s);
+        };
+        game.director.forecast = 0.9;
+        game.player.teleport(x, y, z, heading);
+        game.rig.snap(game.player.position, heading);
+        for (let i = 0; i < 90; i++) {
+          game.world.sky.storm = 0.9;
+          game.tick(1 / 30);
+        }
+        const { group } = game.world.weather;
+        const wet = await window.snap();
+        group.visible = false;
+        const dry = await window.snap();
+        group.visible = true;
+        // only the middle third, because there are courtyards with real rain on both sides of the hall
+        const middle = (i: number) => Math.floor(((i / 4) % 480) / 160) === 1;
+        return { pixels: wet.filter((v, i) => middle(i) && Math.abs(v - dry[i]) > 8).length, heard };
+      }, place);
+    const street = await rain([60, 12.4, -187, 1.57]);
+    expect(street.pixels).toBeGreaterThan(50);
+    expect(street.heard).toBeGreaterThan(0.5);
+    expect(await rain([98, 55.3, -19, 0])).toEqual({ pixels: 0, heard: 0 });
+  });
 }

@@ -10,7 +10,7 @@ import type { Text } from '../logic/mission-machine';
 import { buildCampus } from './campus';
 import { buildCity, FOOTPRINTS } from './city';
 import { Harbour } from './harbour';
-import { commitLights } from './lightmap';
+import { commitLights, commitRoofs } from './lightmap';
 import { blob, createLite } from './material-factory/lite';
 import { createMaterials } from './material-factory/standard';
 import { buildNature, Grove } from './nature';
@@ -71,6 +71,7 @@ export async function buildWorld(
   await breathe();
   buildCampus(kit);
   pressTerrain(kit.drawn());
+  commitRoofs(kit.drawn());
   const town = kit.finish(mats, {
     cast: (name) => q.shadows > 0 && !NO_CAST.has(name),
     reach: lite ? { 0: 55, 1: 190 } : { 0: 160, 1: 520 },

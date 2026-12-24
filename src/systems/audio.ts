@@ -259,7 +259,7 @@ export class Sound {
     load: number;
     riding: boolean;
     slip: number;
-    storm: number;
+    rain: number;
     gust: number;
     siren: number;
     t: number;
@@ -276,7 +276,7 @@ export class Sound {
     this.engineLow.frequency.rampTo(f / 2, 0.06);
     this.engineTone.frequency.rampTo(260 + s.rpm * 900 + s.load * 700, 0.08);
     this.engineGain.gain.rampTo(s.riding && !s.paused ? 0.05 + s.load * 0.06 + s.rpm * 0.03 : 0, 0.1);
-    this.rainGain.gain.rampTo(clamp(s.storm * 1.1) * 0.34, 0.4);
+    this.rainGain.gain.rampTo(clamp(s.rain * 1.1) * 0.34, 0.4);
     this.windGain.gain.rampTo(s.gust * 0.8, 0.3);
     this.windTone.frequency.rampTo(220 + s.gust * 420, 0.5);
     this.tyreGain.gain.rampTo(clamp((s.slip - 3.2) / 9) * 0.16, 0.05);

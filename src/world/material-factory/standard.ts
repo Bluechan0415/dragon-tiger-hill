@@ -48,7 +48,7 @@ import { U } from '../../core/shared-uniforms';
 import type { Surf } from '../../core/textures';
 import { foliageAtlas, noiseTexture, surfaces } from '../../core/textures';
 import { BOUNDS, SIZE } from '../layout';
-import { glowTex, heightTex, openness, sparkTex } from '../lightmap';
+import { glowTex, heightTex, openness, sparkTex, wetness } from '../lightmap';
 import { signAtlas } from '../signs';
 
 export interface MatOptions {
@@ -116,7 +116,7 @@ const std = (p: MeshStandardMaterialParameters = {}) => new MeshStandardNodeMate
 
 /** Darkens and glosses upward-facing surfaces as the storm soaks them. */
 function wetten(slots: Slots, col: Nd, rough: Num, amount = 1) {
-  const up = saturate(normalWorld.y).mul(0.75).add(0.25).mul(U.wet).mul(amount);
+  const up = saturate(normalWorld.y).mul(0.75).add(0.25).mul(wetness(normalWorld)).mul(amount);
   slots.colorNode = col.mul(mix(1, 0.62, up));
   slots.roughnessNode = mix(rough, 0.32, up.mul(0.75));
 }
@@ -134,10 +134,11 @@ const person =
     const m = new MeshPhysicalNodeMaterial({ metalness: 0, alphaTest: 0.45, alphaToCoverage, specularIntensity: 0.3 });
     const t = dress(texture(map, uv()), crew);
     const col = t.rgb.mul(1.12);
-    slots.colorNode = col.mul(mix(1, 0.8, U.wet));
+    const wet = wetness(vec3(0));
+    slots.colorNode = col.mul(mix(1, 0.8, wet));
     slots.opacityNode = t.a;
     slots.normalNode = normalMap(texture(normal, uv()));
-    slots.roughnessNode = mix(0.78, 0.5, U.wet);
+    slots.roughnessNode = mix(0.78, 0.5, wet);
     lit(slots, col, vec3(0), 0.35);
     return Object.assign(m, slots);
   };
@@ -153,10 +154,10 @@ export async function createMaterials(o: MatOptions) {
     aux = attribute('aux', 'vec4'),
     dim = attribute('dim', 'vec4');
   const nse = (p: Nd) => texture(N, p);
-  const puddle = Fn(() => {
+  const puddle = Fn(([wet]: [Nd]) => {
     const a = nse(wp.xz.mul(0.031)).r,
       b = nse(wp.xz.mul(0.11)).g;
-    return smoothstep(0.62, 0.42, a.mul(0.75).add(b.mul(0.25)).add(oneMinus(U.wet).mul(0.55)));
+    return smoothstep(0.62, 0.42, a.mul(0.75).add(b.mul(0.25)).add(oneMinus(wet).mul(0.55)));
   });
   const surf = (s: Surf, bump = 1, wet = 1, tintAmt = 1) => {
     const slots: Slots = {};
@@ -225,7 +226,8 @@ export async function createMaterials(o: MatOptions) {
         yellow,
       ),
       body = mix(col, vec3(0.42, 0.4, 0.37), rails);
-    const pud = puddle(),
+    const wet = wetness(normalWorld),
+      pud = puddle(wet),
       rip = nse(wp.xz.mul(0.9).add(vec2(U.t.mul(0.22), U.t.mul(-0.17))))
         .rg.sub(0.5)
         .mul(U.storm.mul(0.06).add(0.012));
@@ -233,15 +235,15 @@ export async function createMaterials(o: MatOptions) {
         .rg.sub(0.5)
         .mul(mix(0.07, 0.0, pud)),
       nW = normalize(normalWorld.add(vec3(rip.x.add(micro.x), 0, rip.y.add(micro.y))));
-    slots.colorNode = body.mul(mix(1, 0.5, U.wet));
+    slots.colorNode = body.mul(mix(1, 0.5, wet));
     slots.metalnessNode = rails.mul(0.9);
-    slots.roughnessNode = mix(mix(0.86, 0.5, U.wet), 0.05, pud)
+    slots.roughnessNode = mix(mix(0.86, 0.5, wet), 0.05, pud)
       .sub(rails.mul(0.45))
       .max(0.04);
     slots.normalNode = transformNormalToView(nW);
     const V = normalize(cameraPosition.sub(wp)),
       F = FRESNEL(dot(V, nW)).mul(0.96).add(0.05),
-      gloss = mix(U.wet.mul(0.42).add(0.05), 1.0, pud.mul(U.wet));
+      gloss = mix(wet.mul(0.42).add(0.05), 1.0, pud.mul(wet));
     const elev = attribute('dim', 'vec4').x;
     slots.emissiveNode = body
       .mul(cityGlow(wp, normalWorld, oneMinus(elev)))
@@ -448,8 +450,9 @@ export async function createMaterials(o: MatOptions) {
       winCol = mix(pane, vec3(0.42, 0.41, 0.39), max(frame, mull.mul(0.9)));
     const M = mix(inside, ww.mul(wh).div(cw.mul(ch)), lod),
       notAC = oneMinus(acM);
-    slots.colorNode = mix(wall2, winCol, M.mul(notAC)).mul(mix(1, 0.8, U.wet));
-    slots.roughnessNode = mix(mix(0.88, 0.6, U.wet), mix(0.12, 0.5, shutter), M.mul(notAC).mul(oneMinus(frame)));
+    const wet = wetness(normalWorld);
+    slots.colorNode = mix(wall2, winCol, M.mul(notAC)).mul(mix(1, 0.8, wet));
+    slots.roughnessNode = mix(mix(0.88, 0.6, wet), mix(0.12, 0.5, shutter), M.mul(notAC).mul(oneMinus(frame)));
     slots.metalnessNode = float(0);
     const ground = smoothstep(0.0, 3.0, q.y).mul(0.4).add(0.6),
       em = mix(
@@ -575,7 +578,7 @@ export async function createMaterials(o: MatOptions) {
     const col = mix(vc, t.rgb.mul(vc), aux.x);
     slots.colorNode = col;
     slots.opacityNode = mix(1, t.a, aux.x).mul(wear);
-    slots.roughnessNode = mix(0.8, 0.4, U.wet);
+    slots.roughnessNode = mix(0.8, 0.4, wetness(normalWorld));
     lit(slots, col);
     return Object.assign(m, slots);
   };
@@ -610,7 +613,7 @@ export async function createMaterials(o: MatOptions) {
       select(k.equal(2), step(0, fl).mul(9), select(k.equal(3), step(fl, 0).mul(11), 1)),
     );
     slots.colorNode = vc;
-    slots.roughnessNode = aux.x.mul(mix(1, 0.75, U.wet));
+    slots.roughnessNode = aux.x.mul(mix(1, 0.75, wetness(vec3(0))));
     slots.metalnessNode = aux.y;
     slots.clearcoatNode = saturate(aux.x.sub(0.45).mul(-6));
     slots.emissiveNode = vc

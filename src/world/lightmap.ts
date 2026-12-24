@@ -7,19 +7,24 @@
  *              those long vertical neon streaks you only get on a rainy night in Hong Kong.
  * Cost: a few texture reads per pixel, regardless of how many lights exist.
  */
-import { max, type Nd, oneMinus, positionWorld, saturate, texture, varying, vec2 } from 'three/tsl';
+import { max, type Nd, oneMinus, positionWorld, saturate, select, texture, varying, vec2 } from 'three/tsl';
 import {
   CanvasTexture,
   DataTexture,
   HalfFloatType,
   DataUtils,
   LinearFilter,
+  NearestFilter,
   NoColorSpace,
+  RedFormat,
   RGBAFormat,
   ClampToEdgeWrapping,
 } from 'three/webgpu';
 
 import { context2d } from '../core/canvas';
+import type { Geo } from '../core/geometry-builder';
+import { U } from '../core/shared-uniforms';
+import { cover, HEADROOM, lay } from '../logic/shelter';
 import type { Footprint } from './city';
 import { BOUNDS, HEIGHTS, HNX, HNZ, SIZE } from './layout';
 
@@ -145,3 +150,22 @@ export const openness = (normal: Nd) => {
   const low = oneMinus(high);
   return oneMinus(ground.g.mul(low.mul(low)).mul(0.75));
 };
+
+/** Everything that keeps the rain off, half a metre to a cell. */
+export const ROOFS = cover(BOUNDS.minX, BOUNDS.minZ, SIZE.x, SIZE.z, SIZE.x / 2048);
+const tops = new Uint16Array(ROOFS.top.length);
+const roofTex = new DataTexture(tops, ROOFS.wide, ROOFS.deep, RedFormat, HalfFloatType);
+roofTex.minFilter = roofTex.magFilter = NearestFilter;
+const LEAKY = new Set(['leaf', 'decal', 'neon']);
+
+/** Looks down on the finished town once and remembers what is on top. */
+export function commitRoofs(town: Iterable<[material: string, geometry: Geo]>) {
+  for (const [material, g] of town) if (!LEAKY.has(material)) lay(ROOFS, g.p, g.idx);
+  for (const [i, y] of ROOFS.top.entries()) tops[i] = DataUtils.toHalfFloat(y);
+  roofTex.needsUpdate = true;
+}
+/** 1 where rain can fall, 0 under a roof. Read in the vertex stage. */
+export const exposed = (xz: Nd, y: Nd) => select(texture(roofTex, mapUV(xz)).level(0).r.lessThan(y), 1, 0);
+/** How wet a surface is: walls count as outside if the air in front of them is. */
+export const wetness = (normal: Nd) =>
+  U.wet.mul(varying(exposed(positionWorld.xz.add(normal.xz.mul(0.8)), positionWorld.y.add(HEADROOM))));

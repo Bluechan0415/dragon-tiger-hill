@@ -21,6 +21,7 @@ import { clamp, damp } from '../logic/math';
 import type { Text } from '../logic/mission-machine';
 import type { Stretch } from '../logic/network';
 import { collect } from '../logic/save';
+import { exposure } from '../logic/shelter';
 import { flow, phase } from '../state/flow-machine';
 import { useStore } from '../state/settings';
 import {
@@ -50,6 +51,7 @@ import { Police } from '../systems/police';
 import { SPOTS } from '../world/campus';
 import { FOOTPRINTS } from '../world/city';
 import { beyond, groundY, placeAt, roadsNear, safeStreet, terrainY } from '../world/layout';
+import { ROOFS } from '../world/lightmap';
 import { JUNCTIONS, lanes } from '../world/roads';
 import { breathe, buildWorld, type World } from '../world/world';
 import { Director } from './director';
@@ -395,12 +397,13 @@ export class Game {
       (loudest, u) => Math.max(loudest, 1 - u.car.position.distanceTo(this.player.position) / 130),
       0,
     );
+    const ear = this.player.position;
     this.sound.update({
       rpm,
       load: v ? Math.abs(this.inputs.get(v)?.throttle ?? 0) : 0,
       riding: v !== null,
       slip: v?.slip ?? 0,
-      storm: U.storm.value,
+      rain: U.storm.value * exposure(ROOFS, ear.x, ear.y, ear.z),
       gust: U.gust.value * U.storm.value,
       siren: Math.max(0, siren),
       t: this.time,

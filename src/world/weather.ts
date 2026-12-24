@@ -38,8 +38,9 @@ import {
 
 import { U } from '../core/shared-uniforms';
 import { damp } from '../logic/math';
+import { HEADROOM } from '../logic/shelter';
 import { BOUNDS, SIZE } from './layout';
-import { heightTex } from './lightmap';
+import { exposed, heightTex } from './lightmap';
 
 const id = float(instanceIndex);
 const rnd = (k: number) => hash(id.mul(3.17).add(k * 71.3));
@@ -69,7 +70,8 @@ function rain(count: number) {
     side: DoubleSide,
     blending: AdditiveBlending,
   });
-  const visible = step(rnd(6), U.storm.mul(1.25));
+  const at = cameraPosition.add(p);
+  const visible = step(rnd(6), U.storm.mul(1.25)).mul(exposed(at.xz, at.y));
   const tint = U.horizon
     .mul(0.75)
     .add(vec3(0.16, 0.18, 0.22))
@@ -78,7 +80,7 @@ function rain(count: number) {
     count,
     new PlaneGeometry(0.016, 1),
     Object.assign(m, {
-      positionNode: cameraPosition.add(p).add(dir.mul(long)).add(side.mul(positionGeometry.x)),
+      positionNode: at.add(dir.mul(long)).add(side.mul(positionGeometry.x)),
       colorNode: tint,
       opacityNode: visible
         .mul(0.3)
@@ -104,7 +106,7 @@ function splashes(count: number) {
   const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending });
   const r = uv().sub(0.5).length().mul(2);
   const ring = smoothstep(0.55, 0.8, r).mul(smoothstep(1, 0.86, r));
-  const visible = step(rnd(8), U.storm.mul(1.2));
+  const visible = step(rnd(8), U.storm.mul(1.2)).mul(exposed(xz, ground.add(HEADROOM)));
   return swarm(
     count,
     new PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
@@ -131,6 +133,7 @@ function debris(count: number) {
     g.y.mul(sin(spin.mul(0.7))),
     g.y.mul(cos(spin.mul(0.7))).add(g.x.mul(sin(spin))),
   );
+  const at = cameraPosition.add(p);
   const leaf = step(rnd(18), 0.7);
   const m = new MeshBasicNodeMaterial({ side: DoubleSide });
   const green = vec3(0.09, 0.13, 0.05);
@@ -138,10 +141,9 @@ function debris(count: number) {
     count,
     new PlaneGeometry(0.16, 0.1),
     Object.assign(m, {
-      positionNode: cameraPosition
-        .add(p)
+      positionNode: at
         .add(vec3(0, sin(spin).mul(0.4), 0))
-        .add(flat.mul(step(rnd(19), U.gust.mul(1.1).sub(0.12)))),
+        .add(flat.mul(step(rnd(19), U.gust.mul(1.1).sub(0.12))).mul(exposed(at.xz, at.y))),
       colorNode: green
         .mul(leaf)
         .add(vec3(0.5, 0.48, 0.42).mul(oneMinus(leaf)))
