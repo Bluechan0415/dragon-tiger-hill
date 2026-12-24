@@ -5,7 +5,7 @@ import { GeometryBuilder, hex, type Style } from '../../core/geometry/geometry-b
 import { canvas } from '../../core/rendering/textures';
 import { gunName, m, money } from '../../i18n';
 import type { Arms, Gun } from '../../logic/arms';
-import { HOLDUP, type Offer, offers, SHUT, takings, type Trade } from '../../logic/economy';
+import { expected, type Haul, HOLDUP, type Offer, offers, SHUT, takings, type Trade } from '../../logic/economy';
 import type { Text } from '../../logic/mission-machine';
 import { Counter, notify, world as state } from '../../state/observable-traits';
 import { groundY } from '../../world/layout';
@@ -14,6 +14,8 @@ import { BUTTONS, type Intent } from '../input/input-adapter';
 export interface Business {
   id: string;
   trade: Trade;
+  /** What there is to rob. */
+  haul?: Haul;
   name: Text;
   zh: string;
   en: string;
@@ -51,6 +53,7 @@ export const BUSINESSES: readonly Business[] = [
   {
     id: 'exchange',
     trade: 'shop',
+    haul: 'vault',
     name: m.biz_exchange,
     zh: '金豬找換',
     en: 'GOLDEN PIG FX',
@@ -62,6 +65,7 @@ export const BUSINESSES: readonly Business[] = [
   {
     id: 'mahjong',
     trade: 'shop',
+    haul: 'till',
     name: m.biz_mahjong,
     zh: '四喜耍樂',
     en: 'FOUR JOYS MAHJONG',
@@ -73,6 +77,7 @@ export const BUSINESSES: readonly Business[] = [
   {
     id: 'pawn',
     trade: 'shop',
+    haul: 'safe',
     name: m.biz_pawn,
     zh: '旺記當舖',
     en: 'WONG KEE PAWN',
@@ -140,7 +145,9 @@ export interface Customer {
   browsing(): void;
   /** A gun is up and pointed this way. */
   threatening(at: Vector3): boolean;
-  robbery(): void;
+  /** How many notches the signal is up. */
+  level(): number;
+  robbery(haul: Haul): void;
 }
 
 export class Businesses {
@@ -207,7 +214,7 @@ export class Businesses {
       this.meter = 0;
       return;
     }
-    if (near.trade !== 'shop') {
+    if (!near.haul) {
       if (!intent.pressed.enter) return;
       intent.pressed.enter = false;
       state.set(Counter, { id: near.id, at: 0 });
@@ -220,9 +227,9 @@ export class Businesses {
     if (this.meter < HOLDUP) return;
     this.meter = 0;
     this.shut.set(near.id, SHUT);
-    const taken = takings(Math.random());
+    const taken = takings(near.haul, this.customer.level(), Math.random(), Math.random());
     this.customer.pay(taken);
-    this.customer.robbery();
+    this.customer.robbery(near.haul);
     notify(m.robbed_title, () => m.robbed_body({ sum: money(taken) }), 'bad');
   }
 
@@ -246,9 +253,10 @@ export class Businesses {
   prompt(): Text | null {
     const b = this.near();
     if (!b || state.get(Counter)?.id) return null;
-    if (b.trade !== 'shop') return b.trade === 'clinic' ? m.see_doctor : m.deal;
+    const { haul } = b;
+    if (!haul) return b.trade === 'clinic' ? m.see_doctor : m.deal;
     if (this.shut.has(b.id)) return m.shop_shut;
-    if (this.meter <= 0) return m.rob;
+    if (this.meter <= 0) return () => m.rob({ sum: money(expected(haul, this.customer.level())) });
     const left = Math.ceil(HOLDUP - this.meter);
     return () => m.robbing({ seconds: left });
   }

@@ -194,8 +194,9 @@ export class Game {
       browsing: () => {
         this.holdMouse();
       },
-      robbery: () => {
-        this.crime('robbery');
+      level: () => heatLevel(state.get(HeatState)?.points ?? 0),
+      robbery: (haul) => {
+        this.crime(haul);
         this.audio.scream();
       },
     });

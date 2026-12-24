@@ -107,7 +107,7 @@
   "biz_pawn": "Wong Kee Pawnshop",
   "deal": "Deal with Uncle Ha",
   "see_doctor": "See the doctor",
-  "rob": "Hold to rob",
+  "rob": "Hold to rob, about {sum}",
   "robbing": "Robbing, {seconds} s to go",
   "shop_shut": "Shutters down until later",
   "robbed_title": "You got the till!",

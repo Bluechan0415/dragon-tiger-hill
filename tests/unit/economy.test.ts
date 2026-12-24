@@ -1,9 +1,12 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { GUNS, take, UNARMED } from '../../src/logic/arms';
-import { HEAL, offers, takings } from '../../src/logic/economy';
+import { expected, HEAL, offers, takings } from '../../src/logic/economy';
+import { CRIMES, signalFor } from '../../src/logic/heat';
 
 const arms = take(UNARMED, 'pistol', 12);
+const chance = fc.double({ min: 0, max: 1, maxExcluded: true, noNaN: true });
 
 describe('counters', () => {
   it('sell rounds for guns you own and the other guns themselves', () => {
@@ -40,6 +43,31 @@ describe('counters', () => {
   it('make the first chapter pay for several magazines', () => {
     const [rounds] = offers('dealer', { arms, health: 100, cash: 600 });
     expect(Math.floor(600 / rounds.price)).toBeGreaterThanOrEqual(5);
-    expect([takings(0), takings(1)]).toEqual([500, 900]);
+  });
+});
+
+describe('robberies', () => {
+  const HAULS = ['till', 'safe', 'vault'] as const;
+  it('pay more for more trouble', () => {
+    const sums = HAULS.map((h) => expected(h, 0));
+    expect(sums).toEqual([1500, 2500, 4000]);
+    const points = HAULS.map((h) => CRIMES[h]);
+    expect(points).toEqual(points.toSorted((a, b) => a - b));
+    expect(HAULS.map((h) => signalFor(CRIMES[h]))).toEqual([3, 3, 8]);
+  });
+  it('pay a quarter more for each notch already up, and no more than double', () => {
+    expect([0, 1, 2, 3, 4, 5].map((level) => expected('till', level))).toEqual([1500, 1875, 2250, 2625, 3000, 3000]);
+  });
+  it('vary on a bell curve, never by more than a third', async () => {
+    // the first chance is how far from the usual sum, the second which way
+    expect([takings('safe', 0, 0, 0.3), takings('safe', 0, 0.4, 0), takings('safe', 0, 0.4, 0.5)]).toEqual([
+      2500, 2920, 2080,
+    ]);
+    await fc.assert(
+      fc.property(fc.constantFrom(...HAULS), fc.nat(5), chance, chance, (haul, level, a, b) => {
+        const usual = expected(haul, level);
+        expect(Math.abs(takings(haul, level, a, b) - usual)).toBeLessThanOrEqual(usual / 3 + 5);
+      }),
+    );
   });
 });

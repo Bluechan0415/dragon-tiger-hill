@@ -107,7 +107,7 @@
   "biz_pawn": "旺記當舖",
   "deal": "同蝦叔交易",
   "see_doctor": "睇醫生",
-  "rob": "撳住打劫",
+  "rob": "撳住打劫，大約 {sum}",
   "robbing": "打劫緊，仲有 {seconds} 秒",
   "shop_shut": "落咗閘，遲啲先開返",
   "robbed_title": "打劫得手！",

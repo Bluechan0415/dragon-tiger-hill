@@ -1,5 +1,6 @@
 /** Prices, what each invented counter will sell you, and how long a hold-up takes. No rendering. */
 import { type Arms, type Gun, GUNS, ORDER, room } from './arms';
+import { clamp } from './math';
 
 export type Trade = 'dealer' | 'clinic' | 'shop';
 /** One lot of rounds, which is a magazine, and a gun, which comes with two of them. */
@@ -29,5 +30,13 @@ export function offers(trade: Trade, how: { arms: Arms; health: number; cash: nu
 export const HOLDUP = 3;
 /** Real seconds a robbed shop stays shut: six hours on the game's clock. */
 export const SHUT = (6 * 60) / 0.42;
-/** The notes in a till. `chance` runs from 0 to 1. */
-export const takings = (chance: number) => 500 + Math.round(chance * 8) * 50;
+/** What each kind of robbery is worth on a calm day. The names are also its crimes: more money, more trouble. */
+const HAULS = { till: 1500, safe: 2500, vault: 4000 } as const;
+export type Haul = keyof typeof HAULS;
+/** What a robbery usually brings. Every notch the signal is already up adds a quarter, up to double. */
+export const expected = (haul: Haul, level: number) => HAULS[haul] * (1 + Math.min(level, 4) * 0.25);
+/** What this one brings: on a bell curve around the usual sum, at most a third off. `a` and `b` are chances from 0 to 1. */
+export function takings(haul: Haul, level: number, a: number, b: number): number {
+  const bell = clamp(Math.sqrt(-2 * Math.log(1 - a)) * Math.cos(2 * Math.PI * b), -2, 2);
+  return Math.round((expected(haul, level) * (1 + bell / 6)) / 10) * 10;
+}
