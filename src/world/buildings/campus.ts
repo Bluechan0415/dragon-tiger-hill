@@ -14,6 +14,7 @@ import { rng } from '../../core/rng';
 import { addLight } from '../atmosphere/lightmap';
 import { railing, ramp, roundPost, solid, triFan, triQuad } from '../colliders';
 import { groundY, SEA_Y } from '../layout';
+import { standLamp } from '../streets/lamps';
 import {
   balustrade,
   BRICK,
@@ -56,15 +57,17 @@ function pool(k: GeometryBuilder, x: number, z: number, r: number, color: string
   addLight(p[0], p[2], r, color, power);
 }
 
+function globePost(t: GeometryBuilder) {
+  t.add(IRON, new CylinderGeometry(0.05, 0.09, 3.4, 8), move(0, 1.7, 0));
+  t.add(IRON, new CylinderGeometry(0.16, 0.2, 0.4, 8), move(0, 0.2, 0));
+}
 /** Black iron campus lamp with a warm globe. */
 function globeLamp(k: GeometryBuilder, x: number, y: number, z: number, warm = '#ffc078') {
-  k.at(x, y, z, 0, () => {
-    roundPost(k, 0, 0, 0, 0.12, 3.4, true);
-    k.add(IRON, new CylinderGeometry(0.05, 0.09, 3.4, 8), move(0, 1.7, 0));
-    k.add(IRON, new CylinderGeometry(0.16, 0.2, 0.4, 8), move(0, 0.2, 0));
-    k.add({ mat: 'neon', c: hex(warm), a: [0, 0, 5.5, 0] }, new SphereGeometry(0.24, 10, 8), move(0, 3.6, 0));
-  });
-  addLight(x, z, 12, warm, 0.85, undefined, y + 3.6);
+  const globe = (t: GeometryBuilder) => {
+    t.add({ mat: 'neon', c: hex(warm), a: [0, 0, 5.5, 0] }, new SphereGeometry(0.24, 10, 8), move(0, 3.6, 0));
+  };
+  const douse = addLight(x, z, 12, warm, 0.85, undefined, y + 3.6);
+  standLamp(k, `globe ${warm}`, 3.4, globePost, globe, douse, [x, y, z, 0]);
 }
 
 function hungHingYing(k: GeometryBuilder) {

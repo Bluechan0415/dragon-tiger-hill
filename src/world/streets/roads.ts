@@ -27,6 +27,7 @@ import {
 } from '../layout';
 import { beside as at } from './beside';
 import { buildFurniture, tactile } from './furniture';
+import { standLamp } from './lamps';
 import { buildStations } from './stations';
 import { escalators, routeFour, tramway } from './transit';
 
@@ -245,8 +246,6 @@ for (let a = 0; a < ROADS.length; a++)
         ],
       });
   }
-
-const LAMPS: { x: number; y: number; z: number; ry: number; h: number; warm: boolean }[] = [];
 
 /** Paint on a road, bent over every change of slope. `z` runs along the road from sample `c`. */
 function painter(k: GeometryBuilder, r: Road, c: number) {
@@ -498,11 +497,9 @@ export function buildRoads(k: GeometryBuilder) {
         p = at(r, i, off);
       if (wantsStationAccess(p) || (r.id === 'DVR' && s < 0 && p[0] > -344 && p[0] < -312)) continue;
       if (!r.elevated && other(r, p[0], p[2], 0.8)) continue;
-      const ry = Math.atan2(r.tz[i] * s, -r.tx[i] * s),
-        h = r.lanes === 4 ? 9 : 7.2; // arm points at the road
-      LAMPS.push({ x: p[0], y: p[1], z: p[2], ry, h, warm });
+      const h = r.lanes === 4 ? 9 : 7.2; // arm points at the road
       const l = at(r, i, s * (hw - 1.4));
-      addLight(
+      const douse = addLight(
         l[0],
         l[2],
         r.lanes === 4 ? 19 : 16,
@@ -511,20 +508,23 @@ export function buildRoads(k: GeometryBuilder) {
         undefined,
         l[1] + h,
       );
-      k.at(p[0], p[1], p[2], Math.atan2(r.tx[i], r.tz[i]) + (s > 0 ? 0 : Math.PI), () => {
-        roundPost(k, 0, 0, 0, 0.12, h, true);
-        k.add(post, new CylinderGeometry(0.06, 0.1, h, 8), new Matrix4().makeTranslation(0, h / 2, 0));
-        k.add(post, new CylinderGeometry(0.14, 0.16, 0.9, 8), new Matrix4().makeTranslation(0, 0.45, 0));
-        k.box(post, 0.95, h - 0.06, 0, 1.9, 0.07, 0.07);
-        k.box(post, 1.85, h - 0.1, 0, 0.75, 0.1, 0.3);
-        k.quad(
+      const yaw = Math.atan2(r.tx[i], r.tz[i]) + (s > 0 ? 0 : Math.PI);
+      const standard = (t: GeometryBuilder) => {
+        t.add(post, new CylinderGeometry(0.06, 0.1, h, 8), new Matrix4().makeTranslation(0, h / 2, 0));
+        t.add(post, new CylinderGeometry(0.14, 0.16, 0.9, 8), new Matrix4().makeTranslation(0, 0.45, 0));
+        t.box(post, 0.95, h - 0.06, 0, 1.9, 0.07, 0.07);
+        t.box(post, 1.85, h - 0.1, 0, 0.75, 0.1, 0.3);
+      };
+      const bulb = (t: GeometryBuilder) => {
+        t.quad(
           { mat: 'neon', c: hex(warm ? '#ffb469' : '#eaf1ff'), a: [0, 0, 9, 0] },
           [1.5, h - 0.11, 0.12],
           [1.5, h - 0.11, -0.12],
           [2.2, h - 0.11, -0.12],
           [2.2, h - 0.11, 0.12],
         );
-      });
+      };
+      standLamp(k, `street ${h} ${warm}`, h, standard, bulb, douse, [p[0], p[1], p[2], yaw]);
     }
   }
   // crossings with yellow bars and LOOK RIGHT legends

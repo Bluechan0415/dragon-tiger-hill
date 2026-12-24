@@ -56,6 +56,7 @@ import { ROOFS } from '../world/atmosphere/lightmap';
 import { SPOTS } from '../world/buildings/campus';
 import { FOOTPRINTS } from '../world/buildings/city';
 import { beyond, groundY, placeAt, roadName, roadsNear, safeStreet, terrainY } from '../world/layout';
+import { stepLamps } from '../world/streets/lamps';
 import { JUNCTIONS, lanes } from '../world/streets/roads';
 import { breathe, buildWorld, type World } from '../world/world';
 import { Director } from './director';
@@ -559,6 +560,11 @@ export class Game {
     while (this.accumulator >= FIXED) {
       step?.(FIXED);
       this.vehicleRegistry.step(FIXED, U.wet.value, this.inputs);
+      const fell = stepLamps(FIXED, this.physics, this.vehicleRegistry.all, (at) => {
+        this.effects.sparks(at);
+        this.audio.cue('metal-2', clamp(1 - at.distanceTo(this.player.position) / 60));
+      });
+      if (fell) this.world.sky.shadows.expire();
       this.physics.timestep = FIXED;
       this.physics.step();
       this.accumulator -= FIXED;

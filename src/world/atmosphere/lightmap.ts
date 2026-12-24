@@ -74,7 +74,7 @@ export function addLight(
   tube?: { dx: number; dz: number; w: number },
   lampY?: number,
 ) {
-  const blob = (g: CanvasRenderingContext2D, n: number, r: number, a: number) => {
+  const blob = (g: CanvasRenderingContext2D, n: number, r: number, a: number, tint = color) => {
     const X = px(x, n),
       Y = pz(z, n),
       rx = (r / SIZE.x) * n,
@@ -90,9 +90,9 @@ export function addLight(
     }
     const q = g.createRadialGradient(0, 0, 0, 0, 0, rx);
     g.globalAlpha = Math.min(1, a);
-    q.addColorStop(0, color);
-    q.addColorStop(0.35, color + '88');
-    q.addColorStop(1, color + '00');
+    q.addColorStop(0, tint);
+    q.addColorStop(0.35, tint + '88');
+    q.addColorStop(1, tint + '00');
     g.fillStyle = q;
     g.fillRect(-rx, -rx, rx * 2, rx * 2);
     g.restore();
@@ -111,6 +111,19 @@ export function addLight(
     spark.stroke();
     spark.restore();
   } else blob(spark, S, 1.5, power);
+  /** Paints the pool out again, for a lamp that has been knocked down. */
+  return () => {
+    for (const [g, n, r] of [
+      [glow, G, radius],
+      [spark, S, 1.5],
+    ] as const) {
+      g.save();
+      g.globalCompositeOperation = 'source-over';
+      blob(g, n, r, 1, '#000000');
+      g.restore();
+    }
+    glowTex.needsUpdate = sparkTex.needsUpdate = true;
+  };
 }
 const tex = (g: CanvasRenderingContext2D, mips: boolean) => {
   const t = new CanvasTexture(g.canvas);

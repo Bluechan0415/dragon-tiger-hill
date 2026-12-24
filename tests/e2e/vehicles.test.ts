@@ -299,3 +299,37 @@ test('a minibus stops at the upper floors that hang over a steep street, without
   expect(seen.front).toBeGreaterThan(-26.7);
   expect(seen.leap).toBeLessThan(1.2);
 });
+
+test('a street lamp stops a slow minibus and is knocked flat by a fast one', async ({ page, play }) => {
+  await forecourt(page, play);
+  const seen = await page.evaluate(() => {
+    const { game, lab } = window;
+    const { bus } = lab;
+    bus.pinned = true;
+    // the tall lamps beside Connaught Road West stand 8.55 m from its middle
+    const stands = (x: number) => {
+      let found = false;
+      game.physics.forEachCollider((c) => {
+        const p = c.translation();
+        found ||= Math.abs(p.x - x) < 0.1 && Math.abs(p.z + 303.45) < 0.1 && Math.abs(p.y - 8.1) < 0.1;
+      });
+      return found;
+    };
+    const ram = (x: number, speed: number) => {
+      const before = stands(x);
+      bus.place(x, 4, -312.45, 0);
+      game.player.teleport(x + 3, 4, -312.45);
+      lab.run(30);
+      bus.body.setLinvel({ x: 0, y: 0, z: speed }, true);
+      lab.run(120);
+      return { before, after: stands(x), past: bus.position.z + 303.45 };
+    };
+    return { fast: ram(72, 16), slow: ram(16, 5) };
+  });
+  expect(seen.slow).toMatchObject({ before: true, after: true });
+  expect(seen.slow.past).toBeLessThan(-3);
+  expect(seen.fast).toMatchObject({ before: true, after: false });
+  // its nose, three metres ahead of its middle, went through where the lamp stood
+  expect(seen.fast.past).toBeGreaterThan(-2);
+  await play.draw('knocked-lamp');
+});

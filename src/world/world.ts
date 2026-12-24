@@ -19,6 +19,7 @@ import { buildNature, Grove } from './landscape/nature';
 import { buildTerrain } from './landscape/terrain';
 import { createContactShadowMaterial, createLiteMaterials } from './material-factory/lite-material-factory';
 import { createStandardMaterials } from './material-factory/standard-material-factory';
+import { buildLamps } from './streets/lamps';
 import { pressTerrain } from './streets/press';
 import { buildEdge, buildRoads, buildVerges } from './streets/roads';
 
@@ -79,6 +80,7 @@ export async function buildWorld(
     reach: lite ? { 0: 55, 1: 190 } : { 0: 160, 1: 520 },
     ...(lite ? { packingStrategy: lite.packingStrategy, cell: 1.6 } : { cell: 1.1 }),
   });
+  root.add(buildLamps(mats, lite ? { packingStrategy: lite.packingStrategy } : {}, q.shadows > 0));
   const detail = new Detail();
   detail.collect(town);
   const land = buildTerrain(mats['terrain']);

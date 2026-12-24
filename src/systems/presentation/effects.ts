@@ -282,6 +282,15 @@ export class Effects {
     s.b.copy(b);
     Object.assign(s, { wide, life, age: 0 });
   }
+  /** A burst of sparks, as when steel is torn. */
+  sparks(at: Vector3) {
+    for (let i = 0; i < 10; i++) {
+      const way = new Vector3(Math.random() - 0.5, Math.random(), Math.random() - 0.5).setLength(0.3 + Math.random());
+      this.line(at, way.add(at), 0.04, 0.12 + Math.random() * 0.3);
+    }
+    this.burst.position.copy(at);
+    this.burst.intensity = 26;
+  }
   puff(at: Vector3, size: number) {
     const p = this.puffPool[this.next];
     this.next = (this.next + 1) % PUFFS;
