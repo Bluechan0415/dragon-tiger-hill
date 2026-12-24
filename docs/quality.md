@@ -19,6 +19,8 @@
 | The page                  | Lighthouse             | Accessibility, best practices and SEO all 100                                                                                         |
 | Workflows                 | actionlint and zizmor  | No findings                                                                                                                           |
 
+CI runs these on every push to any branch (Dependabot's through their pull requests), on pull requests, by hand and on Mondays. The earlier commits of a push get `bun run check` alone, up to the newest 20. A pull request's new dependencies are also checked for known faults and for licences that AGPL-3.0 cannot include.
+
 Lighthouse prints a performance score that is not gated. Build servers have no graphics card, so the number says nothing about a player's machine.
 
 CodeQL also runs on pushes to any branch (Dependabot's through their pull requests), on pull requests to `main`, by hand and once a week, using the settings in `.github/codeql.yml`. Its findings appear under Security on GitHub.
