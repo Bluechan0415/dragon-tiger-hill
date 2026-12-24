@@ -151,7 +151,9 @@ export class Traffic {
       if (along > 0.5 && along < reach + r && Math.abs(dx * fz - dz * fx) < 1.5 + d.car.model.half[0])
         v = Math.min(v, Math.max(0, (along - r - d.car.model.half[2] - 2) * 0.9));
     };
-    for (const o of this.garage.all) if (o !== d.car) avoid(o.position.x, o.position.z, o.model.half[2]);
+    for (const o of this.garage.all)
+      if (o !== d.car && Math.abs(o.position.y - d.car.position.y) < 3)
+        avoid(o.position.x, o.position.z, o.model.half[2]);
     if (!player && Math.abs(focus.y - d.car.position.y) < 3) avoid(focus.x, focus.z, 0.6);
     d.v = damp(d.v, v, v < d.v ? 4 : 0.9, dt);
     d.s += (d.dir * d.v * dt) / STEP;

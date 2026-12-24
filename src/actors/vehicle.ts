@@ -8,12 +8,14 @@ import {
   type World,
 } from '@dimforge/rapier3d-compat';
 import {
+  Box3,
   type BufferGeometry,
   type InstancedMesh,
   type Material,
   Matrix4,
   Mesh,
   Quaternion,
+  Ray,
   Vector3,
 } from 'three/webgpu';
 
@@ -252,9 +254,11 @@ export class Vehicle {
     let next = slot;
     for (const [i, w] of this.model.wheels.entries()) {
       const drop = this.controller ? w.r + REST - 0.05 - (this.controller.wheelSuspensionLength(i) ?? REST) : w.y;
-      wheelLocal.makeRotationY(w.z > 0 ? this.steer : 0).setPosition(w.x, drop, w.z);
-      spin.makeRotationX(this.roll / w.r);
-      scale.makeScale(w.w * (w.x < 0 ? -1 : 1), w.r, w.r);
+      // turned around rather than mirrored, because a mirrored instance is drawn inside out
+      const left = w.x < 0;
+      wheelLocal.makeRotationY((w.z > 0 ? this.steer : 0) + (left ? Math.PI : 0)).setPosition(w.x, drop, w.z);
+      spin.makeRotationX((left ? -this.roll : this.roll) / w.r);
+      scale.makeScale(w.w, w.r, w.r);
       pool.setMatrixAt(next, wheelLocal.multiply(spin).multiply(scale).premultiply(m4));
       next += 1;
     }
@@ -264,20 +268,13 @@ export class Vehicle {
   /** Distance along a ray to the bodywork, or null if it misses. The box is tested in the vehicle's own space. */
   pierce(from: Vector3, dir: Vector3): number | null {
     const turn = this.rotation.clone().invert();
-    const o = from.clone().sub(this.position).applyQuaternion(turn);
-    const d = dir.clone().applyQuaternion(turn);
+    const ray = new Ray(from.clone().sub(this.position).applyQuaternion(turn), dir.clone().applyQuaternion(turn));
     const [hx, hy, hz] = this.model.half;
-    let [near, far] = [0, Infinity];
-    for (const [origin, step, half, middle] of [
-      [o.x, d.x, hx, 0],
-      [o.y, d.y, hy, this.model.centre],
-      [o.z, d.z, hz, 0],
-    ]) {
-      const [a, b] = [(middle - half - origin) / step, (middle + half - origin) / step];
-      near = Math.max(near, Math.min(a, b));
-      far = Math.min(far, Math.max(a, b));
-    }
-    return near <= far ? near : null;
+    const middle = new Vector3(0, this.model.centre, 0);
+    const body = new Box3().setFromCenterAndSize(middle, new Vector3(hx * 2, hy * 2, hz * 2));
+    if (body.containsPoint(ray.origin)) return 0;
+    const met = ray.intersectBox(body, new Vector3());
+    return met && met.distanceTo(ray.origin);
   }
 
   dispose() {
@@ -285,5 +282,6 @@ export class Vehicle {
     this.controller = null;
     this.world.removeRigidBody(this.body);
     this.mesh.removeFromParent();
+    this.mesh.dispose();
   }
 }

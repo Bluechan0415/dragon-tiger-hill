@@ -106,7 +106,7 @@ export class Player {
       (s) =>
         new Vector3(v.position.x + v.forward.z * side * s, v.position.y + 0.3, v.position.z - v.forward.x * side * s),
     );
-    const p = spot.find((q) => !blocked(q.x, q.z)) ?? spot[0].setY(v.position.y + v.model.half[1] * 2 + 1);
+    const p = spot.find((q) => !blocked(q.x, q.z)) ?? v.position.clone().setY(v.position.y + v.model.half[1] * 2 + 1);
     this.teleport(p.x, p.y, p.z, v.heading);
     this.velocity.copy(v.forward).multiplyScalar(v.speed * 0.5);
     return v;

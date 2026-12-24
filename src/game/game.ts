@@ -14,6 +14,7 @@ import { Graphics } from '../core/renderer';
 import { U } from '../core/shared';
 import { blank, gunName, m, nameOf } from '../i18n';
 import { type Gun, GUNS, ORDER, UNARMED } from '../logic/arms';
+import { clearance } from '../logic/footprint';
 import { arrest, cool, type Crime, forceFor, heatLevel, offend, stormFor } from '../logic/heat';
 import { clamp, damp } from '../logic/math';
 import type { Text } from '../logic/mission';
@@ -819,7 +820,7 @@ export class Game {
     if (player.vehicle) {
       const v = player.vehicle;
       if (intent.pressed.enter && Math.abs(v.speed) < 9) {
-        player.leave((x, z) => FOOTPRINTS.some((f) => Math.abs(x - f.x) < f.w / 2 && Math.abs(z - f.z) < f.d / 2));
+        player.leave((x, z) => FOOTPRINTS.some((f) => clearance(f, x, z) < 0));
         v.occupied = false;
       }
       if (intent.pressed.horn) this.sound.honk(v.model.mass > 2400);

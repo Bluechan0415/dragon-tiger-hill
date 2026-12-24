@@ -5,6 +5,7 @@ import type { Kit, Style, V3, V4 } from '../core/geo';
 import { hex } from '../core/geo';
 import { rng } from '../core/rng';
 import { banks } from '../logic/banks';
+import { clearance } from '../logic/footprint';
 import { FOOTPRINTS, type Footprint } from './city';
 import { solid, triFan, triQuad } from './colliders';
 import type { Road } from './layout';
@@ -70,14 +71,7 @@ function strip(r: Road, x: number, z: number, y: number): Limit[] {
 /** It also stops at the buildings. */
 const verges =
   (houses: readonly Footprint[]): Room =>
-  (r, x, z, y) => [
-    ...strip(r, x, z, y),
-    ...houses.map((h) => {
-      const [dx, dz, c, s] = [x - h.x, z - h.z, Math.cos(h.ry), Math.sin(h.ry)];
-      const gap = Math.max(Math.abs(dx * c - dz * s) - h.w / 2, Math.abs(dx * s + dz * c) - h.d / 2) + 0.1;
-      return { of: h, gap, y: null };
-    }),
-  ];
+  (r, x, z, y) => [...strip(r, x, z, y), ...houses.map((h) => ({ of: h, gap: clearance(h, x, z) + 0.1, y: null }))];
 
 interface Corner {
   p: V3;
