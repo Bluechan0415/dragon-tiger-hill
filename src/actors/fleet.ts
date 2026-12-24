@@ -17,7 +17,7 @@ import { unpack } from '../core/baked';
 import { hex, Kit, type RGB, type Style, type V3 } from '../core/geometry-builder';
 import { simplify } from '../core/lod';
 
-const KINDS = ['taxi', 'sedan', 'coupe', 'patrol', 'van', 'minibus', 'bus', 'tram', 'scooter'] as const;
+export const KINDS = ['taxi', 'sedan', 'coupe', 'patrol', 'van', 'minibus', 'bus', 'tram', 'scooter'] as const;
 export type Kind = (typeof KINDS)[number];
 interface Wheel {
   x: number;
@@ -425,8 +425,8 @@ export function buildFleet(lite: boolean): Record<Kind, Model & { far: BufferGeo
     const tris = (m.geometry.index?.count ?? 0) / 3;
     return {
       ...m,
-      geometry: lite && tris > 9000 ? simplify(m.geometry, 9000 / tris, 0.01) : m.geometry,
-      far: tris > 1500 ? simplify(m.geometry, 1500 / tris, 0.05) : m.geometry,
+      geometry: lite && tris > 16_000 ? simplify(m.geometry, 16_000 / tris, 0.01) : m.geometry,
+      far: tris > 9000 ? simplify(m.geometry, 9000 / tris, 0.01) : m.geometry,
     };
   };
   return {

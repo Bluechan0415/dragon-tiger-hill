@@ -21,7 +21,7 @@ export class Garage {
     lite: boolean,
   ) {
     this.fleet = buildFleet(lite);
-    this.wheels = new InstancedMesh(simplify(wheelGeometry(), lite ? 0.14 : 0.5, 0.05), material, WHEELS);
+    this.wheels = new InstancedMesh(simplify(wheelGeometry(), lite ? 0.3 : 0.5, 0.02), material, WHEELS);
     this.wheels.instanceMatrix.setUsage(DynamicDrawUsage);
     this.wheels.frustumCulled = false;
     this.wheels.castShadow = true;
