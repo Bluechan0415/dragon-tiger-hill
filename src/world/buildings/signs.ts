@@ -1,4 +1,7 @@
-/** Typeset street signs. OSM names are scenery only. Wing Fat Cafe and the copy shop remain fictional. */
+/**
+ * Every shop sign, street plate and road legend in the game, painted onto one atlas. The names from OpenStreetMap are only
+ * scenery. The two businesses that the story uses are invented.
+ */
 import shopData from '../../assets/shops.json';
 import { canvas } from '../../core/rendering/textures';
 
@@ -10,7 +13,10 @@ interface SignDef {
   accent?: string;
   style?: 'box';
 }
-const chains: Record<string, string[]> = {
+/** The colours of a fascia: the board, its letters and the stripes along its edges. */
+type Livery = readonly [bg: string, c: string, accent: string];
+/** Chains are known by their colours. */
+const CHAINS: Partial<Record<string, Livery>> = {
   '7-Eleven': ['#f6f4e9', '#006b4a', '#ef6524'],
   'Circle K': ['#c91a2d', '#fff8e7', '#ffa628'],
   Mannings: ['#ee621c', '#ffffec', '#f6e1ae'],
@@ -23,7 +29,7 @@ const chains: Record<string, string[]> = {
   Fairwood: ['#ed5915', '#fff8ed', '#fdd025'],
   Starbucks: ['#174733', '#fff6e0', '#ecdfbb'],
 };
-const colours = [
+const INDEPENDENTS: readonly Livery[] = [
   ['#f0e9d8', '#211e1c', '#c03824'],
   ['#122e28', '#ffdc91', '#e9ab4a'],
   ['#ebeee9', '#145465', '#188c9c'],
@@ -39,22 +45,28 @@ export const HORIZONTAL: SignDef[] = [
   { zh: '永發冰室', en: 'WING FAT CAFE', c: '#fff4dc', bg: '#0f5a4c' },
   { zh: '港大影印', en: 'THESIS BINDING', c: '#101010', bg: '#ffd91a' },
   ...TENANTS.map(({ zh, en, id }) => {
-    const [bg, c, accent] = chains[en] ?? colours[id % colours.length];
+    const [bg, c, accent] = CHAINS[en] ?? INDEPENDENTS[id % INDEPENDENTS.length];
     return { zh: zh || en, en: zh && zh !== en ? en : '', bg, c, accent };
   }),
 ];
-const verticalIds = [0, 1, ...TENANTS.filter((s) => /^[\u3400-\u9fff]{2,7}$/u.test(s.zh)).map((s) => s.id)];
-export const VERTICAL: SignDef[] = verticalIds.map((id, i) => {
+const HAN = /[\u3400-\u9fff]/u;
+/** A name that reads well from top to bottom: Chinese throughout, and neither one character nor a whole sentence. */
+const SHORT_HAN = /^[\u3400-\u9fff]{2,7}$/u;
+/** Which shops also have a sign over the pavement, by their place in `HORIZONTAL`. */
+const HANGING = [CAFE_SIGN, COPY_SHOP_SIGN, ...TENANTS.filter((s) => SHORT_HAN.test(s.zh)).map((s) => s.id)];
+const NIGHT = ['#112829', '#26141d', '#20152a'];
+const NEON = ['#ff6555', '#ffca64', '#5fead6', '#ff8ccd'];
+/** Every third one is a lit box in the colours of the shop, and the others are neon on a dark board. */
+export const VERTICAL: SignDef[] = HANGING.map((id, i) => {
   const sign = HORIZONTAL[id];
   if (i % 3 === 1) return { ...sign, style: 'box' };
-  return {
-    ...sign,
-    bg: ['#112829', '#26141d', '#20152a'][i % 3],
-    c: ['#ff6555', '#ffca64', '#5fead6', '#ff8ccd'][i % 4],
-  };
+  return { ...sign, bg: NIGHT[i % NIGHT.length], c: NEON[i % NEON.length] };
 });
-export const verticalIndex = (id: number) => verticalIds.indexOf(id);
-if (HORIZONTAL.length > 224 || VERTICAL.length > 80) throw new Error('Sign atlas full');
+/** The place of a shop in `VERTICAL`, or -1 if it only has a fascia. */
+export const verticalIndex = (id: number) => HANGING.indexOf(id);
+/** Cells kept for each kind of sign. */
+const ROOM = { fascias: 224, hanging: 80 };
+if (HORIZONTAL.length > ROOM.fascias || VERTICAL.length > ROOM.hanging) throw new Error('Sign atlas full');
 
 const PLATES: SignDef[] = [
   { zh: '香港大學站', en: 'HKU Station', c: '#ffffff', bg: '#141c26' },
@@ -68,9 +80,12 @@ const PLATES: SignDef[] = [
   { zh: '西營盤站', en: 'Sai Ying Pun Station', c: '#ffffff', bg: '#141c26' },
   { zh: '西環海旁', en: 'Harbourfront', c: '#ffffff', bg: '#25637e' },
 ];
-const ATLAS = 2048,
-  HEIGHT = 3072;
-/** 224 fascia cells and 80 vertical ones leave the plates, clock and pavement legends at their existing pixels. */
+const WIDTH = 2048;
+const HEIGHT = 3072;
+/**
+ * The part of the atlas a sign is painted on, as a UV rectangle. From the top: 128 fascias, eight plates, the road legends
+ * with two more plates beside them, the clock with 48 hanging signs beside it, 96 more fascias and 32 more hanging signs.
+ */
 export function signUV(kind: 'v' | 'h' | 'p' | 'look' | 'clock' | 'slow', i = 0): [number, number, number, number] {
   let x = 0,
     y = 0,
@@ -91,7 +106,6 @@ export function signUV(kind: 'v' | 'h' | 'p' | 'look' | 'clock' | 'slow', i = 0)
   if (kind === 'p') {
     w = 512;
     h = 128;
-    // The last column beside LOOK and SLOW fits two more plates.
     x = i < 8 ? (i % 4) * 512 : 1536;
     y = i < 8 ? 1024 + Math.floor(i / 4) * 128 : 1280 + (i - 8) * 128;
   }
@@ -114,11 +128,11 @@ export function signUV(kind: 'v' | 'h' | 'p' | 'look' | 'clock' | 'slow', i = 0)
     y = 1536;
   }
   const p = 1.5;
-  return [(x + p) / ATLAS, (y + h - p) / HEIGHT, (x + w - p) / ATLAS, (y + p) / HEIGHT];
+  return [(x + p) / WIDTH, (y + h - p) / HEIGHT, (x + w - p) / WIDTH, (y + p) / HEIGHT];
 }
-const rect = (uv: number[]) => [uv[0] * ATLAS, uv[3] * HEIGHT, (uv[2] - uv[0]) * ATLAS, (uv[1] - uv[3]) * HEIGHT];
+const rect = (uv: number[]) => [uv[0] * WIDTH, uv[3] * HEIGHT, (uv[2] - uv[0]) * WIDTH, (uv[1] - uv[3]) * HEIGHT];
 export function signAtlas() {
-  return canvas(ATLAS, HEIGHT, (g) => {
+  return canvas(WIDTH, HEIGHT, (g) => {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.lineJoin = 'round';
@@ -168,7 +182,7 @@ export function signAtlas() {
         g.fillRect(x, y + h - 3, w, 3);
       }
       g.fillStyle = s.c;
-      const face = /[\u3400-\u9fff]/u.test(s.zh) ? '"Chiron Hei HK"' : '"Barlow Semi Condensed"';
+      const face = HAN.test(s.zh) ? '"Chiron Hei HK"' : '"Barlow Semi Condensed"';
       g.font = `900 ${h * 0.6}px ${face}, sans-serif`;
       const room = w * 0.92;
       g.fillText(s.zh, x + w / 2, y + h * (s.en ? 0.39 : 0.5), room);
