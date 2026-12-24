@@ -14,6 +14,8 @@ export interface BoxC {
   ry: number;
   /** Stops bodies but not bullets, sight or the camera, like the bars of a railing. */
   soft?: boolean;
+  /** Its shape in the physics world, for the ones that can be broken. */
+  collider?: Collider;
 }
 /** Upright cylinders use a shared centre and half-height in Rapier and in the walking map. */
 export interface Post {
@@ -97,6 +99,7 @@ const REACH = 2.2;
  */
 export const railing = (a: readonly number[], b: readonly number[], thick = 0.12) => {
   barrier(a, b, -0.4, REACH, thick, true);
+  return boxes[boxes.length - 1];
 };
 export function triQuad(a: number[], b: number[], c: number[], d: number[]) {
   const o = tri.v.length / 3;

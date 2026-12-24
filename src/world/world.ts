@@ -29,6 +29,7 @@ import { buildTerrain } from './landscape/terrain';
 import { createContactShadowMaterial, createLiteMaterials } from './material-factory/lite-material-factory';
 import { createStandardMaterials } from './material-factory/standard-material-factory';
 import { buildBins } from './streets/bins';
+import { buildFences } from './streets/fences';
 import { buildLamps } from './streets/lamps';
 import { pressTerrain } from './streets/press';
 import { buildEdge, buildRoads, buildVerges } from './streets/roads';
@@ -92,7 +93,8 @@ export async function buildWorld(
   });
   const loose = lite ? { packingStrategy: lite.packingStrategy } : {};
   const bins = buildBins(mats, loose, q.shadows > 0);
-  root.add(buildLamps(mats, loose, q.shadows > 0), bins);
+  const fences = buildFences(mats, loose, q.shadows > 0);
+  root.add(buildLamps(mats, loose, q.shadows > 0), bins, fences);
   const detail = new Detail();
   detail.collect(town);
   const land = buildTerrain(mats['terrain']);
@@ -121,7 +123,7 @@ export async function buildWorld(
     grove?.update(eye);
   };
   const scenery = () =>
-    [...town.children, ...land.children, ...bins.children]
+    [...town.children, ...land.children, ...bins.children, ...fences.children]
       .filter((o) => o instanceof Mesh)
       // the pool of litter is empty until a bin has been knocked over
       .filter((o) => !(o instanceof InstancedMesh && o.count === 0));

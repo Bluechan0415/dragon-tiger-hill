@@ -91,7 +91,7 @@ export async function createPhysics(): Promise<PhysicsWorld> {
   fixed(ColliderDesc.trimesh(v, idx));
   fixed(ColliderDesc.trimesh(Float32Array.from(tri.v), Uint32Array.from(tri.i)));
   for (const b of boxes)
-    fixed(
+    b.collider = fixed(
       ColliderDesc.cuboid(b.hx, b.hy, b.hz)
         .setTranslation(b.x, b.y, b.z)
         .setRotation({ x: 0, y: Math.sin(b.ry / 2), z: 0, w: Math.cos(b.ry / 2) }),

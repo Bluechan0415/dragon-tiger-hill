@@ -63,6 +63,7 @@ import { SPOTS } from '../world/buildings/campus';
 import { FOOTPRINTS } from '../world/buildings/city';
 import { beyond, groundY, placeAt, roadName, roadsNear, safeStreet, terrainY } from '../world/layout';
 import { blastBins, kickBin, shootBins, stepBins } from '../world/streets/bins';
+import { blastFences, shootFences, stepFences } from '../world/streets/fences';
 import { stepLamps } from '../world/streets/lamps';
 import { JUNCTIONS, lanes } from '../world/streets/roads';
 import { breathe, buildWorld, type World } from '../world/world';
@@ -164,6 +165,7 @@ export class Game {
       },
       blasted: (at) => {
         blastBins(this.physics, at, this.clatter);
+        blastFences(at, this.clatter);
       },
       struck: (v, amount) => {
         if (this.director.quarry?.car === v) this.director.signal({ type: 'hit', amount });
@@ -212,6 +214,7 @@ export class Game {
     };
     effects.onShot = (from, to) => {
       shootBins(this.physics, from, to, this.clatter);
+      shootFences(from, to, this.clatter);
     };
     gunmen.onShot = answer;
     police.onShot = answer;
@@ -636,6 +639,8 @@ export class Game {
       });
       if (fell) this.world.sky.shadows.expire();
       stepBins(FIXED, this.physics, this.vehicleRegistry.all, this.player.position, this.clatter);
+      if (stepFences(FIXED, this.vehicleRegistry.all, this.player.position, this.clatter))
+        this.world.sky.shadows.expire();
       this.physics.timestep = FIXED;
       this.physics.step();
       this.accumulator -= FIXED;

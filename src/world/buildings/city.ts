@@ -6,10 +6,11 @@ import { hex, type GeometryBuilder } from '../../core/geometry/geometry-builder'
 import type { Rng } from '../../core/rng';
 import { rng, clamp } from '../../core/rng';
 import { along, clearOfStory, isLadder } from '../../logic/shops';
-import { railing, solid } from '../colliders';
+import { solid } from '../colliders';
 import type { Road } from '../layout';
 import { BOUNDS, KERB, PADS, ROADS, SIZE, groundY, road, roadName, roadsNear, terrainY, verge } from '../layout';
 import { inDepotMouth } from '../streets/beside';
+import { standFence } from '../streets/fences';
 import { con, fac, metal } from './facade';
 import { bays, dressShopfronts, homeless, placeCopyShop, shopfront, verticalSign } from './shopfronts';
 import { CAFE_SIGN } from './signs';
@@ -487,11 +488,12 @@ export function buildCity(k: GeometryBuilder, detail: number) {
         if (Math.sin(i * 0.11 + s) < 0.2 || roadsNear(x, z, 22).some((n) => n.road !== q && n.d < n.road.hw + 9))
           continue;
         k.at(x, q.y[i] + KERB, z, Math.atan2(-q.tz[i], q.tx[i]), () => {
-          k.box(rail, 0, 1.0, 0, 2, 0.05, 0.05);
-          k.box(rail, 0, 0.18, 0, 2, 0.04, 0.04);
-          if (detail > 0) for (let b = -0.9; b < 1; b += 0.3) k.box(rail, b, 0.2, 0, 0.025, 0.8, 0.025, 'tb');
-          k.box(rail, -1, 0, 0, 0.07, 1.08, 0.07);
-          railing(k.world(-1, 0, 0), k.world(1, 0, 0));
+          standFence(k, (t) => {
+            t.box(rail, 0, 1.0, 0, 2, 0.05, 0.05);
+            t.box(rail, 0, 0.18, 0, 2, 0.04, 0.04);
+            if (detail > 0) for (let b = -0.9; b < 1; b += 0.3) t.box(rail, b, 0.2, 0, 0.025, 0.8, 0.025, 'tb');
+            t.box(rail, -1, 0, 0, 0.07, 1.08, 0.07);
+          });
         });
       }
   }
