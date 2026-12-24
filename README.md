@@ -16,7 +16,7 @@ An open-world crime story on and around the University of Hong Kong. Kit Mak is 
 
 ## Play
 
-Open `Dragon Tiger Hill.html` in a current browser. It is one file and works without a connection. It uses WebGPU if the browser has it, and WebGL 2 if not. Add `?webgl` to the address to force WebGL 2.
+Open `Dragon Tiger Hill.html` in a current browser. The game is a single file and works offline. It uses WebGPU if the browser supports it, and WebGL 2 otherwise. Add `?webgl` to the address to force WebGL 2.
 
 |                                | Keyboard and mouse      | Gamepad                              |
 | ------------------------------ | ----------------------- | ------------------------------------ |
@@ -38,9 +38,9 @@ Open `Dragon Tiger Hill.html` in a current browser. It is one file and works wit
 | Next line of dialogue          | E, Enter or a click     | Y                                    |
 | Skip a scene                   | X                       | D-pad up                             |
 
-Phones get on-screen controls, Start fills the screen where the browser allows it, and the sights settle on the nearest gunman by themselves. Walk over someone you have beaten to take their ammunition.
+On phones, you get on-screen controls. Start switches to full screen where the browser allows it, and the sights automatically settle on the gunman closest to the middle of the view. Walk over someone you have beaten to pick up their ammunition.
 
-If something goes wrong, Settings and the error screens have a button that copies a problem report as text. Nothing is sent by itself.
+If something goes wrong, Settings and the error screens have a button that copies a problem report as text. Nothing is sent automatically.
 
 ## Build
 
@@ -55,17 +55,17 @@ bun run playthrough  # a bot plays the whole story
 bun run package      # writes release/
 ```
 
-With [Docker](https://www.docker.com) you need nothing else:
+With [Docker](https://www.docker.com), you need nothing else:
 
 ```sh
 docker compose up --build                   # http://localhost:8080
 docker build --target page --output dist .  # writes dist/index.html
 ```
 
-`bunx playwright install chromium firefox` fetches the browsers for the tests, and `bun run hooks` adds the checks to git.
+Run `bunx playwright install chromium firefox` to download the test browsers, and `bun run hooks` to add the checks to git.
 
 [Architecture](docs/architecture.md), [performance](docs/performance.md), [library decisions](docs/decisions.md), [quality gates](docs/quality.md) and [design](DESIGN.md) are written down. Coding agents should start at [AGENTS.md](AGENTS.md).
 
 ## Notes
 
-This is a personal, non-commercial project. It is not connected with the University of Hong Kong or with any other game. The story borrows its subject from Hong Kong news about cannabis cases. The people, events and businesses in the story are made up. Real shop signs help you find your way around the district. These shops have no part in the story or sponsorship of the game. Names and marks belong to their owners. See [credits](CREDITS.md) for the OpenStreetMap survey and licence.
+This is a personal, non-commercial project. It is not connected with the University of Hong Kong or any other game. The story draws its subject from Hong Kong news about cannabis cases, and the people, events and businesses in it are invented. Real shop signs help you find your way around the district. Those shops have no part in the story and do not sponsor the game. Names and marks belong to their owners. See [credits](CREDITS.md) for the OpenStreetMap survey and licence.
