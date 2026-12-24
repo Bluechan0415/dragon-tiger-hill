@@ -232,7 +232,8 @@ export class Crowd {
     const speed = Math.hypot(v.x, v.z);
     if (speed > 0.25) w.heading += wrapPi(Math.atan2(v.x, v.z) - w.heading) * Math.min(1, dt * 6);
     const { root } = w.person;
-    root.position.set(p.x, damp(root.position.y || p.y, p.y, 14, dt), p.z);
+    const floor = this.nav.floor(p);
+    root.position.set(p.x, damp(root.position.y || floor, floor, 14, dt), p.z);
     root.rotation.y = w.heading;
     if (w.down > 0 && w.down < 1.6) w.person.play('rise', 1, 0.1);
     if (w.down <= 0) {

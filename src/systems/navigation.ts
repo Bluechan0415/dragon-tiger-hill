@@ -3,6 +3,7 @@ import { Crowd, type CrowdAgent, importNavMesh, init, NavMeshQuery } from 'recas
 import type { Vector3 } from 'three/webgpu';
 
 import { attachment } from '../core/attachment';
+import { castWorld, type PhysicsWorld } from '../core/physics';
 
 export interface Spot {
   x: number;
@@ -10,24 +11,34 @@ export interface Spot {
   z: number;
 }
 const REACH = { x: 2.5, y: 3, z: 2.5 };
+const DOWN = { x: 0, y: -1, z: 0 };
 
 export class Navigation {
   private readonly crowd: Crowd;
   private readonly query: NavMeshQuery;
 
-  private constructor(mesh: ConstructorParameters<typeof Crowd>[0]) {
+  private constructor(
+    mesh: ConstructorParameters<typeof Crowd>[0],
+    private readonly world: PhysicsWorld,
+  ) {
     this.query = new NavMeshQuery(mesh);
     this.crowd = new Crowd(mesh, { maxAgents: 96, maxAgentRadius: 0.6 });
   }
-  static async load(): Promise<Navigation> {
+  static async load(world: PhysicsWorld): Promise<Navigation> {
     const [data] = await Promise.all([attachment('navigation/mesh.bin').then((b) => b.arrayBuffer()), init()]);
-    return new Navigation(importNavMesh(new Uint8Array(data)).navMesh);
+    return new Navigation(importNavMesh(new Uint8Array(data)).navMesh, world);
   }
 
   /** The closest place to stand, or null if there is none within a couple of metres. */
   stand(p: Spot): Spot | null {
     const { success, point } = this.query.findClosestPoint(p, { halfExtents: REACH });
     return success ? point : null;
+  }
+  /** The height of the ground itself. The walking map is only roughly right: on slopes it runs up to 0.7 m above. */
+  floor({ x, y, z }: Spot): number {
+    const drop = castWorld(this.world, { x, y: y + 1, z }, DOWN, 3);
+    // 0 is the inside of something solid
+    return drop ? y + 1 - drop : y;
   }
   /** The closest place to stand however far off it is, for getting someone out of a hole. */
   rescue(p: Spot): Spot | null {

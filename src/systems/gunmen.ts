@@ -66,7 +66,7 @@ export class Gunmen {
       const gun = lead ? 'rifle' : armed[i % armed.length];
       person.hold(this.guns.get(gun) ?? null, this.material);
       const { x, y, z } = agent.position();
-      person.root.position.set(x, y, z);
+      person.root.position.set(x, this.nav.floor({ x, y, z }), z);
       this.scene.add(person.root);
       const health = lead ? 420 : 100;
       this.list.push({
@@ -166,7 +166,7 @@ export class Gunmen {
   private step(g: Gunman, dt: number, mark: Mark) {
     const p = g.agent.position();
     const { root } = g.person;
-    root.position.set(p.x, root.position.y ? damp(root.position.y, p.y, 14, dt) : p.y, p.z);
+    root.position.set(p.x, damp(root.position.y, this.nav.floor(p), 14, dt), p.z);
     const sees = mark.alive && this.sees(g, mark);
     g.seen = sees ? g.seen + dt : Math.max(0, g.seen - dt);
     g.think -= dt;

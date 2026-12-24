@@ -200,3 +200,29 @@ test('trees and street furniture do not pop up as you walk', async ({ page, play
   // leaves glitter a little from one frame to the next; a single tree popping up is more than 1% of the picture
   expect(worst).toBeLessThan(0.001);
 });
+
+test('people stand on the ground, also on steep streets', async ({ page, play }) => {
+  await roam(page, play, 'medium');
+  const floating = await page.evaluate(() => {
+    const { game } = window;
+    const found: string[] = [];
+    let people = 0;
+    for (const [x, y, z] of [
+      [-214, 4, -289],
+      [254, 44, -60],
+      [331, 12.4, -187],
+    ] as const) {
+      game.player.teleport(x, y, z, 0);
+      for (let i = 0; i < 120; i++) game.tick(1 / 30);
+      for (const w of game.crowd.walks) {
+        const p = w.person.root.position;
+        const above = p.y - game.nav.floor(p);
+        people += 1;
+        if (Math.abs(above) > 0.12) found.push(`${above.toFixed(2)} m at ${p.x.toFixed()}, ${p.z.toFixed()}`);
+      }
+    }
+    return { found, people };
+  });
+  expect(floating.people).toBeGreaterThan(20);
+  expect(floating.found).toEqual([]);
+});

@@ -92,7 +92,7 @@ export class Police {
     const agent = this.nav.enter(at, 5.9, 0.36);
     if (!agent) return;
     const person = new Person(look);
-    person.root.position.set(at.x, at.y, at.z);
+    person.root.position.set(at.x, this.nav.floor(at), at.z);
     this.scene.add(person.root);
     this.guards.push({
       person,
@@ -155,7 +155,7 @@ export class Police {
     }
     const p = player.position;
     const at = g.agent.position();
-    root.position.set(at.x, damp(root.position.y, at.y, 14, dt), at.z);
+    root.position.set(at.x, damp(root.position.y, this.nav.floor(at), 14, dt), at.z);
     const [dx, dz] = [p.x - at.x, p.z - at.z];
     const d = Math.hypot(dx, dz);
     g.sees = active && this.sight(at.x, at.y + 1.6, at.z, p, 48);

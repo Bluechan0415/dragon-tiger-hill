@@ -47,7 +47,7 @@ import { Crowd } from '../systems/crowd';
 import { Effects, GROW_LAMP, PLAIN, tigerGeometry } from '../systems/effects';
 import { Gunmen } from '../systems/gunmen';
 import { Input, type Intent } from '../systems/input';
-import { Navigation } from '../systems/navigation';
+import { Navigation, type Spot } from '../systems/navigation';
 import { Police } from '../systems/police';
 import { SPOTS } from '../world/campus';
 import { FOOTPRINTS } from '../world/city';
@@ -195,7 +195,7 @@ export class Game {
       if (!l) throw new Error(`No look ${n}`);
       return l;
     };
-    const nav = await Navigation.load();
+    const nav = await Navigation.load(physics);
     const guns = firearms();
     const garage = new Garage(physics, fading(w.mats['body']), q.lite);
     const player = new Player(physics, look('kit'), w.mats['body']);
@@ -282,7 +282,7 @@ export class Game {
       ['dot', 203.4, 162.4, 386.5, 2.2, 'look'],
     ] as const) {
       const p = new Person(look(name));
-      p.root.position.set(x, y, z);
+      p.root.position.set(x, this.nav.floor({ x, y, z }), z);
       p.root.rotation.y = ry;
       p.play(clip);
       this.scene.add(p.root);
