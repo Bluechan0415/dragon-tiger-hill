@@ -38,14 +38,18 @@ test('title, dialogue and pause menu are accessible, in Cantonese', async ({ pag
     expect(await audit(page)).toEqual([]);
   });
   // the last tab drawn is the credits
-  await expect(page.getByRole('link', { name: /原始碼/u })).toHaveAttribute(
+  const credits = page.getByRole('tabpanel');
+  await expect(credits.getByRole('link', { name: 'GitHub', exact: true })).toHaveAttribute(
     'href',
     'https://github.com/eric15342335/dragon-tiger-hill',
   );
-  await expect(page.getByRole('link', { name: /Cloudflare Workers/u })).toHaveAttribute(
+  await expect(credits.getByRole('link', { name: 'Cloudflare Workers' })).toHaveAttribute(
     'href',
     'https://workers.cloudflare.com/',
   );
+  await expect(credits.getByRole('link', { name: 'OpenStreetMap 貢獻者' })).toHaveAttribute('rel', 'noreferrer');
+  // every link markup was turned into a link, and no address is left bare
+  await expect(credits).not.toContainText(/https:|\]\(/u);
 });
 
 test('Escape and M both open and close the pause menu', async ({ page, play }) => {
