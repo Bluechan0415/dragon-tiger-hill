@@ -26,14 +26,50 @@ const SCOOTER: ConstructorParameters<typeof Vehicle>[1] = {
   grip: 2.4,
 };
 
-/** Holds a speed on endless flat ground with the bars hard over, and reports the circle it really rides. */
-function circle(speed: number) {
+const SALOON: typeof SCOOTER = {
+  ...SCOOTER,
+  wheels: [-0.75, 0.75].flatMap((x) => [1.35, -1.35].map((z) => ({ x, y: 0.32, z, r: 0.32, w: 0.2 }))),
+  half: [0.85, 0.6, 2.2],
+  centre: 0.85,
+  mass: 1400,
+  power: 9000,
+  top: 44,
+  grip: 2.1,
+};
+
+/** Endless flat ground with one vehicle on it. */
+function track(kind: 'scooter' | 'sedan') {
   const world = new World({ x: 0, y: -9.81, z: 0 });
   world.timestep = STEP;
   world.createCollider(
     ColliderDesc.cuboid(500, 1, 500).setTranslation(0, -1, 0).setCollisionGroups(groups(GROUP.world, EVERYTHING)),
   );
-  const v = new Vehicle('scooter', SCOOTER, world, new MeshBasicNodeMaterial(), 0, 0.1, 0, 0, true);
+  const model = kind === 'scooter' ? SCOOTER : SALOON;
+  return { world, v: new Vehicle(kind, model, world, new MeshBasicNodeMaterial(), 0, 0.1, 0, 0, true) };
+}
+/** Metres to come to rest from 15 m/s, and how far it tips on the way, as the cosine of the angle. */
+function stop(kind: 'scooter' | 'sedan', input: { throttle: number; handbrake: boolean }, wet: number) {
+  const { world, v } = track(kind);
+  let upright = 1;
+  const run = (hands: Parameters<typeof v.drive>[0]) => {
+    v.drive(hands, wet, STEP);
+    world.step();
+    v.remember();
+    v.sync();
+    const { x, z } = v.body.rotation();
+    upright = Math.min(upright, 1 - 2 * (x * x + z * z));
+  };
+  for (let i = 0; i < 60; i++) run({ throttle: 0, steer: 0, handbrake: false });
+  v.body.setLinvel({ x: 0, y: 0, z: 15 }, true);
+  const from = v.position.z;
+  do run({ ...input, steer: 0 });
+  while (v.speed > 1.2);
+  return { metres: v.position.z - from, upright };
+}
+
+/** Holds a speed with the bars hard over, and reports the circle it really rides. */
+function circle(speed: number) {
+  const { world, v } = track('scooter');
   const ride = (steer: number, seconds: number) => {
     let turned = 0;
     let upright = 1;
@@ -68,5 +104,21 @@ describe('riding a scooter', () => {
     expect(radius).toBeLessThan(most);
     expect(radius).toBeGreaterThan(most / 2);
     expect(tilt).toBeLessThan(0.85);
+  });
+});
+
+describe('braking from 54 km/h', () => {
+  beforeAll(() => init());
+  it.each([
+    ['sedan', 11.5],
+    ['scooter', 23],
+  ] as const)('stops a %s within %f metres, upright, with either brake and in the rain', (kind, most) => {
+    const pedal = stop(kind, { throttle: -1, handbrake: false }, 0);
+    const lever = stop(kind, { throttle: 0, handbrake: true }, 0);
+    const wet = stop(kind, { throttle: -1, handbrake: false }, 1);
+    for (const { metres, upright } of [pedal, lever, wet]) {
+      expect(metres).toBeLessThan(most);
+      expect(upright).toBeGreaterThan(0.97);
+    }
   });
 });

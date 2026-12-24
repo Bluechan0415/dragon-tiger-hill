@@ -176,7 +176,7 @@ export class Vehicle {
     // the limit shrinks as a scooter gathers speed, faster than the bars would follow
     if (n === 2) this.steer = clamp(this.steer, -most, most);
     const idle = !input.throttle ? model.mass * 0.0042 : 0;
-    const brake = braking || input.handbrake ? model.mass * 0.032 : idle;
+    const brake = braking || input.handbrake ? model.mass * 0.0416 : idle;
     const grip = model.grip * lerp(1, 0.8, wet);
     for (const [i, w] of model.wheels.entries()) {
       const front = w.z > 0;
