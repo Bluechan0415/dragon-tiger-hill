@@ -19,6 +19,7 @@ import {
 /** WebGPU renderer (with automatic WebGL 2 fallback), post-processing stack and resolution governor. */
 import {
   ACESFilmicToneMapping,
+  InstancedMesh,
   LinearSRGBColorSpace,
   NoToneMapping,
   PCFShadowMap,
@@ -29,7 +30,7 @@ import {
   WebGPURenderer,
 } from 'three/webgpu';
 
-import { clamp } from '../logic/math';
+import { balance, FRESH, REACH, SHARP } from '../logic/governor';
 import { gradeAll } from './grade';
 import type { Quality } from './quality';
 import { U } from './shared';
@@ -37,9 +38,10 @@ import { U } from './shared';
 export class Graphics {
   private pipeline: RenderPipeline | null = null;
   private direct: (() => void) | null = null;
-  private scale = 1;
-  private slow = 0;
-  private readonly frames: number[] = [];
+  private load = FRESH;
+  private window = { frames: 0, seconds: 0, worst: 0, busy: 0 };
+  /** What the player is getting, measured afresh about once a second. */
+  readonly pace = { fps: 0, ms: 0, worst: 0 };
 
   private constructor(
     readonly renderer: WebGPURenderer,
@@ -80,7 +82,13 @@ export class Graphics {
       };
       return;
     }
-    const main = pass(scene, camera, { samples: this.quality.msaa });
+    const main = pass(scene, camera, {
+      samples: this.quality.msaa,
+      // only the resolved picture is read afterwards, so the four samples per pixel never have to leave the chip
+      storeMultisampledColorBuffer: false,
+      storeMultisampledDepthBuffer: false,
+      resolveDepthBuffer: this.quality.ao,
+    });
     let color: Nd = main.getTextureNode('output').rgb;
     if (this.quality.ao) {
       const gtao = ao(main.getTextureNode('depth'), null, camera);
@@ -111,7 +119,7 @@ export class Graphics {
 
   resize(camera: PerspectiveCamera) {
     const { innerWidth: w, innerHeight: h } = window;
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.quality.dpr) * this.scale);
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.quality.dpr) * SHARP[this.load.sharp.step]);
     this.renderer.setSize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -122,21 +130,51 @@ export class Graphics {
     else this.pipeline?.render();
   }
 
-  /** Drops internal resolution when frames run long and restores it when there is headroom. */
-  govern(dt: number, camera: PerspectiveCamera) {
-    this.frames.push(dt);
-    if (this.frames.length < 90) return;
-    const mean = this.frames.reduce((a, b) => a + b, 0) / this.frames.length;
-    this.frames.length = 0;
-    const fps = 1 / mean;
-    this.slow = fps < 42 ? this.slow + 1 : fps > 57 ? this.slow - 1 : 0;
-    const step = this.slow >= 2 ? -0.12 : this.slow <= -4 ? 0.08 : 0;
-    if (!step) return;
-    const next = clamp(this.scale + step, this.quality.lite ? 0.7 : 0.6, 1);
-    this.slow = 0;
-    if (next !== this.scale) {
-      this.scale = next;
-      this.resize(camera);
-    }
+  /** How much of the usual viewing distance small things keep, 0 to 1. */
+  get reach() {
+    return REACH[this.load.reach.step];
+  }
+
+  /**
+   * Draws everything once, wherever it is, while the loading screen is still up. Shaders are compiled and geometry is
+   * uploaded then, instead of in the middle of a ride. A handful of pixels is enough, so it is quick on any machine.
+   */
+  async warm(scene: Scene, camera: PerspectiveCamera) {
+    const undo: (() => void)[] = [];
+    scene.traverse((o) => {
+      const { visible, frustumCulled } = o;
+      const count = o instanceof InstancedMesh ? o.count : 0;
+      undo.push(() => {
+        Object.assign(o, { visible, frustumCulled });
+        if (o instanceof InstancedMesh) o.count = count;
+      });
+      Object.assign(o, { visible: true, frustumCulled: false });
+      if (o instanceof InstancedMesh) o.count = Math.max(1, count);
+    });
+    this.renderer.setSize(64, 36, false);
+    if (this.direct) await this.renderer.compileAsync(scene, camera);
+    this.render();
+    for (const back of undo) back();
+    this.resize(camera);
+  }
+
+  /** `busy` is how many milliseconds the processor spent on this frame. Counts frames, and trades sharpness and distant detail for speed whenever they run late. */
+  govern(seconds: number, busy: number, camera: PerspectiveCamera) {
+    // a frame this long means the tab was hidden or the computer slept
+    if (seconds > 3) return;
+    const w = this.window;
+    w.frames += 1;
+    w.seconds += seconds;
+    w.busy += busy;
+    w.worst = Math.max(w.worst, seconds);
+    if (w.seconds < 0.75) return;
+    const ms = (w.seconds * 1000) / w.frames;
+    Object.assign(this.pace, { fps: Math.round(1000 / ms), ms, worst: w.worst * 1000 });
+    const before = this.load.sharp.step;
+    // one hiccup is no reason to blur the picture, so the worst frame does not count
+    const usual = w.frames > 4 ? ((w.seconds - w.worst) * 1000) / (w.frames - 1) : ms;
+    this.load = balance(this.load, usual, w.busy / w.frames, w.seconds);
+    this.window = { frames: 0, seconds: 0, worst: 0, busy: 0 };
+    if (this.load.sharp.step !== before) this.resize(camera);
   }
 }

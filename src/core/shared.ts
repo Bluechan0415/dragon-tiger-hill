@@ -1,4 +1,4 @@
-import { uniform } from 'three/tsl';
+import { renderGroup, uniform } from 'three/tsl';
 /** Uniforms shared by every material: weather, light and time of day. */
 import { Color, Vector2, Vector3, Vector4 } from 'three/webgpu';
 export const U = {
@@ -30,3 +30,5 @@ export const U = {
   siren: uniform(0),
   exposure: uniform(1),
 };
+/** By default every object keeps, compares and uploads its own copy of these. One copy a frame is enough. */
+for (const u of Object.values(U)) u.setGroup(renderGroup);

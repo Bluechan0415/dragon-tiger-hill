@@ -1,3 +1,5 @@
+import { guessTier } from '../logic/hardware';
+
 /** Graphics tiers. `auto` picks one from the device and the frame-rate governor adjusts resolution from there. */
 export type Tier = 'low' | 'medium' | 'high' | 'ultra';
 export interface Quality {
@@ -5,6 +7,8 @@ export interface Quality {
   lite: boolean;
   dpr: number;
   shadows: number;
+  /** Size of the second shadow map, for people and vehicles. Without it they only get a soft patch at their feet. */
+  movers: number;
   msaa: number;
   bloom: boolean;
   ao: boolean;
@@ -23,7 +27,8 @@ export const TIERS: Record<Tier, Quality> = {
     lite: true,
     dpr: 1.5,
     shadows: 1024,
-    msaa: 4,
+    movers: 0,
+    msaa: 0,
     bloom: false,
     ao: false,
     trees: 0.6,
@@ -40,6 +45,7 @@ export const TIERS: Record<Tier, Quality> = {
     lite: true,
     dpr: 2,
     shadows: 2048,
+    movers: 1024,
     msaa: 4,
     bloom: false,
     ao: false,
@@ -56,7 +62,8 @@ export const TIERS: Record<Tier, Quality> = {
   high: {
     lite: false,
     dpr: 1.75,
-    shadows: 2048,
+    shadows: 4096,
+    movers: 2048,
     msaa: 4,
     bloom: true,
     ao: false,
@@ -74,6 +81,7 @@ export const TIERS: Record<Tier, Quality> = {
     lite: false,
     dpr: 2,
     shadows: 4096,
+    movers: 2048,
     msaa: 0,
     bloom: true,
     ao: true,
@@ -88,9 +96,14 @@ export const TIERS: Record<Tier, Quality> = {
     people: 36,
   },
 };
-export function detectTier(): Tier {
-  const touch = matchMedia('(pointer: coarse)').matches;
-  const cores = navigator.hardwareConcurrency || 4;
-  if (touch) return cores >= 6 ? 'medium' : 'low';
-  return cores >= 8 ? 'high' : 'medium';
+/** What the browser calls the graphics chip, or nothing if it will not say. */
+function chipName(): string {
+  const gl = document.createElement('canvas').getContext('webgl2');
+  if (!gl) return '';
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return name;
 }
+export const detectTier = (): Tier =>
+  guessTier(chipName(), navigator.hardwareConcurrency || 4, matchMedia('(pointer: coarse)').matches);

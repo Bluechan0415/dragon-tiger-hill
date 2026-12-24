@@ -49,7 +49,10 @@ export interface Nd extends Chain {
 }
 export interface UniformNd<T> extends Nd {
   value: T;
+  setGroup(group: object): this;
 }
+/** Uniforms that are the same for everything drawn in one go. */
+export const renderGroup: object;
 
 type F1 = (a: Num) => Nd;
 type F2 = (a: Num, b: Num) => Nd;
@@ -94,6 +97,8 @@ export function fog(color: Nd, factor: Nd): Nd;
 export function Loop(count: number, body: (v: { i: Nd }) => void): void;
 export function Fn<A extends unknown[]>(body: (args: A) => Nd): (...args: A) => Nd;
 export function shadow(light: DirectionalLight, map: LightShadow): Nd;
+/** Skips the pixel being drawn. Only works inside `Fn`. */
+export function Discard(when: Nd): void;
 export function varying(node: Nd): Nd;
 export function pass(
   scene: object,

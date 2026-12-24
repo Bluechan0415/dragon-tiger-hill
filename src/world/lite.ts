@@ -6,6 +6,7 @@
  * the canvas. Nearly the whole city shares one material and one texture array.
  */
 import {
+  Discard,
   abs,
   attribute,
   cameraPosition,
@@ -61,7 +62,7 @@ import { PANES, paneTexture } from '../core/panes';
 import { U } from '../core/shared';
 import { foliageAtlas, noiseTexture, surfaces } from '../core/textures';
 import { BOUNDS, SIZE, terrainY } from './layout';
-import { glowTex, heightTex, sparkTex } from './lightmap';
+import { glowTex, heightTex, openness, sparkTex } from './lightmap';
 import { signAtlas } from './signs';
 
 const mapUV = (xz: Nd) => vec2(xz.x.sub(BOUNDS.minX).div(SIZE.x), xz.y.sub(BOUNDS.minZ).div(SIZE.z));
@@ -160,7 +161,8 @@ const swayed = () => {
   );
 };
 
-const blob = (): Material => {
+/** Soft dark patch under anything that moves. It shows even where the sun does not reach. */
+export const blob = (): Material => {
   const p = uv().sub(0.5).mul(2);
   const r = saturate(oneMinus(dot(p, p)));
   return basic(
@@ -169,7 +171,7 @@ const blob = (): Material => {
         vec3(0),
         r
           .mul(r)
-          .mul(0.62)
+          .mul(0.72)
           .mul(oneMinus(saturate(away.length().div(70)))),
       ),
     },
@@ -177,7 +179,15 @@ const blob = (): Material => {
   );
 };
 
-export async function createLite(sun: DirectionalLight, size: number) {
+export async function createLite(sun: DirectionalLight, movers: DirectionalLight | null, size: number, soft: boolean) {
+  /** Leaves. Multisampling fades their edges, and without it they have to be cut out. */
+  const cut = (c: Nd, alpha: Nd) =>
+    soft
+      ? done(c, alpha)
+      : Fn(() => {
+          Discard(alpha.lessThan(0.5));
+          return done(c, alpha);
+        })();
   const N = noiseTexture(256);
   const S = await surfaces(size);
   const signs = signAtlas();
@@ -187,13 +197,14 @@ export async function createLite(sun: DirectionalLight, size: number) {
   const vc = attribute('color', 'vec4');
   const tag = attribute('tag', 'vec4');
   const nse = (p: Nd) => texture(N, p);
-  const cast = shadow(sun, sun.shadow);
-  Object.assign(sun.shadow, {
-    // one hardware-filtered tap: four texels blended for the price of a texture read
+  // one hardware-filtered tap: four texels blended for the price of a texture read
+  const single = {
     filterNode: Fn(([{ depthTexture, shadowCoord }]: [{ depthTexture: Texture; shadowCoord: Nd }]) =>
       texture(depthTexture, shadowCoord.xy).compare(shadowCoord.z),
     ),
-  });
+  };
+  const maps = [sun, movers].filter((l) => l !== null).map((l) => shadow(l, Object.assign(l.shadow, single)));
+  const cast = maps.reduce((a, b) => a.mul(b));
 
   // Everything built: walls, windows, shops, paving, street furniture and neon
   const city = () => {
@@ -236,7 +247,7 @@ export async function createLite(sun: DirectionalLight, size: number) {
     const high = varying(normalAbove());
     const light = sunlight(n)
       .mul(cast)
-      .add(ambient(n))
+      .add(ambient(n).mul(openness(n)))
       .add(pools(wp, n, high));
     const facing = oneMinus(abs(dot(normalize(away), n)));
     const mirror = mix(U.horizon, U.zenith, 0.4)
@@ -302,7 +313,7 @@ export async function createLite(sun: DirectionalLight, size: number) {
     const neon = tap(3.2, 6).add(tap(8, 4.6)).mul(U.night);
     const light = sunlight(still)
       .mul(cast)
-      .add(ambient(still))
+      .add(ambient(still).mul(openness(still)))
       .add(pools(wp, vec3(0, 1, 0), vc.a.mul(27)));
     return basic({
       fragmentNode: done(
@@ -321,7 +332,7 @@ export async function createLite(sun: DirectionalLight, size: number) {
     const c = nse(wp.xz.mul(0.7)).toVar();
     // which photograph to use is decided per pixel, with noise along the seams, so it costs one texture read
     const wild = step(85, wp.y.add(b.r.sub(0.5).mul(60)));
-    const flat = step(16, wp.y.add(b.b.mul(2)).add(c.g.mul(4)));
+    const flat = step(16, wp.y.add(b.b.mul(2)).add(c.g));
     const bare = step(n.y.add(b.b.sub(0.5).mul(0.4)).add(c.b.sub(0.5).mul(0.3)), 0.5);
     const layer = mix(PANES.concrete.layer, mix(PANES.grass.layer, PANES.forest.layer, max(wild, bare)), flat);
     const photo = texture(panes, wp.xz.add(vec2(wp.y.mul(0.6), 0)).div(2.6)).depth(floor(layer.add(0.5))).rgb;
@@ -331,7 +342,7 @@ export async function createLite(sun: DirectionalLight, size: number) {
       .mul(mix(0.3, 1, flat));
     const light = sunlight(n)
       .mul(cast)
-      .add(ambient(n))
+      .add(ambient(n).mul(openness(n)))
       .add(pools(wp, vec3(0, 1, 0), float(0)));
     return basic({ fragmentNode: done(col.mul(soaked(n)).mul(light)) });
   };
@@ -359,7 +370,7 @@ export async function createLite(sun: DirectionalLight, size: number) {
       {
         positionNode: swayed(),
         colorNode: vec4(t.rgb, t.a),
-        fragmentNode: done(col.mul(mix(1, 0.75, U.wet)).mul(light), alpha),
+        fragmentNode: cut(col.mul(mix(1, 0.75, U.wet)).mul(light), alpha),
       },
       { side: DoubleSide, alphaTest: 0.42, alphaToCoverage: true },
     );
@@ -415,7 +426,7 @@ export async function createLite(sun: DirectionalLight, size: number) {
     const shiny = saturate(aux.x.sub(0.5).mul(-3)).add(aux.y.mul(0.5));
     const light = sunlight(n)
       .mul(cast)
-      .add(ambient(n))
+      .add(ambient(n).mul(openness(vec3(0))))
       .add(pools(wp, n, above(0.35)).mul(0.9));
     const self = paint
       .mul(aux.z)
@@ -437,7 +448,7 @@ export async function createLite(sun: DirectionalLight, size: number) {
     const n = normalWorld;
     const light = sunlight(n, 0.15)
       .mul(cast)
-      .add(ambient(n))
+      .add(ambient(n).mul(openness(vec3(0))))
       .add(pools(wp, n, above(0.35)));
     return basic({
       fragmentNode: done(
@@ -495,7 +506,7 @@ export async function createLite(sun: DirectionalLight, size: number) {
     return basic(
       {
         positionNode: mix(vec3(0, -900, 0), at, show),
-        fragmentNode: done(col.mul(mix(1, 0.75, U.wet)).mul(light), alpha),
+        fragmentNode: cut(col.mul(mix(1, 0.75, U.wet)).mul(light), alpha),
       },
       { side: DoubleSide, alphaToCoverage: true },
     );
@@ -537,7 +548,6 @@ export async function createLite(sun: DirectionalLight, size: number) {
       ),
     });
   };
-  /** Soft dark patch under anything that moves, since the cached shadow map only holds what stands still. */
   const mats: Record<string, Material> = {
     city: city(),
     road: road(),
@@ -548,7 +558,6 @@ export async function createLite(sun: DirectionalLight, size: number) {
     decal: decal(),
     glass: glass(),
     body: body(),
-    blob: blob(),
   };
   return { mats, noise: N, leaves, person, impostor, water, pack: packer(S) };
 }

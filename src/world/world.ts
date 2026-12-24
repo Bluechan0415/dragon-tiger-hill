@@ -8,14 +8,14 @@ import type { Graphics } from '../core/renderer';
 import { m } from '../i18n';
 import type { Text } from '../logic/mission';
 import { buildCampus } from './campus';
-import { buildCity } from './city';
+import { buildCity, FOOTPRINTS } from './city';
 import { Harbour } from './harbour';
 import { commitLights } from './lightmap';
-import { createLite } from './lite';
+import { blob, createLite } from './lite';
 import { createMaterials } from './materials';
 import { buildNature, Grove } from './nature';
 import { pressTerrain } from './press';
-import { buildRoads } from './roads';
+import { buildRoads, buildVerges } from './roads';
 import { Sky } from './sky';
 import { buildTerrain } from './terrain';
 import { Weather } from './weather';
@@ -32,7 +32,8 @@ export interface World {
   scenery(): Mesh[];
 }
 const NO_CAST = new Set(['road', 'walk', 'decal', 'neon', 'glass', 'terrain', 'tile', 'paver', 'sign']);
-const breathe = () =>
+/** Lets the browser draw the loading bar. */
+export const breathe = () =>
   new Promise<void>((done) => {
     setTimeout(done, 0);
   });
@@ -46,7 +47,8 @@ export async function buildWorld(
   progress(m.load_bricks, 0.08);
   await breathe();
   const sun = new DirectionalLight(0xffffff, 3);
-  const lite = q.lite ? await createLite(sun, q.tex) : null;
+  const movers = q.movers ? new DirectionalLight() : null;
+  const lite = q.lite ? await createLite(sun, movers, q.tex, q.msaa > 0) : null;
   const { mats, noise, person } =
     lite ?? (await createMaterials({ reflectSamples: q.reflect, interiors: q.interiors, texSize: q.tex }));
   const root = new Group();
@@ -57,6 +59,7 @@ export async function buildWorld(
   progress(m.load_city, 0.36);
   await breathe();
   buildCity(kit, q.trees > 0.5 ? 1 : 0);
+  buildVerges(kit);
   progress(m.load_main, 0.5);
   await breathe();
   buildCampus(kit);
@@ -64,29 +67,34 @@ export async function buildWorld(
   const town = kit.finish(mats, {
     cast: (name) => q.shadows > 0 && !NO_CAST.has(name),
     reach: lite ? { 0: 55, 1: 190 } : { 0: 160, 1: 520 },
-    ...(lite ? { pack: lite.pack } : {}),
+    ...(lite ? { pack: lite.pack, cell: 1.6 } : {}),
   });
   const detail = new Detail();
   detail.collect(town);
   const land = buildTerrain(mats['terrain']);
   root.add(town, land);
+  // eight hundred things that never move need not be asked where they are in every frame
+  for (const still of [town, land]) {
+    still.updateMatrixWorld(true);
+    Object.assign(still, { updateMatrixWorld: () => undefined });
+  }
   progress(m.load_hill, 0.64);
   await breathe();
   const grove = lite ? new Grove(gfx.renderer, mats, q.trees, lite.leaves, lite.impostor) : null;
   root.add(grove ? grove.group : buildNature(mats, q.trees));
   progress(m.load_harbour, 0.74);
   await breathe();
-  commitLights();
+  commitLights(FOOTPRINTS);
   const harbour = new Harbour(mats, noise, lite);
   const weather = new Weather({ rain: q.rain, splash: q.splash, debris: q.debris });
   root.add(harbour.group, weather.group);
   scene.add(root);
-  const sky = new Sky(gfx.renderer, sun, scene, noise, { shadows: q.shadows, lite: q.lite });
+  const sky = new Sky(gfx.renderer, sun, scene, noise, movers, { shadows: q.shadows, movers: q.movers, lite: q.lite });
   sky.update(new Vector3(98, 55, -40), true);
   const focus = (eye: Vector3) => {
-    detail.update(eye);
+    detail.update(eye, gfx.reach);
     grove?.update(eye);
   };
   const scenery = () => [...town.children, ...land.children].filter((o) => o instanceof Mesh);
-  return { mats, sky, weather, harbour, person, focus, scenery };
+  return { mats: { ...mats, blob: blob() }, sky, weather, harbour, person, focus, scenery };
 }

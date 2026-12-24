@@ -14,6 +14,8 @@ export const hex = (h: number | string): RGB => {
 };
 /** Layer of everything that never moves. The phone's cached shadow map draws only this. */
 export const STILL = 1;
+/** Layer of everything that moves and casts a shadow. It has a small shadow map of its own, drawn every frame. */
+export const MOVING = 2;
 const WHITE: RGB = [1, 1, 1],
   ZERO: V4 = [0, 0, 0, 0];
 
@@ -226,7 +228,7 @@ export class Kit {
       const keep = !this.chunk || WHOLE.has(mat);
       for (let t = 0; t < g.idx.length; t += 3) {
         const size: Size = keep ? 2 : (g.size[t / 3] ?? 2);
-        const cell = this.chunk ? CELL[size] : 0;
+        const cell = this.chunk ? CELL[size] * (o.cell ?? 1) : 0;
         const at = (axis: number) =>
           cell
             ? Math.floor(
@@ -280,6 +282,8 @@ export interface FinishOptions {
   /** How far away each size class stays visible, in metres. */
   reach?: Partial<Record<Size, number>>;
   pack?: Packer;
+  /** Makes the cells larger, for fewer draws with more in each. */
+  cell?: number;
 }
 export const plain: Packer = {
   bucket: (mat) => mat,

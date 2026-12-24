@@ -1,4 +1,4 @@
-/** Contact shadows for everything that moves, on phones where the sun's shadow map only holds the scenery. */
+/** Contact shadows for everything that moves. They ground people and cars even in the shade, where the sun casts none. */
 import {
   DynamicDrawUsage,
   InstancedMesh,

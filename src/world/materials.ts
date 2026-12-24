@@ -48,7 +48,7 @@ import { U } from '../core/shared';
 import type { Surf } from '../core/textures';
 import { foliageAtlas, noiseTexture, surfaces } from '../core/textures';
 import { BOUNDS, SIZE } from './layout';
-import { glowTex, heightTex, sparkTex } from './lightmap';
+import { glowTex, heightTex, openness, sparkTex } from './lightmap';
 import { signAtlas } from './signs';
 
 export interface MatOptions {
@@ -637,5 +637,7 @@ export async function createMaterials(o: MatOptions) {
     glass: glass(),
     body: body(),
   };
+  for (const m of Object.values(mats))
+    if (m instanceof MeshStandardNodeMaterial) Object.assign(m, { aoNode: openness(normalWorld) });
   return { mats, noise: N, person };
 }

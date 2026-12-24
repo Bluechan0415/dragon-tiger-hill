@@ -7,6 +7,7 @@
  *              those long vertical neon streaks you only get on a rainy night in Hong Kong.
  * Cost: a few texture reads per pixel, regardless of how many lights exist.
  */
+import { max, type Nd, oneMinus, positionWorld, saturate, texture, varying, vec2 } from 'three/tsl';
 import {
   CanvasTexture,
   DataTexture,
@@ -19,6 +20,7 @@ import {
 } from 'three/webgpu';
 
 import { context2d } from '../core/canvas';
+import type { Footprint } from './city';
 import { BOUNDS, HEIGHTS, HNX, HNZ, SIZE } from './layout';
 
 const G = 1024,
@@ -91,13 +93,55 @@ const heights = new Uint16Array(HNX * HNZ * 4);
 export const heightTex = new DataTexture(heights, HNX, HNZ, RGBAFormat, HalfFloatType);
 heightTex.minFilter = heightTex.magFilter = LinearFilter;
 
+/**
+ * How much of the sky the buildings hide from each spot on the ground, 0 to 1. The sun is behind something for most of
+ * the story, and this is what still gives streets, doorways and corners their shade.
+ */
+function hidden(houses: readonly Footprint[]) {
+  const out = new Float32Array(HNX * HNZ);
+  const [sx, sz] = [SIZE.x / (HNX - 1), SIZE.z / (HNZ - 1)];
+  const FAR = 30;
+  for (const h of houses) {
+    const [c, s] = [Math.cos(h.ry), Math.sin(h.ry)];
+    const reach = Math.hypot(h.w, h.d) / 2 + FAR;
+    const from = (v: number, min: number, step: number) => Math.max(0, Math.ceil((v - reach - min) / step));
+    const to = (v: number, min: number, step: number, n: number) =>
+      Math.min(n - 1, Math.floor((v + reach - min) / step));
+    for (let j = from(h.z, BOUNDS.minZ, sz); j <= to(h.z, BOUNDS.minZ, sz, HNZ); j++)
+      for (let i = from(h.x, BOUNDS.minX, sx); i <= to(h.x, BOUNDS.minX, sx, HNX); i++) {
+        const [dx, dz] = [BOUNDS.minX + i * sx - h.x, BOUNDS.minZ + j * sz - h.z];
+        const [a, b] = [Math.abs(dx * c - dz * s) - h.w / 2, Math.abs(dx * s + dz * c) - h.d / 2];
+        const gap = Math.hypot(Math.max(a, 0), Math.max(b, 0));
+        // the taller and wider the wall seems from here, the more sky it takes away
+        const tall = h.h / Math.hypot(h.h, gap * 1.6);
+        const wide = Math.atan2(Math.max(h.w, h.d) / 2, gap + 1) / (Math.PI / 2);
+        out[j * HNX + i] += 0.6 * tall * wide * Math.max(0, 1 - gap / FAR);
+      }
+  }
+  return out;
+}
+
 /** Uploads the finished light maps and ground heights once every lamp and building site is placed. */
-export function commitLights() {
+export function commitLights(houses: readonly Footprint[]) {
+  const shade = hidden(houses);
   for (const [i, h] of HEIGHTS.entries()) {
     heights[i * 4] = DataUtils.toHalfFloat(h);
+    heights[i * 4 + 1] = DataUtils.toHalfFloat(Math.min(0.8, shade[i]));
     heights[i * 4 + 3] = DataUtils.toHalfFloat(1);
   }
   heightTex.needsUpdate = true;
   glowTex.needsUpdate = true;
   sparkTex.needsUpdate = true;
 }
+
+const mapUV = (xz: Nd) => vec2(xz.x.sub(BOUNDS.minX).div(SIZE.x), xz.y.sub(BOUNDS.minZ).div(SIZE.z));
+/**
+ * Share of the sky's light that reaches a surface between buildings. Looked up per vertex, a little way out along the
+ * normal, and fading with height above the ground.
+ */
+export const openness = (normal: Nd) => {
+  const ground = varying(texture(heightTex, mapUV(positionWorld.xz.add(normal.xz.mul(1.6)))).level(0));
+  const high = saturate(max(positionWorld.y.sub(ground.r), 0).div(22));
+  const low = oneMinus(high);
+  return oneMinus(ground.g.mul(low.mul(low)).mul(0.75));
+};

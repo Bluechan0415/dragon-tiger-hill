@@ -252,6 +252,8 @@ export function buildNature(mats: Record<string, Material>, density: number): Gr
         const mesh = new InstancedMesh(parts[kind][part], part === 'wood' ? mats['prop'] : mats['leaf'], list.length);
         for (const [i, p] of list.entries()) mesh.setMatrixAt(i, stand(p));
         mesh.castShadow = kind !== 'shrub';
+        if (mesh.castShadow) mesh.layers.enable(STILL);
+        mesh.matrixAutoUpdate = false;
         mesh.receiveShadow = true;
         mesh.name = `${kind}-${part}`;
         group.add(mesh);

@@ -177,6 +177,8 @@ export class Sound {
   private readonly due = new Map<string, number>();
   private ready = false;
   private driving = false;
+  private heard = -1;
+  private hushed = false;
 
   /** Must be called from a user gesture. */
   async start() {
@@ -261,6 +263,10 @@ export class Sound {
     paused: boolean;
   }) {
     if (!this.ready) return;
+    // every ramp below lasts at least this long, and scheduling them costs more than the physics
+    if (Math.abs(s.t - this.heard) < 0.05 && s.paused === this.hushed) return;
+    this.heard = s.t;
+    this.hushed = s.paused;
     this.deck.hold(s.paused);
     const f = 42 + s.rpm * 132;
     this.engine.frequency.rampTo(f, 0.06);

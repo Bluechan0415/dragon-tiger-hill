@@ -2,6 +2,7 @@
 import type { World } from '@dimforge/rapier3d-compat';
 import { DynamicDrawUsage, Group, InstancedMesh, type Material, type Vector3 } from 'three/webgpu';
 
+import { MOVING } from '../core/geo';
 import { simplify } from '../core/lod';
 import { buildFleet, type Kind, wheelGeometry } from './fleet';
 import { type Controls, IDLE, Vehicle } from './vehicle';
@@ -24,6 +25,7 @@ export class Garage {
     this.wheels.instanceMatrix.setUsage(DynamicDrawUsage);
     this.wheels.frustumCulled = false;
     this.wheels.castShadow = true;
+    this.wheels.layers.enable(MOVING);
     this.group.add(this.wheels);
   }
 
@@ -80,11 +82,12 @@ export class Garage {
     );
   }
 
-  sync(dt: number, eye: Vector3) {
+  /** `share` is how much of the usual viewing distance is left when the machine cannot keep up. */
+  sync(dt: number, eye: Vector3, share = 1) {
     let slot = 0;
     for (const v of this.all) {
       v.sync(dt);
-      const from = v.position.distanceTo(eye);
+      const from = v.position.distanceTo(eye) / share;
       v.mesh.geometry = from > 40 ? v.model.far : v.model.geometry;
       v.mesh.visible = from < 420;
       if (from > 130) continue;

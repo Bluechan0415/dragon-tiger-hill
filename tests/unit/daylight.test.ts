@@ -20,7 +20,7 @@ describe('daylight', () => {
     }
   });
   it('blends between stops and holds beyond the ends', () => {
-    expect(daylight(10.5, 0).keyIntensity).toBeCloseTo(3.3);
+    expect(daylight(10.5, 0).keyIntensity).toBeCloseTo(3.9);
     expect(daylight(-80, 0).ambient).toBeCloseTo(0.62);
     expect(daylight(80, 0).keyIntensity).toBeCloseTo(4.2);
   });
