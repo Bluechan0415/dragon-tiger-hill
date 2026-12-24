@@ -172,7 +172,20 @@ function verticalSign(k: GeometryBuilder, r: Rng, x: number, low: number, z: num
 function shopfront(town: GeometryBuilder, r: Rng, w: number, d: number, first?: number) {
   const n = Math.max(1, Math.round(w / 5.5)),
     sw = w / n;
-  town.box(fac(hex('#8d877c'), r(), 0.96, 2, sw, 4.3, sw - 0.5, 3.1), 0, 0, 0, w, 4.3, d, 'tb');
+  // the hill covers the lower half of some sides and backs, so those are plain walls instead of shop windows
+  const faces: readonly [string, number, number, number, number][] = [
+    ['n', 0, -d / 2 - 0.5, w / 2, 0],
+    ['e', w / 2 + 0.5, 0, 0, d / 2],
+    ['w', -w / 2 - 0.5, 0, 0, d / 2],
+  ];
+  const [plain, open] = [true, false].map((under) =>
+    faces
+      .filter(([, x, z, ex, ez]) => [-1, 0, 1].some((e) => climb(town, x + e * ex, z + e * ez) > 0.9) === under)
+      .map(([f]) => f)
+      .join(''),
+  );
+  town.box(fac(hex('#8d877c'), r(), 0.96, 2, sw, 4.3, sw - 0.5, 3.1), 0, 0, 0, w, 4.3, d, `tb${plain}`);
+  town.box(con, 0, 0, 0, w, 4.3, d, `tbs${open}`);
   for (let i = 0; i < n; i++) {
     const x = -w / 2 + sw * (i + 0.5),
       id = i === 0 && first !== undefined ? first : (signN++ * 7 + 2) % 16,
