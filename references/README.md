@@ -27,7 +27,7 @@ Then read `references/files/index.json`. It joins every file with its place, its
 
 The photos used when the map was first built were not written down. The code only says that the Main Building was "rebuilt from photographs". So `used` is false everywhere, and all references were found later, in December 2026.
 
-Photos come from Wikimedia Commons at up to 1920 pixels, because Wikimedia blocks scripts that take many originals. If it still asks for a break, the script says so, and running it again later fetches the rest. Remove `/thumb/` and the last part of the address for the original. Every photo has its own author and licence, so look at both before copying anything from one into the game. `CREDITS.md` lists what the game itself uses.
+Photos come from Wikimedia Commons at up to 1920 pixels, because Wikimedia blocks scripts that take many originals. If it still asks for a break, the script says so, and running it again later fetches the rest. If it refuses because of its robot policy, open the pages by hand, or let the owner decide whether to add a contact to the User-Agent in `scripts/lib/fetch.ts`, which that policy asks for. Remove `/thumb/` and the last part of the address for the original. Every photo has its own author and licence, so look at both before copying anything from one into the game. `CREDITS.md` lists what the game itself uses.
 
 ## The maps
 

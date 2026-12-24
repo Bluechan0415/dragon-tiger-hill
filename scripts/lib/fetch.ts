@@ -29,7 +29,9 @@ export const ask = (url: string, method: 'GET' | 'HEAD' = 'GET'): Promise<Respon
       });
       if (res.ok) return res;
       if (res.status === 429 || res.status === 503) {
-        const wait = Number(res.headers.get('retry-after')) || 5;
+        // Wikimedia answers so when it refuses a script, and asking again does not help
+        const refused = res.statusText.includes('robot policy');
+        const wait = refused ? 3600 : Number(res.headers.get('retry-after')) || 5;
         if (wait > 60) resting.set(host, Date.now() + wait * 1000);
         else await Bun.sleep(wait * 1000);
       } else if (res.status < 500) throw new AbortError(`${res.status} ${url}`);
