@@ -1,26 +1,28 @@
+/** Invented registrations. Each vehicle holds one of a fixed number of slots, and a slot always has the same number. */
 import type { Kind } from './vehicle-model-factory';
 
-// Over 32 traffic cars, four trams, parked cars, mission vehicles and pursuit.
+/** Enough for the traffic, trams, parked cars, mission vehicles and police that can be out at the same time. */
 export const PLATE_COUNT = 64;
+/** Hong Kong uses neither I, O nor Q. */
 const LETTERS = 'ABCDEFGHJKLMNPRSTUVWXYZ';
 
-/** A stable fictional fleet. Vary the digits independently of the traffic RNG.
- * Road registrations omit I, O, Q and leading zeroes. AM is reserved for patrols. */
+/**
+ * What a vehicle's plate says, with a line break where a scooter's has one. The multipliers have no factor in common with
+ * the range they wrap around in, so neighbouring slots look unrelated and no two are the same.
+ */
 export function registration(kind: Kind, slot: number): string {
-  if (kind === 'tram') return String(11 + ((slot * 47) % 151));
-  const n = 1 + ((slot * 7919 + 173) % 9999);
-  if (kind === 'patrol') return 'AM ' + n;
-  const a = LETTERS[1 + ((slot * 13 + 5) % (LETTERS.length - 1))];
-  const b = LETTERS[(slot * 17 + 9) % LETTERS.length];
-  return a + b + (kind === 'scooter' ? '\n' : ' ') + n;
+  if (kind === 'tram') return `${11 + ((slot * 47) % 151)}`;
+  const digits = 1 + ((slot * 7919 + 173) % 9999);
+  if (kind === 'patrol') return `AM ${digits}`;
+  // never an A in front, because AM belongs to the police
+  const first = LETTERS[1 + ((slot * 13 + 5) % (LETTERS.length - 1))];
+  const second = LETTERS[(slot * 17 + 9) % LETTERS.length];
+  return `${first}${second}${kind === 'scooter' ? '\n' : ' '}${digits}`;
 }
 
-/** Keep registrations stable while recycling traffic. */
+/** The first slot from `start` that no vehicle holds, so nobody's number changes while traffic comes and goes. */
 export function nextPlate(cars: readonly { plateIndex: number }[], start: number) {
-  const occupied = new Set(cars.map((c) => c.plateIndex));
-  for (let i = 0; i < PLATE_COUNT; i++) {
-    const slot = (start + i) % PLATE_COUNT;
-    if (!occupied.has(slot)) return slot;
-  }
-  return start;
+  const taken = new Set(cars.map((car) => car.plateIndex));
+  const slots = Array.from({ length: PLATE_COUNT }, (_, i) => (start + i) % PLATE_COUNT);
+  return slots.find((slot) => !taken.has(slot)) ?? start;
 }
