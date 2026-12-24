@@ -14,7 +14,7 @@ CI runs these same scripts. If Playwright cannot download a browser, set `CHROMI
 
 ## Tools that already exist
 
-Use these before you write another one. All of them need a build first and write to `reports/`.
+Use these before you write another one. All of them except `bun run references` need a build first and write to `reports/`.
 
 | To find out                                                           | Run                                                                |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------ |
@@ -27,6 +27,7 @@ Use these before you write another one. All of them need a build first and write
 | How one place or chapter looks                                        | `bun run shot`, see `.claude/skills/playtest`                      |
 | Whether hands hold their guns, clear of the face and aimed straight   | `bun run poses`                                                    |
 | Whether pedestrians jump, get lost or pace up and down                | `bun run crowd`                                                    |
+| What the real places look like, to compare the map with them          | `bun run references`, see `references/README.md`                   |
 
 To compare with an older version, build it in a `git worktree` and pass its page with `--page`. Results so far, and what was tried, are in [performance](docs/performance.md).
 

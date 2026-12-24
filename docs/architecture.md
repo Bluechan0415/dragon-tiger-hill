@@ -51,6 +51,8 @@ Shadows come from two maps. The large one holds everything that stands still and
 
 Coordinates are in metres with north at negative z. `src/world/layout.ts` is the survey: streets, terraces and heights. The terrain mesh and the physics use the same height grid. Buildings are generated from footprints, the Main Building is modelled by hand from photographs and drawings, and signs are painted onto one atlas.
 
+The map is compressed, so it does not match the real place metre for metre. `references/places.json` lists the real places with photos, maps and the conversion to latitude and longitude, and `references/README.md` explains how to compare them.
+
 Static geometry is merged by material and tile. After it is merged, `src/world/press.ts` lowers the hillside wherever it would show through paving, and the drawn pavements become the collision shapes, so what you see is what you stand on.
 
 Where streets meet, `surface` in `src/world/roads.ts` cuts each one along the edge of whatever outranks it and eases it to that street's height over the last two metres. Every edge left open gets a side that reaches the ground.
