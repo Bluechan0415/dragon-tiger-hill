@@ -321,3 +321,53 @@ test('the scope narrows the view, and reaches a man far down the street', async 
   await expect(page.locator('.scope')).toBeHidden();
   expect((await view(page)).fov).toBeGreaterThan(50);
 });
+
+test('nobody shoots through a thick wall, on the campus, in the street or under the hall stairs', async ({
+  page,
+  play,
+}) => {
+  await ready(play);
+  const found = await page.evaluate(() => {
+    const { game } = window;
+    const { gunmen, navigation, physics, player } = game;
+    /** An officer 8 m from you who cannot leave the spot: whether there is a shot, and what 20 seconds cost. */
+    const stand = (you: readonly [number, number, number], them: readonly [number, number, number]) => {
+      gunmen.clear();
+      player.teleport(...you);
+      const spot = { x: them[0], y: them[1], z: them[2] };
+      gunmen.post(spot, 1, 0.5, ['pistol'], false);
+      const g = gunmen.standing.at(0);
+      if (!g) throw new Error('no gunman');
+      const before = game.stats().health;
+      for (let i = 0; i < 600; i++) {
+        player.teleport(...you);
+        g.agent.teleport(spot);
+        game.tick(1 / 30);
+      }
+      const mark = { position: player.position, speed: 0, alive: true, vehicle: null };
+      const shot = gunmen['ballistics'].fire(g.person, mark, { gun: 'pistol', seconds: 1, skill: 1 }, gunmen['r']);
+      return { hurt: before - game.stats().health, clear: shot !== null };
+    };
+    /** Somebody with their back to the front of a house on Queen's Road West, and the far side of the house. */
+    const street = () => {
+      physics.step();
+      for (let x = -120; x < 120; x += 1) {
+        const y = navigation.floor({ x, y: 12.2, z: -199 });
+        const origin = { x, y: y + 1.1, z: -199 };
+        const ray = { origin, dir: { x: 0, y: 0, z: 1 }, pointAt: () => origin };
+        const wall = physics.castRay(ray, 12, true, undefined, 0xffff0001)?.timeOfImpact;
+        if (wall && wall > 2) return stand([x, y, -199 + wall - 0.6], [x, y, -199 + wall + 7.4]);
+      }
+      throw new Error('no house');
+    };
+    return {
+      campus: stand([79, 55.05, 0], [79, 55.05, 8]),
+      street: street(),
+      stairs: stand([94.2, 55.05, -19], [102.2, 55.05, -19]),
+      open: stand([98, 55.05, -36], [90, 55.05, -36]),
+    };
+  });
+  const safe = { hurt: 0, clear: false };
+  expect(found).toMatchObject({ campus: safe, street: safe, stairs: safe, open: { clear: true } });
+  expect(found.open.hurt).toBeGreaterThan(0);
+});
