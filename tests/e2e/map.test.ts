@@ -24,3 +24,49 @@ test('the pause map explains every mark, each with a shape of its own', async ({
   expect(new Set(shapes).size).toBe(8);
   expect(await audit(page)).toEqual([]);
 });
+
+test('M opens a large map over the running game, and M or Escape puts it away', async ({ page, play }) => {
+  const press = async (key: string) => {
+    await page.keyboard.down(key);
+    await play.run(0.1);
+    await page.keyboard.up(key);
+    await play.run(0.1);
+  };
+  const map = page.getByRole('dialog', { name: '地圖' });
+  const at = () => page.evaluate(() => [window.game.player.position.x, window.game.player.position.z]);
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  await page.mouse.click(300, 200);
+  await expect.poll(() => page.evaluate(() => document.pointerLockElement !== null)).toBe(true);
+  await press('KeyM');
+  await expect(map).toBeVisible();
+  await expect(map.getByRole('listitem')).toHaveCount(8);
+  expect(await audit(page)).toEqual([]);
+  // the world carries on, keys and all, and the mouse stays held
+  const before = await at();
+  await page.keyboard.down('KeyW');
+  await play.run(1);
+  await page.keyboard.up('KeyW');
+  expect(await at()).not.toEqual(before);
+  expect(await play.run(0.1)).toMatchObject({ phase: 'playing' });
+  expect(await page.evaluate(() => document.pointerLockElement !== null)).toBe(true);
+  await press('KeyM');
+  await expect(map).toBeHidden();
+  await press('KeyM');
+  await press('Escape');
+  await expect(map).toBeHidden();
+  expect(await play.run(0.1)).toMatchObject({ phase: 'playing' });
+  // what the browser does with Esc while it holds the mouse
+  await press('KeyM');
+  await page.evaluate(() => {
+    document.exitPointerLock();
+  });
+  await expect(map).toBeHidden();
+  expect(await play.run(0.1)).toMatchObject({ phase: 'playing' });
+  // nothing is left held down
+  await play.run(1);
+  const stopped = await at();
+  await play.run(1);
+  for (const [i, value] of (await at()).entries()) expect(value).toBeCloseTo(stopped[i] ?? 0, 2);
+});

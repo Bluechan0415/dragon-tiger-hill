@@ -23,6 +23,8 @@ export const Weapon = trait({ gun: '', owned: 0, loaded: 0, spare: 0, reloading:
 export const Stance = trait<{ doing: 'stand' | 'air' | 'glide' }>({ doing: 'stand' });
 /** What a button would do here. It is the one for getting in and using things, unless `kick` says otherwise. */
 export const Prompt = trait({ text: () => blank, kick: false });
+/** The large map over the game. `waits` holds the world still under it. */
+export const Atlas = trait({ open: false, waits: false });
 export const Camera35 = trait({ active: false, hint: () => blank });
 /** The open menu of a business. An empty id means none. `sold` changes with every purchase, to redraw it. */
 export const Counter = trait({ id: '', at: 0, sold: 0 });
@@ -42,6 +44,7 @@ export const world = createWorld(
   Weapon,
   Stance,
   Camera35,
+  Atlas,
   Counter,
   Notice,
   Boot,

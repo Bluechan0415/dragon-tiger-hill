@@ -47,6 +47,7 @@ import { Combat } from '../systems/combat/combat';
 import { Gunmen } from '../systems/combat/gunmen';
 import { Police } from '../systems/combat/police';
 import { BUSINESSES, Businesses } from '../systems/economy/businesses';
+import { atlas, closeAtlas } from '../systems/input/atlas';
 import { InputAdapter, type Intent } from '../systems/input/input-adapter';
 import { Crowd } from '../systems/navigation/crowd';
 import { NavigationFacade } from '../systems/navigation/navigation-facade';
@@ -322,7 +323,8 @@ export class Game {
       game.holdMouse();
     });
     game.input.onLost = () => {
-      flow.send({ type: 'PAUSE' });
+      // the Esc that frees the mouse only puts the map away, unless the whole window was left
+      if (!closeAtlas() || !document.hasFocus()) flow.send({ type: 'PAUSE' });
     };
     progress(m.load_ready, 0.96);
     await breathe();
@@ -482,12 +484,14 @@ export class Game {
     this.time += dt;
     U.t.value = this.time;
     const intent = this.input.read(this.player.vehicle !== null, dt);
-    if (mode === 'playing') this.play(dt, intent);
-    else if (mode === 'title' || mode === 'loading') this.simulate(dt);
+    const waiting = atlas(mode, intent);
+    if (mode === 'playing') {
+      if (!waiting) this.play(dt, intent);
+    } else if (mode === 'title' || mode === 'loading') this.simulate(dt);
     else if (mode === 'scene' || mode === 'choice' || mode === 'ending') this.converse(dt);
     if (mode === 'scene' && intent.pressed.enter) flow.send({ type: 'NEXT' });
     if (mode === 'scene' && intent.pressed.swap) flow.send({ type: 'SKIP' });
-    if (mode === 'paused' && intent.pressed.map) flow.send({ type: 'RESUME' });
+    if (mode === 'paused' && (intent.pressed.map || intent.pressed.chart)) flow.send({ type: 'RESUME' });
     this.fadeStep(dt);
     this.paint(dt);
     if (mode !== 'paused') {
@@ -510,7 +514,7 @@ export class Game {
       gust: U.gust.value * U.storm.value,
       siren: Math.max(0, siren),
       t: this.time,
-      paused: mode === 'paused',
+      paused: mode === 'paused' || waiting,
     });
   }
 
@@ -737,6 +741,8 @@ export class Game {
     if (!vit) return;
     state.set(Vitals, { health: Math.max(0, vit.health - amount) });
     this.unhurt = 0;
+    // whoever is being hurt needs to see what by
+    closeAtlas();
     this.audio.cue('hit', clamp(0.4 + amount / 30));
     this.rig.jolt(clamp(amount / 40));
   }

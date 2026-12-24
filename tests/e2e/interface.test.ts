@@ -30,7 +30,7 @@ test('title, dialogue and pause menu are accessible, in Cantonese', async ({ pag
   await expect(page.getByText('幫佢畫咗三張通風圖')).toBeVisible();
 
   await play.skipScenes();
-  await press(page, play, 'KeyM');
+  await press(page, play, 'Escape');
   await expect(page.getByRole('dialog', { name: '暫停' })).toBeVisible();
   await inOrder(['地圖', '日誌', '設定', '操作', '鳴謝'], async (tab) => {
     await page.getByRole('tab', { name: tab }).click();
@@ -52,7 +52,7 @@ test('title, dialogue and pause menu are accessible, in Cantonese', async ({ pag
   await expect(credits).not.toContainText(/https:|\]\(/u);
 });
 
-test('Escape and M both open and close the pause menu', async ({ page, play }) => {
+test('Escape opens and closes the pause menu, and M closes it', async ({ page, play }) => {
   await play.open();
   await play.start();
   await play.skipScenes();
@@ -60,7 +60,7 @@ test('Escape and M both open and close the pause menu', async ({ page, play }) =
   expect(await play.run(0.1)).toMatchObject({ phase: 'paused' });
   await press(page, play, 'Escape');
   expect(await play.run(0.1)).toMatchObject({ phase: 'playing' });
-  await press(page, play, 'KeyM');
+  await press(page, play, 'Escape');
   await press(page, play, 'KeyM');
   expect(await play.run(0.1)).toMatchObject({ phase: 'playing' });
 });

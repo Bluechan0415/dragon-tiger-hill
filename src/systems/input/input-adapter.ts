@@ -16,6 +16,7 @@ export const BUTTONS = [
   'swap',
   'guide',
   'grenade',
+  'chart',
 ] as const;
 export type Button = (typeof BUTTONS)[number];
 const k = Keyboard.code;
@@ -27,7 +28,8 @@ const keys = {
   photo: [k('KeyC')],
   horn: [k('KeyH')],
   radio: [k('KeyR')],
-  map: [k('KeyM'), k('Escape')],
+  map: [k('Escape')],
+  chart: [k('KeyM')],
   recover: [k('KeyT')],
   fire: [k('KeyJ')],
   aim: [k('KeyK')],
@@ -56,6 +58,7 @@ const pad = {
   swap: ['dpadUp'],
   guide: ['dpadDown'],
   grenade: ['dpadRight'],
+  chart: ['dpadLeft'],
   gas: Gamepad.analog(['rightTrigger']),
   brake: Gamepad.analog(['leftTrigger']),
   move: Gamepad.vector({ stick: 'left' }),
@@ -88,6 +91,7 @@ const each = (f: (b: Button) => boolean): Record<Button, boolean> => ({
   swap: f('swap'),
   guide: f('guide'),
   grenade: f('grenade'),
+  chart: f('chart'),
 });
 
 export class InputAdapter {

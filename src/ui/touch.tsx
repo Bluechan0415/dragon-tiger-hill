@@ -29,7 +29,7 @@ import type { PointerEvent } from 'react';
 
 import { m } from '../i18n';
 import { GUNS, ORDER } from '../logic/arms';
-import { Camera35, Prompt, Ride, Stance, Weapon, world } from '../state/observable-traits';
+import { Atlas, Camera35, Prompt, Ride, Stance, Weapon, world } from '../state/observable-traits';
 import { type Button, touch } from '../systems/input/input-adapter';
 import { canFill, fill, useFullscreen } from './fullscreen';
 import {
@@ -46,6 +46,7 @@ import {
   Viewfinder,
   Wallet,
 } from './hud';
+import { QuickMap } from './minimap';
 
 interface KeyProps {
   readonly name: Button;
@@ -312,6 +313,8 @@ function Acting() {
 
 export function TouchPlay() {
   const photo = useTrait(world, Camera35)?.active;
+  // the keys under the map are taken away, which also lifts any that a thumb is still on
+  if (useTrait(world, Atlas)?.open) return <QuickMap />;
   return (
     <div className="touch">
       <div ref={stick} className="pointer-events-auto absolute bottom-0 left-0 h-[52%] w-[44%] touch-none" />

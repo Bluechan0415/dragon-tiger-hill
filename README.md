@@ -30,7 +30,8 @@ Open `Dragon Tiger Hill.html` in a current browser. It is one file and works wit
 | Kick                           | Q                       | X                                    |
 | Camera                         | C                       | Left bumper                          |
 | Get unstuck                    | T                       | Select                               |
-| Map, settings and pause        | M or Esc                | Start                                |
+| Settings and pause             | Esc                     | Start                                |
+| Large map                      | M                       | D-pad left                           |
 | Show or hide the key guide     | G                       | D-pad down                           |
 | Next line of dialogue          | E, Enter or a click     | Y                                    |
 | Skip a scene                   | X                       | D-pad up                             |

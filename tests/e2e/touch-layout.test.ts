@@ -86,7 +86,13 @@ for (const locale of ['yue-HK', 'en-HK'] as const) {
       Object.assign(window.game.gfx.pace, { fps: 60, ms: 16.7, worst: 34 });
     });
     await play.run(0.6);
-    await look(page, play, 'on foot', ['map', /60 FPS/u, say('踢', 'Kick'), say('跳', 'Jump'), say('揸', 'Scooter')]);
+    await look(page, play, 'on foot', [
+      say('開大地圖', 'Open the large map'),
+      /60 FPS/u,
+      say('踢', 'Kick'),
+      say('跳', 'Jump'),
+      say('揸', 'Scooter'),
+    ]);
 
     await page.evaluate(() => {
       window.game.combat.give('smg', 40);

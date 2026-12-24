@@ -1,4 +1,6 @@
 /** Rotating street map, painted once from the survey and then re-projected every few frames. */
+import { useTrait } from 'koota/react';
+import { Maximize2 } from 'lucide-react';
 import { useId } from 'react';
 
 import { onRoad } from '../actors/vehicles/road-network';
@@ -6,11 +8,14 @@ import { context2d } from '../core/rendering/canvas';
 import type { Game } from '../game/game';
 import { TIGERS } from '../game/story';
 import { m, nameOf } from '../i18n';
+import { Atlas, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
 import { BUSINESSES } from '../systems/economy/businesses';
 import { FOOTPRINTS } from '../world/buildings/city';
 import { BOUNDS, PADS, PLACES, ROADS, SIZE } from '../world/layout';
 import { useGame } from './context';
+import { isTouch } from './fullscreen';
+import { Key } from './key';
 import { type Kind, KINDS, type Mark, MARKS } from './map-marks';
 
 const S = 1.6;
@@ -156,7 +161,7 @@ const follow = (game: Game) => (el: HTMLCanvasElement) => {
     drawMap(g, game, el, { zoom: 150 + fast * 110, turn: game.rig.yaw, centre: game.player.position, px });
   }, 20);
 };
-export function Minimap() {
+function Minimap() {
   return <canvas ref={follow(useGame())} aria-hidden="true" className="size-full rounded-full" />;
 }
 
@@ -224,7 +229,7 @@ function MapKey() {
       <h3 id={id} className="border-b-2 border-soot pb-1 font-bold">
         {m.map_key()}
       </h3>
-      <ul className="mt-2 grid gap-x-3 gap-y-2">
+      <ul className="mt-2 grid gap-x-3 gap-y-2 short:gap-y-1">
         {KINDS.map((mark) => (
           <li key={mark} className="flex items-center gap-2 leading-tight">
             <Swatch mark={mark} />
@@ -251,6 +256,81 @@ export function MapSheet({ className = '' }: { readonly className?: string }) {
         className="block size-full min-h-0 bg-[#12343d] object-contain"
       />
       <MapKey />
+    </div>
+  );
+}
+
+const open = () => {
+  world.set(Atlas, { open: true, waits: isTouch });
+};
+const close = () => {
+  world.set(Atlas, { open: false, waits: false });
+};
+/** The minimap as a button: a tap or a click on it brings out the large map. */
+export function OpenMap() {
+  return (
+    <button
+      type="button"
+      aria-label={m.map_open()}
+      className="pointer-events-auto relative block size-full rounded-full active:ring-4 active:ring-sodium"
+      onClick={open}
+    >
+      <Minimap />
+      <span aria-hidden="true" className="absolute top-0 right-0 grid size-6 place-items-center">
+        {isTouch ? (
+          <span className="grid size-full place-items-center rounded-[3px] border-2 border-soot bg-enamel text-soot">
+            <Maximize2 size={14} strokeWidth={2.75} />
+          </span>
+        ) : (
+          <Key>M</Key>
+        )}
+      </span>
+    </button>
+  );
+}
+
+/** Takes the keyboard without putting it on a button, or Space would press the button and not the handbrake. */
+const hold = (el: HTMLDialogElement | null) => {
+  el?.focus({ preventScroll: true });
+};
+export function QuickMap() {
+  const at = useTrait(world, Atlas);
+  const id = useId();
+  if (!at?.open) return null;
+  return (
+    <div className="pointer-events-auto absolute inset-0 grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] place-items-center p-2">
+      {/* a click beside the map closes it, and the button does the same for everyone else */}
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-hidden="true"
+        className={`absolute inset-0 ${at.waits ? 'bg-soot/75' : 'bg-soot/45'}`}
+        onClick={close}
+      />
+      <dialog
+        ref={hold}
+        open
+        aria-modal={at.waits}
+        aria-labelledby={id}
+        tabIndex={-1}
+        className="relative m-0 flex h-full max-h-[40rem] w-full max-w-[66rem] flex-col gap-2 rounded-[3px] border-[3px] border-soot bg-enamel p-2 text-soot outline-none portrait:max-h-none"
+      >
+        <header className="flex items-center justify-between gap-3">
+          <h2 id={id} className="flex items-center gap-3 text-xl font-bold">
+            {m.tab_map()}
+            {at.waits && <span className="rounded-[3px] bg-soot px-2 py-0.5 text-sm text-enamel">{m.map_held()}</span>}
+          </h2>
+          <button type="button" className="arrow flex items-center gap-2 text-lg" onClick={close}>
+            {m.close()}
+            {!isTouch && (
+              <span aria-hidden="true">
+                <Key>M</Key>
+              </span>
+            )}
+          </button>
+        </header>
+        <MapSheet className="min-h-0 flex-1" />
+      </dialog>
     </div>
   );
 }

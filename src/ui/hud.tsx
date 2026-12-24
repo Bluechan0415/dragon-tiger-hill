@@ -25,7 +25,7 @@ import { useStore } from '../state/settings';
 import { useGame } from './context';
 import { isTouch } from './fullscreen';
 import { Key } from './key';
-import { Minimap } from './minimap';
+import { OpenMap, QuickMap } from './minimap';
 import { SignalMark } from './signal';
 
 const duration = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -113,7 +113,7 @@ export function Compass({ size, children }: { readonly size: string; readonly ch
         className={`${size} rounded-full p-[5px]`}
         style={{ background: `conic-gradient(${ring} ${health * 3.6}deg, var(--color-soot) 0)` }}
       >
-        <Minimap />
+        <OpenMap />
         <span className="sr-only">{m.health({ percent: percent(health / 100) })}</span>
       </div>
       {children}
@@ -341,7 +341,7 @@ function Guide() {
   // a counter's menu takes the same side of the screen
   if (useTrait(world, Counter)?.id) return null;
   const list = open ? (riding ? RIDING : [...WALKING, ...armed]) : [];
-  const all = [...list, ['G', open ? m.guide_hide : m.hud_guide], ['Esc', m.hud_menu]] as const;
+  const all = [...list, ['M', m.tab_map], ['G', open ? m.guide_hide : m.hud_guide], ['Esc', m.hud_menu]] as const;
   return (
     <dl
       aria-label={m.guide()}
@@ -392,6 +392,7 @@ export function DesktopHud() {
       <Viewfinder />
       <Guide />
       <Pace />
+      <QuickMap />
     </div>
   );
 }
