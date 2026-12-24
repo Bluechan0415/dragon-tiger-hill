@@ -123,7 +123,8 @@ test('keys and frame rate are on screen, and both can be put away', async ({ pag
   await page.evaluate(() => {
     window.game.loop();
   });
-  await expect(page.getByText(/\d+ FPS/u)).toBeVisible();
+  // a build server draws on the processor, where the few frames that make a reading take far longer than five seconds
+  await expect(page.getByText(/\d+ FPS/u)).toBeVisible({ timeout: 60_000 });
   await page.evaluate(() => {
     void window.game.gfx.renderer.setAnimationLoop(null);
   });
