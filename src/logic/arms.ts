@@ -51,6 +51,19 @@ export const GUNS = {
     bloom: 0.4,
     climb: 0.011,
   },
+  // bolt-action: one slow, high-damage shot that reaches far beyond the other guns
+  sniper: {
+    damage: 135,
+    pellets: 1,
+    interval: 1.35,
+    magazine: 5,
+    reload: 3.0,
+    spread: 0.004,
+    range: 320,
+    auto: false,
+    bloom: 0.9,
+    climb: 0.075,
+  },
   // thrown, not fired: the blast does the damage
   grenade: {
     damage: 0,
@@ -66,9 +79,9 @@ export const GUNS = {
   },
 } as const;
 export type Gun = keyof typeof GUNS;
-export const ORDER = ['pistol', 'smg', 'shotgun', 'rifle', 'grenade'] as const satisfies readonly Gun[];
+export const ORDER = ['pistol', 'smg', 'shotgun', 'rifle', 'sniper', 'grenade'] as const satisfies readonly Gun[];
 /** Rounds you can carry outside the magazine. */
-const POCKETS: Record<Gun, number> = { pistol: 96, smg: 180, shotgun: 36, rifle: 144, grenade: 8 };
+const POCKETS: Record<Gun, number> = { pistol: 96, smg: 180, shotgun: 36, rifle: 144, sniper: 25, grenade: 8 };
 
 export interface Arms {
   held: Gun | null;

@@ -11,7 +11,7 @@ const chance = fc.double({ min: 0, max: 1, maxExcluded: true, noNaN: true });
 describe('counters', () => {
   it('sell rounds for guns you own and the other guns themselves', () => {
     const list = offers('dealer', { arms, health: 100, cash: 10_000 });
-    expect(list.map((o) => o.kind)).toEqual(['rounds', 'gun', 'gun', 'gun', 'rounds']);
+    expect(list.map((o) => o.kind)).toEqual(['rounds', 'gun', 'gun', 'gun', 'gun', 'rounds']);
   });
   it('sell a gun with two magazines, and more rounds one magazine at a time', () => {
     const list = offers('dealer', { arms, health: 100, cash: 10_000 });
@@ -20,11 +20,33 @@ describe('counters', () => {
       GUNS.smg.magazine * 2,
       GUNS.shotgun.magazine * 2,
       GUNS.rifle.magazine * 2,
+      GUNS.sniper.magazine * 2,
       GUNS.grenade.magazine,
     ]);
     const [rounds] = list;
     expect(offers('dealer', { arms, health: 100, cash: rounds.price })[0].ok).toBe(true);
     expect(offers('dealer', { arms, health: 100, cash: rounds.price - 1 })[0].ok).toBe(false);
+  });
+  it('sell the sniper rifle for a high price with two magazines, and refuse it without the cash or the pocket room', () => {
+    const at = (a: typeof arms, cash: number) => {
+      const offer = offers('dealer', { arms: a, health: 100, cash }).find((o) => 'gun' in o && o.gun === 'sniper');
+      if (!offer || !('count' in offer)) throw new Error('no sniper offered');
+      return offer;
+    };
+    const [sniper] = offers('dealer', { arms, health: 100, cash: 10_000 }).filter(
+      (o) => 'gun' in o && o.gun === 'sniper',
+    );
+    expect(sniper).toMatchObject({
+      kind: 'gun',
+      gun: 'sniper',
+      price: 9000,
+      count: GUNS.sniper.magazine * 2,
+      ok: true,
+    });
+    expect(at(arms, 9000 - 1).ok).toBe(false);
+    expect(at(arms, 9000).ok).toBe(true);
+    const full = take(arms, 'sniper', 999);
+    expect(at(full, 10_000).ok).toBe(false);
   });
   it('list nothing in a shop, which is only there to be robbed, and a cure in the clinic', () => {
     expect(offers('shop', { arms, health: 40, cash: 10_000 })).toEqual([]);

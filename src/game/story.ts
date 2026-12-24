@@ -192,7 +192,7 @@ export const MISSIONS: readonly Mission[] = [
         count: 6,
         radius: 20,
         armed: ['smg', 'shotgun', 'rifle'],
-        gives: 'rifle',
+        gives: 'sniper',
         text: m.m5_fight,
         minutes: 23 * 60 + 30,
         storm: 0.86,
