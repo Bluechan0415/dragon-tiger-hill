@@ -56,23 +56,6 @@ bun run package      # writes release/
 
 [Architecture](docs/architecture.md), [performance](docs/performance.md), [library decisions](docs/decisions.md), [quality gates](docs/quality.md) and [design](DESIGN.md) are written down. Coding agents should start at [AGENTS.md](AGENTS.md).
 
-## Put it on the web
-
-There are two builds:
-
-| Command             | Result                                       | For                                |
-| ------------------- | -------------------------------------------- | ---------------------------------- |
-| `bun run build`     | `dist/index.html`, one file of about 60 MB   | Your own computer: open or copy it |
-| `bun run build:web` | `dist-web/`, separate files of 17 MB at most | Web hosts                          |
-
-Cloudflare refuses any file over 25 MiB, so it cannot host the single file.
-
-- **Cloudflare Workers:** build command `bun run build:web`, deploy command `npx wrangler deploy`. `wrangler.jsonc` holds the rest. On Cloudflare's machines `bun run build` also makes `dist-web/`.
-- **Cloudflare Pages:** build command `bun run build:web`, output directory `dist-web`, no deploy command.
-- **GitHub Pages:** set Settings > Pages > Source to "GitHub Actions". `.github/workflows/pages.yml` then runs every check on each push to `main`, and publishes it if they pass.
-
-## Licence
-
-AGPL-3.0-or-later. Assets by other people are listed in [CREDITS.md](CREDITS.md).
+## Notes
 
 This is a personal, non-commercial project. It is not connected with the University of Hong Kong or with any other game. The story borrows its subject from Hong Kong news about cannabis cases. The people, events and businesses in the story are made up. Real shop signs help you find your way around the district. These shops have no part in the story or sponsorship of the game. Names and marks belong to their owners. See [credits](CREDITS.md) for the OpenStreetMap survey and licence.
