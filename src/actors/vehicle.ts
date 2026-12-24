@@ -7,23 +7,14 @@ import {
   type RigidBody,
   type World,
 } from '@dimforge/rapier3d-compat';
-import {
-  Box3,
-  type BufferGeometry,
-  type InstancedMesh,
-  type Material,
-  Matrix4,
-  Mesh,
-  Quaternion,
-  Ray,
-  Vector3,
-} from 'three/webgpu';
+import { Box3, type BufferGeometry, type Material, Matrix4, Mesh, Quaternion, Ray, Vector3 } from 'three/webgpu';
 
 import { MOVING } from '../core/geometry-builder';
 import { EVERYTHING, GROUP, groups } from '../core/physics';
 import { lean, steerLimit } from '../logic/gait';
 import { clamp, damp, lerp } from '../logic/math';
 import type { Kind, Model } from './fleet';
+import type { WheelPool } from './wheels';
 
 export interface Controls {
   throttle: number;
@@ -55,6 +46,9 @@ export class Vehicle {
   /** Set once the fuel tank has gone up. */
   burnt = false;
   private roll = 0;
+  /** How far the wheels turn in one frame, in radians, and whether that is too fast to follow the spokes. */
+  private whirl = 0;
+  private blurred = false;
   private readonly wheelbase: number;
   private controller: DynamicRayCastVehicleController | null = null;
   private lastSpeed = 0;
@@ -248,6 +242,10 @@ export class Vehicle {
       this.lastSpeed = total;
     }
     this.roll += this.speed * dt;
+    if (dt <= 0) return;
+    this.whirl = damp(this.whirl, (Math.abs(this.speed) * dt) / this.model.wheels[0].r, 6, dt);
+    // spokes that move most of the way to the next one in a frame seem to stand still or run backwards
+    this.blurred = this.whirl > (this.blurred ? 0.22 : 0.3);
   }
 
   /** Height of the bottom of the tyres above its own origin, which sinks below the road as the springs settle. */
@@ -255,21 +253,21 @@ export class Vehicle {
     return this.controller ? REST - 0.05 - (this.controller.wheelSuspensionLength(0) ?? REST) : 0;
   }
 
-  /** Writes this vehicle's wheels into the shared instanced mesh, returning the next free slot. */
-  writeWheels(pool: InstancedMesh, slot: number): number {
+  /** Adds this vehicle's wheels to the ones drawn this frame. */
+  writeWheels(pool: WheelPool, near: boolean) {
     m4.compose(this.position, this.rotation, new Vector3(1, 1, 1));
-    let next = slot;
+    const detail = near ? (this.blurred ? 'fast' : 'still') : 'far';
+    // a scooter turns by leaning, and its fork does not swing round with the wheel
+    const steer = this.model.wheels.length === 2 ? clamp(this.steer, -0.14, 0.14) : this.steer;
     for (const [i, w] of this.model.wheels.entries()) {
       const drop = this.controller ? w.r + REST - 0.05 - (this.controller.wheelSuspensionLength(i) ?? REST) : w.y;
       // turned around rather than mirrored, because a mirrored instance is drawn inside out
       const left = w.x < 0;
-      wheelLocal.makeRotationY((w.z > 0 ? this.steer : 0) + (left ? Math.PI : 0)).setPosition(w.x, drop, w.z);
+      wheelLocal.makeRotationY((w.z > 0 ? steer : 0) + (left ? Math.PI : 0)).setPosition(w.x, drop, w.z);
       spin.makeRotationX((left ? -this.roll : this.roll) / w.r);
       scale.makeScale(w.w, w.r, w.r);
-      pool.setMatrixAt(next, wheelLocal.multiply(spin).multiply(scale).premultiply(m4));
-      next += 1;
+      pool.add(this.model.tyres, detail, wheelLocal.multiply(spin).multiply(scale).premultiply(m4));
     }
-    return next;
   }
 
   /** Distance along a ray to the bodywork, or null if it misses. The box is tested in the vehicle's own space. */

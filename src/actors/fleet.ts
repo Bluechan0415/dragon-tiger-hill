@@ -1,10 +1,10 @@
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 /** Vehicle catalogue. Bodies are bevelled extrusions of a side profile, then tapered and crowned like pressed steel. */
 import {
-  Box3,
   type BufferGeometry,
   CylinderGeometry,
   ExtrudeGeometry,
+  LatheGeometry,
   Matrix4,
   Shape,
   SphereGeometry,
@@ -16,6 +16,7 @@ import carAsset from '../assets/car.json';
 import { unpack } from '../core/baked';
 import { hex, Kit, type RGB, type Style, type V3 } from '../core/geometry-builder';
 import { simplify } from '../core/lod';
+import type { WheelDesign } from './wheels';
 
 export const KINDS = ['taxi', 'sedan', 'coupe', 'patrol', 'van', 'minibus', 'bus', 'tram', 'scooter'] as const;
 export type Kind = (typeof KINDS)[number];
@@ -29,6 +30,7 @@ interface Wheel {
 export interface Model {
   geometry: BufferGeometry;
   wheels: Wheel[];
+  tyres: WheelDesign;
   /** Half extents of the collision box and its centre height. */
   half: V3;
   centre: number;
@@ -338,6 +340,16 @@ function coach(o: BoxSpec): { geometry: BufferGeometry; wheels: Wheel[] } {
   return { geometry: finish(k), wheels };
 }
 
+/** One side of the front mudguard: an outline of (radius, x) swept over the top of the wheel. */
+function guard(k: Kit, s: Style, ...outline: [number, number][]) {
+  const g = new LatheGeometry(
+    outline.map(([r, x]) => new Vector2(r, x)),
+    20,
+    -2.65,
+    2.3,
+  );
+  k.add(s, g.rotateZ(-Math.PI / 2), at(0, 0.28, 0.74));
+}
 function scooter(): { geometry: BufferGeometry; wheels: Wheel[] } {
   const k = new Kit(0);
   const paint = body('#1f8f72', 0.28, 0.1);
@@ -365,9 +377,16 @@ function scooter(): { geometry: BufferGeometry; wheels: Wheel[] } {
     ),
   );
   k.box(TRIM, 0, 0.76, -0.42, 0.3, 0.1, 0.66);
-  beam(k, TRIM, [0, 0.28, 0.72], [0, 1.06, 0.5], 0.07);
+  // the fork holds the wheel from both sides, and the guard follows the tyre
+  beam(k, TRIM, [0, 0.6, 0.63], [0, 1.06, 0.5], 0.07);
+  for (const s of [-1, 1]) {
+    beam(k, CHROME, [s * 0.095, 0.27, 0.74], [s * 0.095, 0.64, 0.62], 0.035);
+    beam(k, TRIM, [s * 0.095, 0.27, -0.62], [s * 0.095, 0.38, -0.24], 0.04);
+  }
+  k.box(TRIM, 0, 0.61, 0.62, 0.24, 0.05, 0.08);
   beam(k, TRIM, [-0.34, 1.08, 0.44], [0.34, 1.08, 0.44], 0.05);
-  k.box(paint, 0, 0.56, 0.76, 0.16, 0.05, 0.46);
+  guard(k, paint, [0.29, -0.085], [0.315, -0.075], [0.328, -0.04], [0.328, 0.04], [0.315, 0.075], [0.29, 0.085]);
+  guard(k, TRIM, [0.286, 0.08], [0.32, 0.04], [0.32, -0.04], [0.286, -0.08]);
   k.add(HEAD, new SphereGeometry(0.09, 10, 8), at(0, 0.92, 0.62));
   k.box(TAIL, 0, 0.7, -0.8, 0.18, 0.08, 0.05);
   k.box(body('#e0a326', 0.5), 0, 0.9, -0.86, 0.5, 0.46, 0.48);
@@ -442,7 +461,14 @@ export function buildFleet(lite: boolean): Record<Kind, Model & { far: BufferGeo
   };
 }
 function design(): Record<Kind, Model> {
-  const saloon = { half: [0.87, 0.5, 2.3] as V3, centre: 0.78, seat: [-0.36, 0.02, 0.05] as V3, mass: 1350, grip: 2.1 };
+  const saloon = {
+    tyres: 'road' as const,
+    half: [0.87, 0.5, 2.3] as V3,
+    centre: 0.78,
+    seat: [-0.36, 0.02, 0.05] as V3,
+    mass: 1350,
+    grip: 2.1,
+  };
   return {
     taxi: {
       ...car(CAB, (k) => {
@@ -469,6 +495,7 @@ function design(): Record<Kind, Model> {
       top: 38,
     },
     coupe: {
+      tyres: 'sport',
       geometry: unpack(carAsset.car),
       wheels: [-1.31, 1.49].flatMap((z) => [-1, 1].map((x): Wheel => ({ x: x * 0.98, y: 0.38, z, r: 0.38, w: 0.27 }))),
       half: [1.02, 0.44, 2.2],
@@ -499,6 +526,7 @@ function design(): Record<Kind, Model> {
       grip: 2.4,
     },
     van: {
+      tyres: 'lorry',
       ...coach({
         L: 4.9,
         W: 1.9,
@@ -520,6 +548,7 @@ function design(): Record<Kind, Model> {
       grip: 1.9,
     },
     minibus: {
+      tyres: 'lorry',
       ...coach({
         L: 6.6,
         W: 2.05,
@@ -542,6 +571,7 @@ function design(): Record<Kind, Model> {
       grip: 2.1,
     },
     bus: {
+      tyres: 'lorry',
       ...coach({
         L: 10.8,
         W: 2.5,
@@ -563,6 +593,7 @@ function design(): Record<Kind, Model> {
       grip: 1.9,
     },
     tram: {
+      tyres: 'rail',
       ...coach({
         L: 8.2,
         W: 1.98,
@@ -585,6 +616,7 @@ function design(): Record<Kind, Model> {
       grip: 1.6,
     },
     scooter: {
+      tyres: 'scooter',
       ...scooter(),
       half: [0.3, 0.34, 0.95],
       centre: 0.62,
@@ -597,12 +629,4 @@ function design(): Record<Kind, Model> {
       grip: 2.4,
     },
   };
-}
-
-/** The hero car's alloy, normalised to unit radius and width; every vehicle shares it. */
-export function wheelGeometry(): BufferGeometry {
-  const g = unpack(carAsset.wheel);
-  g.computeBoundingBox();
-  const size = (g.boundingBox ?? new Box3()).getSize(new Vector3());
-  return g.scale(1 / size.x, 2 / size.y, 2 / size.z);
 }

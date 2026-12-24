@@ -1,24 +1,24 @@
 /** Owns every vehicle in the world, their shared wheels, and the moment ambient traffic becomes physical. */
 import type { World } from '@dimforge/rapier3d-compat';
-import { DynamicDrawUsage, Group, InstancedMesh, type Material, type Vector3 } from 'three/webgpu';
+import { Group, type Material, type Vector3 } from 'three/webgpu';
 
-import { MOVING } from '../core/geometry-builder';
-import { simplify } from '../core/lod';
-import { buildFleet, type Kind, wheelGeometry } from './fleet';
+import { buildFleet, type Kind } from './fleet';
 import { type Controls, IDLE, Vehicle } from './vehicle';
+import { WheelPool } from './wheels';
 
-const WHEELS = 260;
 /** Vehicles have dissolved into the distance by here, in metres. Trams are bigger and keep to a timetable. */
 export const CAR_REACH = 230;
 export const TRAM_REACH = 420;
 /** Wheels are too small to see sooner than the rest. */
 const WHEEL_REACH = 130;
+/** Beyond this, in metres, nobody can count the spokes. */
+const WHEEL_DETAIL = 22;
 
 export class Garage {
   readonly group = new Group();
   readonly all: Vehicle[] = [];
   private readonly fleet: ReturnType<typeof buildFleet>;
-  private readonly wheels: InstancedMesh;
+  private readonly wheels: WheelPool;
 
   constructor(
     private readonly world: World,
@@ -26,13 +26,7 @@ export class Garage {
     lite: boolean,
   ) {
     this.fleet = buildFleet(lite);
-    this.wheels = new InstancedMesh(simplify(wheelGeometry(), lite ? 0.3 : 0.5, 0.02), material, WHEELS);
-    this.wheels.instanceMatrix.setUsage(DynamicDrawUsage);
-    this.wheels.frustumCulled = false;
-    this.wheels.castShadow = true;
-    this.wheels.userData['reach'] = WHEEL_REACH;
-    this.wheels.layers.enable(MOVING);
-    this.group.add(this.wheels);
+    this.wheels = new WheelPool(this.group, material, WHEEL_REACH);
   }
 
   spawn(kind: Kind, x: number, y: number, z: number, heading: number, simulated: boolean): Vehicle {
@@ -95,7 +89,7 @@ export class Garage {
    * everything between the last two physics steps.
    */
   sync(dt: number, eye: Vector3, share = 1, part = 1) {
-    let slot = 0;
+    this.wheels.clear();
     for (const v of this.all) {
       v.sync(dt, part);
       const away = v.position.distanceTo(eye);
@@ -103,10 +97,8 @@ export class Garage {
       // never nearer on a slow machine: the shape of a car is easy to see, and the processor gains nothing
       v.mesh.geometry = away > 40 ? v.model.far : v.model.geometry;
       v.mesh.visible = from < 420;
-      if (from > WHEEL_REACH + 3) continue;
-      if (slot + 4 <= WHEELS) slot = v.writeWheels(this.wheels, slot);
+      if (from < WHEEL_REACH + 3) v.writeWheels(this.wheels, away < WHEEL_DETAIL);
     }
-    this.wheels.count = slot;
-    this.wheels.instanceMatrix.needsUpdate = true;
+    this.wheels.commit();
   }
 }

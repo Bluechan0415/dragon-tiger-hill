@@ -13,6 +13,7 @@ const SCOOTER: ConstructorParameters<typeof Vehicle>[1] = {
   name: '',
   zh: '',
   seat: [0, 0, 0],
+  tyres: 'road' as const,
   wheels: [
     { x: 0, y: 0.27, z: 0.74, r: 0.27, w: 0.12 },
     { x: 0, y: 0.27, z: -0.62, r: 0.27, w: 0.12 },
