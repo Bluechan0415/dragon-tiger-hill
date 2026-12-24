@@ -17,8 +17,14 @@ The research is a head start, not a specification. It was done quickly on 24 Dec
 
 - The five chapters can still be played from start to end. Move missions along with the places they use.
 - The game still runs smoothly on an ordinary laptop and on a phone. Measure before and after, and tell me what the changes cost.
-- Real shops, brands and people have no part in the story's crimes.
-- Everything you add may legally be used here, and is credited.
+- Shops and roads carry their real names, and all of them are innocent. They are where the story happens to pass, never part of it: no real shop, business or person commits, hides, supplies or profits from a crime, or is hinted to. Whatever the story needs for that is invented, and stands apart from the real shops.
+- What you add is licensed for this use and credited in `CREDITS.md`.
+
+## Finding assets
+
+You decide what to gather, from where, and what is good enough to use. Models, textures, photos, sounds, fonts, logos, data: look as widely as you like, replace anything the research picked, and judge each licence yourself. Nobody has to approve a choice. Note the source and licence, and move on.
+
+Some good sources, such as Kenney, refuse AI agents on their own site. Their assets are still welcome here. Get them through a mirror, a package, an official API or a dataset that allows it. If there is none, put the direct links in one list for the person running you, who can download them in a browser into `reports/downloads/`, and carry on with other work until they arrive.
 
 ## When it is finished
 
