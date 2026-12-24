@@ -14,7 +14,7 @@ import {
 
 import carAsset from '../../assets/car.json';
 import { unpack } from '../../core/geometry/baked';
-import { hex, Kit, type RGB, type Style, type V3 } from '../../core/geometry/geometry-builder';
+import { hex, GeometryBuilder, type RGB, type Style, type V3 } from '../../core/geometry/geometry-builder';
 import { simplify } from '../../core/geometry/lod';
 import type { WheelDesign } from './wheel-factory';
 
@@ -104,14 +104,14 @@ const arch = (z: number, y: number, r: number): [number, number][] =>
     const a = Math.PI - (i / 10) * Math.PI;
     return [z + Math.cos(a) * r, Math.max(y, 0.34 + Math.sin(a) * r)];
   });
-function beam(k: Kit, s: Style, a: V3, b: V3, w: number) {
+function beam(k: GeometryBuilder, s: Style, a: V3, b: V3, w: number) {
   const [p, q] = [new Vector3(...a), new Vector3(...b)];
   const len = p.distanceTo(q);
   const m = new Matrix4().lookAt(p, q, new Vector3(1, 0, 0)).setPosition(p.clone().add(q).multiplyScalar(0.5));
   const g = new CylinderGeometry(w / 2, w / 2, len, 6).rotateX(Math.PI / 2);
   k.add(s, g, m);
 }
-const finish = (k: Kit) => k.geo('body', 0, 0).build();
+const finish = (k: GeometryBuilder) => k.geo('body', 0, 0).build();
 
 interface CarSpec {
   L: number;
@@ -131,8 +131,8 @@ interface CarSpec {
   nose?: number;
   low?: number;
 }
-function car(o: CarSpec, extra: (k: Kit) => void): { geometry: BufferGeometry; wheels: Wheel[] } {
-  const k = new Kit(0);
+function car(o: CarSpec, extra: (k: GeometryBuilder) => void): { geometry: BufferGeometry; wheels: Wheel[] } {
+  const k = new GeometryBuilder(0);
   const h = o.L / 2;
   const low = o.low ?? 0.26;
   const r = o.wheel + 0.07;
@@ -241,7 +241,7 @@ interface BoxSpec {
 }
 /** Buses, minibuses, vans and trams: rounded boxes with glazed decks. */
 function coach(o: BoxSpec): { geometry: BufferGeometry; wheels: Wheel[] } {
-  const k = new Kit(0);
+  const k = new GeometryBuilder(0);
   const h = o.L / 2;
   const low = o.rails ? 0.42 : 0.32;
   const paint = body(o.paint, 0.34, 0.05);
@@ -341,7 +341,7 @@ function coach(o: BoxSpec): { geometry: BufferGeometry; wheels: Wheel[] } {
 }
 
 /** One side of the front mudguard: an outline of (radius, x) swept over the top of the wheel. */
-function guard(k: Kit, s: Style, ...outline: [number, number][]) {
+function guard(k: GeometryBuilder, s: Style, ...outline: [number, number][]) {
   const g = new LatheGeometry(
     outline.map(([r, x]) => new Vector2(r, x)),
     20,
@@ -351,7 +351,7 @@ function guard(k: Kit, s: Style, ...outline: [number, number][]) {
   k.add(s, g.rotateZ(-Math.PI / 2), at(0, 0.28, 0.74));
 }
 function scooter(): { geometry: BufferGeometry; wheels: Wheel[] } {
-  const k = new Kit(0);
+  const k = new GeometryBuilder(0);
   const paint = body('#1f8f72', 0.28, 0.1);
   k.add(
     paint,

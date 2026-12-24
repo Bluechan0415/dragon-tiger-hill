@@ -1,7 +1,7 @@
 /** HKU beyond the Main Building, plus Pinewood Battery on the hill and the cargo pier on the water. */
 import { CylinderGeometry, Matrix4, SphereGeometry, TorusGeometry } from 'three/webgpu';
 
-import { hex, type Kit, type Style } from '../../core/geometry/geometry-builder';
+import { hex, type GeometryBuilder, type Style } from '../../core/geometry/geometry-builder';
 import { rng } from '../../core/rng';
 import { addLight } from '../atmosphere/lightmap';
 import { railing, ramp, solid } from '../colliders';
@@ -43,14 +43,14 @@ export const SPOTS = {
 } as const;
 
 const glassPane = (c: string, alpha: number, glow = 0): Style => ({ mat: 'glass', c: hex(c), a: [alpha, 0, glow, 0] });
-const at = (k: Kit, x: number, y: number, z: number) => k.world(x, y, z);
-function pool(k: Kit, x: number, z: number, r: number, color: string, power = 0.8) {
+const at = (k: GeometryBuilder, x: number, y: number, z: number) => k.world(x, y, z);
+function pool(k: GeometryBuilder, x: number, z: number, r: number, color: string, power = 0.8) {
   const p = at(k, x, 0, z);
   addLight(p[0], p[2], r, color, power);
 }
 
 /** Black iron campus lamp with a warm globe. */
-function globeLamp(k: Kit, x: number, y: number, z: number, warm = '#ffc078') {
+function globeLamp(k: GeometryBuilder, x: number, y: number, z: number, warm = '#ffc078') {
   k.at(x, y, z, 0, () => {
     k.add(IRON, new CylinderGeometry(0.05, 0.09, 3.4, 8), move(0, 1.7, 0));
     k.add(IRON, new CylinderGeometry(0.16, 0.2, 0.4, 8), move(0, 0.2, 0));
@@ -59,7 +59,7 @@ function globeLamp(k: Kit, x: number, y: number, z: number, warm = '#ffc078') {
   addLight(x, z, 12, warm, 0.85);
 }
 
-function hungHingYing(k: Kit) {
+function hungHingYing(k: GeometryBuilder) {
   k.at(176, 55, 6, -Math.PI / 2, () => {
     k.box(BRICK, 0, 0, 0, 27, 9.4, 17, 'b');
     solid(k, 0, 0, 0, 27, 9.8, 17);
@@ -92,7 +92,7 @@ function hungHingYing(k: Kit) {
   });
 }
 
-function museum(k: Kit) {
+function museum(k: GeometryBuilder) {
   k.at(228, 43, -57, Math.PI, () => {
     k.box(BRICK, 0, 0, 0, 25, 13.2, 14, 'b');
     solid(k, 0, 0, 0, 25, 14, 14);
@@ -116,7 +116,7 @@ function museum(k: Kit) {
   });
 }
 
-function modernBlocks(k: Kit) {
+function modernBlocks(k: GeometryBuilder) {
   k.at(12, 56, 0, 0, () =>
     modern(k, {
       w: 46,
@@ -203,7 +203,7 @@ const green = (shade: number): Style => ({
 });
 
 /** What Kit's ventilation drawings turned into: planters under pink lamps, fed by a run of ducting. */
-function rooftopFarm(k: Kit) {
+function rooftopFarm(k: GeometryBuilder) {
   const y = 104;
   const tray = paint('#22282a', 0.7);
   const duct = paint('#b9c0c2', 0.35, 0.8);
@@ -248,7 +248,7 @@ function rooftopFarm(k: Kit) {
   }
 }
 
-function centennial(k: Kit) {
+function centennial(k: GeometryBuilder) {
   const terracotta = hex('#a9583a');
   const towers: [number, number, number, number, number][] = [
     [-164, 96, 30, 44, 38],
@@ -293,7 +293,7 @@ function centennial(k: Kit) {
   });
 }
 
-function streetAndPond(k: Kit) {
+function streetAndPond(k: GeometryBuilder) {
   k.box({ mat: 'paver', c: [0.94, 0.97, 1] }, -92, 55.22, 41, 278, 0.85, 20, 'b');
   solid(k, -92, 55.4, 41, 278, 0.67, 20);
   // the driveway cuts into the ground here, so the forecourt carries its own collision and a ramp for cars
@@ -397,7 +397,7 @@ function streetAndPond(k: Kit) {
 }
 
 /** Free-standing station entrances: glass boxes with a green sign. */
-function station(k: Kit, x: number, y: number, z: number, ry: number) {
+function station(k: GeometryBuilder, x: number, y: number, z: number, ry: number) {
   k.at(x, y, z, ry, () => {
     k.box(glassPane('#bfe9dc', 0.14, 0.1), 0, 0, 0, 7, 4, 5);
     k.box(paint('#dfe5e1', 0.35, 0.7), 0, 4, 0, 8.4, 0.35, 6.4);
@@ -431,7 +431,7 @@ function station(k: Kit, x: number, y: number, z: number, ry: number) {
   });
 }
 
-function battery(k: Kit) {
+function battery(k: GeometryBuilder) {
   const old: Style = { mat: 'concrete', c: hex('#8f8a72') };
   k.at(190, 162, 370, 0, () => {
     k.box({ mat: 'walk', c: [0.9, 0.88, 0.8] }, -4, 0.02, -12, 34, 0.06, 18, 'b');
@@ -534,7 +534,7 @@ function battery(k: Kit) {
     globeLamp(k, x, 162, z, '#ffb060');
 }
 
-function pier(k: Kit) {
+function pier(k: GeometryBuilder) {
   const r = rng(330);
   k.box({ mat: 'concrete', c: [0.72, 0.72, 0.7] }, 0, SEA_Y - 4, -333, 1040, 3.24 - SEA_Y + 4, 19, 'b');
   solid(k, 0, SEA_Y - 4, -333, 1040, 3.24 - SEA_Y + 4, 19);
@@ -586,7 +586,7 @@ function pier(k: Kit) {
   }
 }
 
-export function buildCampus(k: Kit) {
+export function buildCampus(k: GeometryBuilder) {
   k.at(98, 55, -28, Math.PI, () => mainBuilding(k));
   hungHingYing(k);
   museum(k);

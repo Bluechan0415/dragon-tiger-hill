@@ -86,7 +86,7 @@ const tmpV = new Vector3(),
   tmpT = new Matrix4();
 
 /** A pen with a transform stack that draws into chunked batches. */
-export class Kit {
+export class GeometryBuilder {
   private readonly geos = new Map<string, Geo>();
   private readonly stack: Matrix4[] = [new Matrix4()];
   constructor(private readonly chunk = 130) {}

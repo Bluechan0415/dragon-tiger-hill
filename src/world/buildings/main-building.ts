@@ -5,7 +5,7 @@
  */
 import { ExtrudeGeometry, Shape, Vector2 } from 'three/webgpu';
 
-import { hex, type Kit } from '../../core/geometry/geometry-builder';
+import { hex, type GeometryBuilder } from '../../core/geometry/geometry-builder';
 import { addLight } from '../atmosphere/lightmap';
 import { solid } from '../colliders';
 import {
@@ -34,13 +34,13 @@ const NORTH = 3.8;
 const HALL = 6.6;
 type Rect = [x0: number, x1: number, z0: number, z1: number];
 
-const block = (k: Kit, [x0, x1, z0, z1]: Rect, y0: number, y1: number, stone: boolean) => {
+const block = (k: GeometryBuilder, [x0, x1, z0, z1]: Rect, y0: number, y1: number, stone: boolean) => {
   const [cx, cz, w, d] = [(x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0];
   k.box(stone ? STONE : BRICK, cx, y0, cz, w, y1 - y0, d, 'tb', y0);
   solid(k, cx, y0, cz, w, y1 - y0, d);
 };
 
-function courtyard(k: Kit, [x0, x1, z0, z1]: Rect, seed: number) {
+function courtyard(k: GeometryBuilder, [x0, x1, z0, z1]: Rect, seed: number) {
   const cx = (x0 + x1) / 2;
   const cz = (z0 + z1) / 2;
   // the last number is how deep the corridor behind that side is
@@ -97,7 +97,7 @@ function courtyard(k: Kit, [x0, x1, z0, z1]: Rect, seed: number) {
   }
 }
 
-function northFront(k: Kit) {
+function northFront(k: GeometryBuilder) {
   for (const s of [-1, 1]) {
     const x0 = s < 0 ? -29 : 8.2;
     const x1 = s < 0 ? -8.2 : 29;
@@ -119,7 +119,7 @@ function northFront(k: Kit) {
   }
 }
 
-function plainSide(k: Kit, len: number, bays: number, seed: number) {
+function plainSide(k: GeometryBuilder, len: number, bays: number, seed: number) {
   const h = len / 2;
   const bay = len / bays;
   k.box(STONE, 0, 0, -0.2, len, G, 0.62, 'b');
@@ -136,7 +136,7 @@ function plainSide(k: Kit, len: number, bays: number, seed: number) {
   balustrade(k, -h, h, TOP + 1, -0.1, 0.55);
 }
 
-function cornerTower(k: Kit, x: number, z: number, seed: number) {
+function cornerTower(k: GeometryBuilder, x: number, z: number, seed: number) {
   k.at(x, 0, z, 0, () => {
     const w = 10.4;
     const h = 19.4;
@@ -164,7 +164,7 @@ function cornerTower(k: Kit, x: number, z: number, seed: number) {
   });
 }
 
-function clockTower(k: Kit) {
+function clockTower(k: GeometryBuilder) {
   k.at(0, TOP, -4.7, 0, () => {
     k.box(STONE, 0, 0, 0, 9.4, 7.4, 9.4, 'b');
     solid(k, 0, 0, 0, 9.4, 14, 9.4);
@@ -189,7 +189,7 @@ function clockTower(k: Kit) {
   });
 }
 
-function entrance(k: Kit) {
+function entrance(k: GeometryBuilder) {
   k.at(0, 0, 3.2, 0, () => {
     arcade(k, STONE, -7, 7, 0, 0, G, 3, 0.9, 3.1, true);
     for (const s of [-1, 1])
@@ -217,7 +217,7 @@ function entrance(k: Kit) {
   });
 }
 
-export function mainBuilding(k: Kit) {
+export function mainBuilding(k: GeometryBuilder) {
   // ground-floor rooms, either side of an entrance hall as wide as all three arches
   block(k, [-39, -HALL, -9.4, 0], 0, G, true);
   block(k, [HALL, 39, -9.4, 0], 0, G, true);

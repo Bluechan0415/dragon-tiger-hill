@@ -1,7 +1,7 @@
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 
 /** Collects static collision while the world is being drawn, then hands it to Rapier in one go. */
-import type { Kit } from '../core/geometry/geometry-builder';
+import type { GeometryBuilder } from '../core/geometry/geometry-builder';
 
 export interface BoxC {
   x: number;
@@ -21,8 +21,8 @@ const p = new Vector3(),
   s = new Vector3(),
   m = new Matrix4();
 
-/** Solid box in the kit's current local space (y is the base, like Kit.box). */
-export function solid(k: Kit, x: number, y: number, z: number, sx: number, sy: number, sz: number, ry = 0) {
+/** Solid box in the builder's current local space (y is the base, like GeometryBuilder.box). */
+export function solid(k: GeometryBuilder, x: number, y: number, z: number, sx: number, sy: number, sz: number, ry = 0) {
   m.makeRotationY(ry)
     .setPosition(x, y + sy / 2, z)
     .premultiply(k.m)

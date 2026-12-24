@@ -1,7 +1,7 @@
 /** Assembles every static part of the world. */
 import { DirectionalLight, Group, type Material, Mesh, type Scene, type Texture, Vector3 } from 'three/webgpu';
 
-import { Kit } from '../core/geometry/geometry-builder';
+import { GeometryBuilder } from '../core/geometry/geometry-builder';
 import { Detail } from '../core/rendering/detail';
 import type { Quality } from '../core/rendering/quality';
 import type { Graphics } from '../core/rendering/renderer';
@@ -58,21 +58,21 @@ export async function buildWorld(
       smooth: q.msaa > 0,
     }));
   const root = new Group();
-  const kit = new Kit();
+  const builder = new GeometryBuilder();
   progress(m.load_roads, 0.22);
   await breathe();
-  buildRoads(kit);
+  buildRoads(builder);
   progress(m.load_city, 0.36);
   await breathe();
-  buildCity(kit, q.trees > 0.5 ? 1 : 0);
-  buildVerges(kit);
-  buildEdge(kit);
+  buildCity(builder, q.trees > 0.5 ? 1 : 0);
+  buildVerges(builder);
+  buildEdge(builder);
   progress(m.load_main, 0.5);
   await breathe();
-  buildCampus(kit);
-  pressTerrain(kit.drawn());
-  commitRoofs(kit.drawn());
-  const town = kit.finish(mats, {
+  buildCampus(builder);
+  pressTerrain(builder.drawn());
+  commitRoofs(builder.drawn());
+  const town = builder.finish(mats, {
     cast: (name) => q.shadows > 0 && !NO_CAST.has(name),
     reach: lite ? { 0: 55, 1: 190 } : { 0: 160, 1: 520 },
     ...(lite ? { pack: lite.pack, cell: 1.6 } : {}),

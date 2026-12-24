@@ -34,7 +34,7 @@ import {
   type Texture,
 } from 'three/webgpu';
 
-import { Geo, hex, Kit, type Packer, type Style } from '../../core/geometry/geometry-builder';
+import { Geo, hex, GeometryBuilder, type Packer, type Style } from '../../core/geometry/geometry-builder';
 import { U } from '../../core/rendering/shared-uniforms';
 import { canvas } from '../../core/rendering/textures';
 import { rng } from '../../core/rng';
@@ -174,7 +174,7 @@ function waterMaterial(noise: Texture, sky: Texture) {
 
 const paint = (c: string, glow = 0): Style => ({ mat: 'prop', c: hex(c), a: [0.5, 0.1, glow, 0] });
 
-function boat(k: Kit, long: number, color: string, decks: number) {
+function boat(k: GeometryBuilder, long: number, color: string, decks: number) {
   k.box(paint('#1d2b2e'), 0, -0.6, 0, long, 1.6, 6.4);
   k.box(paint(color), 0, 1, 0, long * 0.96, 0.9, 6.5);
   for (let d = 0; d < decks; d++) {
@@ -195,7 +195,7 @@ function boat(k: Kit, long: number, color: string, decks: number) {
 }
 
 /** Hills behind Lung Fu Shan and suburbs either side, so no view ever runs out of world. */
-function horizonLand(k: Kit) {
+function horizonLand(k: GeometryBuilder) {
   const n = createNoise2D(rng(552));
   const height = (x: number, z: number) => {
     const edge = terrainY(
@@ -271,9 +271,9 @@ export class Harbour {
     const east = new Mesh(new PlaneGeometry(SPAN * 0.6, TALL * 0.8), far.material);
     east.position.set(1650, TALL * 0.4 - 2, -700);
     east.rotation.y = -Math.PI / 2.3;
-    const kit = new Kit(0);
-    const land = new Mesh(horizonLand(kit), mats['terrain']);
-    this.group.add(water, far, east, land, kit.finish(mats, how));
+    const builder = new GeometryBuilder(0);
+    const land = new Mesh(horizonLand(builder), mats['terrain']);
+    this.group.add(water, far, east, land, builder.finish(mats, how));
     const fleet: [number, string, number, number, number][] = [
       [30, '#1c5f4a', 2, -430, 5],
       [30, '#1c5f4a', 2, -520, -4.4],
@@ -281,7 +281,7 @@ export class Harbour {
       [18, '#b8862b', 1, -388, -3],
     ];
     for (const [i, [long, color, decks, z, speed]] of fleet.entries()) {
-      const bk = new Kit(0);
+      const bk = new GeometryBuilder(0);
       boat(bk, long, color, decks);
       const mesh = bk.finish(mats, how);
       this.boats.push({ mesh, z, speed, phase: i * 230 });

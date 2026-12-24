@@ -24,7 +24,7 @@ import {
 } from 'three/webgpu';
 
 import type { Vehicle } from '../../actors/vehicles/vehicle';
-import { hex, Kit, type Style, type V3 } from '../../core/geometry/geometry-builder';
+import { hex, GeometryBuilder, type Style, type V3 } from '../../core/geometry/geometry-builder';
 import { U } from '../../core/rendering/shared-uniforms';
 import { softenLamps } from '../../core/rendering/soft-lamps';
 import { tracer } from '../../logic/arms';
@@ -52,7 +52,7 @@ const glow = (color: [number, number, number], power: number) =>
 
 /** A jade seal: a crouching tiger carved on a square stamp, modelled from overlapping ellipsoids. */
 export function tigerGeometry() {
-  const k = new Kit(0);
+  const k = new GeometryBuilder(0);
   const jade: Style = { mat: 'body', c: hex('#2fb07e'), a: [0.14, 0.05, 0.42, 4] };
   const dark: Style = { ...jade, c: hex('#0b4532') };
   const m = new Matrix4();

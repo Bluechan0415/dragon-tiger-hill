@@ -2,7 +2,7 @@
 import { CylinderGeometry, Matrix4 } from 'three/webgpu';
 
 import type { RGB, Style } from '../../core/geometry/geometry-builder';
-import { hex, Kit } from '../../core/geometry/geometry-builder';
+import { hex, GeometryBuilder } from '../../core/geometry/geometry-builder';
 import type { Rng } from '../../core/rng';
 import { rng, clamp } from '../../core/rng';
 import { addLight } from '../atmosphere/lightmap';
@@ -96,7 +96,7 @@ const con: Style = { mat: 'concrete' },
 const cyl = (r0: number, r1: number, h: number, n = 12) => new CylinderGeometry(r0, r1, h, n);
 const T = (x: number, y: number, z: number) => new Matrix4().makeTranslation(x, y, z);
 
-function rooftop(k: Kit, r: Rng, w: number, d: number, y: number) {
+function rooftop(k: GeometryBuilder, r: Rng, w: number, d: number, y: number) {
   k.box(con, 0, y, d / 2 - 0.12, w, 1.1, 0.24);
   k.box(con, 0, y, -d / 2 + 0.12, w, 1.1, 0.24);
   k.box(con, w / 2 - 0.12, y, 0, 0.24, 1.1, d - 0.4);
@@ -129,11 +129,11 @@ let signN = 0;
 /** Least height of a hanging sign above the pavement. */
 const HEADROOM = 3;
 /** How far the street has climbed above a building's doorstep, at a spot in front of it. */
-function climb(k: Kit, x: number, z: number) {
+function climb(k: GeometryBuilder, x: number, z: number) {
   const p = k.world(x, 0, z);
   return groundY(p[0], p[2]) - p[1];
 }
-function verticalSign(k: Kit, r: Rng, x: number, low: number, z: number, idx?: number) {
+function verticalSign(k: GeometryBuilder, r: Rng, x: number, low: number, z: number, idx?: number) {
   const i = idx ?? (signN++ * 5 + 3) % 16,
     s = VERTICAL[i],
     h = r.range(4.2, 6.6),
@@ -169,7 +169,7 @@ function verticalSign(k: Kit, r: Rng, x: number, low: number, z: number, idx?: n
   addLight(p[0], p[2], 11, col, 0.62, { dx: p2[0] - p[0], dz: p2[2] - p[2], w: w / 2 });
 }
 
-function shopfront(town: Kit, r: Rng, w: number, d: number, first?: number) {
+function shopfront(town: GeometryBuilder, r: Rng, w: number, d: number, first?: number) {
   const n = Math.max(1, Math.round(w / 5.5)),
     sw = w / n;
   town.box(fac(hex('#8d877c'), r(), 0.96, 2, sw, 4.3, sw - 0.5, 3.1), 0, 0, 0, w, 4.3, d, 'tb');
@@ -181,7 +181,7 @@ function shopfront(town: Kit, r: Rng, w: number, d: number, first?: number) {
       z = d / 2 + 0.35;
     // on a steep street the uphill bays are half underground, so they are walls instead of shops
     const buried = Math.max(...[-sw / 2, sw / 2].map((e) => climb(town, x + e, d / 2 + 0.5))) > 0.9;
-    const k = buried ? new Kit() : town;
+    const k = buried ? new GeometryBuilder() : town;
     if (buried) town.box(con, x, 0, d / 2 + 0.1, sw, 4.3, 0.2);
     k.quad(
       { mat: 'sign', a: [r(), r.chance(0.07) ? 0.4 : 0, 1.7, 0] },
@@ -230,7 +230,7 @@ function shopfront(town: Kit, r: Rng, w: number, d: number, first?: number) {
   }
 }
 
-function tongLau(k: Kit, r: Rng, w: number, d: number, first?: number) {
+function tongLau(k: GeometryBuilder, r: Rng, w: number, d: number, first?: number) {
   const fl = r.int(4, 8),
     fh = 3.15,
     c = r.pick(WALLS),
@@ -301,7 +301,7 @@ function tongLau(k: Kit, r: Rng, w: number, d: number, first?: number) {
   return H;
 }
 /** Bamboo scaffolding with green netting: still the way it's done. */
-function scaffold(k: Kit, w: number, H: number, d: number) {
+function scaffold(k: GeometryBuilder, w: number, H: number, d: number) {
   const b: Style = { mat: 'prop', c: hex('#a98a45'), a: [0.8, 0, 0, 0] },
     z = d / 2 + 1.9,
     n = Math.floor(w / 1.5);
@@ -311,7 +311,7 @@ function scaffold(k: Kit, w: number, H: number, d: number) {
   k.sheet(net, [-w / 2, 5, z + 0.8], [w / 2, 5, z + 0.8], [w / 2, H, z + 0.8], [-w / 2, H, z + 0.8]);
 }
 
-function tower(k: Kit, r: Rng, w: number, d: number, floors: number, y0: number, lux = false) {
+function tower(k: GeometryBuilder, r: Rng, w: number, d: number, floors: number, y0: number, lux = false) {
   const c = r.pick(WALLS),
     seed = r(),
     pod = r.int(2, 4) * 3.6,
@@ -348,7 +348,7 @@ function tower(k: Kit, r: Rng, w: number, d: number, floors: number, y0: number,
   if (H > 95) k.box({ mat: 'neon', c: hex('#ff2a1a'), a: [0, 0, 7, 0] }, 0, H + 5.3, 0, 0.35, 0.35, 0.35);
   return H + 5;
 }
-function slab(k: Kit, r: Rng, w: number, d: number, floors: number) {
+function slab(k: GeometryBuilder, r: Rng, w: number, d: number, floors: number) {
   const c = r.pick(WALLS),
     seed = r(),
     fh = 2.95,
@@ -385,7 +385,7 @@ function slab(k: Kit, r: Rng, w: number, d: number, floors: number) {
   if (r.chance(0.6)) verticalSign(k, r, r.range(-0.4, 0.4) * w, 5.6, d / 2 + 0.9);
   return H;
 }
-function office(k: Kit, r: Rng, w: number, d: number, floors: number) {
+function office(k: GeometryBuilder, r: Rng, w: number, d: number, floors: number) {
   const c = r.pick([hex('#46606a'), hex('#5b6a68'), hex('#6d6a63'), hex('#3d5058')]),
     s = r(),
     fh = 3.7,
@@ -399,7 +399,7 @@ function office(k: Kit, r: Rng, w: number, d: number, floors: number) {
 
 export const CAFE = { x: 0, z: 0, ry: 0 };
 const low = () => 'low';
-export function buildCity(k: Kit, detail: number) {
+export function buildCity(k: GeometryBuilder, detail: number) {
   const r = rng(1842);
   const put = (x: number, z: number, ry: number, w: number, d: number, front: number, fn: () => number) => {
     let lo = 1e9;

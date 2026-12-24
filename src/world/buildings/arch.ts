@@ -10,7 +10,7 @@ import {
   Vector2,
 } from 'three/webgpu';
 
-import { hex, type Kit, type RGB, type Style } from '../../core/geometry/geometry-builder';
+import { hex, type GeometryBuilder, type RGB, type Style } from '../../core/geometry/geometry-builder';
 import { railing, solid } from '../colliders';
 import { fac } from './city';
 
@@ -40,7 +40,7 @@ const shaft = new CylinderGeometry(0.42, 0.5, 1, 18, 3);
 
 /** Straight wall in the local XY plane pierced by round-headed arches. The face looks towards +Z. */
 export function arcade(
-  k: Kit,
+  k: GeometryBuilder,
   s: Style,
   x0: number,
   x1: number,
@@ -74,7 +74,7 @@ export function arcade(
   }
 }
 
-export function balustrade(k: Kit, x0: number, x1: number, y: number, z: number, step = 0.42) {
+export function balustrade(k: GeometryBuilder, x0: number, x1: number, y: number, z: number, step = 0.42) {
   const mid = (x0 + x1) / 2;
   const len = x1 - x0;
   k.box(PLASTER, mid, y, z, len, 0.12, 0.26);
@@ -85,7 +85,7 @@ export function balustrade(k: Kit, x0: number, x1: number, y: number, z: number,
 }
 
 /** Ionic column: plinth, tapered shaft, volutes and abacus. */
-export function column(k: Kit, x: number, y: number, z: number, h: number, r = 0.42) {
+export function column(k: GeometryBuilder, x: number, y: number, z: number, h: number, r = 0.42) {
   const q = r / 0.42;
   k.box(PLASTER, x, y, z, 1.15 * q, 0.24, 1.15 * q);
   k.add(PLASTER, new CylinderGeometry(0.5 * q, 0.54 * q, 0.22, 18), move(x, y + 0.35, z));
@@ -104,7 +104,7 @@ export function column(k: Kit, x: number, y: number, z: number, h: number, r = 0
 
 /** A framed sash window with a parallax room behind it. */
 export function sash(
-  k: Kit,
+  k: GeometryBuilder,
   x: number,
   y: number,
   z: number,
@@ -138,7 +138,7 @@ export function sash(
 }
 
 /** Stepped cornice running along local X, projecting towards +Z. */
-export function cornice(k: Kit, x0: number, x1: number, y: number, z: number, scale = 1) {
+export function cornice(k: GeometryBuilder, x0: number, x1: number, y: number, z: number, scale = 1) {
   const mid = (x0 + x1) / 2;
   const len = x1 - x0;
   for (const [dy, h, d] of [
@@ -151,7 +151,7 @@ export function cornice(k: Kit, x0: number, x1: number, y: number, z: number, sc
 }
 
 /** Octagonal lantern with columns, dome and finial — the turrets of the Main Building. */
-export function turret(k: Kit, x: number, y: number, z: number, r: number, h: number, pole: number) {
+export function turret(k: GeometryBuilder, x: number, y: number, z: number, r: number, h: number, pole: number) {
   k.at(x, y, z, 0, () => {
     k.box(PLASTER, 0, 0, 0, r * 2.5, 0.5, r * 2.5);
     k.add(STONE, new CylinderGeometry(r, r, h, 8), move(0, 0.5 + h / 2, 0), (a, b, c) => [Math.atan2(a, c) * r, b]);
@@ -177,7 +177,7 @@ export function turret(k: Kit, x: number, y: number, z: number, r: number, h: nu
 }
 
 /** Hipped tile roof over a rectangle. */
-export function hipRoof(k: Kit, x0: number, x1: number, z0: number, z1: number, y: number, rise: number) {
+export function hipRoof(k: GeometryBuilder, x0: number, x1: number, z0: number, z1: number, y: number, rise: number) {
   const s: Style = { mat: 'roof' };
   const alongX = x1 - x0 > z1 - z0;
   const half = Math.min(x1 - x0, z1 - z0) / 2;
@@ -198,7 +198,7 @@ export function hipRoof(k: Kit, x0: number, x1: number, z0: number, z1: number, 
 }
 
 /** Flight of real steps from (0,0) up along -Z, with side walls. */
-export function steps(k: Kit, w: number, rise: number, run: number, s: Style = CONCRETE) {
+export function steps(k: GeometryBuilder, w: number, rise: number, run: number, s: Style = CONCRETE) {
   const n = Math.max(2, Math.round(rise / 0.17));
   for (let i = 0; i < n; i++) {
     const y = (rise * i) / n;
@@ -228,7 +228,7 @@ export interface ModernSpec {
   lit?: number;
 }
 /** Post-war and contemporary campus blocks: ribbon glazing, sun-breakers, planted roofs. */
-export function modern(k: Kit, o: ModernSpec) {
+export function modern(k: GeometryBuilder, o: ModernSpec) {
   const base = o.pilotis ?? 0;
   const body = fac(o.wall, o.seed, o.lit ?? 0.5, 3, ...o.cell);
   if (base) {

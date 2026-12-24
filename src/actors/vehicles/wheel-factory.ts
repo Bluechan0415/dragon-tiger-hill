@@ -13,7 +13,7 @@ import {
   Vector2,
 } from 'three/webgpu';
 
-import { hex, Kit, type RGB, type Style } from '../../core/geometry/geometry-builder';
+import { hex, GeometryBuilder, type RGB, type Style } from '../../core/geometry/geometry-builder';
 import { lerp } from '../../logic/math';
 
 type Finish = readonly [colour: RGB, rough: number, metal: number];
@@ -96,7 +96,13 @@ const blend = (a: Finish, b: Finish, t: number): Finish => [
 ];
 type Point = readonly [radius: number, x: number];
 /** Spins an outline around the axle. Outlines run from the inside of the vehicle over the tread to the outside. */
-function turn(k: Kit, finish: Finish, points: readonly Point[], around: number, shape?: (g: BufferGeometry) => void) {
+function turn(
+  k: GeometryBuilder,
+  finish: Finish,
+  points: readonly Point[],
+  around: number,
+  shape?: (g: BufferGeometry) => void,
+) {
   const g = new LatheGeometry(
     points.map(([r, x]) => new Vector2(r, x)),
     around,
@@ -115,7 +121,7 @@ function opening(d: Design, r: number) {
 const depth = (d: Design, r: number) => 0.4 - d.dish * (1 - (r / d.rim) ** 2);
 
 /** The tread and sides. Every other shoulder block is cut back, which leaves the outline a true circle. */
-function tyre(k: Kit, d: Design, around: number, fine: boolean) {
+function tyre(k: GeometryBuilder, d: Design, around: number, fine: boolean) {
   const drop = (x: number) => 1 - d.crown * 0.75 * x * x;
   const side: Point[] = [
     [d.rim, 0.43],
@@ -160,7 +166,7 @@ function tyre(k: Kit, d: Design, around: number, fine: boolean) {
   }
 }
 /** The lip of the rim, the inside of the barrel, and the disc or drum that closes it. */
-function rim(k: Kit, d: Design, around: number, open: boolean) {
+function rim(k: GeometryBuilder, d: Design, around: number, open: boolean) {
   turn(
     k,
     d.face,
@@ -206,7 +212,7 @@ function rim(k: Kit, d: Design, around: number, open: boolean) {
 }
 const CAP = 0.1;
 /** The middle of the face, from a radius inwards, and the cap that stands on it. */
-function hub(k: Kit, d: Design, from: number, around: number) {
+function hub(k: GeometryBuilder, d: Design, from: number, around: number) {
   const base = depth(d, CAP);
   turn(
     k,
@@ -223,7 +229,7 @@ function hub(k: Kit, d: Design, from: number, around: number) {
   );
 }
 /** The cast face, with a cap and nuts in the middle. */
-function face(k: Kit, d: Design) {
+function face(k: GeometryBuilder, d: Design) {
   const round = new Shape().absarc(0, 0, d.rim - 0.03, 0, Math.PI * 2);
   const [middle, half] = [(d.inner + d.outer) / 2, (d.outer - d.inner) / 2];
   for (let w = 0; w < d.windows; w++) {
@@ -259,7 +265,7 @@ function face(k: Kit, d: Design) {
   }
 }
 /** What the eye makes of the face at speed: at every radius, the average of the metal and of the gaps in it. */
-function smear(k: Kit, d: Design, around: number, rings: number) {
+function smear(k: GeometryBuilder, d: Design, around: number, rings: number) {
   for (let i = 0; i < rings; i++) {
     const [a, b] = [i / rings, (i + 1) / rings].map((t) => lerp(d.rim - 0.03, d.inner, t));
     const gap = (opening(d, (a + b) / 2) * d.windows) / Math.PI;
@@ -276,7 +282,7 @@ function smear(k: Kit, d: Design, around: number, rings: number) {
   hub(k, d, d.inner, around / 2);
 }
 /** Trams run on solid steel, with a flange on the inside that keeps them on the rails. */
-function rail(k: Kit, around: number) {
+function rail(k: GeometryBuilder, around: number) {
   turn(
     k,
     STEEL,
@@ -299,7 +305,7 @@ function rail(k: Kit, around: number) {
 /** Up close, up close at speed, and from a distance. */
 export type Detail = 'still' | 'fast' | 'far';
 export function createWheelGeometry(design: WheelDesign, detail: Detail): BufferGeometry {
-  const k = new Kit(0);
+  const k = new GeometryBuilder(0);
   const around = detail === 'far' ? 20 : 48;
   if (design === 'rail') rail(k, around);
   else {

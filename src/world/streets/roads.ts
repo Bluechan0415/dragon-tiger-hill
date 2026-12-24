@@ -1,7 +1,7 @@
 /** Carriageways, kerbs, retaining walls, the flyover, lamps, crossings — all swept from the survey. */
 import { CylinderGeometry, Matrix4 } from 'three/webgpu';
 
-import type { Kit, Style, V3, V4 } from '../../core/geometry/geometry-builder';
+import type { GeometryBuilder, Style, V3, V4 } from '../../core/geometry/geometry-builder';
 import { hex } from '../../core/geometry/geometry-builder';
 import { rng } from '../../core/rng';
 import { banks } from '../../logic/banks';
@@ -107,7 +107,7 @@ function ease(p: V3, limits: readonly Limit[], high: number) {
 }
 /** Lays one two-metre length of a road, cut exactly along the edges of whatever it has to give way to. */
 function surface(
-  k: Kit,
+  k: GeometryBuilder,
   r: Road,
   i: number,
   mat: 'road' | 'walk',
@@ -246,7 +246,7 @@ for (let a = 0; a < ROADS.length; a++)
 const LAMPS: { x: number; y: number; z: number; ry: number; h: number; warm: boolean }[] = [];
 
 /** Paint on a road, bent over every change of slope. `z` runs along the road from sample `c`. */
-function painter(k: Kit, r: Road, c: number) {
+function painter(k: GeometryBuilder, r: Road, c: number) {
   const height = (z: number) => {
     const q = Math.max(0, Math.min(r.n - 1.001, c + z / STEP));
     const i = Math.floor(q);
@@ -281,7 +281,7 @@ const lift = (p: V3, y: number): V3 => [p[0], p[1] + y, p[2]];
 const underFlyover = (p: V3) =>
   roadsNear(p[0], p[2], 12, true).some((n) => Math.abs(n.y - p[1]) < 4 && n.d < n.road.hw + 1.4);
 /** Retaining walls uphill and railings downhill, wherever the road is cut into the slope. */
-function hillside(k: Kit, r: Road, s: number) {
+function hillside(k: GeometryBuilder, r: Road, s: number) {
   const e = verge(r) + 0.3;
   const rise = Array.from({ length: r.n }, (_, i) => {
     const p = at(r, i, s * e);
@@ -350,7 +350,7 @@ function carriageway(r: Road, [x, y, z]: V3): V3 {
 }
 
 /** Closes the side of a raised surface, seen from either direction. */
-function skirt(k: Kit, a: V3, b: V3, deep: number, kerb: boolean) {
+function skirt(k: GeometryBuilder, a: V3, b: V3, deep: number, kerb: boolean) {
   const st: Style = kerb ? { mat: 'concrete', c: [0.82, 0.8, 0.77] } : { mat: 'concrete' };
   const long = Math.hypot(b[0] - a[0], b[2] - a[2]);
   if (long < 0.01) return;
@@ -362,7 +362,7 @@ function skirt(k: Kit, a: V3, b: V3, deep: number, kerb: boolean) {
 }
 
 /** Paves what is left between a street and its buildings. Runs after the city, so it can stop at their walls. */
-export function buildVerges(k: Kit) {
+export function buildVerges(k: GeometryBuilder) {
   for (const r of ROADS.filter((q) => q.walk > 2.3))
     for (const s of [-1, 1]) {
       const [a, b] = [s * verge(r), s * (verge(r) + VERGE)];
@@ -385,7 +385,7 @@ export function buildVerges(k: Kit) {
     }
 }
 
-export function buildRoads(k: Kit) {
+export function buildRoads(k: GeometryBuilder) {
   const r0 = rng(42),
     post: Style = { mat: 'prop', c: hex('#5d6a66'), a: [0.55, 0.6, 0, 0] };
   for (const r of ROADS) {
@@ -593,7 +593,7 @@ export function buildRoads(k: Kit) {
 }
 
 /** The fence along the edge of the map, from one road closure to the next. Runs after the city, so it can stop at walls. */
-export function buildEdge(k: Kit) {
+export function buildEdge(k: GeometryBuilder) {
   const steel: Style = { mat: 'prop', c: hex('#55695c'), a: [0.5, 0.6, 0, 0] };
   const [TALL, GAP] = [2.4, 3];
   const { minX, maxX, maxZ } = EDGE;

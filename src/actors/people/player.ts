@@ -2,7 +2,7 @@
 import { ColliderDesc, type Collider, type KinematicCharacterController, type World } from '@dimforge/rapier3d-compat';
 import { Group, Matrix4, Mesh, type Material, Vector3, CylinderGeometry, SphereGeometry } from 'three/webgpu';
 
-import { hex, Kit, MOVING, type Style } from '../../core/geometry/geometry-builder';
+import { hex, GeometryBuilder, MOVING, type Style } from '../../core/geometry/geometry-builder';
 import { EVERYTHING, GROUP, groups } from '../../core/physics';
 import { fallDamage, glide, type Flight } from '../../logic/glide';
 import { damp, wrapPi } from '../../logic/math';
@@ -23,7 +23,7 @@ export interface Weather {
 
 /** Kit's umbrella: eight jade panels and a hooked handle. */
 function umbrella(material: Material) {
-  const k = new Kit(0);
+  const k = new GeometryBuilder(0);
   for (let i = 0; i < 8; i++)
     k.add(
       { mat: 'body', c: hex(i % 2 ? '#1f8f72' : '#e9dcbc'), a: [0.6, 0, 0.05, 0] },
