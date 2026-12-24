@@ -158,6 +158,22 @@ test('settings from an old or broken version are put right', async ({ page, play
   expect(await play.run(0.2)).toMatchObject({ phase: 'scene' });
 });
 
+test('a car that is cleared away leaves no shape behind in the physics', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  const left = await page.evaluate(() => {
+    const { game } = window;
+    const { colliders } = game.physics;
+    const car = game.vehicleRegistry.spawn('taxi', 128, 56, -30, 1, true);
+    const parked = colliders.len();
+    game.vehicleRegistry.remove(car);
+    game.physics.step();
+    return { gone: parked - colliders.len(), stale: colliders.len() - colliders.raw.len() };
+  });
+  expect(left.gone).toBeGreaterThan(0);
+  expect(left.stale).toBe(0);
+});
+
 test('the right button aims while the left one shoots', async ({ page, play }) => {
   await play.open();
   await play.start();

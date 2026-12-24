@@ -78,6 +78,12 @@ export function collisionMesh() {
 export async function createPhysics(): Promise<PhysicsWorld> {
   await init();
   const world = new World({ x: 0, y: -16, z: 0 });
+  // After every step Rapier walks every body and collider, one WebAssembly call each, to pick up what a torn soft body
+  // leaves behind. There are none, so it is only worth it once something has been removed.
+  const tidy = world.mapNewSoftBodies.bind(world);
+  world.mapNewSoftBodies = () => {
+    if (world.colliders.len() !== world.colliders.raw.len()) tidy();
+  };
   const g = groups(GROUP.world, EVERYTHING);
   const fixed = (d: ColliderDesc, soft = false) =>
     world.createCollider(d.setCollisionGroups(soft ? groups(GROUP.prop, EVERYTHING) : g).setFriction(0.9));
