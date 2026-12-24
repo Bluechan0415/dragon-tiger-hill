@@ -10,7 +10,7 @@ Hong Kong street nameplates are white enamel with a black border, and the ones a
 | -------- | --------- | ---------------------------------------------------- |
 | `enamel` | `#f3f3ee` | plate faces, text over the scene                     |
 | `soot`   | `#15120f` | plate borders and text                               |
-| `tram`   | `#0e5a45` | health, selected tabs, positive results              |
+| `tram`   | `#0e5a45` | switches, sliders and ticks in the pause menu        |
 | `taxi`   | `#c3201a` | the signal badge, arrest, damage                     |
 | `sodium` | `#ffb454` | objectives in the world, on the map and in the title |
 | `led`    | `#ff3b22` | the speed display only, as on a green minibus        |
@@ -24,5 +24,5 @@ Type is Barlow Semi Condensed for the interface, chosen because it descends from
 - The signal badge landing is the one moment of unprompted motion.
 - The sights are four soot-edged ticks that turn `taxi` red over someone who can be hit. The gun and its rounds sit bottom right, in the same type as the speed.
 - Touch targets are at least 52px with 10px between them, inside the safe area.
-- Chinese and English always appear together on plates.
+- Chinese and English appear together on the title and on street nameplates. Everything else is in the chosen language.
 - React components contain no effects. Canvas and gesture code attaches through ref callbacks that return their own cleanup.

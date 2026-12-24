@@ -12,7 +12,7 @@ An open-world crime story on and around the University of Hong Kong. Kit Mak is 
 
 ## Play
 
-Open `Dragon Tiger Hill.html` in a current browser. It is one file and works without a connection. Chrome, Edge and Safari use WebGPU where they can; other browsers use WebGL 2. Add `?webgl` to the address to force WebGL 2.
+Open `Dragon Tiger Hill.html` in a current browser. It is one file and works without a connection. It uses WebGPU if the browser has it, and WebGL 2 if not. Add `?webgl` to the address to force WebGL 2.
 
 |                                | Keyboard and mouse      | Gamepad                              |
 | ------------------------------ | ----------------------- | ------------------------------------ |
@@ -71,4 +71,4 @@ Cloudflare refuses any file over 25 MiB, so it cannot host the single file.
 
 AGPL-3.0-or-later. Assets by other people are listed in [CREDITS.md](CREDITS.md).
 
-This is a private, non-commercial project. It is not connected with the University of Hong Kong or with any other game. The story borrows its subject from Hong Kong news about cannabis cases. Every person, shop and event in it is made up.
+This is a personal, non-commercial project. It is not connected with the University of Hong Kong or with any other game. The story borrows its subject from Hong Kong news about cannabis cases. Every person, shop and event in it is made up.
