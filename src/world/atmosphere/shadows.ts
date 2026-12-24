@@ -29,11 +29,13 @@ const close = uniform(1);
  * that cannot change it. The simple maps of the lite tiers are read faster than that question is answered.
  */
 export function castShadows({ sun, wide, movers }: Lamps, soft: boolean) {
-  const where = soft
-    ? If
-    : (_: unknown, read: () => void) => {
-        read();
-      };
+  // Firefox refuses to compare depths inside a branch, and three.js cannot switch that check off there
+  const where =
+    soft && !navigator.userAgent.includes('Firefox')
+      ? If
+      : (_: unknown, read: () => void) => {
+          read();
+        };
   // made once and shared: inside the function every material would get, and keep, maps of its own
   const [near, far] = [shadow(sun, sun.shadow), shadow(wide, wide.shadow)];
   const moving = movers && shadow(movers, movers.shadow);
