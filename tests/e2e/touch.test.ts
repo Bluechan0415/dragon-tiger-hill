@@ -1,4 +1,5 @@
 import { expect, test } from './play';
+import { layOn, range, view } from './sniper';
 
 test('touch controls are thumb-sized and clear of the display', async ({ page, play }) => {
   await play.open();
@@ -95,4 +96,26 @@ test('the camera on a phone points to its photo button', async ({ page, play }) 
   await expect(page.getByText('再撳右下角影相')).toBeVisible();
   await expect(page.getByText('Space')).toBeHidden();
   await play.draw('camera');
+});
+
+test('one tap puts the sniper rifle to the eye, and another takes it away', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  await range(page);
+  const scope = page.getByRole('button', { name: '開鏡' });
+  await scope.dispatchEvent('pointerdown');
+  await play.run(2);
+  await expect(page.locator('.scope')).toBeVisible();
+  expect(await layOn(page)).toBeGreaterThan(140);
+  expect((await view(page)).fov).toBeLessThan(16);
+  const fire = page.getByRole('button', { name: '開槍' });
+  await fire.dispatchEvent('pointerdown');
+  await play.run(0.1);
+  await fire.dispatchEvent('pointerup');
+  expect((await view(page)).felled).toBe(true);
+  await scope.dispatchEvent('pointerdown');
+  await play.run(2);
+  await expect(page.locator('.scope')).toBeHidden();
+  expect((await view(page)).fov).toBeGreaterThan(50);
 });

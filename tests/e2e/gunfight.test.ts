@@ -1,5 +1,6 @@
 /** What first-time players tripped over: beams for bullets, shots through walls, aiming, an empty gun and sudden arrests. */
 import { expect, type Play, test } from './play';
+import { layOn, range, view } from './sniper';
 
 /** The forecourt: open, level ground with nobody's story in the way. */
 const ready = async (play: Play) => {
@@ -301,4 +302,22 @@ test('the shots you see go round a corner the muzzle cannot see past', async ({ 
   // some places have to be hidden from the muzzle, or the test shows nothing
   expect(seen.hidden).toBeGreaterThan(0);
   expect(seen.through).toBe(0);
+});
+
+test('the scope narrows the view, and reaches a man far down the street', async ({ page, play }) => {
+  await ready(play);
+  await range(page);
+  await page.mouse.down({ button: 'right' });
+  await play.run(2);
+  await expect(page.locator('.scope')).toBeVisible();
+  expect(await layOn(page)).toBeGreaterThan(140);
+  expect((await view(page)).fov).toBeLessThan(16);
+  await page.mouse.down();
+  await play.run(0.1);
+  await page.mouse.up();
+  expect((await view(page)).felled).toBe(true);
+  await page.mouse.up({ button: 'right' });
+  await play.run(2);
+  await expect(page.locator('.scope')).toBeHidden();
+  expect((await view(page)).fov).toBeGreaterThan(50);
 });
