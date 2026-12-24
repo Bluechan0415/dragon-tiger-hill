@@ -13,6 +13,7 @@ import {
   UnsignedByteType,
 } from 'three/webgpu';
 
+import { DISPLAYS, type Display } from '../../logic/shops';
 import { rng } from '../rng';
 import { context2d } from './canvas';
 import { canvas, type Surfaces } from './textures';
@@ -158,109 +159,132 @@ const shop = (inside: (s: Sheet, r: Rand) => void) => (s: Sheet, r: Rand) => {
   s.wall(grey(120), 0, N - 14, N, 14);
 };
 
-const TINS = ['#b8443a', '#d8b04a', '#3f7a68', '#e6dcc6', '#a65a34', '#5d7fa0'];
-/** Each card goes into the phone texture array and the desktop room's back wall. */
-function trade(index: number) {
-  return (s: Sheet, r: Rand) => {
-    const rect = s.glass;
-    const warm = index === 5 || index === 7 || index === 8;
-    rect(warm ? '#694335' : '#b8c8c6', 0, 0, 256, 256, 0.45);
-    rect(warm ? '#ffe0a4' : '#fffdec', 32, 7, 192, 7, 1);
-    rect('#606365', 0, 195, 256, 61, 0.15);
-    if (index === 3) {
-      for (let x = 6; x < 244; x += 20)
-        for (let y = 26; y < 160; y += 20) {
-          rect('#442f21', x, y, 19, 19, 0.55);
-          rect('#dec486', x + 6, y + 9, 7, 2, 0.8);
-        }
-      for (let x = 10; x < 240; x += 35) {
-        rect('#c68240', x, 119, 27, 40, 0.65);
-        rect('#d9ddd4', x, 115, 27, 5, 0.7);
-        rect('#ffdf8e', x + 3, 130, 19, 10, 0.7);
-      }
-    } else if (index === 4 || index === 5) {
-      for (let x = 10; x < 225; x += 60) {
-        rect(index === 4 ? '#b83422' : '#242824', x, 24, 55, 60, 0.68);
-        for (let i = 0; i < 6; i++) rect('#f5e6cb', x + 6, 32 + i * 7, r.int(16, 40), 2, 0.86);
-        rect('#302c29', x + 10, 112, 32, 25, 0.3);
-      }
-    } else if (index === 7) {
-      for (let x = 22; x < 247; x += 41) {
-        rect('#494443', x, 10, 2, 46, 0.4);
-        rect('#c84921', x - 13, 41, 28, 13, 0.95);
-        rect('#ffcd5b', x - 12, 54, 26, 4, 1);
-        rect('#612f1a', x - 4, 72, 8, 22, 0.7);
-        rect('#a83e13', x - 12, 89, 24, 48, 0.78);
-        rect('#eb8e34', x - 9, 91, 6, 38, 0.9);
-      }
-    } else if (index === 8) {
-      for (let y = 46; y < 210; y += 33) {
-        rect('#403630', 0, y, 256, 6, 0.35);
-        for (let x = 8; x < 230; x += 28) {
-          rect('#c77126', x, y - 13, 24, 13, 0.72);
-          rect('#ffbb51', x + 4, y - 17, 16, 7, 0.9);
-        }
-      }
-    } else if (index === 9) {
-      for (let x = 18; x < 220; x += 72) {
-        rect('#545e63', x, 43, 63, 105, 0.4);
-        rect('#abc8cc', x + 6, 54, 51, 39, 0.85);
-        rect('#212a2c', x + 18, 112, 29, 4, 0.2);
-      }
-    } else if (index === 10) {
-      for (let x = 4; x < 240; x += 42)
-        for (let y = 20; y < 208; y += 44) {
-          rect(r.chance(0.5) ? '#fff5cd' : '#feede4', x, y, 38, 40, 0.8);
-          rect('#d04230', x + 4, y + 5, 30, 5, 0.8);
-          rect('#828984', x + 4, y + 14, 13, 15, 0.4);
-          for (let q = 0; q < 4; q++) rect('#666863', x + 20, y + 14 + q * 4, 14, 2, 0.5);
-        }
-    } else if (index === 11) {
-      for (let x = 16; x < 230; x += 78) {
-        rect('#f8f4db', x, 22, 58, 118, 0.88);
-        rect('#88968a', x + 4, 28, 50, 106, 0.68);
-        rect('#372c26', x, 110, 58, 54, 0.45);
-      }
-    } else if (index === 13) {
-      for (let x = 6; x < 240; x += 62)
-        for (let y = 28; y < 180; y += 50) {
-          rect('#231e1d', x, y, 59, 46, 0.35);
-          rect(r.pick(['#5277a0', '#4bb7ad', '#b35b5d']), x + 4, y + 5, 51, 36, 0.8);
-        }
-    } else {
-      rect('#383a39', 0, 0, 256, 256, 0.26);
-      rect('#fcd398', 48, 12, 160, 5, 0.8);
-      for (let i = 0; i < 6; i++) {
-        rect('#a03827', 12, 90 + i * 16, 96, 14, 0.5);
-        rect('#ddddcf', 60, 92 + i * 16, 40, 3, 0.7);
-        rect('#181b19', 142, 55 + i * 25, 95, 22, 0.36);
-        rect('#595b58', 148, 58 + i * 25, 87, 3, 0.4);
-      }
-    }
-    if (index < 8 || index === 9) {
-      rect(warm ? '#8b5031' : '#e5e1cf', 0, 152, 256, 53, 0.57);
-      rect('#f8ead7', 0, 152, 256, 5, 0.75);
-    }
-  };
+interface Premises {
+  /** Red-brown walls under a yellow light, where food is cooked. */
+  warm?: boolean;
+  counter?: boolean;
 }
-const CARDS = [
-  shelves(TINS, 7),
-  shelves(['#c3564a', '#e0b85a', '#6a9a86', '#f0e6d0'], 9),
+/** The room behind a trade: a wall, a strip light and a floor, then what it sells, then the counter in front. */
+const premises =
+  ({ warm = false, counter = false }: Premises, goods: (s: Sheet, r: Rand) => void) =>
+  (s: Sheet, r: Rand) => {
+    s.glass(warm ? '#694335' : '#b8c8c6', 0, 0, N, N, 0.45);
+    s.glass(warm ? '#ffe0a4' : '#fffdec', 32, 7, N - 64, 7, 1);
+    s.glass('#606365', 0, 195, N, 61, 0.15);
+    goods(s, r);
+    if (!counter) return;
+    s.glass(warm ? '#8b5031' : '#e5e1cf', 0, 152, N, 53, 0.57);
+    s.glass('#f8ead7', 0, 152, N, 5, 0.75);
+  };
+/** A wall of small drawers, and jars on the counter. */
+const medicine = premises({ counter: true }, (s) => {
+  for (let x = 6; x < 244; x += 20)
+    for (let y = 26; y < 160; y += 20) {
+      s.glass('#442f21', x, y, 19, 19, 0.55);
+      s.glass('#dec486', x + 6, y + 9, 7, 2, 0.8);
+    }
+  for (let x = 10; x < 240; x += 35) {
+    s.glass('#c68240', x, 119, 27, 40, 0.65);
+    s.glass('#d9ddd4', x, 115, 27, 5, 0.7);
+    s.glass('#ffdf8e', x + 3, 130, 19, 10, 0.7);
+  }
+});
+/** Menu boards over the machines. */
+const menus = (warm: boolean, board: string) =>
+  premises({ warm, counter: true }, (s, r) => {
+    for (let x = 10; x < 225; x += 60) {
+      s.glass(board, x, 24, 55, 60, 0.68);
+      for (let i = 0; i < 6; i++) s.glass('#f5e6cb', x + 6, 32 + i * 7, r.int(16, 40), 2, 0.86);
+      s.glass('#302c29', x + 10, 112, 32, 25, 0.3);
+    }
+  });
+/** Geese on hooks, each under a lamp. */
+const roastMeat = premises({ warm: true, counter: true }, (s) => {
+  for (let x = 22; x < 247; x += 41) {
+    s.glass('#494443', x, 10, 2, 46, 0.4);
+    s.glass('#c84921', x - 13, 41, 28, 13, 0.95);
+    s.glass('#ffcd5b', x - 12, 54, 26, 4, 1);
+    s.glass('#612f1a', x - 4, 72, 8, 22, 0.7);
+    s.glass('#a83e13', x - 12, 89, 24, 48, 0.78);
+    s.glass('#eb8e34', x - 9, 91, 6, 38, 0.9);
+  }
+});
+const bakery = premises({ warm: true }, (s) => {
+  for (let y = 46; y < 210; y += 33) {
+    s.glass('#403630', 0, y, N, 6, 0.35);
+    for (let x = 8; x < 230; x += 28) {
+      s.glass('#c77126', x, y - 13, 24, 13, 0.72);
+      s.glass('#ffbb51', x + 4, y - 17, 16, 7, 0.9);
+    }
+  }
+});
+/** Cash machines. */
+const bank = premises({ counter: true }, (s) => {
+  for (let x = 18; x < 220; x += 72) {
+    s.glass('#545e63', x, 43, 63, 105, 0.4);
+    s.glass('#abc8cc', x + 6, 54, 51, 39, 0.85);
+    s.glass('#212a2c', x + 18, 112, 29, 4, 0.2);
+  }
+});
+/** Flats for sale, on cards that cover the window. */
+const agency = premises({}, (s, r) => {
+  for (let x = 4; x < 240; x += 42)
+    for (let y = 20; y < 208; y += 44) {
+      s.glass(r.chance(0.5) ? '#fff5cd' : '#feede4', x, y, 38, 40, 0.8);
+      s.glass('#d04230', x + 4, y + 5, 30, 5, 0.8);
+      s.glass('#828984', x + 4, y + 14, 13, 15, 0.4);
+      for (let line = 0; line < 4; line++) s.glass('#666863', x + 20, y + 14 + line * 4, 14, 2, 0.5);
+    }
+});
+/** Lit mirrors and chairs. */
+const salon = premises({}, (s) => {
+  for (let x = 16; x < 230; x += 78) {
+    s.glass('#f8f4db', x, 22, 58, 118, 0.88);
+    s.glass('#88968a', x + 4, 28, 50, 106, 0.68);
+    s.glass('#372c26', x, 110, 58, 54, 0.45);
+  }
+});
+/** Screens that are all switched on. */
+const electronics = premises({}, (s, r) => {
+  for (let x = 6; x < 240; x += 62)
+    for (let y = 28; y < 180; y += 50) {
+      s.glass('#231e1d', x, y, 59, 46, 0.35);
+      s.glass(r.pick(['#5277a0', '#4bb7ad', '#b35b5d']), x + 4, y + 5, 51, 36, 0.8);
+    }
+});
+/** Tool drawers and shelves in a dark garage. */
+const workshop = premises({}, (s) => {
+  s.glass('#383a39', 0, 0, N, N, 0.26);
+  s.glass('#fcd398', 48, 12, 160, 5, 0.8);
+  for (let i = 0; i < 6; i++) {
+    s.glass('#a03827', 12, 90 + i * 16, 96, 14, 0.5);
+    s.glass('#ddddcf', 60, 92 + i * 16, 40, 3, 0.7);
+    s.glass('#181b19', 142, 55 + i * 25, 95, 22, 0.36);
+    s.glass('#595b58', 148, 58 + i * 25, 87, 3, 0.4);
+  }
+});
+
+/** Each card is a layer of the phone's texture and the back wall of the desktop's shops. */
+const CARD_OF: Record<Display, (s: Sheet, r: Rand) => void> = {
+  convenience: shelves(['#b8443a', '#d8b04a', '#3f7a68', '#e6dcc6', '#a65a34', '#5d7fa0'], 7),
+  supermarket: shelves(['#c3564a', '#e0b85a', '#6a9a86', '#f0e6d0'], 9),
   pharmacy,
-  trade(3),
-  trade(4),
-  trade(5),
+  medicine,
+  'fast-food': menus(false, '#b83422'),
+  coffee: menus(true, '#242824'),
   teahouse,
-  trade(7),
-  trade(8),
-  trade(9),
-  trade(10),
-  trade(11),
+  'roast-meat': roastMeat,
+  bakery,
+  bank,
+  agency,
+  salon,
   clothes,
-  trade(13),
-  trade(14),
-  shutter('#80908c'),
-];
+  electronics,
+  workshop,
+  shutter: shutter('#80908c'),
+};
+const CARDS = DISPLAYS.map((display) => CARD_OF[display]);
+/** All cards on one sheet, four to a row. */
 export function shopTexture() {
   return canvas(1024, 1024, (g) => {
     const r = rng(2019);

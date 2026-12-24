@@ -14,7 +14,7 @@ export const isLadder = (road: string) => LADDER_STREETS.has(road);
 export const along = (road: string, x: number, z: number) => (isLadder(road) ? z : x);
 
 /** The interiors seen through shop windows, in the order they are painted. */
-const DISPLAYS = [
+export const DISPLAYS = [
   'convenience',
   'supermarket',
   'pharmacy',
@@ -32,7 +32,7 @@ const DISPLAYS = [
   'workshop',
   'shutter',
 ] as const;
-type Display = (typeof DISPLAYS)[number];
+export type Display = (typeof DISPLAYS)[number];
 export const displayIndex = (display: Display) => DISPLAYS.indexOf(display);
 export const SHUTTER = displayIndex('shutter');
 
