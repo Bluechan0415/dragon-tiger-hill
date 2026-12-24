@@ -150,13 +150,20 @@ const bot = await game.page.evaluateHandle(() => {
         i.pressed.enter = tapped && Math.abs(me.vehicle.speed) < 8;
         i.held.jump = true;
       } else if (foe) {
-        const at = foe.person.root.position;
+        // out of bullets: do what the game says, take them from whoever is down, or kick the next one down
+        const { loaded, spare } = g.combat.arms;
+        const dry = !Object.values(loaded).some(Boolean) && !Object.values(spare).some(Boolean);
+        const fallen = g.gunmen.list.find((f) => f.down >= 0 && !f.looted);
+        const at = (dry && fallen ? fallen : foe).person.root.position;
         const d = at.distanceTo(me.position);
         look(i, at);
         g.input.precise = false;
         const hurt = g.stats().health < 45;
         // close in until there is a clear shot, then keep moving sideways while firing
-        if (g.combat.sight.foe && d < 26) {
+        if (dry) {
+          walk(i, at, true);
+          i.pressed.kick = !fallen && d < 1.8 && tapped;
+        } else if (g.combat.sight.foe && d < 26) {
           const side = Math.floor(state.t / 1.7) % 2 ? 1 : -1;
           i.x = side;
           i.y = hurt ? -0.7 : 0.1;
@@ -253,6 +260,9 @@ const bot = await game.page.evaluateHandle(() => {
         progress: director.run?.progress ?? 0,
         car: player.vehicle?.kind ?? '',
         health: Math.round(g.stats().health),
+        rounds: Object.values(g.combat.arms.loaded)
+          .concat(Object.values(g.combat.arms.spare))
+          .reduce((a, b) => a + b, 0),
         downs: state.downs,
         last: state.last,
       };
@@ -280,7 +290,7 @@ const play = async (chapter: number, was: Progress): Promise<boolean> => {
     const [x, y, z] = [now.x, now.y, now.z].map(Math.round);
     say(
       `  ${clock}s ${now.kind} ${now.progress} at ${x},${y},${z} ${now.car || now.mode} ${Math.round(now.speed)} m/s ` +
-        `hp ${now.health} foes ${now.gunmen} heat ${now.level} police ${now.police} cars ${now.cars}`,
+        `hp ${now.health} rounds ${now.rounds} foes ${now.gunmen} heat ${now.level} police ${now.police} cars ${now.cars}`,
     );
   }
   if (spent === 6 && !over)
