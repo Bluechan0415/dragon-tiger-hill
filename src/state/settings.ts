@@ -3,25 +3,28 @@ import { z } from 'zod';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-import type { Tier } from '../core/rendering/quality';
 import { FRESH, parseSave, type Save } from '../logic/save';
-import { baseLocale, type Locale, locales } from '../paraglide/runtime';
+import { baseLocale, locales } from '../paraglide/runtime';
 
-export interface Settings {
-  tier: Tier | 'auto';
-  music: number;
-  effects: number;
-  sensitivity: number;
-  invert: boolean;
-  locale: Locale;
-  shake: boolean;
+/** Whatever is missing, broken or from an older version goes back to its default, and the rest is kept. */
+const stored = z.object({
+  tier: z.enum(['auto', 'low', 'medium', 'high', 'ultra']).catch('auto'),
+  music: z.number().min(0).max(1).catch(0.6),
+  effects: z.number().min(0).max(1).catch(0.8),
+  sensitivity: z.number().positive().catch(1),
+  invert: z.boolean().catch(false),
+  locale: z.enum(locales).catch(baseLocale),
+  shake: z.boolean().catch(!matchMedia('(prefers-reduced-motion: reduce)').matches),
   /** Frames per second at the top of the screen. */
-  stats: boolean;
+  stats: z.boolean().catch(true),
   /** The list of keys beside the picture. */
-  guide: boolean;
+  guide: z.boolean().catch(true),
   /** How to get full screen on an iPhone, until it has been read. */
-  tip: boolean;
-}
+  tip: z.boolean().catch(true),
+});
+export type Settings = z.infer<typeof stored>;
+const DEFAULTS = stored.parse({});
+
 interface Store {
   settings: Settings;
   save: Save;
@@ -29,32 +32,6 @@ interface Store {
   record: (patch: Partial<Save>) => void;
   reset: () => void;
 }
-
-const DEFAULTS: Settings = {
-  tier: 'auto',
-  music: 0.6,
-  effects: 0.8,
-  sensitivity: 1,
-  invert: false,
-  locale: baseLocale,
-  shake: !matchMedia('(prefers-reduced-motion: reduce)').matches,
-  stats: true,
-  guide: true,
-  tip: true,
-};
-/** Whatever is missing, broken or from an older version goes back to its default, and the rest is kept. */
-const stored = z.object({
-  tier: z.enum(['auto', 'low', 'medium', 'high', 'ultra']).catch(DEFAULTS.tier),
-  music: z.number().min(0).max(1).catch(DEFAULTS.music),
-  effects: z.number().min(0).max(1).catch(DEFAULTS.effects),
-  sensitivity: z.number().positive().catch(DEFAULTS.sensitivity),
-  invert: z.boolean().catch(DEFAULTS.invert),
-  locale: z.enum(locales).catch(DEFAULTS.locale),
-  shake: z.boolean().catch(DEFAULTS.shake),
-  stats: z.boolean().catch(DEFAULTS.stats),
-  guide: z.boolean().catch(DEFAULTS.guide),
-  tip: z.boolean().catch(DEFAULTS.tip),
-});
 
 export const useStore = create<Store>()(
   persist(
