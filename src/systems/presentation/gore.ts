@@ -1,6 +1,8 @@
-/** Stylised blood: droplets thrown from a hit, and splashes and pools on the ground which rain washes away. */
+/** Stylised gore: droplets thrown from a hit, stains on the ground which rain washes away, and limbs that come off. */
 import { atan, float, mix, oneMinus, sin, smoothstep, uv, vec3 } from 'three/tsl';
 import {
+  CapsuleGeometry,
+  Color,
   Group,
   InstancedMesh,
   Matrix4,
@@ -11,6 +13,7 @@ import {
   Vector3,
 } from 'three/webgpu';
 
+import type { Person } from '../../actors/people/person';
 import { U } from '../../core/rendering/shared-uniforms';
 import type { NavigationFacade } from '../navigation/navigation-facade';
 
@@ -20,6 +23,16 @@ const STAINS = 96;
 const LASTS = 90;
 const FADES = 20;
 const UP = new Vector3(0, 1, 0);
+const SIDE = new Vector3(1, 0, 0);
+const PIECES = 24;
+/** What can come off: the bone that is shrunk away, and the shape and colour of the piece thrown in its place. */
+const LIMBS = [
+  { bone: 'armL', size: [1, 1, 1], colour: 0xa9745a, height: 1.3 },
+  { bone: 'armR', size: [1, 1, 1], colour: 0xa9745a, height: 1.3 },
+  { bone: 'legL', size: [1.3, 1.4, 1.3], colour: 0x22252c, height: 0.7 },
+  { bone: 'legR', size: [1.3, 1.4, 1.3], colour: 0x22252c, height: 0.7 },
+  { bone: 'head', size: [1.7, 0.4, 1.7], colour: 0xa9745a, height: 1.65 },
+] as const;
 
 const red = (r: number) => vec3(r, 0.004, 0.003).mul(mix(1, 0.3, U.night));
 
@@ -35,6 +48,12 @@ interface Stain {
   size: number;
   age: number;
   left: number;
+}
+
+interface Piece extends Drop {
+  spin: number;
+  turn: number;
+  size: Vector3;
 }
 
 export class Gore {
@@ -54,6 +73,17 @@ export class Gore {
     age: 0,
     left: 0,
   }));
+  private readonly limbs: InstancedMesh;
+  private readonly pieces: Piece[] = Array.from({ length: PIECES }, () => ({
+    p: new Vector3(),
+    v: new Vector3(),
+    floor: 0,
+    left: 0,
+    spin: 0,
+    turn: 0,
+    size: new Vector3(),
+  }));
+  private nextPiece = 0;
   private nextDrop = 0;
   private nextStain = 0;
   private readonly m = new Matrix4();
@@ -85,7 +115,13 @@ export class Gore {
       ),
       STAINS,
     );
-    for (const mesh of [this.drops, this.stains]) {
+    this.limbs = new InstancedMesh(
+      new CapsuleGeometry(0.07, 0.45, 3, 8),
+      Object.assign(new MeshBasicNodeMaterial(), { colorNode: vec3(mix(0.7, 0.2, U.night)) }),
+      PIECES,
+    );
+    for (let i = 0; i < PIECES; i++) this.limbs.setColorAt(i, new Color());
+    for (const mesh of [this.drops, this.stains, this.limbs]) {
       mesh.frustumCulled = false;
       mesh.visible = false;
       this.group.add(mesh);
@@ -119,7 +155,55 @@ export class Gore {
     this.stain(side.add(at), 0.35 + Math.random() * 0.4);
   }
 
+  /** Takes a limb off someone and throws it along `push`. Which one is chance unless `limb` says. */
+  sever(person: Person, push: Vector3, limb = Math.floor(Math.random() * LIMBS.length)) {
+    const { bone, size, colour, height } = LIMBS[limb];
+    const joint = person.bones.get(bone);
+    if (!joint || joint.scale.x < 1) return;
+    joint.scale.setScalar(0.001);
+    const i = this.nextPiece;
+    this.nextPiece = (i + 1) % PIECES;
+    const d = this.pieces[i];
+    d.p.copy(person.root.position);
+    d.floor = this.navigation.floor(d.p) + 0.08;
+    d.p.y += height;
+    d.v.set(Math.random() - 0.5, 1 + Math.random(), Math.random() - 0.5).multiplyScalar(2);
+    d.v.addScaledVector(push, 3);
+    d.size.set(size[0], size[1], size[2]);
+    Object.assign(d, { left: LASTS, spin: 6 + Math.random() * 8, turn: Math.random() * 6 });
+    this.limbs.setColorAt(i, new Color(colour));
+    if (this.limbs.instanceColor) this.limbs.instanceColor.needsUpdate = true;
+    this.spray(d.p, push, 16);
+  }
+
+  private fly(dt: number) {
+    let count = 0;
+    const q = new Quaternion();
+    for (const [i, d] of this.pieces.entries()) {
+      d.left -= dt;
+      if (d.left > 0) count = i + 1;
+      if (d.left > 0 && d.spin > 0) {
+        d.v.y -= 9.8 * dt;
+        d.p.addScaledVector(d.v, dt);
+        d.turn += d.spin * dt;
+        if (d.p.y <= d.floor) {
+          d.p.y = d.floor;
+          d.spin = 0;
+          // comes to rest lying flat
+          d.turn = Math.PI / 2;
+          this.stain(d.p, 0.7);
+        }
+      }
+      q.setFromAxisAngle(SIDE, d.turn);
+      this.limbs.setMatrixAt(i, d.left > 0 ? this.m.compose(d.p, q, d.size) : this.m.makeScale(0, 0, 0));
+    }
+    this.limbs.count = count;
+    this.limbs.visible = count > 0;
+    this.limbs.instanceMatrix.needsUpdate = true;
+  }
+
   update(dt: number, storm: number) {
+    this.fly(dt);
     let drops = 0;
     for (const [i, d] of this.flying.entries()) {
       d.left -= dt;

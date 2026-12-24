@@ -268,15 +268,23 @@ export class Combat {
     const pain = damage(gun, met.distance, met.head);
     const push = at.clone().sub(this.f.player.position).setY(0).normalize();
     this.f.gore.spray(at, push, met.head ? 14 : 7);
+    // a shotgun close up takes things off
+    const tear = (person: Person) => {
+      if (gun === 'shotgun' && met.distance < 8 && Math.random() < 0.6) this.f.gore.sever(person, push);
+    };
     if (met.kind === 'gunman') {
       if (!gunmen.wound(met.who, pain)) return;
       this.sight.down = 0.6;
       this.bled(met.who.person);
+      tear(met.who.person);
       return;
     }
     if (met.kind === 'bystander') {
       const killed = this.f.crowd.wound(met.who, pain);
-      if (killed) this.sight.down = 0.6;
+      if (killed) {
+        this.sight.down = 0.6;
+        tear(met.who.person);
+      }
       this.f.crime(killed ? 'murder' : 'assault');
       return;
     }
@@ -284,6 +292,7 @@ export class Combat {
     if (killed) {
       this.sight.down = 0.6;
       this.bled(met.who.person);
+      tear(met.who.person);
     }
     this.f.crime(killed ? 'murder' : 'officer');
   }
@@ -309,9 +318,11 @@ export class Combat {
       const pain = force(person.root.position);
       if (pain <= 0) return false;
       const chest = person.root.position.clone().setY(person.root.position.y + 1.1);
-      this.f.gore.spray(chest, chest.clone().sub(at).normalize(), 10);
+      const out = chest.clone().sub(at).normalize();
+      this.f.gore.spray(chest, out, 10);
       if (!wound(pain)) return false;
       this.bled(person);
+      if (Math.random() < 0.8) this.f.gore.sever(person, out);
       return true;
     };
     for (const g of gunmen.standing) caught(g.person, (n) => gunmen.wound(g, n));

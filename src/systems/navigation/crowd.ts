@@ -98,7 +98,7 @@ export class Crowd {
   /** Fires when the player's vehicle knocks someone over. */
   onBump: () => void = () => undefined;
   /** Fires when the player's vehicle runs somebody down hard enough to kill them. */
-  onKill: () => void = () => undefined;
+  onKill: (w: Walk) => void = () => undefined;
   /** Fires whenever somebody is hurt. */
   onWound: (w: Walk) => void = () => undefined;
   private readonly map: readonly Way[];
@@ -277,7 +277,7 @@ export class Crowd {
       const met = w.down <= 0 ? meet(along, across, c.speed, c.model.half) : null;
       if (met === 'hit' && Math.abs(c.speed) > DEADLY) {
         this.wound(w, Infinity);
-        if (c === driven) this.onKill();
+        if (c === driven) this.onKill(w);
         return;
       }
       if (met === 'hit') {

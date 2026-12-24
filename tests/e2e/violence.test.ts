@@ -79,3 +79,18 @@ test('blood lies on the ground, and rain washes it away', async ({ page, play })
   expect(got.dry).toBeGreaterThan(60);
   expect(got.wet).toBeLessThan(15);
 });
+
+test('a limb that comes off leaves the body and flies on its own', async ({ page, play }) => {
+  await ready(play);
+  const got = await page.evaluate(() => {
+    const { game } = window;
+    const { crowd, gore } = game;
+    const [w] = crowd.walks;
+    crowd.wound(w, 999);
+    gore.sever(w.person, game.camera.getWorldDirection(game.player.position.clone()), 0);
+    for (let i = 0; i < 60; i++) game.tick(1 / 30);
+    return { scale: w.person.bones.get('armL')?.scale.x, pieces: gore.group.children.filter((m) => m.visible).length };
+  });
+  expect(got.scale).toBeLessThan(0.01);
+  expect(got.pieces).toBeGreaterThanOrEqual(2);
+});

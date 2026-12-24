@@ -293,15 +293,16 @@ export class Game {
       this.crime('bump');
       this.thump();
     };
-    this.crowd.onKill = () => {
-      this.crime('murder');
-      this.thump();
-    };
     this.crowd.onWound = ({ person, dead }) => {
       this.audio.scream();
       const { x, y, z } = person.root.position;
       this.gore.spray(new Vector3(x, y + 1.1, z), new Vector3(), 8);
       if (dead >= 0) this.combat.bled(person);
+    };
+    this.crowd.onKill = (w) => {
+      this.crime('murder');
+      this.thump();
+      this.maim(w.person, this.player.vehicle);
     };
     for (const [index, p] of TIGERS.entries()) {
       const mesh = tigerMesh(body);
@@ -720,18 +721,27 @@ export class Game {
     for (const g of guards) {
       const fast = v !== null && Math.abs(v.speed) > DEADLY;
       this.gore.spray(g.person.root.position.clone().setY(g.person.root.position.y + 0.9), v?.forward ?? UP, 10);
-      if (fast && police.wound(g, Infinity)) this.combat.bled(g.person);
-      else police.knock(g);
+      if (fast && police.wound(g, Infinity)) {
+        this.combat.bled(g.person);
+        this.maim(g.person, v);
+      } else police.knock(g);
       this.crime(fast ? 'murder' : 'officer');
       this.thump();
     }
     for (const g of crew) {
       if (this.under.has(g)) continue;
       this.gore.spray(g.person.root.position.clone().setY(g.person.root.position.y + 0.9), v?.forward ?? UP, 10);
-      if (gunmen.wound(g, 100)) this.combat.bled(g.person);
+      if (gunmen.wound(g, 100)) {
+        this.combat.bled(g.person);
+        this.maim(g.person, v);
+      }
       this.thump();
     }
     this.under = new Set(crew);
+  }
+  /** A very fast vehicle can take something off whoever it kills. */
+  private maim(person: Person, v: Vehicle | null) {
+    if (v && Math.abs(v.speed) > 13 && Math.random() < 0.6) this.gore.sever(person, v.forward);
   }
   private readonly trodden = new Vector3();
   private struggle = 0;
