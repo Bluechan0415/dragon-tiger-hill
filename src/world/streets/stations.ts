@@ -9,8 +9,12 @@ const trim: Style = { mat: 'prop', c: hex('#343f47'), a: [0.4, 0.6, 0, 0] };
 const glazing: Style = { mat: 'glass', c: hex('#98c9cf'), a: [0.42, 0, 0.1, 0] };
 const light: Style = { mat: 'neon', c: hex('#ecffff'), a: [0, 0, 3, 0] };
 
-/** The plate sits on the leading edge of a canopy with lit transverse beams. Local south is out. */
-function canopy(k: GeometryBuilder, plate: 0 | 8 | 9, width: number, depth: number) {
+/** Where each station's name is among the plates of the sign atlas. */
+const HKU = 0;
+const SAI_YING_PUN = 8;
+const HARBOURFRONT = 9;
+/** A glass canopy on lit beams, with the name of the station along its outer edge. It faces south. */
+function canopy(k: GeometryBuilder, plate: number, width: number, depth: number) {
   k.box(glazing, 0, 0, depth / 2, width, 0.1, depth);
   for (let i = -3; i <= 3; i++) {
     const x = (i * (width - 0.2)) / 6;
@@ -37,8 +41,8 @@ function doors(k: GeometryBuilder) {
   }
 }
 
-function hku(k: GeometryBuilder) {
-  // Lift shaft between the street cutting and the walkway on the university terrace.
+/** The lifts of HKU station, from the street in its cutting up to the footbridge. */
+function liftTower(k: GeometryBuilder) {
   k.at(-60, 46.6, -72, 0, () => {
     k.box(grey, 0, -10, 0, 13, 14, 11);
     k.box(terracotta, 0, 4, 0, 12.8, 4.4, 10.8);
@@ -51,8 +55,8 @@ function hku(k: GeometryBuilder) {
     k.box(grey, 0, -2, 6.4, 10, 2, 1.8);
     solid(k, 0, -2, 6.4, 10, 2, 1.8);
     k.at(0, 0, 5.5, 0, () => doors(k));
-    k.at(0, 4, 5.5, 0, () => canopy(k, 0, 12, 2.7));
-    // A recessed glass lift lobby with an overhanging box at bridge level.
+    k.at(0, 4, 5.5, 0, () => canopy(k, HKU, 12, 2.7));
+    // the lobby at the level of the bridge juts out over the shaft
     k.box(terracotta, 0, 8.4, 0, 14, 1.05, 12);
     k.box(trim, 0, 9.45, 0, 11, 4, 10);
     k.box(glazing, 0, 9.45, 0, 13, 4, 11.5);
@@ -63,7 +67,9 @@ function hku(k: GeometryBuilder) {
     solid(k, 0, 9.45, 0, 13, 4.55, 11.5);
     solid(k, 0, 14, 0, 10, 2.5, 7);
   });
-  // The bridge is walkable all the way from the terrace. Its fascia carries the same cladding as the shaft.
+}
+/** The covered footbridge from the lifts to the university terrace. */
+function footbridge(k: GeometryBuilder) {
   k.at(-60, 56.05, -46, 0, () => {
     k.box(terracotta, 0, -1.05, 0, 5.6, 0.95, 40);
     k.box(grey, 0, -0.1, 0, 5.7, 0.1, 40);
@@ -76,31 +82,39 @@ function hku(k: GeometryBuilder) {
       railing(k.world(x, 0, -20), k.world(x, 0, 20), 0.4);
       for (let i = -19; i <= 19; i += 4.75) k.box(trim, x, 0.92, i, 0.18, 2.8, 0.18);
     }
-    k.at(0, 3.7, 19.8, 0, () => canopy(k, 0, 5.8, 1.3));
+    k.at(0, 3.7, 19.8, 0, () => canopy(k, HKU, 5.8, 1.3));
   });
 }
 
-export function buildStations(k: GeometryBuilder) {
-  hku(k);
+function saiYingPun(k: GeometryBuilder) {
   k.at(316, 14.04, -174, Math.PI, () => {
     k.box(grey, 0, -2.5, 0, 13, 6.5, 9);
     k.box(terracotta, 0, 4, 0, 13, 2.4, 9);
     k.box(trim, 0, 6.4, 0, 13.15, 0.22, 9.15);
     solid(k, 0, -2.5, 0, 13, 9.12, 9);
     k.at(0, 0, 4.5, 0, () => doors(k));
-    k.at(0, 4, 4.5, 0, () => canopy(k, 8, 10, 3.1));
+    k.at(0, 4, 4.5, 0, () => canopy(k, SAI_YING_PUN, 10, 3.1));
     for (let i = 0; i < 5; i++) {
-      const z = 4.7 + i * 0.4;
-      k.box(grey, 0, -1.5, z, 10, 1.5 - 0.185 * i, 0.4);
-      solid(k, 0, -1.5, z, 10, 1.5 - 0.185 * i, 0.4);
+      const [z, h] = [4.7 + i * 0.4, 1.5 - 0.185 * i];
+      k.box(grey, 0, -1.5, z, 10, h, 0.4);
+      solid(k, 0, -1.5, z, 10, h, 0.4);
     }
   });
-  // Fast travel is still available at the pier, which has no underground station.
+}
+/** There is no railway at the pier, but you can travel from there too. */
+function harbourfront(k: GeometryBuilder) {
   k.at(12, 3.24, -328, 0, () => {
     for (const x of [-3, 3]) {
       k.box(trim, x, 0, 0, 0.18, 3.5, 0.18);
       solid(k, x, 0, 0, 0.18, 3.5, 0.18);
     }
-    k.at(0, 3.5, 0, 0, () => canopy(k, 9, 6.5, 2.6));
+    k.at(0, 3.5, 0, 0, () => canopy(k, HARBOURFRONT, 6.5, 2.6));
   });
+}
+
+export function buildStations(k: GeometryBuilder) {
+  liftTower(k);
+  footbridge(k);
+  saiYingPun(k);
+  harbourfront(k);
 }
