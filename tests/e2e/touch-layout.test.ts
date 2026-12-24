@@ -121,6 +121,22 @@ for (const locale of ['yue-HK', 'en-HK'] as const) {
     });
     await play.run(0.2);
     await look(page, play, 'riding, armed and wanted', [say('手煞', 'Handbrake'), say('響咹', 'Horn'), /km\/h/u]);
+
+    // the throttle held with the wheels going nowhere
+    const way = say('將架車放返上路', 'Put vehicle back on road');
+    await expect(page.getByText(way)).toBeHidden();
+    await page.keyboard.down('KeyW');
+    await page.evaluate(() => {
+      const v = window.game.player.vehicle;
+      if (!v) throw new Error('not riding');
+      const [at, heading] = [v.position.clone(), v.heading];
+      for (let i = 0; i < 60; i++) {
+        v.place(at.x, at.y, at.z, heading);
+        window.game.tick(1 / 30);
+      }
+    });
+    await look(page, play, 'stuck', [way]);
+    await page.keyboard.up('KeyW');
   });
 
   test(`the camera leaves only its own keys, ${locale}`, async ({ page, play }) => {

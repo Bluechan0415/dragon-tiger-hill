@@ -1300,8 +1300,10 @@ export class Game {
             speed: Math.round(Math.abs(v.speed) * 3.6),
             health: Math.round(v.health),
             tuned: this.audio.station,
+            // on its side, or the throttle held for a while with nothing to show for it
+            stuck: this.struggle > 1.5 || UP.clone().applyQuaternion(v.rotation).y < 0.5,
           }
-        : { name: '', zh: '', kind: '', speed: 0, health: 100, tuned: this.audio.station },
+        : { name: '', zh: '', kind: '', speed: 0, health: 100, tuned: this.audio.station, stuck: false },
     );
     this.aloft = v || player.grounded ? 0 : this.aloft + dt;
     // as long as the umbrella needs, and too long for a kerb

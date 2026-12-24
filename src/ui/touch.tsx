@@ -207,7 +207,7 @@ function Strip() {
       {!photo && !ride?.kind && <PadKey name="photo" label={m.pad_camera()} icon={Camera} />}
       {!photo && !ride?.kind && !!grenades && <PadKey name="grenade" label={m.pad_grenade()} tag="" icon={Bomb} />}
       {ride?.kind && <PadKey name="radio" label={m.pad_radio()} tag={m.tag_radio()} icon={Radio} />}
-      {ride?.kind && ride.speed < STUCK && (
+      {ride?.kind && ride.speed < STUCK && !ride.stuck && (
         <PadKey name="recover" label={m.pad_recover()} tag={m.tag_recover()} icon={RotateCcw} />
       )}
     </div>
@@ -225,6 +225,23 @@ function ThumbKeys() {
       {ride?.kind && (ride.speed < JUMPABLE ? <PadKey name="enter" label={m.pad_exit()} icon={DoorOpen} /> : <span />)}
       {ride?.kind ? <ThumbKey name="jump" label={m.pad_brake()} icon={CircleStop} /> : <JumpKey />}
     </div>
+  );
+}
+/** The way out for a vehicle that is going nowhere, in words, between the thumbs. */
+function StuckPlate() {
+  if (!useTrait(world, Ride)?.stuck) return null;
+  return (
+    <button
+      type="button"
+      className="arrow flex items-center gap-2 text-lg leading-tight before:bg-sodium"
+      ref={gone('recover')}
+      onPointerDown={press('recover')}
+      onPointerUp={lift('recover')}
+      onPointerCancel={lift('recover')}
+    >
+      <RotateCcw aria-hidden="true" size={20} strokeWidth={2.5} />
+      {m.pad_recover()}
+    </button>
   );
 }
 function ActionPlate() {
@@ -303,6 +320,7 @@ function Acting() {
       <div className="foot absolute flex flex-col items-center justify-end gap-2">
         <PhotoHint />
         <Arrest />
+        <StuckPlate />
         <Speedometer />
         <ActionPlate />
       </div>

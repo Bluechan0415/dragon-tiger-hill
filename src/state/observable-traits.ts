@@ -8,7 +8,7 @@ import type { Text } from '../logic/mission-machine';
 export const Vitals = trait({ health: 100, arrest: 0, cash: 0 });
 export const HeatState = trait({ ...COLD, storm: 0 });
 export const Clock = trait({ minutes: 17 * 60 + 38 });
-export const Ride = trait({ name: '', zh: '', kind: '', speed: 0, health: 100, tuned: 0 });
+export const Ride = trait({ name: '', zh: '', kind: '', speed: 0, health: 100, tuned: 0, stuck: false });
 export const Whereabouts = trait({ id: '', name: '', zh: '' });
 export const Objective = trait({
   text: () => blank,
