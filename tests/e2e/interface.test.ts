@@ -69,3 +69,64 @@ test('language can be switched mid-game and is remembered', async ({ page, play 
   await play.open();
   await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
 });
+
+test('dialogue moves on with a click anywhere or E, and X skips the rest', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await expect(page.getByText('叫得一杯凍檸水')).toBeVisible();
+  await page.mouse.click(300, 200);
+  await expect(page.getByText('幫佢畫咗三張通風圖')).toBeVisible();
+  await press(page, play, 'KeyE');
+  await expect(page.getByText('佢話今日喺本部大樓庭園搵你')).toBeVisible();
+  await press(page, play, 'KeyX');
+  expect(await play.run(0.1)).toMatchObject({ phase: 'playing' });
+});
+
+test('the mouse is only held while playing, and losing it opens the menu', async ({ page, play }) => {
+  const held = () => page.evaluate(() => document.pointerLockElement !== null);
+  await play.open();
+  await play.start();
+  expect(await held()).toBe(false);
+  await page.mouse.click(300, 200);
+  await press(page, play, 'KeyX');
+  await expect.poll(held).toBe(true);
+  // opening and closing the menu at once must not leave it open
+  await page.evaluate(() => {
+    window.flow.send({ type: 'PAUSE' });
+    window.flow.send({ type: 'RESUME' });
+  });
+  await page.waitForTimeout(500);
+  expect(await play.run(0.1)).toMatchObject({ phase: 'playing' });
+  await expect.poll(held).toBe(true);
+  // what a browser does with the first Esc
+  await page.evaluate(() => {
+    document.exitPointerLock();
+  });
+  await expect(page.getByRole('dialog', { name: '暫停' })).toBeVisible();
+  expect(await held()).toBe(false);
+});
+
+test('keys and frame rate are on screen, and both can be put away', async ({ page, play }) => {
+  await play.open();
+  await page.getByRole('button', { name: '操作' }).click();
+  await expect(page.getByRole('dialog', { name: '操作' })).toContainText('G');
+  await page.getByRole('button', { name: '閂埋' }).click();
+  await play.start();
+  await play.skipScenes();
+  await expect(page.getByText('選單同設定')).toBeVisible();
+  await expect(page.getByText('上車', { exact: false }).first()).toBeVisible();
+  await page.evaluate(() => {
+    window.game.loop();
+  });
+  await expect(page.getByText(/\d+ FPS/u)).toBeVisible();
+  await page.evaluate(() => {
+    void window.game.gfx.renderer.setAnimationLoop(null);
+  });
+  await press(page, play, 'KeyG');
+  await expect(page.getByText('睇按鍵')).toBeVisible();
+  await expect(page.getByText('選單同設定')).toBeVisible();
+  await press(page, play, 'Escape');
+  await page.getByRole('tab', { name: '設定' }).click();
+  await page.getByRole('switch', { name: /FPS/u }).click();
+  await expect(page.getByText(/\d+ FPS/u)).toBeHidden();
+});

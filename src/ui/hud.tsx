@@ -7,6 +7,7 @@ import { m, money, nameOf, percent } from '../i18n';
 import { clock } from '../logic/daylight';
 import { signalFor } from '../logic/heat';
 import type { Text } from '../logic/mission';
+import { useStore } from '../state/settings';
 import {
   Camera35,
   Clock,
@@ -21,6 +22,7 @@ import {
   world,
 } from '../state/traits';
 import { useGame } from './context';
+import { Key } from './key';
 import { Minimap } from './minimap';
 import { SignalMark } from './signal';
 
@@ -230,6 +232,63 @@ function Viewfinder() {
   );
 }
 
+/** How fast the game runs here. The numbers are written straight into the page, like the sights. */
+const measure = (game: Game) => (el: HTMLParagraphElement) =>
+  game.onDisplay(() => {
+    const { fps, ms, worst } = game.gfx.pace;
+    if (fps) el.textContent = m.pace({ fps, ms: ms.toFixed(1), worst: worst.toFixed(0) });
+  }, 2);
+function Pace() {
+  const shown = useStore((s) => s.settings.stats);
+  const game = useGame();
+  if (!shown) return null;
+  return (
+    <p
+      ref={measure(game)}
+      className="over absolute inset-x-0 top-1.5 text-center text-sm font-semibold pointer-coarse:top-auto pointer-coarse:bottom-1.5"
+    />
+  );
+}
+
+const WALKING: readonly (readonly [string, Text])[] = [
+  ['W A S D', m.do_move],
+  ['Shift', m.do_sprint],
+  ['Space', m.do_jump],
+  ['E', m.do_enter],
+  ['Q', m.do_kick],
+  ['C', m.do_camera],
+];
+const RIDING: readonly (readonly [string, Text])[] = [
+  ['W S', m.do_drive],
+  ['A D', m.do_move],
+  ['Space', m.do_jump],
+  ['E', m.do_enter],
+  ['R', m.do_radio],
+  ['T', m.do_recover],
+];
+/** What the keys do right now, until the player puts it away. The way to the menu always stays on screen. */
+function Guide() {
+  const open = useStore((s) => s.settings.guide);
+  const riding = useTrait(world, Ride)?.kind;
+  const list = open ? (riding ? RIDING : WALKING) : [];
+  const all = [...list, ['G', open ? m.guide_hide : m.hud_guide], ['Esc', m.hud_menu]] as const;
+  return (
+    <dl
+      aria-label={m.guide()}
+      className="over absolute top-1/2 right-6 -translate-y-1/2 space-y-1.5 text-base font-semibold"
+    >
+      {all.map(([key, label]) => (
+        <div key={key} className="flex flex-row-reverse items-center gap-3">
+          <dt className="flex min-w-20 [text-shadow:none]">
+            <Key>{key}</Key>
+          </dt>
+          <dd>{label()}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function DesktopHud() {
   return (
     <div className="absolute inset-0">
@@ -255,6 +314,8 @@ export function DesktopHud() {
       <Announcement />
       <KeyPrompt />
       <Viewfinder />
+      <Guide />
+      <Pace />
     </div>
   );
 }
@@ -262,6 +323,7 @@ export function DesktopHud() {
 export function TouchHud() {
   return (
     <div className="absolute inset-0">
+      <Pace />
       <div className="absolute top-3 left-4 flex flex-col items-start gap-3">
         <Goal />
         <Speedometer />

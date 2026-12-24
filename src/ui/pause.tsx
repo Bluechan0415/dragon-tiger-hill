@@ -52,7 +52,7 @@ function Dial({
     </div>
   );
 }
-function Toggle({ name, children }: { readonly name: 'invert' | 'shake'; readonly children: ReactNode }) {
+function Toggle({ name, children }: { readonly name: 'invert' | 'shake' | 'stats'; readonly children: ReactNode }) {
   const id = useId();
   const value = useStore((s) => s.settings[name]);
   const set = useStore((s) => s.set);
@@ -165,6 +165,7 @@ function Options() {
       </Dial>
       <Toggle name="invert">{m.invert()}</Toggle>
       <Toggle name="shake">{m.shake()}</Toggle>
+      <Toggle name="stats">{m.stats()}</Toggle>
       <Language />
       <Graphics />
     </div>
@@ -244,6 +245,9 @@ const KEYS: readonly (readonly [Text, Text, Text])[] = [
   [m.do_radio, keys('R'), m.gp_b],
   [m.do_recover, keys('T'), m.gp_select],
   [m.do_pause, m.key_or_esc, m.gp_start],
+  [m.do_guide, keys('G'), m.gp_down],
+  [m.do_next, m.key_next, m.gp_y],
+  [m.do_skip, keys('X'), m.gp_up],
 ];
 function Controls() {
   return (
@@ -288,6 +292,30 @@ function Credits() {
       </ul>
       <p>{m.credits_code()}</p>
     </div>
+  );
+}
+
+/** One page of the menu on its own, so settings and keys can be read before the game starts. */
+export function Sheet({ page }: { readonly page: 'options' | 'controls' }) {
+  const [label, Page] = page === 'options' ? [m.tab_options, Options] : [m.tab_controls, Controls];
+  return (
+    <Dialog.Root>
+      <Dialog.Trigger data-cuelume-tap className="plate plain text-lg">
+        {label()}
+      </Dialog.Trigger>
+      <Dialog.Content
+        aria-describedby={undefined}
+        className="absolute inset-0 overflow-y-auto overscroll-contain bg-enamel p-4 text-lg text-soot outline-none md:p-10"
+      >
+        <div className="mx-auto max-w-5xl">
+          <header className="mb-5 flex items-start justify-between gap-4">
+            <Dialog.Title className="font-display text-3xl md:text-4xl">{label()}</Dialog.Title>
+            <Dialog.Close className="arrow shrink-0 text-lg">{m.close()}</Dialog.Close>
+          </header>
+          <Page />
+        </div>
+      </Dialog.Content>
+    </Dialog.Root>
   );
 }
 

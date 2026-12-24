@@ -46,7 +46,7 @@ import { SPOTS } from '../world/campus';
 import { FOOTPRINTS } from '../world/city';
 import { groundY, placeAt, roadsNear, terrainY } from '../world/layout';
 import { JUNCTIONS, lanes } from '../world/roads';
-import { buildWorld, type World } from '../world/world';
+import { breathe, buildWorld, type World } from '../world/world';
 import { Director } from './director';
 import { COURSES, LANDMARKS, SCENES, syncTargets, TARGETS, TIGERS } from './story';
 
@@ -97,7 +97,7 @@ export class Game {
     readonly input: Input,
     readonly physics: Awaited<ReturnType<typeof createPhysics>>,
     readonly cast: Map<string, Look>,
-    private readonly blobs: Blobs | null,
+    private readonly blobs: Blobs,
     guns: ReturnType<typeof gunShapes>,
   ) {
     this.combat = new Combat({
@@ -188,8 +188,8 @@ export class Game {
     const player = new Player(physics, look('kit'), w.mats['body']);
     const effects = new Effects();
     scene.add(garage.group, player.group, effects.group);
-    const blobs = q.lite ? new Blobs(w.mats['blob']) : null;
-    if (blobs) scene.add(blobs.mesh);
+    const blobs = new Blobs(w.mats['blob']);
+    scene.add(blobs.mesh);
     const camera = new PerspectiveCamera(60, 1, 0.3, 5200);
     const game = new Game(
       scene,
@@ -218,6 +218,22 @@ export class Game {
     window.addEventListener('resize', () => {
       gfx.resize(camera);
     });
+    // the mouse looks around during play and is free for buttons at every other moment
+    flow.subscribe(({ value }) => {
+      if (value === 'playing') game.input.capture();
+      else game.input.release();
+    });
+    game.input.onLost = () => {
+      flow.send({ type: 'PAUSE' });
+    };
+    progress(m.load_ready, 0.96);
+    await breathe();
+    // one of everybody, so that no face is new to the graphics chip when it comes round a corner
+    const everyone = [...cast.values()].map((l) => new Person(l));
+    for (const p of everyone) scene.add(p.root);
+    game.tick(1 / 60);
+    await gfx.warm(scene, camera);
+    for (const p of everyone) p.dispose();
     progress(m.load_ready, 1);
     return game;
   }
@@ -297,7 +313,7 @@ export class Game {
     const start = Math.min(save.chapter, 5);
     if (start >= 1 && start < 5) {
       const at =
-        start === 2 ? { x: -9, y: 11.6, z: -203 } : start === 4 ? { x: -10, y: 3.6, z: -322 } : SPOTS.forecourt;
+        start === 2 ? { x: -12, y: 12.3, z: -201 } : start === 4 ? { x: -10, y: 3.6, z: -322 } : SPOTS.forecourt;
       this.player.teleport(at.x, at.y, at.z, 0);
     }
     this.rig.snap(this.player.position, this.player.heading);
@@ -324,13 +340,14 @@ export class Game {
   }
 
   loop() {
+    this.last = performance.now();
     void this.gfx.renderer.setAnimationLoop(() => {
       const now = performance.now();
-      const dt = Math.min(0.1, (now - this.last) / 1000);
+      const passed = (now - this.last) / 1000;
       this.last = now;
-      this.tick(dt);
+      this.tick(Math.min(0.1, passed));
       this.gfx.render();
-      this.gfx.govern(dt, this.camera);
+      this.gfx.govern(passed, performance.now() - now, this.camera);
     });
   }
 
@@ -346,6 +363,7 @@ export class Game {
     else if (mode === 'title' || mode === 'loading') this.attract(dt);
     else if (mode === 'scene' || mode === 'choice' || mode === 'ending') this.converse(dt);
     if (mode === 'scene' && intent.pressed.enter) flow.send({ type: 'NEXT' });
+    if (mode === 'scene' && intent.pressed.swap) flow.send({ type: 'SKIP' });
     if (mode === 'paused' && intent.pressed.map) flow.send({ type: 'RESUME' });
     this.fadeStep(dt);
     this.paint(dt);
@@ -481,17 +499,17 @@ export class Game {
       this.physics.step();
       this.accumulator -= FIXED;
     }
-    this.garage.sync(dt, this.camera.position);
+    this.garage.sync(dt, this.camera.position, this.gfx.reach);
   }
 
   private play(dt: number, intent: Intent) {
     const { player, rig, director } = this;
     const { settings } = useStore.getState();
     if (intent.pressed.map) {
-      this.input.release();
       flow.send({ type: 'PAUSE' });
       return;
     }
+    if (intent.pressed.guide) useStore.getState().set({ guide: !settings.guide });
     const look = {
       x: intent.lookX * settings.sensitivity,
       y: intent.lookY * settings.sensitivity * (settings.invert ? -1 : 1),
@@ -758,7 +776,6 @@ export class Game {
   }
 
   private fall(how: 'nicked' | 'wiped') {
-    this.input.release();
     flow.send({ type: 'DOWN', how });
   }
   /** Back on your feet: on campus if you were caught, by the pond if you were hurt. */
@@ -937,25 +954,20 @@ export class Game {
     this.effects.hue.lerp(inside ? GROW_LAMP : PLAIN, 0.06);
     this.effects.light(this.player.position, this.camera.position, this.player.vehicle === null);
     for (const e of this.extras) if (e.root.position.distanceToSquared(this.camera.position) < 8000) e.update(dt);
-    if (phase() === 'title' || phase() === 'loading') this.garage.sync(0, this.camera.position);
+    if (phase() === 'title' || phase() === 'loading') this.garage.sync(0, this.camera.position, this.gfx.reach);
   }
 
   /** Level of detail for people, and contact shadows for everyone and everything that moves. */
   private appear() {
     const eye = this.camera.position;
     const { player, garage, crowd, police, blobs } = this;
-    const people = [
-      ...this.extras,
-      ...crowd.walks.map((w) => w.person),
-      ...police.guards.map((g) => g.person),
-      ...this.gunmen.list.map((g) => g.person),
-    ];
-    for (const p of people) {
+    const armed = [...police.guards, ...this.gunmen.list].map((g) => g.person);
+    const people = [...this.extras, ...crowd.walks.map((w) => w.person), ...armed];
+    for (const [i, p] of people.entries()) {
       const from = p.root.position.distanceTo(eye);
-      p.seen(from);
-      if (from < 60) blobs?.lay(p.root.position.x, p.root.position.y, p.root.position.z, p.root.rotation.y, 0.95, 0.8);
+      p.seen(from, this.gfx.reach, i >= people.length - armed.length);
+      if (from < 60) blobs.lay(p.root.position.x, p.root.position.y, p.root.position.z, p.root.rotation.y, 0.95, 0.8);
     }
-    if (!blobs) return;
     if (!player.vehicle) {
       const lift = Math.max(0, player.position.y - groundY(player.position.x, player.position.z));
       const y = lift > 1.2 ? player.position.y - lift : player.position.y;

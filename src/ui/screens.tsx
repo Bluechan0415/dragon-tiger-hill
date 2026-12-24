@@ -9,6 +9,8 @@ import { flow } from '../state/flow';
 import { useStore } from '../state/settings';
 import { Boot, world } from '../state/traits';
 import { useGame } from './context';
+import { Key } from './key';
+import { Sheet } from './pause';
 
 /** Puts the keyboard on the main action when a screen opens. */
 const focus = (el: HTMLButtonElement | null) => {
@@ -98,6 +100,8 @@ export function Title() {
             {m.start_over()}
           </button>
         )}
+        <Sheet page="controls" />
+        <Sheet page="options" />
       </div>
     </main>
   );
@@ -110,8 +114,10 @@ export function Scene() {
   const who = CAST[said.who];
   return (
     <div className="absolute inset-0 flex flex-col justify-between">
+      {/* a click anywhere moves on, and the button below does the same for everyone else */}
+      <button type="button" tabIndex={-1} aria-hidden="true" className="absolute inset-0" onClick={send('NEXT')} />
       <div className="h-[8%] bg-black short:hidden" />
-      <div className="bg-black px-5 pt-4 pb-5 md:px-12 short:flex short:items-end short:gap-6 short:px-6 short:py-3">
+      <div className="relative bg-black px-5 pt-4 pb-5 md:px-12 short:flex short:items-end short:gap-6 short:px-6 short:py-3">
         <div aria-live="polite" className="mx-auto min-h-28 w-full max-w-3xl short:min-h-20">
           <p className="text-lg font-bold" style={{ color: who.color }}>
             {nameOf(who)}
@@ -121,12 +127,18 @@ export function Scene() {
         <div className="mx-auto mt-2 flex max-w-3xl shrink-0 justify-end gap-3">
           <button
             type="button"
-            className="min-h-13 px-4 text-lg font-semibold underline-offset-4 hover:underline"
+            className="flex min-h-13 items-center gap-2 px-4 text-lg font-semibold underline-offset-4 hover:underline"
             onClick={send('SKIP')}
           >
+            <span aria-hidden="true">
+              <Key>X</Key>
+            </span>
             {m.skip_scene()}
           </button>
           <button ref={focus} type="button" data-cuelume-tap="tap" className="arrow text-lg" onClick={send('NEXT')}>
+            <span aria-hidden="true">
+              <Key>E</Key>
+            </span>
             {m.next()}
           </button>
         </div>

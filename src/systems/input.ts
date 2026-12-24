@@ -14,6 +14,7 @@ const BUTTONS = [
   'fire',
   'aim',
   'swap',
+  'guide',
 ] as const;
 export type Button = (typeof BUTTONS)[number];
 const k = Keyboard.code;
@@ -30,6 +31,7 @@ const keys = {
   fire: [k('KeyJ')],
   aim: [k('KeyK')],
   swap: [k('KeyX')],
+  guide: [k('KeyG')],
   move: Keyboard.vector({
     up: [k('KeyW'), k('ArrowUp')],
     down: [k('KeyS'), k('ArrowDown')],
@@ -50,6 +52,7 @@ const pad = {
   fire: ['rightTrigger'],
   aim: ['leftTrigger'],
   swap: ['dpadUp'],
+  guide: ['dpadDown'],
   gas: Gamepad.analog(['rightTrigger']),
   brake: Gamepad.analog(['leftTrigger']),
   move: Gamepad.vector({ stick: 'left' }),
@@ -80,6 +83,7 @@ const each = (f: (b: Button) => boolean): Record<Button, boolean> => ({
   fire: f('fire'),
   aim: f('aim'),
   swap: f('swap'),
+  guide: f('guide'),
 });
 
 export class Input {
@@ -91,6 +95,12 @@ export class Input {
   private readonly mouse = { fire: false, aim: false, clicked: false };
   /** True while a mouse is steering the view, which is steady enough to aim with unaided. */
   precise = matchMedia('(pointer: fine)').matches;
+  /** Whether the game wants the mouse for looking around, or leaves it free for buttons. */
+  private wanted = false;
+  /** Set from when the game lets go of the mouse until the browser has done it. */
+  private releasing = false;
+  /** Called when the browser takes the mouse back. The Esc that does this never arrives as a key. */
+  onLost: () => void = () => undefined;
 
   constructor(private readonly stage: HTMLElement) {
     stage.addEventListener('pointerdown', (e) => {
@@ -119,19 +129,50 @@ export class Input {
         this.mouseY += e.movementY * k2;
       }
     });
+    document.addEventListener('pointerlockchange', () => {
+      const held = document.pointerLockElement !== null;
+      if (held && !this.wanted) this.release();
+      // the browser reports a release late, perhaps after the mouse is wanted again
+      if (!held && this.wanted) {
+        if (this.releasing) this.capture();
+        else {
+          this.letGo();
+          this.onLost();
+        }
+      }
+      if (!held) this.releasing = false;
+    });
     const lift = (e: PointerEvent) => {
       if (e.pointerId === this.drag) this.drag = null;
       if (e.pointerType === 'mouse') this.mouse.fire = this.mouse.aim = false;
     };
     window.addEventListener('pointerup', lift);
     window.addEventListener('pointercancel', lift);
+    window.addEventListener('blur', () => {
+      this.letGo();
+    });
   }
   private lock() {
     const wait = this.stage.requestPointerLock() as Promise<void> | undefined;
     wait?.catch(() => undefined);
   }
+  /** A button that comes up outside the page is never reported, so nothing stays held once the mouse is gone. */
+  private letGo() {
+    this.mouse.fire = this.mouse.aim = this.mouse.clicked = false;
+    this.mouseX = this.mouseY = 0;
+    this.drag = null;
+  }
+  /** Takes the mouse for looking around. A browser may refuse until the next click, which asks again. */
+  capture() {
+    this.wanted = true;
+    if (this.precise && !document.pointerLockElement) this.lock();
+  }
   release() {
-    if (document.pointerLockElement) document.exitPointerLock();
+    this.wanted = false;
+    this.letGo();
+    if (!document.pointerLockElement) return;
+    this.releasing = true;
+    document.exitPointerLock();
   }
 
   read(riding: boolean): Intent {

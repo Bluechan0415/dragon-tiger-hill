@@ -14,6 +14,10 @@ export interface Settings {
   invert: boolean;
   locale: Locale;
   shake: boolean;
+  /** Frames per second at the top of the screen. */
+  stats: boolean;
+  /** The list of keys beside the picture. */
+  guide: boolean;
 }
 interface Store {
   settings: Settings;
@@ -34,6 +38,8 @@ export const useStore = create<Store>()(
         invert: false,
         locale: baseLocale,
         shake: !matchMedia('(prefers-reduced-motion: reduce)').matches,
+        stats: true,
+        guide: true,
       },
       save: FRESH,
       set: (patch) => {
