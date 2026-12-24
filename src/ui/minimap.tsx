@@ -16,6 +16,7 @@ import { BOUNDS, PADS, PLACES, ROADS, SIZE } from '../world/layout';
 import { useGame } from './context';
 import { isTouch } from './fullscreen';
 import { Key } from './key';
+import { type Box, freeSpot } from './labels';
 import { type Kind, KINDS, type Mark, MARKS } from './map-marks';
 
 const S = 1.6;
@@ -144,7 +145,14 @@ function drawMap(
     const lim = zoom * 0.42;
     // only the minimap, which shows a part of the district, holds a far objective at its edge
     const q = !large && d > lim ? lim / d : 1;
-    put('target', centre.x + dx * q, centre.z + dz * q);
+    let [x, z] = [centre.x + dx * q, centre.z + dz * q];
+    // close by, the arrow would cover the star, so the star stands just above it on the screen
+    const near = (14 * px) / view.k;
+    const you = game.player.position;
+    if (Math.hypot(x - you.x, z - you.z) < near) {
+      [x, z] = [you.x - Math.sin(turn) * near * 1.3, you.z - Math.cos(turn) * near * 1.3];
+    }
+    put('target', x, z);
   }
   const p = game.player;
   // the arrow points where you face, however the map is turned
@@ -165,31 +173,54 @@ function Minimap() {
   return <canvas ref={follow(useGame())} aria-hidden="true" className="size-full rounded-full" />;
 }
 
-/** Street and place names, written along the roads the way a survey sheet does it. */
-function letter(g: CanvasRenderingContext2D, k: number, dense: boolean) {
+/**
+ * Street and place names, written along the roads the way a survey sheet does it. Places come first, the big ones before
+ * the small. A name that would land on another, or on a mark, moves or is left out.
+ */
+function letter(g: CanvasRenderingContext2D, k: number, dense: boolean, marks: readonly { x: number; z: number }[]) {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.lineJoin = 'round';
   g.strokeStyle = '#15120f';
   g.lineWidth = 3 / k;
-  const write = (text: string, x: number, z: number, turn: number, size: number) => {
-    g.save();
-    g.translate(x, z);
-    g.rotate(turn);
+  const taken: Box[] = marks.map(({ x, z }) => ({ x, z, w: 16 / k, h: 16 / k }));
+  const edges = { minX: BOUNDS.minX, maxX: BOUNDS.maxX, minZ: BOUNDS.minZ, maxZ: BOUNDS.maxZ };
+  const write = (text: string, size: number, spots: readonly { x: number; z: number; turn: number }[]) => {
     g.font = `700 ${size / k}px "Barlow Semi Condensed", "Chiron Hei HK"`;
+    const [long, tall] = [g.measureText(text).width, size / k];
+    const boxes = spots.map(({ x, z, turn }) => {
+      const [cos, sin] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))];
+      return { x, z, turn, w: long * cos + tall * sin, h: long * sin + tall * cos };
+    });
+    const free = freeSpot(boxes, taken, edges);
+    if (!free) return;
+    g.save();
+    g.translate(free.x, free.z);
+    g.rotate(free.turn);
     g.strokeText(text, 0, 0);
     g.fillText(text, 0, 0);
     g.restore();
   };
+  g.fillStyle = '#ffb454';
+  for (const p of PLACES.filter((place) => place.r > 23).toSorted((a, b) => b.r - a.r))
+    write(
+      nameOf(p),
+      12,
+      [0, -1.1, 1.1].map((lines) => ({ x: p.x, z: p.z + (lines * 12) / k, turn: 0 })),
+    );
   g.fillStyle = '#f3f3ee';
   for (const r of ROADS) {
     if (!dense || r.len < 240) continue;
-    const i = Math.floor(r.n * 0.3);
-    const a = Math.atan2(r.tz[i], r.tx[i]);
-    write(nameOf(r), r.x[i], r.z[i], Math.abs(a) > Math.PI / 2 ? a + Math.PI : a, 11);
+    write(
+      nameOf(r),
+      11,
+      [0.3, 0.65, 0.85].map((along) => {
+        const i = Math.floor(r.n * along);
+        const a = Math.atan2(r.tz[i] ?? 0, r.tx[i] ?? 1);
+        return { x: r.x[i] ?? 0, z: r.z[i] ?? 0, turn: Math.abs(a) > Math.PI / 2 ? a + Math.PI : a };
+      }),
+    );
   }
-  g.fillStyle = '#ffb454';
-  for (const p of PLACES) if (p.r > 23) write(nameOf(p), p.x, p.z, 0, 12);
 }
 const CENTRE = { x: (BOUNDS.minX + BOUNDS.maxX) / 2, z: (BOUNDS.minZ + BOUNDS.maxZ) / 2 };
 const wholeMap = (game: Game) => (el: HTMLCanvasElement) => {
@@ -200,7 +231,9 @@ const wholeMap = (game: Game) => (el: HTMLCanvasElement) => {
     if (!shown) return;
     drawMap(g, game, el, { zoom: SIZE.x, turn: 0, centre: CENTRE, px: 1 / shown }, () => {
       // sizes are in CSS pixels, so names stay readable however small the map is shown
-      letter(g, (el.width * shown) / SIZE.x, el.width * shown > 600);
+      const { target } = game.director;
+      const marks = [...BUSINESSES, game.player.position, ...(target ? [target] : [])];
+      letter(g, (el.width * shown) / SIZE.x, el.width * shown > 600, marks);
     });
   };
   const stop = game.onDisplay(draw, 10);
