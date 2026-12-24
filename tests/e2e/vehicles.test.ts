@@ -333,3 +333,38 @@ test('a street lamp stops a slow minibus and is knocked flat by a fast one', asy
   expect(seen.fast.past).toBeGreaterThan(-2);
   await play.draw('knocked-lamp');
 });
+
+test('pedestrians walk round a parked minibus and are never inside it, and getting in hurts nobody', async ({
+  page,
+  play,
+}) => {
+  await forecourt(page, play);
+  const seen = await page.evaluate(() => {
+    const { game, lab } = window;
+    const { bus } = lab;
+    lab.stand(-14, 0);
+    for (let i = 0; i < 1200 && !game.crowd.walks.length; i++) lab.run(1);
+    const walk = game.crowd.walks[0];
+    const { x, y, z } = bus.position;
+    walk.agent.teleport({ x: x - 4, y, z });
+    walk.still = 0;
+    walk.agent.requestMoveTarget({ x: x + 4, y, z });
+    let inside = 0;
+    let across = false;
+    for (let i = 0; i < 900 && !across; i++) {
+      lab.run(1);
+      const p = walk.person.root.position;
+      if (Math.abs(p.x - x) < bus.model.half[0] && Math.abs(p.z - z) < bus.model.half[2]) inside += 1;
+      across = p.x > x + 2.5;
+    }
+    // one of them stands against the door as it opens
+    walk.agent.teleport({ x: x + 1.2, y, z: z + 1 });
+    walk.agent.resetMoveTarget();
+    walk.still = 30;
+    lab.run(5);
+    game.player.board(bus);
+    lab.run(60);
+    return { inside, across, down: game.crowd.walks.filter((w) => w.down > 0).length };
+  });
+  expect(seen).toEqual({ inside: 0, across: true, down: 0 });
+});

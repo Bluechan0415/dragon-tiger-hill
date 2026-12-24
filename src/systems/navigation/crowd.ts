@@ -9,10 +9,11 @@ import { CROWD, type CharacterFlyweight, Person, PERSON_REACH } from '../../acto
 import type { Vehicle } from '../../actors/vehicles/vehicle';
 import { noticed } from '../../core/rendering/detail';
 import { rng } from '../../core/rng';
-import { DEADLY, meet } from '../../logic/collision';
+import { cornerRound, DEADLY, meet, pushOut } from '../../logic/collision';
 import { damp, wrapPi } from '../../logic/math';
 import { stroll, type Way, ways } from '../../logic/stroll';
-import { KERB, ROADS, roadsNear } from '../../world/layout';
+import { beyond, KERB, ROADS, roadsNear } from '../../world/layout';
+import { JUNCTIONS } from '../../world/streets/roads';
 import type { NavigationFacade, Spot } from './navigation-facade';
 
 /** Places on campus worth walking to. Streets are added from the road survey. */
@@ -68,9 +69,23 @@ const pavements = (): Spot[][] =>
         const i = 4 + q * 10;
         const o = side * (r.hw + r.walk * 0.55);
         return { x: r.x[i] - r.tz[i] * o, y: r.y[i] + KERB, z: r.z[i] + r.tx[i] * o };
-      }).filter((p) => roadsNear(p.x, p.z, 12).every((n) => n.road.id === r.id || n.d > n.road.hw + 0.6)),
+      }).filter(
+        (p) =>
+          // nobody walks behind the barriers that close the roads at the edge of the map
+          beyond(p.x, p.z) < -3 && roadsNear(p.x, p.z, 12).every((n) => n.road.id === r.id || n.d > n.road.hw + 0.6),
+      ),
     ),
   );
+
+/** Whether walking straight from one place to another keeps off the carriageway, or crosses it at a junction. */
+function sensible(a: Spot, b: Spot) {
+  for (let t = 0.1; t < 1; t += 0.1) {
+    const [x, z] = [a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t];
+    const inRoad = roadsNear(x, z, 12).some((n) => n.d < n.road.hw - 0.3 && Math.abs(n.y - a.y) < 4);
+    if (inRoad && !JUNCTIONS.some((j) => Math.hypot(j.x - x, j.z - z) < j.r + 7)) return false;
+  }
+  return true;
+}
 
 export interface Walk {
   person: Person;
@@ -86,6 +101,8 @@ export interface Walk {
   health: number;
   /** Seconds since dying, or -1 while alive. The dead have left the walking crowd. */
   dead: number;
+  /** Where they were going before a vehicle stood in the way. */
+  resume?: Spot | null;
 }
 const NEAR = 42;
 /** People appear up to here, far beyond where they are drawn, so that a street ahead is busy before it comes into view. */
@@ -118,7 +135,7 @@ export class Crowd {
     private readonly max: number,
   ) {
     const placed = (list: readonly Spot[]) => list.flatMap((p) => navigation.stand(p) ?? []);
-    this.map = ways([placed(CAMPUS), ...pavements().map(placed)], (a, b) => navigation.reaches(a, b));
+    this.map = ways([placed(CAMPUS), ...pavements().map(placed)], (a, b) => sensible(a, b) && navigation.reaches(a, b));
   }
 
   /** Whether a place is on screen and close enough for someone popping up there to be noticed. */
@@ -206,10 +223,46 @@ export class Crowd {
       w.scared = 7 + this.r.range(0, 4);
       w.still = 0;
       const k = 26 / Math.max(d, 1);
+      w.resume = null;
       const away =
         this.navigation.wander({ x: p.x + (p.x - x) * k, y: p.y, z: p.z + (p.z - z) * k }, 5) ??
         this.navigation.wander(p, 22);
       if (away) w.agent.requestMoveTarget(away);
+    }
+  }
+
+  /** Keeps a person out of every vehicle, and leads one whose way goes through one round its corners. */
+  private clear(w: Walk, cars: readonly Vehicle[]) {
+    for (const c of cars) {
+      const p = w.agent.position();
+      const [dx, dz] = [p.x - c.position.x, p.z - c.position.z];
+      if (Math.abs(c.position.y - p.y) > 3 || Math.abs(dx) > 8 || Math.abs(dz) > 8) continue;
+      const { x: fx, z: fz } = c.forward;
+      const local = (q: { x: number; z: number }) => {
+        const [x, z] = [q.x - c.position.x, q.z - c.position.z];
+        return { along: x * fx + z * fz, across: x * fz - z * fx };
+      };
+      const here = local(p);
+      const out = pushOut(here.along, here.across, c.model.half, 0.4);
+      const there = w.agent.target();
+      // at the corner it was making for, so on to the next one
+      const rounded = w.resume && Math.hypot(p.x - there.x, p.z - there.z) < 0.9;
+      if (!out && !rounded) continue;
+      const at = ({ along, across }: { along: number; across: number }) => ({
+        x: c.position.x + fx * along + fz * across,
+        y: p.y,
+        z: c.position.z + fz * along - fx * across,
+      });
+      const goal = w.resume ?? { ...there };
+      if (out) {
+        const to = at(out);
+        w.agent.teleport(to);
+        w.person.root.position.set(to.x, w.person.root.position.y, to.z);
+      }
+      const corner = cornerRound(out ?? here, local(goal), c.model.half);
+      const via = corner ? this.navigation.stand(at(corner)) : null;
+      w.resume = via ? goal : null;
+      w.agent.requestMoveTarget(via ?? goal);
     }
   }
 
@@ -224,7 +277,8 @@ export class Crowd {
     }
     this.shadow = this.navigation.shadow(this.shadow, player);
     this.navigation.update(dt);
-    const threats = Array.from(cars).filter((c) => Math.abs(c.speed) > 0.3 && (c.simulated || c === driven));
+    const near = Array.from(cars);
+    const threats = near.filter((c) => Math.abs(c.speed) > 0.3);
     for (let i = this.walks.length - 1; i >= 0; i--) {
       const w = this.walks[i];
       if (w.dead >= 0) {
@@ -246,6 +300,7 @@ export class Crowd {
         continue;
       }
       this.step(w, dt, p, threats, driven, storm, i);
+      this.clear(w, near);
     }
   }
 
@@ -274,13 +329,16 @@ export class Crowd {
       if (Math.abs(c.position.y - p.y) > 3) continue;
       const along = dx * c.forward.x + dz * c.forward.z;
       const across = dx * c.forward.z - dz * c.forward.x;
-      const met = w.down <= 0 ? meet(along, across, c.speed, c.model.half) : null;
-      if (met === 'hit' && Math.abs(c.speed) > DEADLY) {
+      // the player's vehicle is noticed from further off than one that keeps to its lane
+      const met = w.down <= 0 ? meet(along, across, c.speed, c.model.half, c === driven ? 9 : undefined) : null;
+      // traffic keeps to its lane and never knocks anyone down
+      const struck = met === 'hit' && (c.simulated || c === driven);
+      if (struck && Math.abs(c.speed) > DEADLY) {
         this.wound(w, Infinity);
         if (c === driven) this.onKill(w);
         return;
       }
-      if (met === 'hit') {
+      if (struck) {
         w.down = 4.6;
         w.person.play('fallA', 1.2, 0.05);
         // whoever saw it runs, and so does the victim once back up
@@ -304,7 +362,7 @@ export class Crowd {
     if (w.still > 0) {
       w.still -= dt;
       if (w.still <= 0) this.go(w);
-    } else if (arrived && w.scared <= 0) {
+    } else if (arrived && !w.resume && w.scared <= 0) {
       // most people walk straight on; some stop first
       if (goal && this.r.chance(0.3 * (1 - storm))) {
         w.still = this.r.range(4, 13);

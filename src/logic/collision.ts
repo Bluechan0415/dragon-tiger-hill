@@ -16,11 +16,74 @@ export function meet(
   across: number,
   speed: number,
   [width, , length]: readonly [number, number, number],
+  notice = NOTICE,
 ): 'hit' | 'dodge' | null {
   const v = Math.abs(speed);
   const side = Math.abs(across) - width;
   if (Math.abs(along) < length + 0.4 && side < 0.35) return v > KNOCK ? 'hit' : 'dodge';
-  if (along * speed <= 0 || Math.hypot(along, across) > length + Math.min(NOTICE, 0.6 + v * 1.1)) return null;
+  if (along * speed <= 0 || Math.hypot(along, across) > length + Math.min(notice, 0.6 + v * 1.1)) return null;
   // a crawling car worries only those in its way
   return v > KNOCK || side < 0.6 ? 'dodge' : null;
+}
+
+/** Where somebody `margin` metres thick goes who is inside a vehicle's outline: out by the nearest side. */
+export function pushOut(
+  along: number,
+  across: number,
+  [width, , length]: readonly [number, number, number],
+  margin: number,
+): { along: number; across: number } | null {
+  const [side, end] = [width + margin - Math.abs(across), length + margin - Math.abs(along)];
+  if (side <= 0 || end <= 0) return null;
+  return side < end
+    ? { along, across: (Math.sign(across) || 1) * (width + margin) }
+    : { along: (Math.sign(along) || 1) * (length + margin), across };
+}
+
+interface Local {
+  along: number;
+  across: number;
+}
+/**
+ * The corner of a vehicle to make for first, when the straight way from `from` to `goal` goes through it. Null when the
+ * way is clear, or when there is none. All in the vehicle's own space.
+ */
+export function cornerRound(
+  from: Local,
+  goal: Local,
+  [width, , length]: readonly [number, number, number],
+): Local | null {
+  const apart = (a: Local, b: Local) => Math.hypot(a.along - b.along, a.across - b.across);
+  const clear = (a: Local, b: Local) => {
+    // the part of the way from a to b that lies between each pair of faces
+    let [enter, leave] = [0, 1];
+    for (const [at, to, half] of [
+      [a.along, b.along, length + 0.35],
+      [a.across, b.across, width + 0.35],
+    ]) {
+      if (at === to) {
+        if (Math.abs(at) >= half) return true;
+        continue;
+      }
+      const [first, second] = [(-half - at) / (to - at), (half - at) / (to - at)];
+      enter = Math.max(enter, Math.min(first, second));
+      leave = Math.min(leave, Math.max(first, second));
+    }
+    return enter >= leave;
+  };
+  if (clear(from, goal)) return null;
+  const corners = [-1, 1].flatMap((end) =>
+    [-1, 1].map((side) => ({ along: end * (length + 0.9), across: side * (width + 0.9) })),
+  );
+  const onward = (c: Local) =>
+    clear(c, goal)
+      ? apart(c, goal)
+      : Math.min(
+          ...corners.filter((d) => d !== c && clear(c, d) && clear(d, goal)).map((d) => apart(c, d) + apart(d, goal)),
+        );
+  const [best] = corners
+    .filter((c) => apart(from, c) > 0.5 && clear(from, c) && onward(c) < Infinity)
+    .map((c) => ({ c, far: apart(from, c) + onward(c) }))
+    .toSorted((a, b) => a.far - b.far);
+  return best?.c ?? null;
 }
