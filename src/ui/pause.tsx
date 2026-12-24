@@ -14,7 +14,7 @@ import { Objective, world } from '../state/observable-traits';
 import { type Settings, useStore } from '../state/settings';
 import { useGame } from './context';
 import { canFill, fill, isTouch, unfill, useFullscreen } from './fullscreen';
-import { CityMap } from './minimap';
+import { MapSheet } from './minimap';
 import { ProblemReport } from './problem';
 import { Rich } from './rich';
 
@@ -431,8 +431,12 @@ export function Sheet({ page }: { readonly page: 'options' | 'controls' }) {
   );
 }
 
+function MapPage() {
+  return <MapSheet className="h-[calc(100dvh-14.5rem)] min-h-[22rem] portrait:h-auto" />;
+}
+
 const PAGES = [
-  { id: 'map', label: m.tab_map, Page: CityMap },
+  { id: 'map', label: m.tab_map, Page: MapPage },
   { id: 'journal', label: m.tab_journal, Page: Journal },
   { id: 'options', label: m.tab_options, Page: Options },
   { id: 'controls', label: m.tab_controls, Page: Controls },

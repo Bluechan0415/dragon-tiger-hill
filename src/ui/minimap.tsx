@@ -1,4 +1,6 @@
 /** Rotating street map, painted once from the survey and then re-projected every few frames. */
+import { useId } from 'react';
+
 import { onRoad } from '../actors/vehicles/road-network';
 import { context2d } from '../core/rendering/canvas';
 import type { Game } from '../game/game';
@@ -9,6 +11,7 @@ import { BUSINESSES } from '../systems/economy/businesses';
 import { FOOTPRINTS } from '../world/buildings/city';
 import { BOUNDS, PADS, PLACES, ROADS, SIZE } from '../world/layout';
 import { useGame } from './context';
+import { type Kind, KINDS, type Mark, MARKS } from './map-marks';
 
 const S = 1.6;
 let sheet: HTMLCanvasElement | null = null;
@@ -51,24 +54,59 @@ function mapSheet(): HTMLCanvasElement {
   return c;
 }
 
+const paths = new Map<string, Path2D>();
+/** Draws a mark upright on a map that has been turned by `turn` and scaled by `k`, `size` CSS pixels across. */
+function stamp(
+  g: CanvasRenderingContext2D,
+  mark: Mark,
+  at: { x: number; z: number },
+  { k, turn, px }: View,
+  { large, spin = 0, colour = mark.colour }: { large: boolean; spin?: number; colour?: string },
+) {
+  let path = paths.get(mark.path);
+  if (!path) paths.set(mark.path, (path = new Path2D(mark.path)));
+  const scale = (mark.size[large ? 1 : 0] * px) / 24;
+  g.save();
+  g.translate(at.x, at.z);
+  g.rotate(spin - turn);
+  g.scale(scale / k, scale / k);
+  g.translate(-12, -12);
+  // the dark casing goes underneath, so that it never eats into a small shape
+  g.strokeStyle = '#15120f';
+  g.lineWidth = (3.5 * px) / scale;
+  g.lineJoin = 'round';
+  g.stroke(path);
+  g.fillStyle = colour;
+  g.fill(path);
+  g.restore();
+}
+
+interface View {
+  /** Canvas pixels for each metre of ground, the angle the map is turned by, and canvas pixels for each CSS pixel. */
+  k: number;
+  turn: number;
+  px: number;
+}
+
 function drawMap(
   g: CanvasRenderingContext2D,
   game: Game,
   size: { width: number; height: number },
-  zoom: number,
-  turn: number,
-  centre: { x: number; z: number },
+  { zoom, turn, centre, px }: { zoom: number; turn: number; centre: { x: number; z: number }; px: number },
+  /** Written over the streets and under the marks, on the large map only. */
+  names?: () => void,
 ) {
-  const k = size.width / zoom;
+  const view = { k: size.width / zoom, turn, px };
+  const large = names !== undefined;
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, size.width, size.height);
   g.translate(size.width / 2, size.height / 2);
   g.rotate(turn);
-  g.scale(k, k);
+  g.scale(view.k, view.k);
   g.translate(-centre.x, -centre.z);
   g.drawImage(mapSheet(), BOUNDS.minX, BOUNDS.minZ - 60 / S, SIZE.x, SIZE.z + 120 / S);
   g.lineCap = 'round';
-  g.strokeStyle = '#ffb454';
+  g.strokeStyle = MARKS.target.colour;
   g.lineWidth = 6;
   g.beginPath();
   for (const s of game.gps) {
@@ -79,63 +117,43 @@ function drawMap(
     }
   }
   g.stroke();
-  const dot = (x: number, z: number, r: number, c: string) => {
-    g.fillStyle = '#081114';
-    g.beginPath();
-    g.arc(x, z, (r + 1.6) / k, 0, 7);
-    g.fill();
-    g.fillStyle = c;
-    g.beginPath();
-    g.arc(x, z, r / k, 0, 7);
-    g.fill();
+  names?.();
+  const put = (mark: Kind, x: number, z: number, colour?: string) => {
+    stamp(g, MARKS[mark], { x, z }, view, { large, ...(colour && { colour }) });
   };
-  const marks = { dealer: '#d98cff', clinic: '#5fead6', shop: '#ffe066' };
-  for (const b of BUSINESSES) dot(b.x, b.z, 3.5, marks[b.trade]);
-  for (const u of game.police.units)
-    dot(u.car.position.x, u.car.position.z, 4, Math.floor(performance.now() / 220) % 2 ? '#ff4a3a' : '#4a86ff');
-  for (const { person, dead } of game.police.guards)
-    if (dead < 0) dot(person.root.position.x, person.root.position.z, 3, '#4a86ff');
-  for (const { person } of game.gunmen.standing) dot(person.root.position.x, person.root.position.z, 3.5, '#ff4a3a');
+  for (const b of BUSINESSES) put(b.trade, b.x, b.z);
   // jade tigers still to be found show once they are close
   const { tigers } = useStore.getState().save;
   const at = game.player.position;
   for (const [i, [x, , z]] of TIGERS.entries())
-    if (!tigers.includes(i) && Math.hypot(x - at.x, z - at.z) < 90) dot(x, z, 4.5, '#3fe0a0');
+    if (!tigers.includes(i) && Math.hypot(x - at.x, z - at.z) < 90) put('tiger', x, z);
+  for (const { person } of game.gunmen.standing) put('gang', person.root.position.x, person.root.position.z);
+  for (const { person, dead } of game.police.guards)
+    if (dead < 0) put('police', person.root.position.x, person.root.position.z);
+  for (const u of game.police.units)
+    put('police', u.car.position.x, u.car.position.z, Math.floor(performance.now() / 220) % 2 ? '#ff4a3a' : undefined);
   const t = game.director.target;
   if (t) {
     const [dx, dz] = [t.x - centre.x, t.z - centre.z];
     const d = Math.hypot(dx, dz);
-    const lim = zoom * 0.45;
-    const q = d > lim ? lim / d : 1;
-    dot(centre.x + dx * q, centre.z + dz * q, 6, '#ffb454');
+    const lim = zoom * 0.42;
+    // only the minimap, which shows a part of the district, holds a far objective at its edge
+    const q = !large && d > lim ? lim / d : 1;
+    put('target', centre.x + dx * q, centre.z + dz * q);
   }
   const p = game.player;
-  g.save();
-  g.translate(p.position.x, p.position.z);
-  g.rotate(Math.PI - p.heading);
-  g.scale(1 / k, 1 / k);
-  g.fillStyle = '#ffffff';
-  g.strokeStyle = '#081114';
-  g.lineWidth = 2.5;
-  g.beginPath();
-  g.moveTo(0, -10);
-  g.lineTo(7, 8);
-  g.lineTo(0, 4);
-  g.lineTo(-7, 8);
-  g.closePath();
-  g.stroke();
-  g.fill();
-  g.restore();
+  // the arrow points where you face, however the map is turned
+  stamp(g, MARKS.you, { x: p.position.x, z: p.position.z }, view, { large, spin: turn + Math.PI - p.heading });
 }
 
 /** Attaches a canvas to the game's display clock. Returned cleanup runs when React removes it. */
 const follow = (game: Game) => (el: HTMLCanvasElement) => {
-  const size = Math.round(el.clientWidth * Math.min(2, devicePixelRatio));
-  el.width = el.height = size;
+  const px = Math.min(2, devicePixelRatio);
+  el.width = el.height = Math.round(el.clientWidth * px);
   const g = context2d(el);
   return game.onDisplay(() => {
     const fast = Math.min(1, game.player.speed / 24);
-    drawMap(g, game, el, 150 + fast * 110, game.rig.yaw, game.player.position);
+    drawMap(g, game, el, { zoom: 150 + fast * 110, turn: game.rig.yaw, centre: game.player.position, px });
   }, 20);
 };
 export function Minimap() {
@@ -168,21 +186,71 @@ function letter(g: CanvasRenderingContext2D, k: number, dense: boolean) {
   g.fillStyle = '#ffb454';
   for (const p of PLACES) if (p.r > 23) write(nameOf(p), p.x, p.z, 0, 12);
 }
-const wholeMap = (game: Game) => (el: HTMLCanvasElement | null) => {
-  if (!el) return;
-  el.width = 1800;
-  el.height = Math.round((1800 * SIZE.z) / SIZE.x);
-  const centre = { x: (BOUNDS.minX + BOUNDS.maxX) / 2, z: (BOUNDS.minZ + BOUNDS.maxZ) / 2 };
+const CENTRE = { x: (BOUNDS.minX + BOUNDS.maxX) / 2, z: (BOUNDS.minZ + BOUNDS.maxZ) / 2 };
+const wholeMap = (game: Game) => (el: HTMLCanvasElement) => {
   const g = context2d(el);
-  drawMap(g, game, { width: el.width, height: el.height }, SIZE.x, 0, centre);
-  // sizes are in CSS pixels, so names stay readable however small the map is shown
-  letter(g, el.clientWidth / SIZE.x, el.clientWidth > 600);
+  const draw = () => {
+    // the picture is fitted inside its box, so the smaller of the two ratios is the one it is shown at
+    const shown = Math.min(el.clientWidth / el.width, el.clientHeight / el.height);
+    if (!shown) return;
+    drawMap(g, game, el, { zoom: SIZE.x, turn: 0, centre: CENTRE, px: 1 / shown }, () => {
+      // sizes are in CSS pixels, so names stay readable however small the map is shown
+      letter(g, (el.width * shown) / SIZE.x, el.width * shown > 600);
+    });
+  };
+  const stop = game.onDisplay(draw, 10);
+  // at once too: the game clock may not be running
+  requestAnimationFrame(draw);
+  return stop;
 };
-export function CityMap() {
+
+function Swatch({ mark }: { readonly mark: Kind }) {
+  const { path, colour } = MARKS[mark];
   return (
-    <figure>
-      <canvas ref={wholeMap(useGame())} aria-hidden="true" className="block h-auto w-full rounded-[3px]" />
-      <figcaption className="mt-2">{m.map_legend()}</figcaption>
-    </figure>
+    <svg
+      aria-hidden="true"
+      viewBox="-8 -8 40 40"
+      data-mark={mark}
+      className="size-8 shrink-0 rounded-[3px] border-2 border-soot bg-[#1c2b29]"
+    >
+      <path d={path} fill={colour} />
+    </svg>
+  );
+}
+function MapKey() {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="map-key min-h-0 overflow-y-auto p-3">
+      <h3 id={id} className="border-b-2 border-soot pb-1 font-bold">
+        {m.map_key()}
+      </h3>
+      <ul className="mt-2 grid gap-x-3 gap-y-2">
+        {KINDS.map((mark) => (
+          <li key={mark} className="flex items-center gap-2 leading-tight">
+            <Swatch mark={mark} />
+            <span>
+              <span className="block text-base font-bold">{MARKS[mark].name()}</span>
+              <span className="block text-sm">{MARKS[mark].hint()}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** The whole district, live, with what every mark on it means beside or below it. */
+export function MapSheet({ className = '' }: { readonly className?: string }) {
+  return (
+    <div className={`map-sheet overflow-hidden rounded-[3px] border-[3px] border-soot bg-enamel ${className}`}>
+      <canvas
+        ref={wholeMap(useGame())}
+        width={1800}
+        height={Math.round((1800 * SIZE.z) / SIZE.x)}
+        aria-hidden="true"
+        className="block size-full min-h-0 bg-[#12343d] object-contain"
+      />
+      <MapKey />
+    </div>
   );
 }
