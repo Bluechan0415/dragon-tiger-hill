@@ -44,8 +44,32 @@ export class Play {
   }
 }
 
+/**
+ * On Windows a page that holds the mouse can trap the real cursor of whoever is at the computer, even when the browser has
+ * no window. This lock behaves the same for the game and leaves the cursor alone. Other systems, such as CI, use the real one.
+ */
+function pretendPointerLock() {
+  let holder: Element | null = null;
+  const change = (to: Element | null) => {
+    setTimeout(() => {
+      if (holder === to) return;
+      holder = to;
+      document.dispatchEvent(new Event('pointerlockchange'));
+    });
+  };
+  Object.defineProperty(Document.prototype, 'pointerLockElement', { get: () => holder });
+  Element.prototype.requestPointerLock = function request() {
+    change(this);
+    return Promise.resolve();
+  };
+  Document.prototype.exitPointerLock = () => {
+    change(null);
+  };
+}
+
 export const test = base.extend<{ play: Play }>({
   play: async ({ page }, use) => {
+    if (process.platform === 'win32') await page.addInitScript(pretendPointerLock);
     const faults: string[] = [];
     page.on('pageerror', (e) => faults.push(e.message));
     page.on('console', (m) => {
