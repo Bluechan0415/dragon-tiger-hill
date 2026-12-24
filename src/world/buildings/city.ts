@@ -5,21 +5,13 @@ import type { RGB, Style } from '../../core/geometry/geometry-builder';
 import { hex, type GeometryBuilder } from '../../core/geometry/geometry-builder';
 import type { Rng } from '../../core/rng';
 import { rng, clamp } from '../../core/rng';
-import {
-  along,
-  clearOfStory,
-  displayFor,
-  displayIndex,
-  type Front,
-  isLadder,
-  matchFronts,
-  SHUTTER,
-} from '../../logic/shops';
-import { addLight } from '../atmosphere/lightmap';
+import { along, clearOfStory, isLadder } from '../../logic/shops';
 import { railing, solid } from '../colliders';
 import type { Road } from '../layout';
 import { BOUNDS, KERB, PADS, ROADS, SIZE, groundY, road, roadName, roadsNear, terrainY, verge } from '../layout';
-import { verticalIndex, TENANTS, HORIZONTAL, VERTICAL, signUV } from './signs';
+import { con, fac, metal } from './facade';
+import { bays, dressShopfronts, homeless, placeCopyShop, shopfront, verticalSign } from './shopfronts';
+import { CAFE_SIGN } from './signs';
 
 const C = 2,
   RX = Math.ceil(SIZE.x / C),
@@ -98,18 +90,6 @@ const WALLS = [
   '#d5c9c9',
   '#b7aa98',
 ].map(hex);
-export const fac = (
-  c: RGB,
-  seed: number,
-  lit: number,
-  kind: 0 | 1 | 2 | 3,
-  cw: number,
-  ch: number,
-  ww: number,
-  wh: number,
-): Style => ({ mat: 'facade', c, a: [seed, lit, kind, 0], d: [cw, ch, ww, wh] });
-const con: Style = { mat: 'concrete' },
-  metal = (h: string, r = 0.5, m = 0.6): Style => ({ mat: 'prop', c: hex(h), a: [r, m, 0, 0] });
 const cyl = (r0: number, r1: number, h: number, n = 12) => new CylinderGeometry(r0, r1, h, n);
 const T = (x: number, y: number, z: number) => new Matrix4().makeTranslation(x, y, z);
 
@@ -142,216 +122,63 @@ function rooftop(k: GeometryBuilder, r: Rng, w: number, d: number, y: number) {
   }
 }
 
-/** How far the street has climbed above a building's doorstep, at a spot in front of it. */
-function climb(k: GeometryBuilder, x: number, z: number) {
-  const p = k.world(x, 0, z);
-  return groundY(p[0], p[2]) - p[1];
-}
-interface Bay extends Front {
-  x: number;
-  y: number;
-  z: number;
-  ry: number;
-  width: number;
-  paint: string;
-  awning?: string;
-  vertical?: { h: number; out: number; low: number; depth: number; flick: number };
-  forced?: number;
-}
-const bays: Bay[] = [];
-function verticalSign(k: GeometryBuilder, r: Rng, x: number, low: number, z: number, idx?: number) {
-  const h = r.range(4.2, 6.6),
-    out = r.range(1, 1.5),
-    flick = r.chance(0.12) ? 0.3 : 0;
-  r();
-  const [px, , pz] = k.world(x, 0, z);
-  const nearest = bays
-    .slice(-4)
-    .filter((b) => (idx === undefined ? b.forced === undefined : b.forced === idx))
-    .toSorted((a, b) => Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz))[0];
-  if (!nearest || Math.hypot(nearest.x - px, nearest.z - pz) > 7) return;
-  nearest.vertical = {
-    h,
-    out,
-    flick,
-    low,
-    depth: Math.max(0.9, (px - nearest.x) * Math.sin(nearest.ry) + (pz - nearest.z) * Math.cos(nearest.ry)),
-  };
-}
-
-function blade(k: GeometryBuilder, bay: Bay, id: number, opens: number, duration: number) {
-  const index = verticalIndex(id);
-  if (index < 0 || !bay.vertical) return;
-  const { h, out, flick, low, depth } = bay.vertical;
-  const s = VERTICAL[index],
-    w = h / 4,
-    z = depth + out + w / 2;
-  const y = Math.max(low, climb(k, 0, z) + 3.1);
-  const st: Style = { mat: 'sign', a: [opens, flick, s.style === 'box' ? 1.6 : 2.5, duration] };
-  for (const side of [-1, 1]) {
-    const x = side * 0.13,
-      d = (side * w) / 2;
-    k.quad(st, [x, y, z + d], [x, y, z - d], [x, y + h, z - d], [x, y + h, z + d], signUV('v', index));
-  }
-  k.box(metal('#2a2d2d'), 0, y - 0.05, z, 0.24, h + 0.1, w + 0.06, 'ew');
-  for (const q of [0.2, 0.85]) k.box(metal('#3a3f3e'), 0, y + h * q, (depth + out) / 2, 0.08, 0.08, depth + out + 0.2);
-  const p = k.world(0, 0, z);
-  addLight(p[0], p[2], 10, s.style === 'box' ? s.bg : s.c, 0.44, {
-    dx: Math.sin(bay.ry),
-    dz: Math.cos(bay.ry),
-    w: w / 2,
+/** Metres between a shop's address and a place to build it. */
+const ASTRAY = 27;
+/** The most a street may rise over the eight metres around a new shop. */
+const LEVEL = 2.1;
+const HOUSE = { w: 5.2, d: 5 };
+/** Builds one shallow shop beside a street, if there is room for it. */
+function shophouse(k: GeometryBuilder, r: Road, i: number, side: number) {
+  const { w, d } = HOUSE;
+  const off = side * (verge(r) + 1.2 + d / 2);
+  const [x, z, ry] = [r.x[i] - r.tz[i] * off, r.z[i] + r.tx[i] * off, Math.atan2(r.tz[i] * side, -r.tx[i] * side)];
+  const y = r.y[i] + KERB;
+  // the middle of its front
+  const [fx, fz] = [x + (Math.sin(ry) * d) / 2, z + (Math.cos(ry) * d) / 2];
+  if (!clearOfStory(fx, fz) || Math.abs(groundY(fx, fz) - y) > 0.75 || Math.abs(groundY(x, z) - y) > 2.4) return false;
+  if (roadsNear(x, z, 12, true).length || !claim(x, z, ry, w + 0.8, d + 0.8)) return false;
+  k.at(x, y, z, ry, () => {
+    k.box(con, 0, -3, 0, w, 7.5, d, 's');
+    k.box(con, 0, -3, d / 2 - 0.06, w, 3, 0.12);
+    k.box(metal('#496566'), 0, 4.3, 0, w + 0.1, 0.26, d + 0.25);
+    solid(k, 0, -3, 0, w, 7.56, d);
   });
+  FOOTPRINTS.push({ x, z, w, d, h: 4.56, ry });
+  const { id } = roadName(r, i);
+  bays.push({
+    road: id,
+    side,
+    at: along(id, fx, fz),
+    x: fx,
+    y,
+    z: fz,
+    ry,
+    width: w,
+    paint: '#c3bcae',
+    awning: '#166050',
+  });
+  return true;
 }
-
-/** Record the actual frontage first. Filling as we build would reverse one side and scramble the survey. */
-function shopfront(k: GeometryBuilder, r: Rng, w: number, d: number, first?: number) {
-  const n = Math.max(1, Math.round(w / 5.5)),
-    sw = w / n,
-    ry = Math.atan2(k.m.elements[8], k.m.elements[10]);
-  const paint = r.pick(['#cec7b3', '#aba99f', '#ddcaae', '#c1cdc4']);
-  k.box({ ...con, c: hex(paint) }, 0, 0, 0, w, 4.3, d, 'tbs');
-  for (let i = 0; i < n; i++) {
-    const localX = -w / 2 + sw * (i + 0.5);
-    const [x, y, z] = k.world(localX, 0, d / 2);
-    const face = roadsNear(x, z, 22).find(
-      ({ road: street, i: j }) => Math.abs(Math.sin(ry) * street.tx[j] + Math.cos(ry) * street.tz[j]) < 0.2,
-    );
-    const rise = Math.max(...[-sw / 2, sw / 2].map((e) => climb(k, localX + e, d / 2 + 0.5)));
-    // Keep the city generator's random stream unchanged, including the old street clutter draws.
-    r();
-    r();
-    const awning = r.chance(0.55) ? r.pick(['#1f6e54', '#b23a26', '#d9b13b', '#2b5f94', '#e6e0d0']) : undefined;
-    if (r.chance(0.6))
-      for (let q = r.int(1, 3); q--;) {
-        r();
-        r();
-        r();
-        r();
-      }
-    if (!face || rise > 0.9) {
-      k.box(con, localX, 0, d / 2, sw, 4.3, 0.2);
-      continue;
-    }
-    const id = roadName(face.road, face.i).id;
-    bays.push({
-      road: id,
-      side: face.side,
-      at: along(id, x, z),
-      x,
-      y,
-      z,
-      ry,
-      width: sw,
-      paint,
-      awning,
-      forced: i === 0 ? first : undefined,
-    });
-  }
-}
-
-type Tenant = (typeof TENANTS)[number];
-function dressBay(k: GeometryBuilder, b: Bay, shop?: Tenant) {
-  const id = b.forced ?? shop?.id;
-  const s = id === undefined ? undefined : HORIZONTAL[id];
-  const opens = (shop?.opens ?? 0) / 255,
-    duration = (shop?.duration ?? 96) / 255;
-  const card = shop
-    ? displayFor(shop.category)
-    : id === 0
-      ? displayIndex('teahouse')
-      : id === 1
-        ? displayIndex('convenience')
-        : SHUTTER;
-  const w = b.width,
-    edge = w / 2 - 0.15;
-  const surface = fac(hex(b.paint), opens, duration, 2, w, 4.3, w - 0.45, 3.12);
-  surface.a = [opens, duration, 2, card];
-  k.quad(surface, [-w / 2, 0, 0], [w / 2, 0, 0], [w / 2, 4.3, 0], [-w / 2, 4.3, 0], [0, 0, w, 4.3]);
-  k.box(metal('#555b59'), 0, 3.21, 0.088, w - 0.24, 0.13, 0.18, 'n');
-  if (id === undefined || !s) return;
-  const g: Style = { mat: 'sign', a: [opens, 0, 1.18, shop ? duration : 0] };
-  k.quad(g, [-edge, 3.35, 0.36], [edge, 3.35, 0.36], [edge, 4.43, 0.36], [-edge, 4.43, 0.36], signUV('h', id));
-  k.box(metal('#33302c'), 0, 3.32, 0.17, w - 0.24, 1.14, 0.34);
-  // Project the jambs from the glazing, leaving the pavement free.
-  for (const x of [-w / 2 + 0.1, w / 2 - 0.1]) k.box({ ...con, c: hex(b.paint) }, x, 0, 0.065, 0.2, 3.31, 0.14, 'tbn');
-  if (b.awning && climb(k, 0, 1.35) < 0.23) {
-    const a: Style = { mat: 'prop', c: hex(b.awning), a: [0.8, 0, 0.02, 0] };
-    k.sheet(a, [-edge, 2.85, 1.35], [edge, 2.85, 1.35], [edge, 3.28, 0.23], [-edge, 3.28, 0.23]);
-  }
-  if (!b.vertical && id % 2 === 0) b.vertical = { h: 4.4, out: 0.8, flick: 0, low: 5, depth: 1.4 };
-  blade(k, b, id, opens, shop ? duration : 0);
-  const p = k.world(0, 0, 1.25);
-  addLight(p[0], p[2], 8, '#ffe4b4', 0.32);
-  addLight(b.x, b.z, 4, s.bg, 0.33, { dx: Math.cos(b.ry), dz: -Math.sin(b.ry), w: edge - 0.15 });
-}
-// The deep residential blocks leave gaps on the tram route and several short streets. Fit shallow premises
-// only on level ground, within a few bays of a surveyed address, outside the same reservations as the towers.
+/**
+ * The deep residential blocks leave gaps on the tram route and several short streets. The shops that found no bay there
+ * get a shophouse on level ground, as close to their address as it goes, and never on a plot that is taken.
+ */
 function infill(k: GeometryBuilder) {
-  const missing = new Set(TENANTS);
-  for (const tenant of matchFronts(
-    bays.filter((b) => clearOfStory(b.x, b.z)),
-    TENANTS,
-  ).values())
-    missing.delete(tenant);
-  for (const tenant of missing) {
-    const { side, road: id, at } = tenant;
+  for (const { road: id, side, at } of homeless()) {
+    // Bonham Road is the east end of the alignment of Pok Fu Lam Road
     const r = road(id === 'BON' ? 'PFL' : id);
-    const axis = isLadder(id) ? r.z : r.x;
-    const nearest = axis.reduce((best, v, i) => (Math.abs(v - at) < Math.abs(axis[best] - at) ? i : best), 0);
-    for (let delta = 0; delta < 24; delta++) {
-      const i = nearest + (delta % 2 ? 1 : -1) * Math.ceil(delta / 2);
-      if (
-        i < 3 ||
-        i >= r.n - 3 ||
-        roadName(r, i).id !== id ||
-        Math.abs(axis[i] - at) > 27 ||
-        Math.abs(r.y[i - 2] - r.y[i + 2]) > 2.1
-      )
-        continue;
-      const d = 5,
-        w = 5.2,
-        off = side * (verge(r) + 1.2 + d / 2);
-      const x = r.x[i] - r.tz[i] * off,
-        z = r.z[i] + r.tx[i] * off,
-        ry = Math.atan2(r.tz[i] * side, -r.tx[i] * side);
-      const y = r.y[i] + KERB;
-      const fx = x + (Math.sin(ry) * d) / 2,
-        fz = z + (Math.cos(ry) * d) / 2;
-      if (!clearOfStory(fx, fz) || Math.abs(groundY(fx, fz) - y) > 0.75 || Math.abs(groundY(x, z) - y) > 2.4) continue;
-      if (roadsNear(x, z, 12, true).length || !claim(x, z, ry, w + 0.8, d + 0.8)) continue;
-      k.at(x, y, z, ry, () => {
-        k.box(con, 0, -3, 0, w, 7.5, d, 's');
-        k.box(con, 0, -3, d / 2 - 0.06, w, 3, 0.12);
-        k.box(metal('#496566'), 0, 4.3, 0, w + 0.1, 0.26, d + 0.25);
-        solid(k, 0, -3, 0, w, 7.56, d);
-      });
-      FOOTPRINTS.push({ x, z, w, d, h: 4.56, ry });
-      bays.push({
-        x: fx,
-        y,
-        z: fz,
-        ry,
-        width: w,
-        paint: '#c3bcae',
-        road: id,
-        side,
-        at: along(id, fx, fz),
-        awning: '#166050',
-      });
-      break;
-    }
+    const line = isLadder(id) ? r.z : r.x;
+    const nearest = line.reduce((best, v, i) => (Math.abs(v - at) < Math.abs(line[best] - at) ? i : best), 0);
+    const fits = (i: number) =>
+      i >= 3 &&
+      i < r.n - 3 &&
+      roadName(r, i).id === id &&
+      Math.abs(line[i] - at) <= ASTRAY &&
+      Math.abs(r.y[i - 2] - r.y[i + 2]) <= LEVEL;
+    // here first, then one step back, one step on, two steps back and so on
+    const places = Array.from({ length: 24 }, (_, n) => nearest + (n % 2 ? 1 : -1) * Math.ceil(n / 2));
+    places.some((i) => fits(i) && shophouse(k, r, i, side));
   }
-}
-function tenants(k: GeometryBuilder) {
-  const copy = bays.find((b) => b.road === 'PFL' && b.at > -120);
-  if (copy) copy.forced = 1;
-  infill(k);
-  const placements = matchFronts(
-    bays.filter((b) => b.forced === undefined && clearOfStory(b.x, b.z)),
-    TENANTS,
-  );
-  for (const b of bays) k.at(b.x, b.y, b.z, b.ry, () => dressBay(k, b, placements.get(b)));
-  bays.length = 0;
 }
 
 function tongLau(k: GeometryBuilder, r: Rng, w: number, d: number, first?: number) {
@@ -553,8 +380,8 @@ export function buildCity(k: GeometryBuilder, detail: number) {
       Z = q.z[i] - (verge(q) + 7.2);
     if (claim(X, Z, 0, 13, 13.8))
       put(X, Z, 0, 13, 13.8, q.y[i] + KERB, () => {
-        const h = tongLau(k, rng(8), 13, 13.8, 0);
-        verticalSign(k, r, 5.4, 4.8, 6.9, 0);
+        const h = tongLau(k, rng(8), 13, 13.8, CAFE_SIGN);
+        verticalSign(k, r, 5.4, 4.8, 6.9, CAFE_SIGN);
         return h;
       });
     Object.assign(CAFE, { x: X, z: Z + 8.6 });
@@ -640,7 +467,9 @@ export function buildCity(k: GeometryBuilder, detail: number) {
     [-425, 250, 18],
   ] as const)
     if (claim(x, z, 0, 26, 26)) put(x, z, 0, 24, 24, groundY(x, z), () => tower(k, r, 24, 24, f, 0, true));
-  tenants(k);
+  placeCopyShop();
+  infill(k);
+  dressShopfronts(k);
   // pedestrian rails, bus shelters and the litter of street life on the flat streets
   const rail = metal('#8b9691', 0.45, 0.7);
   for (const id of ['DVR', 'CRW', 'QRW']) {

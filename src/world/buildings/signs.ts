@@ -31,6 +31,9 @@ const colours = [
   ['#2a282a', '#f9f4e4', '#b7894d'],
   ['#155d86', '#f6f6f0', '#b7d7e4'],
 ];
+/** Where the two invented shops are in `HORIZONTAL`. The real ones follow them. */
+export const CAFE_SIGN = 0;
+export const COPY_SHOP_SIGN = 1;
 export const TENANTS = shopData.shops.map((s, i) => Object.assign({ id: i + 2 }, s));
 export const HORIZONTAL: SignDef[] = [
   { zh: '永發冰室', en: 'WING FAT CAFE', c: '#fff4dc', bg: '#0f5a4c' },

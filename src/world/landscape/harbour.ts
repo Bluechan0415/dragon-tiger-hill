@@ -45,7 +45,7 @@ import { U } from '../../core/rendering/shared-uniforms';
 import { canvas } from '../../core/rendering/textures';
 import { rng } from '../../core/rng';
 import { skyGradient } from '../atmosphere/sky';
-import { fac } from '../buildings/city';
+import { fac } from '../buildings/facade';
 import { BOUNDS, SEA_Y, terrainY } from '../layout';
 
 const FAR_Z = -1650;

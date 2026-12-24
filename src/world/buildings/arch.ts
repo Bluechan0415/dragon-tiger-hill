@@ -12,7 +12,7 @@ import {
 
 import { hex, type GeometryBuilder, type RGB, type Style } from '../../core/geometry/geometry-builder';
 import { railing, roundPost, solid } from '../colliders';
-import { fac } from './city';
+import { fac } from './facade';
 
 export const STONE: Style = { mat: 'stone' };
 export const PLASTER: Style = { mat: 'concrete', c: hex('#f6e9d8') };

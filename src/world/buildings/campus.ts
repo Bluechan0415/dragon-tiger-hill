@@ -29,7 +29,7 @@ import {
   steps,
   STONE,
 } from './arch';
-import { fac } from './city';
+import { fac } from './facade';
 import { mainBuilding } from './main-building';
 import { signUV } from './signs';
 
