@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { KERB, naturalHeight, ROADS, roadsNear, terrainY, verge } from '../../src/world/layout';
+import { KERB, naturalHeight, road, ROADS, roadsNear, STEP, terrainY, verge } from '../../src/world/layout';
 
 /** The lowest step that stopped a scooter was 0.43 metres. Junctions and sloping streets are left out. */
 it('leaves no ledge between a pavement and the open ground beside it', () => {
@@ -18,4 +18,14 @@ it('leaves no ledge between a pavement and the open ground beside it', () => {
   );
   expect(drops.length).toBeGreaterThan(500);
   expect(Math.max(...drops)).toBeLessThan(0.3);
+});
+
+it('turns Hatton Road gently enough for a minibus to follow', () => {
+  const { n, tx, tz } = road('HAT');
+  // a minibus circles in nine metres at 40 km/h, and needs room to spare on a road seven metres wide
+  for (let i = 3; i < n - 3; i++) {
+    const turned = Math.atan2(tx[i + 2], tz[i + 2]) - Math.atan2(tx[i - 2], tz[i - 2]);
+    const by = Math.abs(Math.atan2(Math.sin(turned), Math.cos(turned)));
+    expect((4 * STEP) / by, `sample ${i}`).toBeGreaterThan(18);
+  }
 });
