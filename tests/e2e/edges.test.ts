@@ -237,7 +237,7 @@ test('the trees on Lung Fu Shan are solid', async ({ play }) => {
   expect(trunks).toBeGreaterThan(150);
 });
 
-test('the umbrella needs a long drop, and keeps coming down against a road closure', async ({ page, play }) => {
+test('the umbrella opens in any jump, and keeps coming down against a road closure', async ({ page, play }) => {
   await begin(play);
   const seen = await page.evaluate(() => {
     const { game } = window;
@@ -275,7 +275,7 @@ test('the umbrella needs a long drop, and keeps coming down against a road closu
     run(60);
     return { opened, mode: player.mode, out: player.position.x, dropped: from - player.position.y };
   });
-  expect(seen.opened).toBe(false);
+  expect(seen.opened).toBe(true);
   expect(seen.mode).toBe('glide');
   expect(seen.out).toBeGreaterThan(462);
   expect(seen.dropped).toBeGreaterThan(2.5);

@@ -17,7 +17,7 @@ const HALF = 0.55;
 const RADIUS = 0.3;
 /** Seconds it takes to get over a railing. */
 const VAULT = 0.55;
-/** A plain jump rises 1.3 m, so only a drop deeper than this is one the umbrella is for. */
+/** A plain jump rises 1.3 m, so anyone with more air than this below them is past climbing over a railing. */
 const DROP = 2.8;
 export interface Weather {
   windX: number;
@@ -149,7 +149,7 @@ export class Player {
         this.velocity.y = 7.1;
         this.grounded = false;
         this.air = 0.05;
-      } else if (!this.grounded && intent.pressed.jump && this.air > 0.18 && this.high()) {
+      } else if (!this.grounded && intent.pressed.jump && this.air > 0.18) {
         this.mode = 'glide';
         this.canopy.visible = true;
       }
@@ -190,11 +190,6 @@ export class Player {
   private readonly from = new Vector3();
   private readonly to = new Vector3();
 
-  /** Whether there is a long way to fall. */
-  private high() {
-    const feet = { x: this.to.x, y: this.to.y + 0.2, z: this.to.z };
-    return castWorld(this.world, feet, { x: 0, y: -1, z: 0 }, DROP, GROUP.world | GROUP.prop) === null;
-  }
   /** Starts over a railing or low wall ahead: from the ground, or from a hop that has not cleared it. */
   private climb(heading: number) {
     const { x, y, z } = this.to;
