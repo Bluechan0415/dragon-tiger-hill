@@ -63,6 +63,11 @@ export class CameraRig {
     this.shake = Math.max(this.shake, Math.min(1, power));
   }
 
+  /** Throws the view off by a shot. Getting it back is up to whoever is aiming. */
+  recoil(up: number, side: number) {
+    void this.controls.rotate(side, up, true);
+  }
+
   /** Brings the view up to the horizon. */
   level() {
     void this.controls.rotatePolarTo(1.54, false);

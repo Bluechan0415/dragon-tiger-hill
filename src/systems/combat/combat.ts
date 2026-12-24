@@ -16,6 +16,7 @@ import {
   lean,
   lob,
   pull,
+  recoil,
   reload,
   rounds,
   settle,
@@ -251,6 +252,8 @@ export class Combat {
     const [a, b] = SOUNDS[gun];
     audio.cue(b && Math.random() < 0.5 ? b : a);
     rig.jolt(gun === 'shotgun' ? 0.5 : 0.16);
+    const { up, side } = recoil(gun, { aiming: this.aiming, kick: arms.kick }, Math.random() * 2 - 1);
+    if (!player.vehicle) rig.recoil(up, side);
     const muzzle = player.vehicle ? from.clone() : player.person.muzzle(new Vector3());
     const cone = spread(gun, { aiming: this.aiming, speed: player.vehicle ? 3 : player.speed, kick: arms.kick });
     for (let i = 0; i < GUNS[gun].pellets; i++) {

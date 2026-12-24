@@ -1,13 +1,69 @@
 /** Guns as data and arithmetic: magazines, reloading, rate of fire, spread and damage. No rendering, no physics. */
 import { clamp } from './math';
 
+// `bloom` is how much each shot unsettles the aim, and `climb` how far, in radians, it throws the view up.
 export const GUNS = {
-  pistol: { damage: 34, pellets: 1, interval: 0.2, magazine: 12, reload: 1.35, spread: 0.012, range: 90, auto: false },
-  smg: { damage: 16, pellets: 1, interval: 0.085, magazine: 30, reload: 1.8, spread: 0.03, range: 70, auto: true },
-  shotgun: { damage: 17, pellets: 8, interval: 0.8, magazine: 6, reload: 2.2, spread: 0.06, range: 34, auto: false },
-  rifle: { damage: 30, pellets: 1, interval: 0.12, magazine: 24, reload: 2, spread: 0.014, range: 130, auto: true },
+  pistol: {
+    damage: 34,
+    pellets: 1,
+    interval: 0.2,
+    magazine: 12,
+    reload: 1.35,
+    spread: 0.012,
+    range: 90,
+    auto: false,
+    bloom: 0.3,
+    climb: 0.014,
+  },
+  smg: {
+    damage: 16,
+    pellets: 1,
+    interval: 0.085,
+    magazine: 30,
+    reload: 1.8,
+    spread: 0.03,
+    range: 70,
+    auto: true,
+    bloom: 0.32,
+    climb: 0.007,
+  },
+  shotgun: {
+    damage: 17,
+    pellets: 8,
+    interval: 0.8,
+    magazine: 6,
+    reload: 2.2,
+    spread: 0.06,
+    range: 34,
+    auto: false,
+    bloom: 0.5,
+    climb: 0.045,
+  },
+  rifle: {
+    damage: 30,
+    pellets: 1,
+    interval: 0.12,
+    magazine: 24,
+    reload: 2,
+    spread: 0.014,
+    range: 130,
+    auto: true,
+    bloom: 0.4,
+    climb: 0.011,
+  },
   // thrown, not fired: the blast does the damage
-  grenade: { damage: 0, pellets: 0, interval: 1, magazine: 1, reload: 0.6, spread: 0, range: 30, auto: false },
+  grenade: {
+    damage: 0,
+    pellets: 0,
+    interval: 1,
+    magazine: 1,
+    reload: 0.6,
+    spread: 0,
+    range: 30,
+    auto: false,
+    bloom: 0,
+    climb: 0,
+  },
 } as const;
 export type Gun = keyof typeof GUNS;
 export const ORDER = ['pistol', 'smg', 'shotgun', 'rifle', 'grenade'] as const satisfies readonly Gun[];
@@ -79,14 +135,21 @@ export function pull(a: Arms, fresh: boolean): { arms: Arms; result: Trigger } {
       ...a,
       wait: GUNS[held].interval,
       loaded: { ...a.loaded, [held]: have - 1 },
-      kick: clamp(a.kick + (GUNS[held].auto ? 0.16 : 0.3)),
+      kick: clamp(a.kick + GUNS[held].bloom),
     },
     result: 'fire',
   };
 }
 /** Half-angle of the cone a shot may land in, in radians. */
 export function spread(gun: Gun, how: { aiming: boolean; speed: number; kick: number }): number {
-  return GUNS[gun].spread * (how.aiming ? 0.4 : 1.2) * (1 + how.speed * 0.1) * (1 + how.kick * 1.4);
+  const { spread: base, auto } = GUNS[gun];
+  // automatic fire wanders far off when the trigger is held, so short bursts pay
+  return base * (how.aiming ? 0.4 : 1.2) * (1 + how.speed * 0.1) * (1 + how.kick * (auto ? 3.5 : 1.4));
+}
+/** How far the view jumps after a shot, in radians: up, and to one side by `chance` from -1 to 1. */
+export function recoil(gun: Gun, how: { aiming: boolean; kick: number }, chance: number) {
+  const up = GUNS[gun].climb * (how.aiming ? 0.6 : 1) * (1 + how.kick);
+  return { up, side: up * 0.6 * chance };
 }
 /** What a hit does, falling away over the last half of the gun's reach. Headshots count for more than double. */
 export function damage(gun: Gun, distance: number, head: boolean): number {

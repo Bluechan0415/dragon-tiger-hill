@@ -11,6 +11,7 @@ import {
   lean,
   ORDER,
   pull,
+  recoil,
   reload,
   rounds,
   settle,
@@ -110,7 +111,7 @@ describe('the trigger', () => {
     expect(pull(pistol, false).result).toBe('wait');
     const smg = pull({ ...both, held: 'smg' }, false);
     expect(smg.result).toBe('fire');
-    expect(smg.arms.kick).toBeCloseTo(0.16);
+    expect(smg.arms.kick).toBeCloseTo(GUNS.smg.bloom);
   });
   it('clicks when empty, and does nothing with no gun or in the middle of a reload', () => {
     const empty = pull({ ...pistol, loaded: { pistol: 0 } }, true);
@@ -270,5 +271,26 @@ describe('grenades', () => {
     expect(lob(UNARMED)).toBeNull();
     expect(fallBack(armed).held).toBe('pistol');
     expect(dry(armed)).toBe(true);
+  });
+});
+
+/** How wide the cone is after holding the trigger, or tapping three times and pausing, for a while. */
+const wild = (gun: 'smg' | 'rifle', shots: number) => {
+  let a: Arms = take(UNARMED, gun, GUNS[gun].magazine);
+  let cone = 0;
+  for (let i = 0; i < shots; i++) {
+    cone = spread(gun, { aiming: true, speed: 0, kick: a.kick });
+    a = settle(pull(a, true).arms, GUNS[gun].interval);
+  }
+  return cone;
+};
+describe('recoil', () => {
+  it('makes a long burst from an automatic far wider than a short one', () => {
+    for (const gun of ['smg', 'rifle'] as const) expect(wild(gun, 20)).toBeGreaterThan(wild(gun, 3) * 2);
+  });
+  it('throws the view up, less when aiming', () => {
+    const hip = recoil('rifle', { aiming: false, kick: 0.5 }, 1);
+    expect(hip.up).toBeGreaterThan(recoil('rifle', { aiming: true, kick: 0.5 }, 1).up);
+    expect(hip.side).toBeGreaterThan(0);
   });
 });
