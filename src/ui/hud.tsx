@@ -123,7 +123,9 @@ export function Compass({ size, children }: { readonly size: string; readonly ch
 
 function StreetPlate() {
   const w = useTrait(world, Whereabouts);
-  if (!w?.name) return null;
+  // on a short screen the plate would stand in the view through a scope
+  const scoped = useTrait(world, Weapon)?.scoped;
+  if (!w?.name || scoped) return null;
   return (
     <p className="plate px-3 py-0.5 text-center leading-tight" translate="no">
       <span className="block font-semibold">{w.name}</span>
