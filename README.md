@@ -6,9 +6,9 @@ An open-world crime story on and around the University of Hong Kong. Kit Mak is 
 
 ![The Main Building from the air](docs/media/title.jpg)
 
-|                                                                        |                                                               |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------- |
-| ![A gunfight in the Main Building courtyard](docs/media/courtyard.jpg) | ![A green minibus on Queen's Road West](docs/media/night.jpg) |
+|                                                                   |                                                               |
+| ----------------------------------------------------------------- | ------------------------------------------------------------- |
+| ![Riding past the Main Building at sunset](docs/media/campus.jpg) | ![A green minibus on Queen's Road West](docs/media/night.jpg) |
 
 ## Play
 
