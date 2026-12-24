@@ -135,7 +135,7 @@ export function Title() {
   const reset = useStore((s) => s.reset);
   const play = () => {
     if (isTouch && canFill) void fill();
-    void game.begin();
+    game.begin();
   };
   return (
     <main className="clear absolute inset-0 flex flex-col justify-end p-5 pb-8 md:p-12 short:py-4">

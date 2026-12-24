@@ -427,10 +427,11 @@ export class Game {
   }
 
   /** Begins (or continues) play from the title screen. */
-  async begin() {
-    await this.audio.start();
+  begin() {
     // a double click asks twice
     if (phase() !== 'title') return;
+    // not waited for: Firefox on a computer with no sound device never answers
+    void this.audio.start();
     this.director.start(this.setOut());
   }
 
