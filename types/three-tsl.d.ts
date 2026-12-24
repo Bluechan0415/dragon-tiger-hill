@@ -56,6 +56,8 @@ export interface UniformNd<T> extends Nd {
 }
 /** Uniforms that are the same for everything drawn in one go. */
 export const renderGroup: object;
+/** How strongly the sky lights a material. */
+export const materialEnvIntensity: UniformNd<number>;
 
 type F1 = (a: Num) => Nd;
 type F2 = (a: Num, b: Num) => Nd;

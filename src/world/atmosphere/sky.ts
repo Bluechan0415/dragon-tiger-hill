@@ -9,6 +9,7 @@ import {
   fog,
   fract,
   hash,
+  materialEnvIntensity,
   max,
   mix,
   type Nd,
@@ -17,6 +18,7 @@ import {
   positionLocal,
   positionWorld,
   pow,
+  renderGroup,
   saturate,
   smoothstep,
   step,
@@ -41,6 +43,7 @@ import {
 
 import type { Quality } from '../../core/rendering/quality';
 import { U } from '../../core/rendering/shared-uniforms';
+import { refreshScenery } from '../../core/rendering/still';
 import { daylight, type Rgb } from '../../logic/daylight';
 import { clamp } from '../../logic/math';
 import { castShadows, type Lamps, Shadows } from './shadows';
@@ -134,6 +137,8 @@ export class Sky {
     this.shadows = new Shadows(lamps, q);
     // the desktop materials look their shadow up through the light, the phone ones ask for it themselves
     if (!q.lite) Object.assign(this.sun.shadow, { shadowNode: castShadows(lamps, true) });
+    // it follows the hour, and is the same for everything
+    materialEnvIntensity.setGroup(renderGroup);
     const make = (full: boolean) => {
       const m = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false, fog: false });
       return Object.assign(m, { colorNode: domeColor(noise, full) });
@@ -190,6 +195,8 @@ export class Sky {
     U.sunPower.value = this.sun.intensity;
     U.ambient.value = day.ambient;
     this.shadows.update(focus, this.dir);
+    // the sharp map has moved, and with it the place where the wide one takes over
+    if (this.sun.shadow.needsUpdate) refreshScenery();
     if (this.q.lite) return;
     if (
       force ||
@@ -205,5 +212,6 @@ export class Sky {
     this.scene.environment = next.texture;
     this.envTarget?.dispose();
     this.envTarget = next;
+    refreshScenery();
   }
 }

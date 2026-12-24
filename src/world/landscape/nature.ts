@@ -30,6 +30,7 @@ import trees from '../../assets/trees.json';
 import { bytes } from '../../core/geometry/baked';
 import { Geo, hex, type RGB, STILL, type V4 } from '../../core/geometry/geometry-builder';
 import { dissolving } from '../../core/rendering/detail';
+import { refreshScenery, settle } from '../../core/rendering/still';
 import { rng } from '../../core/rng';
 import { FOOTPRINTS, isFree } from '../buildings/city';
 import { BOUNDS, groundY, PADS, road, roadsNear, terrainY, verge } from '../layout';
@@ -259,6 +260,7 @@ export function buildNature(mats: Record<string, Material>, density: number): Gr
         group.add(mesh);
       }
   }
+  settle(group);
   return group;
 }
 
@@ -325,6 +327,7 @@ export class Grove {
       index.finish();
       this.species.push({ near, plants: plants[kind], index, reach: NEAR[kind] });
     }
+    settle(this.group);
   }
 
   update(eye: Vector3) {
@@ -343,6 +346,7 @@ export class Grove {
         mesh.instanceMatrix.needsUpdate = true;
       }
     }
+    refreshScenery();
   }
 }
 

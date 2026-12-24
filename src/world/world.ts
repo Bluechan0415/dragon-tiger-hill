@@ -6,6 +6,7 @@ import { GeometryBuilder } from '../core/geometry/geometry-builder';
 import { Detail } from '../core/rendering/detail';
 import type { Quality } from '../core/rendering/quality';
 import type { Graphics } from '../core/rendering/renderer';
+import { settle } from '../core/rendering/still';
 import { m } from '../i18n';
 import type { Text } from '../logic/mission-machine';
 import { commitLights, commitRoofs } from './atmosphere/lightmap';
@@ -86,6 +87,7 @@ export async function buildWorld(
   for (const still of [town, land]) {
     still.updateMatrixWorld(true);
     Object.assign(still, { updateMatrixWorld: () => undefined });
+    settle(still);
   }
   progress(m.load_hill, 0.64);
   await breathe();
