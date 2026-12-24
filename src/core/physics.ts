@@ -30,6 +30,8 @@ function hillside() {
   }
   return { v, idx };
 }
+const mix = (start: number, list: readonly number[]) =>
+  list.reduce((sum, n, k) => (sum * 31 + n * (1 + (k % 97))) % 1e9, start);
 /** Every static collision shape as one list of triangles, with a number that changes when any of them does. */
 export function collisionMesh() {
   const { v, idx } = hillside();
@@ -53,7 +55,7 @@ export function collisionMesh() {
     );
     add(corners, [4, 6, 5, 4, 7, 6, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]);
   }
-  const stamp = Math.round(positions.reduce((sum, n, k) => (sum * 31 + n * (1 + (k % 97))) % 1e9, 7));
+  const stamp = Math.round(mix(mix(7, positions), indices));
   return { positions: Float32Array.from(positions), indices: Uint32Array.from(indices), stamp };
 }
 

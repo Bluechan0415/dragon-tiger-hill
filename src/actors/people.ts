@@ -26,6 +26,7 @@ import {
 
 import motion from '../assets/people/motion.json';
 import { attachment } from '../core/attachment';
+import { bytes } from '../core/baked';
 import { MOVING } from '../core/geo';
 import { simplifierReady, simplify } from '../core/lod';
 import { inPlace } from '../logic/gait';
@@ -53,8 +54,6 @@ const PATH = '../assets/people/';
 const CAST_NAMES = Object.keys(files).map((f) => f.slice(PATH.length, -5));
 export const CROWD = CAST_NAMES.filter((n) => /^p\d/.test(n));
 const WOMEN = new Set(['dot', 'lin', 'guard2', 'p1', 'p3', 'p5', 'p7']);
-
-const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.codePointAt(0) ?? 0).buffer;
 
 function decode(b: BakedBody): BufferGeometry {
   const g = new BufferGeometry();
@@ -148,11 +147,12 @@ export interface Look {
   rest: number[];
   female: boolean;
 }
-/** Decodes every body and texture once; individual people are cheap clones afterwards. */
+/** Atlases are 8 by 5. This makes one as large in memory as a square of the size asked for, and equally sharp both ways. */
+const WIDE = 1.25;
 async function picture(file: string, srgb: boolean, most: number) {
   const image = await createImageBitmap(await attachment(`people/${file}.webp`), {
-    resizeWidth: most,
-    resizeHeight: most,
+    resizeWidth: WIDE * most,
+    resizeHeight: (WIDE * most) / 1.6,
     resizeQuality: 'high',
   });
   return Object.assign(new Texture(image), {
@@ -164,6 +164,7 @@ async function picture(file: string, srgb: boolean, most: number) {
     needsUpdate: true,
   });
 }
+/** Decodes every body and texture once; individual people are cheap clones afterwards. */
 export async function loadCast(
   material: (map: Texture, normal: Texture, crew: boolean) => Material,
   lite: boolean,
@@ -175,7 +176,8 @@ export async function loadCast(
       const most = lite ? 512 : 1024;
       const [map, normal] = await Promise.all([
         picture(`${name}-color`, true, most),
-        picture(`${name}-normal`, false, lite ? 4 : most),
+        // the short shader has no use for bumps
+        lite ? new Texture() : picture(`${name}-normal`, false, most),
       ]);
       const whole = decode(body);
       const geometry = lite ? simplify(whole, 0.45, 0.01) : whole;
@@ -375,6 +377,7 @@ export class Person {
   }
   /** Where the hands, the head and the gun are, in world space, for scripts/poses.ts to measure. */
   survey() {
+    this.root.updateMatrixWorld(true);
     const { geometry } = this.mesh;
     const [index, weight] = [geometry.getAttribute('skinIndex'), geometry.getAttribute('skinWeight')];
     const v = new Vector3();
