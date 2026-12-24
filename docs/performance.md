@@ -39,24 +39,24 @@ Sixty frames a second is not reached with the processor slowed down four times. 
 
 ## What was done
 
-| Change                                                                   | Where                                             |
-| ------------------------------------------------------------------------ | ------------------------------------------------- |
-| One pass straight to the screen, with the colour grade in each material  | `src/core/grade.ts`, `src/core/renderer.ts`       |
-| One short shader per surface and no light loop                           | `src/world/material-factory/lite.ts`              |
-| All walls, windows and shops in one texture array                        | `src/core/panes.ts`                               |
-| 32-byte vertices instead of 96                                           | `packer` in `src/world/material-factory/lite.ts`  |
-| Small things are not drawn far away, by size class                       | `src/core/detail.ts`                              |
-| Fewer triangles in people, cars and trees                                | `src/core/lod.ts`, meshoptimizer                  |
-| Distant trees are pictures that face you                                 | `Grove` in `src/world/nature.ts`                  |
-| Shadow maps of still things are redrawn every few metres, not each frame | `src/world/shadows.ts`                            |
-| Moving things near you have a small shadow map of their own              | `movers` in `src/world/shadows.ts`                |
-| Everything that moves also has a soft contact shadow                     | `src/systems/blob-pool.ts`                        |
-| Headlights, muzzle flashes and night vision share one cheap light        | `lantern` in `src/world/material-factory/lite.ts` |
-| Resolution drops when the graphics chip is late, and comes back          | `src/logic/governor.ts`                           |
-| Small things vanish nearer when the processor is late, and come back     | `src/logic/governor.ts`                           |
-| Everything is drawn once at thumbnail size while loading                 | `warm` in `src/core/renderer.ts`                  |
-| Uniforms that every surface shares are sent once a frame                 | `src/core/shared-uniforms.ts`                     |
-| Cars nobody is driving are cleared away                                  | `tidy` in `src/actors/traffic.ts`                 |
+| Change                                                                   | Where                                                                                |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| One pass straight to the screen, with the colour grade in each material  | `src/core/rendering/grade.ts`, `src/core/rendering/renderer.ts`                      |
+| One short shader per surface and no light loop                           | `src/world/material-factory/lite-material-factory.ts`                                |
+| All walls, windows and shops in one texture array                        | `src/core/rendering/panes.ts`                                                        |
+| 32-byte vertices instead of 96                                           | `createLitePackingStrategy` in `src/world/material-factory/lite-material-factory.ts` |
+| Small things are not drawn far away, by size class                       | `src/core/rendering/detail.ts`                                                       |
+| Fewer triangles in people, cars and trees                                | `src/core/geometry/lod.ts`, meshoptimizer                                            |
+| Distant trees are pictures that face you                                 | `Grove` in `src/world/landscape/nature.ts`                                           |
+| Shadow maps of still things are redrawn every few metres, not each frame | `src/world/atmosphere/shadows.ts`                                                    |
+| Moving things near you have a small shadow map of their own              | `movers` in `src/world/atmosphere/shadows.ts`                                        |
+| Everything that moves also has a soft contact shadow                     | `src/systems/presentation/contact-shadow-pool.ts`                                    |
+| Headlights, muzzle flashes and night vision share one cheap light        | `lantern` in `src/world/material-factory/lite-material-factory.ts`                   |
+| Resolution drops when the graphics chip is late, and comes back          | `src/logic/governor.ts`                                                              |
+| Small things vanish nearer when the processor is late, and come back     | `src/logic/governor.ts`                                                              |
+| Everything is drawn once at thumbnail size while loading                 | `warm` in `src/core/rendering/renderer.ts`                                           |
+| Uniforms that every surface shares are sent once a frame                 | `src/core/rendering/shared-uniforms.ts`                                              |
+| Cars nobody is driving are cleared away                                  | `tidy` in `src/actors/vehicles/traffic.ts`                                           |
 
 The last one was a leak. In 1.0 every car you bumped or left stayed for the rest of the session, still simulated, while traffic kept refilling. A long session had 60 cars where 28 belong.
 

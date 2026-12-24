@@ -1,4 +1,4 @@
-/** Writes geometry in the form `unpack` in src/core/baked.ts reads: positions, then normal, colour and surface per vertex. */
+/** Writes geometry in the form `unpack` in src/core/geometry/baked.ts reads: positions, then normal, colour and surface per vertex. */
 import { MeshoptSimplifier } from 'meshoptimizer';
 
 await MeshoptSimplifier.ready;

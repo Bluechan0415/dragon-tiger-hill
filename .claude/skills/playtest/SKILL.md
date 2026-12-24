@@ -28,7 +28,7 @@ Useful places: the Main Building `98,55.3,-38,0`, Queen's Road West `-60,12.4,-1
 
 ## Play
 
-Write a Playwright test with the `play` fixture in `tests/e2e/play.ts`. `play.run(seconds)` steps the simulation without drawing, which is many times faster than real time. Move the player with `game.player.teleport`, put them in a car with `game.player.board(game.garage.spawn(...))`, and send mission events with `game.director.signal(...)`.
+Write a Playwright test with the `play` fixture in `tests/e2e/play.ts`. `play.run(seconds)` steps the simulation without drawing, which is many times faster than real time. Move the player with `game.player.teleport`, put them in a car with `game.player.board(game.vehicleRegistry.spawn(...))`, and send mission events with `game.director.signal(...)`.
 
 Two mistakes to avoid:
 
