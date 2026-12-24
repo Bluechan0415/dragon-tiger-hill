@@ -14,66 +14,119 @@ import { PLATE_COUNT, registration } from './registration';
 import type { Vehicle } from './vehicle';
 import type { Kind } from './vehicle-model-factory';
 
+/** Pixels along each side of the atlas. The top holds the plates, and the signs share two rows at the bottom. */
 const SIZE = 1024;
-const SIGNS = [
-  ['TAXI', '#a21610', '#fffae3'],
-  ['的士 TAXI', '#ffffff', '#b81a12'],
-  ['警察 POLICE', '#163083', '#ffffff'],
-  ['公共小型巴士 19 座位', '#ffffff', '#177145'],
-  ['堅尼地城', '#ffdd8b', '#14130f'],
-  ['上環', '#ffdd8b', '#14130f'],
-  ['西營盤', '#ffbd4c', '#14130f'],
-  ['香港大學', '#ffbd4c', '#14130f'],
-] as const;
 type Cell = readonly [x: number, y: number, w: number, h: number];
-function cell(kind: Kind, slot: number): Cell {
-  if (kind === 'tram') return [(slot % 16) * 64, 512 + Math.floor(slot / 16) * 32, 64, 32];
-  if (kind === 'scooter') return [(slot % 16) * 64, 640 + Math.floor(slot / 16) * 64, 64, 64];
-  return [(slot % 8) * 128, (kind === 'patrol' ? 256 : 0) + Math.floor(slot / 8) * 32, 128, 32];
+interface Sign {
+  text: string;
+  ink: string;
+  ground: string;
 }
-const boards = SIGNS.map((_, i): Cell => [(i % 4) * 256, 896 + Math.floor(i / 4) * 64, 256, 64]);
+const SIGNS = {
+  taxiRoof: { text: 'TAXI', ink: '#a21610', ground: '#fffae3' },
+  taxiDoor: { text: '的士 TAXI', ink: '#ffffff', ground: '#b81a12' },
+  police: { text: '警察 POLICE', ink: '#163083', ground: '#ffffff' },
+  minibus: { text: '公共小型巴士 19 座位', ink: '#ffffff', ground: '#177145' },
+  kennedyTown: { text: '堅尼地城', ink: '#ffdd8b', ground: '#14130f' },
+  sheungWan: { text: '上環', ink: '#ffdd8b', ground: '#14130f' },
+  saiYingPun: { text: '西營盤', ink: '#ffbd4c', ground: '#14130f' },
+  university: { text: '香港大學', ink: '#ffbd4c', ground: '#14130f' },
+} satisfies Record<string, Sign>;
+type SignName = keyof typeof SIGNS;
+const SIGN_CELLS: Record<string, Cell> = Object.fromEntries(
+  Object.keys(SIGNS).map((name, i): [string, Cell] => [name, [(i % 4) * 256, 896 + Math.floor(i / 4) * 64, 256, 64]]),
+);
+function plateCell(kind: Kind, slot: number): Cell {
+  const grid = (columns: number, top: number, w: number, h: number): Cell => [
+    (slot % columns) * w,
+    top + Math.floor(slot / columns) * h,
+    w,
+    h,
+  ];
+  if (kind === 'tram') return grid(16, 512, 64, 32);
+  if (kind === 'scooter') return grid(16, 640, 64, 64);
+  return grid(8, kind === 'patrol' ? 256 : 0, 128, 32);
+}
 
-function atlas() {
-  return canvas(SIZE, SIZE, (g) => {
+const atlas = () =>
+  canvas(SIZE, SIZE, (g) => {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillStyle = '#fff';
     g.fillRect(0, 0, SIZE, SIZE);
     g.fillStyle = '#111';
     g.font = '700 32px "Barlow Semi Condensed"';
+    // a taxi stands for every kind with ordinary plates
     for (const kind of ['taxi', 'patrol', 'scooter', 'tram'] as const)
-      for (let i = 0; i < PLATE_COUNT; i++) {
-        const [x, y, w] = cell(kind, i);
-        const lines = registration(kind, i).split('\n');
-        for (const [j, line] of lines.entries()) g.fillText(line, x + w / 2, y + 16 + j * 32, w - 8);
+      for (let slot = 0; slot < PLATE_COUNT; slot++) {
+        const [x, y, w] = plateCell(kind, slot);
+        for (const [row, line] of registration(kind, slot).split('\n').entries())
+          g.fillText(line, x + w / 2, y + 16 + row * 32, w - 8);
       }
-    for (const [i, [label, paint, bg]] of SIGNS.entries()) {
-      const [x, y, w, h] = boards[i];
-      g.fillStyle = bg;
+    for (const [name, { text, ink, ground }] of Object.entries(SIGNS)) {
+      const [x, y, w, h] = SIGN_CELLS[name];
+      g.fillStyle = ground;
       g.fillRect(x, y, w, h);
-      g.fillStyle = paint;
+      g.fillStyle = ink;
       g.font = '700 46px "Barlow Semi Condensed", "Chiron Hei HK"';
-      g.fillText(label, x + w / 2, y + h / 2, w - 14);
+      g.fillText(text, x + w / 2, y + h / 2, w - 14);
     }
   });
-}
 
-// Front and rear set independently. The GT has a longer nose than tail.
-const MOUNTS: Record<
-  Exclude<Kind, 'tram' | 'scooter'>,
-  readonly [front: number, rear: number, frontY: number, rearY: number]
-> = {
-  taxi: [2.421, -2.381, 0.37, 0.565],
-  sedan: [2.386, -2.346, 0.37, 0.565],
-  patrol: [2.386, -2.346, 0.37, 0.565],
-  coupe: [2.422, -1.945, 0.414, 0.545],
-  van: [2.477, -2.477, 0.46, 0.505],
-  minibus: [3.327, -3.327, 0.46, 0.505],
-  bus: [5.427, -5.427, 0.46, 0.505],
+/** A flat board on the outside of a vehicle, in metres from the middle of its floor. */
+interface Board {
+  /** How far out it is. Positive is the front or the left, negative is the rear or the right. */
+  out: number;
+  y: number;
+  width: number;
+  height: number;
+  /** On a side: how far towards the front its middle is. Left out for a board on the front or the rear. */
+  along?: number;
+}
+type Mount = readonly [out: number, y: number];
+const plates = (front: Mount, rear: Mount): readonly Board[] =>
+  [front, rear].map(([out, y]) => ({ out, y, width: 0.51, height: 0.12 }));
+/** The plate on the rear of anything but a tram is yellow. */
+const PLATES: Record<Kind, readonly Board[]> = {
+  taxi: plates([2.421, 0.37], [-2.381, 0.565]),
+  sedan: plates([2.386, 0.37], [-2.346, 0.565]),
+  patrol: plates([2.386, 0.37], [-2.346, 0.565]),
+  coupe: plates([2.422, 0.414], [-1.945, 0.545]),
+  van: plates([2.477, 0.46], [-2.477, 0.505]),
+  minibus: plates([3.327, 0.46], [-3.327, 0.505]),
+  bus: plates([5.427, 0.46], [-5.427, 0.505]),
+  tram: [4.14, -4.14].map((out) => ({ out, y: 2.26, width: 0.42, height: 0.22 })),
+  scooter: [{ out: -0.952, y: 0.59, width: 0.22, height: 0.175 }],
 };
+const both = (sign: SignName, board: Board): readonly (readonly [SignName, Board])[] =>
+  [1, -1].map((side) => [sign, { ...board, out: side * board.out }] as const);
+const LETTERING: Partial<Record<Kind, readonly (readonly [SignName, Board])[]>> = {
+  taxi: [
+    ...both('taxiRoof', { out: 0.091, y: 1.62, width: 0.54, height: 0.135 }),
+    ...both('taxiDoor', { out: 0.861, y: 0.68, width: 0.65, height: 0.185, along: 0.32 }),
+  ],
+  patrol: both('police', { out: 0.884, y: 0.669, width: 0.76, height: 0.18, along: 0.35 }),
+  bus: [['saiYingPun', { out: 5.451, y: 2.37, width: 2.12, height: 0.46 }]],
+  minibus: [
+    ['university', { out: 3.351, y: 2.39, width: 1.4, height: 0.3 }],
+    ...both('minibus', { out: 1.046, y: 2.548, width: 2.35, height: 0.192, along: 0 }),
+  ],
+};
+const TRAM_BLIND: Board = { out: 4.15, y: 3.89, width: 1.38, height: 0.31 };
+/** A taxi carries the most: two plates and four signs. */
 const MAX = PLATE_COUNT * 6;
+const CORNERS = [
+  [-0.5, -0.5],
+  [0.5, -0.5],
+  [0.5, 0.5],
+  [-0.5, 0.5],
+] as const;
+/** Pixels kept free along the edge of a cell, so its neighbour does not bleed in. */
+const MARGIN = 2;
+const WHITE = [1, 1, 1] as const;
+const YELLOW = [1, 0.66, 0.02] as const;
 const stream = (size: number) => new BufferAttribute(new Float32Array(MAX * 4 * size), size).setUsage(DynamicDrawUsage);
-const p = new Vector3();
+const corner = new Vector3();
 
 export class VehicleLettering {
   private readonly pos = stream(3);
@@ -99,63 +152,32 @@ export class VehicleLettering {
     this.count = 0;
   }
 
-  /** z is the signed distance along the face normal. The rear and left read outwards too. */
-  private board(
-    car: Vehicle,
-    rect: Cell,
-    z: number,
-    y: number,
-    width: number,
-    height: number,
-    yellow = false,
-    side = false,
-    along = 0,
-  ) {
+  private board(car: Vehicle, [u, v, w, h]: Cell, b: Board, tint: readonly [number, number, number] = WHITE) {
     if (this.count >= MAX) return;
-    const [u, v, w, h] = rect;
     for (let i = 0; i < 4; i++) {
-      const right = i === 1 || i === 2;
-      const up = i >= 2;
-      const offset = (right ? 0.5 : -0.5) * width * Math.sign(z);
-      p.set(side ? z : offset, y + (up ? 0.5 : -0.5) * height, side ? along - offset : z)
-        .applyQuaternion(car.rotation)
-        .add(car.position);
-      const j = this.count * 4 + i;
-      this.pos.setXYZ(j, p.x, p.y, p.z);
-      this.uv.setXY(j, (u + (right ? w - 2 : 2)) / SIZE, (v + (up ? 2 : h - 2)) / SIZE);
-      this.tint.setXYZ(j, 1, yellow ? 0.66 : 1, yellow ? 0.02 : 1);
+      const [across, up] = CORNERS[i];
+      // seen from outside, a board on the rear or the right runs the other way
+      const offset = across * b.width * Math.sign(b.out);
+      if (b.along === undefined) corner.set(offset, b.y + up * b.height, b.out);
+      else corner.set(b.out, b.y + up * b.height, b.along - offset);
+      corner.applyQuaternion(car.rotation).add(car.position);
+      const at = this.count * 4 + i;
+      this.pos.setXYZ(at, corner.x, corner.y, corner.z);
+      this.uv.setXY(at, (u + (across > 0 ? w - MARGIN : MARGIN)) / SIZE, (v + (up > 0 ? MARGIN : h - MARGIN)) / SIZE);
+      this.tint.setXYZ(at, ...tint);
     }
     this.count++;
   }
+  private sign(car: Vehicle, name: SignName, board: Board) {
+    this.board(car, SIGN_CELLS[name], board);
+  }
 
   add(car: Vehicle) {
-    const { kind, plateIndex } = car;
-    const plate = cell(kind, plateIndex);
-    if (kind === 'tram') {
-      this.board(car, plate, 4.14, 2.26, 0.42, 0.22);
-      this.board(car, plate, -4.14, 2.26, 0.42, 0.22);
-      this.board(car, boards[car.forward.x > 0 ? 5 : 4], 4.15, 3.89, 1.38, 0.31);
-      return;
-    }
-    if (kind === 'scooter') {
-      this.board(car, plate, -0.952, 0.59, 0.22, 0.175, true);
-      return;
-    }
-    const [a, b, y, z] = MOUNTS[kind];
-    this.board(car, plate, a, y, 0.51, 0.12);
-    this.board(car, plate, b, z, 0.51, 0.12, true);
-    if (kind === 'taxi') {
-      this.board(car, boards[0], 0.091, 1.62, 0.54, 0.135);
-      this.board(car, boards[0], -0.091, 1.62, 0.54, 0.135);
-      for (const side of [-1, 1]) this.board(car, boards[1], side * 0.861, 0.68, 0.65, 0.185, false, true, 0.32);
-    }
-    if (kind === 'patrol')
-      for (const side of [-1, 1]) this.board(car, boards[2], side * 0.884, 0.669, 0.76, 0.18, false, true, 0.35);
-    if (kind === 'bus') this.board(car, boards[6], 5.451, 2.37, 2.12, 0.46);
-    if (kind === 'minibus') {
-      this.board(car, boards[7], 3.351, 2.39, 1.4, 0.3);
-      for (const side of [-1, 1]) this.board(car, boards[3], side * 1.046, 2.548, 2.35, 0.192, false, true);
-    }
+    const { kind } = car;
+    const plate = plateCell(kind, car.plateIndex);
+    for (const board of PLATES[kind]) this.board(car, plate, board, kind !== 'tram' && board.out < 0 ? YELLOW : WHITE);
+    for (const [name, board] of LETTERING[kind] ?? []) this.sign(car, name, board);
+    if (kind === 'tram') this.sign(car, car.forward.x > 0 ? 'sheungWan' : 'kennedyTown', TRAM_BLIND);
   }
 
   commit() {
