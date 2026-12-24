@@ -19,6 +19,24 @@ Most of what is left is multisampling, which SwiftShader does the slow way. Phon
 
 So triangles fell by more than ten times and draw calls by more than two, and the frame is about three times faster at equal size. Whether a real phone reaches ten times is not known. If you have one, record a few seconds with the browser's remote performance panel and write the result here.
 
+## Version 2.1 on a real graphics chip
+
+Measured on 24 December 2026 by `GPU=1 bun run drive --webgpu --seconds 10`, which rides the scooter along Queen's Road West: a Radeon 890M at 2560x1600, Windows 11, Chrome with its frame limit off. The runs were made one after another. Both versions were about 1.7 times faster earlier the same day, so compare the rows with each other and not with other days.
+
+| Build and setting              | Frames a second | Median frame | Slowest frame |
+| ------------------------------ | --------------- | ------------ | ------------- |
+| 2.0, Auto                      | 34              | 18.6 ms      | 3023 ms       |
+| 2.1, Auto                      | 181             | 5.3 ms       | 64 ms         |
+| 2.0, High                      | 35              | 18.6 ms      | 2875 ms       |
+| 2.1, High                      | 60              | 15.3 ms      | 247 ms        |
+| 2.0, High, processor 4x slower | 4.7             | 124 ms       | 3640 ms       |
+| 2.1, Auto, processor 4x slower | 29              | 31.5 ms      | 290 ms        |
+| 2.1, Low, processor 4x slower  | 34              | 27.1 ms      | 257 ms        |
+
+Auto used to pick High on this machine and now picks Medium, which is part of the gain. Medium has shadows, but not the reflections and bloom of High.
+
+Sixty frames a second is not reached with the processor slowed down four times. What is left there is the cost of handing about 90 draw calls to the browser. No phone or old laptop was measured.
+
 ## What was done
 
 | Change                                                                  | Where                                       |
@@ -31,9 +49,13 @@ So triangles fell by more than ten times and draw calls by more than two, and th
 | Fewer triangles in people, cars and trees                               | `src/core/lod.ts`, meshoptimizer            |
 | Distant trees are pictures that face you                                | `Grove` in `src/world/nature.ts`            |
 | The sun's shadow map is redrawn every 18 metres, not every frame        | `src/world/sky.ts`                          |
-| Moving things get a soft contact shadow instead                         | `src/systems/blobs.ts`                      |
+| Moving things near you have a small shadow map of their own             | `movers` in `src/world/sky.ts`              |
+| Everything that moves also has a soft contact shadow                    | `src/systems/blobs.ts`                      |
 | Headlights, muzzle flashes and night vision share one cheap light       | `lantern` in `src/world/lite.ts`            |
-| Resolution drops a step only when frames are late, and comes back       | `govern` in `src/core/renderer.ts`          |
+| Resolution drops when the graphics chip is late, and comes back         | `src/logic/governor.ts`                     |
+| Small things vanish nearer when the processor is late, and come back    | `src/logic/governor.ts`                     |
+| Everything is drawn once at thumbnail size while loading                | `warm` in `src/core/renderer.ts`            |
+| Uniforms that every surface shares are sent once a frame                | `src/core/shared.ts`                        |
 | Cars nobody is driving are cleared away                                 | `tidy` in `src/actors/traffic.ts`           |
 
 The last one was a leak. In 1.0 every car you bumped or left stayed for the rest of the session, still simulated, while traffic kept refilling. A long session had 60 cars where 28 belong.

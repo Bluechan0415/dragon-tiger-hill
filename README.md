@@ -28,7 +28,10 @@ Open `Dragon Tiger Hill.html` in a current browser. It is one file and works wit
 | Kick                           | Q                       | X                                    |
 | Camera                         | C                       | Left bumper                          |
 | Get unstuck                    | T                       | Select                               |
-| Map and pause                  | M or Esc                | Start                                |
+| Map, settings and pause        | M or Esc                | Start                                |
+| Show or hide the key guide     | G                       | D-pad down                           |
+| Next line of dialogue          | E, Enter or a click     | Y                                    |
+| Skip a scene                   | X                       | D-pad up                             |
 
 Phones get on-screen controls and the sights settle on the nearest gunman by themselves. Walk over someone you have beaten to take their ammunition.
 
@@ -48,6 +51,10 @@ bun run package      # writes release/
 `bunx playwright install chromium` fetches the browser for the tests, and `bun run hooks` adds the checks to git.
 
 [Architecture](docs/architecture.md), [performance](docs/performance.md), [library decisions](docs/decisions.md), [quality gates](docs/quality.md) and [design](DESIGN.md) are written down. Coding agents should start at [AGENTS.md](AGENTS.md).
+
+## Put it on the web
+
+`bun run build:web` writes the game to `dist-web/` as separate files, because Cloudflare refuses any file over 25 MiB and the single page is about 60 MB. `wrangler.jsonc` describes it as a Cloudflare Worker that only serves files. For Workers, set the build command to `bun run build:web` and the deploy command to `npx wrangler deploy`. For Pages, use the same build command and the output directory `dist-web`.
 
 ## Licence
 

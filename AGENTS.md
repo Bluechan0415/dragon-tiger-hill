@@ -16,16 +16,17 @@ CI runs these same scripts. If Playwright cannot download a browser, set `CHROMI
 
 Use these before you write another one. All of them need a build first and write to `reports/`.
 
-| To find out                                                             | Run                                                                |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Whether the story can be finished, and how long each step takes         | `bun run playthrough`, or `--chapters 3 --verbose` for one chapter |
-| Whether scenery clips, blocks a lane or has invisible or missing ground | `bun run clipping`                                                 |
-| How many draw calls, triangles and milliseconds a phone frame takes     | `bun run bench --tier medium --label mine`                         |
-| Which material costs the most                                           | `bun run profile --spot campus`                                    |
-| How eight places look at once, at any hour and weather                  | `bun run tour --tier medium --minutes 1200 --storm 0.5`            |
-| How one place or chapter looks                                          | `bun run shot`, see `.claude/skills/playtest`                      |
-| Whether bodies, guns and animations line up                             | `bun run poses`                                                    |
-| Whether pedestrians jump, get lost or pace up and down                  | `bun run crowd`                                                    |
+| To find out                                                           | Run                                                                |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Whether the story can be finished, and how long each step takes       | `bun run playthrough`, or `--chapters 3 --verbose` for one chapter |
+| Whether scenery clips, floats, leaves gaps or steps, or blocks a lane | `bun run clipping`                                                 |
+| How many draw calls, triangles and milliseconds a phone frame takes   | `bun run bench --tier medium --label mine`                         |
+| How smooth a ride is on this computer's own graphics chip             | `GPU=1 bun run drive --webgpu`, and `--throttle 4` for a slow one  |
+| Which material costs the most                                         | `bun run profile --spot campus`                                    |
+| How eight places look at once, at any hour and weather                | `bun run tour --tier medium --minutes 1200 --storm 0.5`            |
+| How one place or chapter looks                                        | `bun run shot`, see `.claude/skills/playtest`                      |
+| Whether bodies, guns and animations line up                           | `bun run poses`                                                    |
+| Whether pedestrians jump, get lost or pace up and down                | `bun run crowd`                                                    |
 
 To compare with an older version, build it in a `git worktree` and pass its page with `--page`. Results so far, and what was tried, are in [performance](docs/performance.md).
 
