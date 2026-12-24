@@ -61,3 +61,39 @@ it('keeps a tram in the world but clears its interior when it encloses the camer
   expect(tram.mesh.visible).toBe(true);
   world.free();
 });
+
+it('goes round a minibus left standing in its lane', () => {
+  const world = new World({ x: 0, y: 0, z: 0 });
+  const registry = new VehicleRegistry(world, new MeshBasicNodeMaterial(), true);
+  const camera = new PerspectiveCamera();
+  const traffic = new Traffic(registry, camera, 0);
+  traffic.drivers.length = 0;
+  for (const tram of registry.all.slice()) registry.remove(tram);
+  const edge = NET.edges().find((e) => {
+    const a = NET.getEdgeAttributes(e);
+    return a.road === 'QRW' && a.to - a.from > 40;
+  });
+  if (!edge) throw new Error('Missing a long stretch of Queen’s Road West');
+  const { from } = NET.getEdgeAttributes(edge);
+  const [s, lane] = [from + 2, -road('QRW').hw * 0.48];
+  const { x, y, z, tx, tz } = onRoad('QRW', s, lane);
+  const heading = Math.atan2(tx, tz);
+  const car = registry.spawn('taxi', x, y, z, heading, false);
+  traffic.drivers.push({ car, edge, s, dir: 1, lane, x, z, heading, v: 8, want: 9, tram: false, bell: 0 });
+  const there = onRoad('QRW', s + 12, lane);
+  const bus = registry.spawn('minibus', there.x, there.y, there.z, heading, false);
+  camera.position.set(x, y + 3, z);
+  camera.lookAt(bus.position);
+  const along = () => (car.position.x - bus.position.x) * tx + (car.position.z - bus.position.z) * tz;
+  let nearest = Infinity;
+  for (let i = 0; i < 900 && along() < 8; i++) {
+    traffic.update(1 / 60, camera.position, null, 0);
+    world.step();
+    registry.sync(1 / 60, camera.position);
+    const across = Math.abs((car.position.x - bus.position.x) * tz - (car.position.z - bus.position.z) * tx);
+    if (Math.abs(along()) < bus.model.half[2] + car.model.half[2]) nearest = Math.min(nearest, across);
+  }
+  expect(along()).toBeGreaterThanOrEqual(8);
+  expect(nearest).toBeGreaterThan(bus.model.half[0] + car.model.half[0]);
+  world.free();
+});

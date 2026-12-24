@@ -24,6 +24,10 @@ interface Driver {
   want: number;
   tram: boolean;
   bell: number;
+  /** Seconds spent standing behind a vehicle. */
+  waited?: number;
+  /** The way round a vehicle that will not move: which lane, past which sample, and what is being passed. */
+  pass?: { lane: number; end: number; car: Vehicle } | null;
 }
 const MIX: readonly Kind[] = ['taxi', 'taxi', 'taxi', 'sedan', 'sedan', 'minibus', 'minibus', 'van', 'bus', 'coupe'];
 const LIMIT: Record<string, number> = { CRW: 15, DVR: 10, QRW: 10, PFL: 12, UD: 9, FLY: 13, WES: 8, CEN: 8 };
@@ -184,24 +188,72 @@ export class Traffic {
     d.car.place(p.x, p.y, p.z, d.heading);
   }
 
+  private driving(car: Vehicle) {
+    return this.drivers.some((o) => o.car === car);
+  }
+  /** A strip of carriageway beside a vehicle in the way, with nothing else in it, or null to go on waiting. */
+  private wayRound(d: Driver, blocker: Vehicle): Driver['pass'] {
+    const id = NET.getEdgeAttribute(d.edge, 'road');
+    const [hx, , hz] = d.car.model.half;
+    const p = onRoad(id, d.s, 0);
+    const along = (o: Vehicle) => ((o.position.x - p.x) * p.tx + (o.position.z - p.z) * p.tz) * d.dir;
+    const aside = (o: Vehicle) => (o.position.z - p.z) * p.tx - (o.position.x - p.x) * p.tz;
+    // half the width it takes up across the street, however it is parked
+    const wide = (o: Vehicle) =>
+      Math.abs(o.forward.x * p.tx + o.forward.z * p.tz) * o.model.half[0] +
+      Math.abs(o.forward.x * p.tz - o.forward.z * p.tx) * o.model.half[2];
+    const far = along(blocker) + blocker.model.half[2] + hz + 3;
+    const free = [-1, 1]
+      .map((side) => aside(blocker) + side * (wide(blocker) + hx + 0.5))
+      .filter(
+        (lane) =>
+          Math.abs(lane) + hx < road(id).hw &&
+          this.vehicleRegistry.all.every(
+            (o) =>
+              o === d.car ||
+              o === blocker ||
+              Math.abs(aside(o) - lane) > hx + wide(o) + 0.2 ||
+              along(o) < -hz - 3 ||
+              along(o) > far + 15,
+          ),
+      )
+      .toSorted((a, b) => Math.abs(a - d.lane) - Math.abs(b - d.lane));
+    return free.length ? { lane: free[0], end: d.s + (d.dir * far) / STEP, car: blocker } : null;
+  }
+
   private step(d: Driver, dt: number, focus: Vector3, player: Vehicle | null) {
     const [fx, fz] = [Math.sin(d.heading), Math.cos(d.heading)];
     const reach = 5 + d.v * 1.15 + d.car.model.half[2];
     let v = d.want;
-    const avoid = (x: number, z: number, r: number) => {
+    let blocker: Vehicle | undefined;
+    const avoid = (x: number, z: number, r: number, gap = 2, car?: Vehicle) => {
       const [dx, dz] = [x - d.x, z - d.z];
       const along = dx * fx + dz * fz;
-      if (along > 0.5 && along < reach + r && Math.abs(dx * fz - dz * fx) < 1.5 + d.car.model.half[0])
-        v = Math.min(v, Math.max(0, (along - r - d.car.model.half[2] - 2) * 0.9));
+      if (along > 0.5 && along < reach + r && Math.abs(dx * fz - dz * fx) < 1.5 + d.car.model.half[0]) {
+        const most = Math.max(0, (along - r - d.car.model.half[2] - gap) * 0.9);
+        if (most < v) [v, blocker] = [most, car];
+      }
     };
     for (const o of this.vehicleRegistry.all)
-      if (o !== d.car && Math.abs(o.position.y - d.car.position.y) < 3)
-        avoid(o.position.x, o.position.z, o.model.half[2]);
+      if (o !== d.car && o !== d.pass?.car && Math.abs(o.position.y - d.car.position.y) < 3)
+        // room to steer out, behind something that may never move
+        avoid(o.position.x, o.position.z, o.model.half[2], this.driving(o) ? 2 : 4.5, o);
+    if (d.pass) v = Math.min(v, 4);
     if (!player && Math.abs(focus.y - d.car.position.y) < 3) avoid(focus.x, focus.z, 0.6);
     const next = d.tram ? [] : exits[d.edge][d.car.kind === 'bus' ? 'bus' : 'car'];
     const left = next.length ? Infinity : this.runway(d);
     v = Math.min(v, Math.max(0, left * 0.9));
     if (left < 2 && !this.seen(d.car.position, d.tram ? TRAM_REACH : undefined)) {
+      if (d.tram) this.turnTram(d);
+      else {
+        this.vehicleRegistry.remove(d.car);
+        this.drivers.splice(this.drivers.indexOf(d), 1);
+        return;
+      }
+    }
+    d.waited = blocker && d.v < 0.5 ? (d.waited ?? 0) + dt : 0;
+    if (blocker && d.waited > 4 && !d.tram && !this.driving(blocker)) d.pass = this.wayRound(d, blocker);
+    if (d.waited > 15 && !this.seen(d.car.position, d.tram ? TRAM_REACH : undefined)) {
       if (d.tram) this.turnTram(d);
       else {
         this.vehicleRegistry.remove(d.car);
@@ -223,6 +275,7 @@ export class Traffic {
       id = a.road;
       if (next.length && (a.to - d.s) * d.dir <= 0) {
         d.edge = this.r.pick(next);
+        d.pass = null;
         const b = NET.getEdgeAttributes(d.edge);
         id = b.road;
         d.s = b.from;
@@ -233,16 +286,18 @@ export class Traffic {
         d.want = LIMIT[id] ?? 9;
       }
     }
+    if (d.pass && (d.s - d.pass.end) * d.dir > 0) d.pass = null;
+    const own = d.pass?.lane ?? d.lane;
     // pursue a point a little way down the lane, like a driver does; this rounds every corner naturally
     const look = 3.4 + d.v * 0.42;
-    const t = onRoad(id, d.s + (d.dir * look) / STEP, d.lane);
+    const t = onRoad(id, d.s + (d.dir * look) / STEP, own);
     const aim = Math.atan2(t.x - d.x, t.z - d.z);
     const turn = clamp(wrapPi(aim - d.heading), -1, 1);
     d.heading += turn * Math.min(1, dt * (1.2 + d.v * 0.32));
     d.car.steer = damp(d.car.steer, turn, 8, dt);
     d.x += Math.sin(d.heading) * d.v * dt;
     d.z += Math.cos(d.heading) * d.v * dt;
-    const lane = onRoad(id, d.s, d.lane);
+    const lane = onRoad(id, d.s, own);
     d.x = damp(d.x, lane.x, 0.7, dt);
     d.z = damp(d.z, lane.z, 0.7, dt);
     const h = d.car.model.half[2] * 0.7;
