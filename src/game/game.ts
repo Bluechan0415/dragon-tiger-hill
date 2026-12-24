@@ -435,6 +435,8 @@ export class Game {
       const passed = (now - this.last) / 1000;
       this.last = now;
       this.tick(Math.min(0.1, passed));
+      // a painting covers the title and the loading screen, so there is nothing to draw
+      if (phase() === 'title' || phase() === 'loading') return;
       this.gfx.render();
       this.gfx.govern(passed, performance.now() - now, this.camera);
     });
@@ -449,7 +451,7 @@ export class Game {
     U.t.value = this.time;
     const intent = this.input.read(this.player.vehicle !== null, dt);
     if (mode === 'playing') this.play(dt, intent);
-    else if (mode === 'title' || mode === 'loading') this.attract(dt);
+    else if (mode === 'title' || mode === 'loading') this.simulate(dt);
     else if (mode === 'scene' || mode === 'choice' || mode === 'ending') this.converse(dt);
     if (mode === 'scene' && intent.pressed.enter) flow.send({ type: 'NEXT' });
     if (mode === 'scene' && intent.pressed.swap) flow.send({ type: 'SKIP' });
@@ -502,18 +504,6 @@ export class Game {
     } else this.veil = Math.max(0, this.veil - dt * 1.7);
   }
 
-  /** Slow helicopter move behind the title. On wide screens the subject sits right of the nameplate. */
-  private attract(dt: number) {
-    const a = 3.5 + Math.sin(this.time * 0.035) * 0.42;
-    const { camera } = this;
-    camera.position.set(98 + Math.sin(a) * 104, 80 + Math.sin(this.time * 0.05) * 7, 4 + Math.cos(a) * 104);
-    camera.fov = 42;
-    camera.updateProjectionMatrix();
-    camera.lookAt(98, 66, 4);
-    if (camera.aspect > 1.2) camera.rotateY(0.2);
-    camera.updateMatrixWorld();
-    this.simulate(dt);
-  }
   /** Cuts between the two people talking. Someone on the phone gets a close shot of their own face. */
   private film() {
     const { player } = this;

@@ -37,8 +37,8 @@ function Nameplate() {
 
 function Curtain({ children }: { readonly children: ReactNode }) {
   return (
-    <main className="clear pointer-events-auto absolute inset-0 grid overflow-y-auto bg-soot p-6 short:py-4">
-      <div className="m-auto w-[min(30rem,84vw)]">
+    <main className="clear pointer-events-auto absolute inset-0 flex flex-col overflow-y-auto p-5 pb-8 md:p-12 short:py-4">
+      <div className="mt-auto w-[min(30rem,84vw)] shrink-0 short:w-[min(24rem,84vw)]">
         <Nameplate />
         {children}
       </div>
@@ -138,9 +138,9 @@ export function Title() {
     void game.begin();
   };
   return (
-    <main className="clear absolute inset-0 flex flex-col justify-end bg-linear-to-t from-soot/85 to-transparent to-60% p-5 pb-8 md:p-12 short:py-4">
+    <main className="clear absolute inset-0 flex flex-col justify-end p-5 pb-8 md:p-12 short:py-4">
       <Nameplate />
-      <p className="over mt-4 max-w-lg text-xl font-semibold short:mt-2 short:text-lg short:leading-snug">
+      <p className="over mt-4 max-w-lg text-xl font-semibold short:mt-2 short:max-w-sm short:text-lg short:leading-snug">
         {m.title_pitch()}
       </p>
       <div className="mt-5 flex flex-wrap items-center gap-3">

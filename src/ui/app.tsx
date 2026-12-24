@@ -6,6 +6,7 @@ import { ErrorBoundary, type FallbackProps } from 'react-error-boundary';
 import type { Game } from '../game/game';
 import { flow, type Phase } from '../state/flow-machine';
 import { useStore } from '../state/settings';
+import { Backdrop } from './backdrop';
 import { GameContext, useGame } from './context';
 import { CounterMenu } from './counter';
 import { isTouch } from './fullscreen';
@@ -56,10 +57,13 @@ export function App({ starting }: { readonly starting: Promise<Game> }) {
   const lost = useSelector(flow, (s) => s.value === 'lost');
   if (lost) return <Lost />;
   return (
-    <ErrorBoundary FallbackComponent={Crash}>
-      <Suspense fallback={<Loading />}>
-        <Playing starting={starting} />
-      </Suspense>
-    </ErrorBoundary>
+    <>
+      <Backdrop />
+      <ErrorBoundary FallbackComponent={Crash}>
+        <Suspense fallback={<Loading />}>
+          <Playing starting={starting} />
+        </Suspense>
+      </ErrorBoundary>
+    </>
   );
 }
