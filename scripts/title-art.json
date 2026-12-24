@@ -1,0 +1,106 @@
+[
+  {
+    "name": "roof",
+    "minutes": 1108,
+    "storm": 0.4,
+    "eye": [-20, 48, -150],
+    "look": [-24, 36, -230],
+    "fov": 55,
+    "hero": {
+      "at": [-18.1, 45.3, -155.6],
+      "heading": 3.6,
+      "glide": true
+    },
+    "cars": [
+      {
+        "kind": "patrol",
+        "at": [-19, 4.4, -236],
+        "heading": 0.6
+      }
+    ],
+    "lamps": [
+      {
+        "at": [-16, 47, -153.5],
+        "color": "#ffb060",
+        "power": 40
+      },
+      {
+        "at": [-21, 49, -159],
+        "color": "#4aa0ff",
+        "power": 60
+      }
+    ]
+  },
+  {
+    "name": "street",
+    "minutes": 1112,
+    "storm": 0.4,
+    "clear": 60,
+    "fov": 42,
+    "eye": [66, 13.2, -190],
+    "look": [30, 15, -188],
+    "hero": {
+      "at": [58.3, 12.4, -191],
+      "heading": 4.0
+    },
+    "cars": [
+      {
+        "kind": "coupe",
+        "at": [57.8, 12.1, -193.2],
+        "heading": 0.75
+      },
+      {
+        "kind": "minibus",
+        "at": [45, 12.1, -190],
+        "heading": 1.7
+      },
+      {
+        "kind": "patrol",
+        "at": [34, 12.1, -193],
+        "heading": 2.3
+      },
+      {
+        "kind": "patrol",
+        "at": [28, 12.1, -189],
+        "heading": 0.9
+      }
+    ],
+    "lamps": [
+      {
+        "at": [60, 14.5, -189.5],
+        "color": "#ffb060",
+        "power": 22
+      },
+      {
+        "at": [35, 14.5, -191],
+        "color": "#ff2030",
+        "power": 80
+      }
+    ]
+  },
+  {
+    "name": "campus",
+    "minutes": 1100,
+    "storm": 0.3,
+    "fov": 55,
+    "eye": [112, 76, -58],
+    "look": [73, 67, 29],
+    "hero": {
+      "at": [105.91, 73.82, -52.02],
+      "heading": 0.6,
+      "glide": true
+    },
+    "lamps": [
+      {
+        "at": [107.91, 76.52, -53.02],
+        "color": "#ffb060",
+        "power": 14
+      },
+      {
+        "at": [102.91, 75.52, -49.02],
+        "color": "#4aa0ff",
+        "power": 50
+      }
+    ]
+  }
+]

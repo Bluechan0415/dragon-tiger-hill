@@ -1,5 +1,7 @@
 # Credits
 
+The pictures behind the title, in `src/ui/title/`, are frames of this game posed and graded by `bun run title-art`. They carry the licences of what they show.
+
 ## Western District survey
 
 The streets, track alignments and shop locations use © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The derived address and frontage data in `references/research/shops/` and `src/assets/shops.json` retain this licence. Run `bun run shops` to rebuild from the recorded survey. Hours are condensed for the game and estimated by category where missing. Place names and business names are used for identification. Their owners have no involvement in the story.
