@@ -121,6 +121,7 @@ function stall(b: Business, body: Material) {
 
 export interface Customer {
   position: Vector3;
+  riding(): boolean;
   arms(): Arms;
   health(): number;
   cash(): number;
@@ -149,6 +150,7 @@ export class Businesses {
   }
 
   near(): Business | null {
+    if (this.customer.riding()) return null;
     const p = this.customer.position;
     return BUSINESSES.find((b) => Math.abs(p.y - b.y) < 2 && Math.hypot(p.x - b.x, p.z - b.z) < REACH) ?? null;
   }

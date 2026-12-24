@@ -151,6 +151,7 @@ export class Game {
     });
     this.businesses = new Businesses(world.mats['body'], {
       position: player.position,
+      riding: () => player.vehicle !== null,
       arms: () => this.combat.arms,
       health: () => state.get(Vitals)?.health ?? 0,
       cash: () => useStore.getState().save.cash,
