@@ -66,7 +66,7 @@ id: engine-does-not-know-the-interface
 language: TypeScript
 files: ['src/core/**/*.ts', 'src/world/**/*.ts', 'src/actors/**/*.ts', 'src/systems/**/*.ts', 'src/game/**/*.ts']
 severity: error
-message: The engine must not import from src/ui. Write to a trait in src/state/traits.ts and let the interface read it.
+message: The engine must not import from src/ui. Write to a trait in src/state/observable-traits.ts and let the interface read it.
 rule:
   kind: import_statement
   has:

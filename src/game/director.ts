@@ -22,8 +22,8 @@ import {
   type Text,
 } from '../logic/mission-machine';
 import { flow } from '../state/flow-machine';
+import { Camera35, HeatState, notify, Objective, Prompt, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
-import { Camera35, HeatState, notify, Objective, Prompt, world } from '../state/traits';
 import type { Gunman, Gunmen } from '../systems/combat/gunmen';
 import type { Effects } from '../systems/presentation/effects';
 import { SPOTS } from '../world/buildings/campus';

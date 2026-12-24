@@ -5,8 +5,8 @@ import { directions, onRoad } from '../actors/vehicles/road-network';
 import { collisionMesh } from '../core/physics';
 import { clamp, wrapPi } from '../logic/math';
 import { flow } from '../state/flow-machine';
+import { Boot, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
-import { Boot, world } from '../state/traits';
 import { Game } from './game';
 
 /** The street graph, for the bot that plays the story in the tests. */

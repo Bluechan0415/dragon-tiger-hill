@@ -22,7 +22,7 @@ import {
 } from '../../logic/arms';
 import type { Crime } from '../../logic/heat';
 import { damp } from '../../logic/math';
-import { Weapon, world as state } from '../../state/traits';
+import { Weapon, world as state } from '../../state/observable-traits';
 import type { Input, Intent } from '../input/input-adapter';
 import type { Crowd } from '../navigation/crowd';
 import type { Cue, Sound } from '../presentation/audio-facade';

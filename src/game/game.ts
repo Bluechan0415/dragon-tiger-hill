@@ -24,7 +24,6 @@ import type { Stretch } from '../logic/network';
 import { collect } from '../logic/save';
 import { exposure } from '../logic/shelter';
 import { flow, phase } from '../state/flow-machine';
-import { useStore } from '../state/settings';
 import {
   Camera35,
   Clock,
@@ -37,7 +36,8 @@ import {
   Vitals,
   Whereabouts,
   world as state,
-} from '../state/traits';
+} from '../state/observable-traits';
+import { useStore } from '../state/settings';
 import { Ballistics, type Shot } from '../systems/combat/ballistics';
 import { Combat } from '../systems/combat/combat';
 import { Gunmen } from '../systems/combat/gunmen';

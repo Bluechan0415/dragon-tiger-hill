@@ -21,7 +21,7 @@ import { create } from 'nipplejs';
 import type { PointerEvent } from 'react';
 
 import { m } from '../i18n';
-import { Prompt, Ride, Weapon, world } from '../state/traits';
+import { Prompt, Ride, Weapon, world } from '../state/observable-traits';
 import { type Button, touch } from '../systems/input/input-adapter';
 
 interface KeyProps {

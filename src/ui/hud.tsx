@@ -7,7 +7,6 @@ import { m, money, nameOf, percent } from '../i18n';
 import { clock } from '../logic/daylight';
 import { signalFor } from '../logic/heat';
 import type { Text } from '../logic/mission-machine';
-import { useStore } from '../state/settings';
 import {
   Camera35,
   Clock,
@@ -20,7 +19,8 @@ import {
   Weapon,
   Whereabouts,
   world,
-} from '../state/traits';
+} from '../state/observable-traits';
+import { useStore } from '../state/settings';
 import { useGame } from './context';
 import { Key } from './key';
 import { Minimap } from './minimap';

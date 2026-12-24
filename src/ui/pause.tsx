@@ -9,8 +9,8 @@ import { isLocale, LANGUAGES, locales, m, nameOf, percent } from '../i18n';
 import type { Text } from '../logic/mission-machine';
 import { completion } from '../logic/save';
 import { flow } from '../state/flow-machine';
+import { Objective, world } from '../state/observable-traits';
 import { type Settings, useStore } from '../state/settings';
-import { Objective, world } from '../state/traits';
 import { useGame } from './context';
 import { CityMap } from './minimap';
 
