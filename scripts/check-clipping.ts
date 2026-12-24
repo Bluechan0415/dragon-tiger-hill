@@ -497,8 +497,9 @@ const through = await game.page.evaluate(
       Object.assign(dir, { x: dx, z: dz });
       if (stops(origin, dir, far + 0.6)) continue;
       // what is felt at the drawn surface but stops no bullet is a railing, which is meant to be seen and shot through
-      const felt = window.cast(physics, origin, dir, far + 0.6, 0xffff);
-      if (felt !== null && Math.abs(felt - far) < 0.3) continue;
+      // (asked from close by, as another railing may stand between)
+      Object.assign(from, { x: x + dx * (far - 0.3), y, z: z + dz * (far - 0.3) });
+      if (window.cast(physics, from, dir, 0.6, 0xffff) !== null) continue;
       // a ray that only grazes a surface can slip past the shape behind it, so look straight into the surface as well
       Object.assign(from, { x: x + dx * far + nx * 0.05, y: y + ny * 0.05, z: z + dz * far + nz * 0.05 });
       Object.assign(into, { x: -nx, y: -ny, z: -nz });
