@@ -171,7 +171,8 @@ function ScopeKey() {
         if (!touch.held.delete('aim')) touch.held.add('aim');
       }}
     >
-      <Telescope aria-hidden="true" size={22} strokeWidth={2.25} />
+      <Telescope aria-hidden="true" size={19} strokeWidth={2.25} />
+      <span className={word}>{m.pad_scope()}</span>
     </button>
   );
 }
@@ -228,7 +229,7 @@ function Strip() {
       {!photo && <FullscreenKey />}
       {!photo && !ride?.kind && <PadKey name="photo" label={m.pad_camera()} icon={Camera} />}
       {!photo && !ride?.kind && sniping && <ScopeKey />}
-      {!photo && !ride?.kind && hunted && <PadKey name="bribe" label={m.pad_bribe()} tag="" icon={Banknote} />}
+      {!photo && !ride?.kind && hunted && <PadKey name="bribe" label={m.pad_bribe()} icon={Banknote} />}
       {!photo && !ride?.kind && !!grenades && <PadKey name="grenade" label={m.pad_grenade()} tag="" icon={Bomb} />}
       {ride?.kind && <PadKey name="radio" label={m.pad_radio()} tag={m.tag_radio()} icon={Radio} />}
       {ride?.kind && ride.speed < STUCK && !ride.stuck && (
