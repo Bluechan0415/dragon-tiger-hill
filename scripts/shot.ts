@@ -8,8 +8,7 @@ import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { chromium } from '@playwright/test';
-
+import { launch } from './lib/game';
 import { serveBuild } from './lib/site';
 
 const { values } = parseArgs({
@@ -27,10 +26,7 @@ const { values } = parseArgs({
 });
 const [width, height] = values.size.split('x').map(Number);
 const site = serveBuild();
-const browser = await chromium.launch({
-  executablePath: process.env['CHROMIUM_PATH'] || undefined,
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-});
+const browser = await launch();
 const page = await browser.newPage({ viewport: { width, height } });
 page.on('pageerror', (e) => {
   process.stderr.write(`${e.message}\n`);
