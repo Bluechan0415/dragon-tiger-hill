@@ -30,6 +30,8 @@ export interface Framing {
   speed: number;
   /** Metres the view is shifted to the right, so you can see past your own shoulder. */
   side?: number;
+  /** Distance along a ray to anything solid besides the world itself, or null. */
+  blocked?: (from: Vector3, dir: Vector3, max: number) => number | null;
 }
 
 export class CameraRig {
@@ -115,8 +117,12 @@ export class CameraRig {
     );
     const [az, po] = [this.controls.azimuthAngle, this.controls.polarAngle];
     this.dir.set(Math.sin(po) * Math.sin(az), Math.cos(po), Math.sin(po) * Math.cos(az));
-    const hit = castWorld(this.world, this.focus, this.dir, f.distance + 0.4);
-    const free = hit === null ? f.distance : Math.max(0.5, hit - 0.35);
+    const max = f.distance + 0.4;
+    const hit = Math.min(
+      castWorld(this.world, this.focus, this.dir, max) ?? Infinity,
+      f.blocked?.(this.focus, this.dir, max) ?? Infinity,
+    );
+    const free = hit < max ? Math.max(0.5, hit - 0.35) : f.distance;
     this.reach = free < this.reach ? damp(this.reach, free, 30, dt) : damp(this.reach, free, 4, dt);
     void this.controls.moveTo(this.focus.x, this.focus.y, this.focus.z, false);
     void this.controls.dollyTo(this.reach, false);

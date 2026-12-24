@@ -377,3 +377,17 @@ test('pedestrians walk round a parked minibus and are never inside it, and getti
   });
   expect(seen).toEqual({ inside: 0, across: true, down: 0 });
 });
+
+test('the camera stays out of a minibus you stand beside', async ({ page, play }) => {
+  await forecourt(page, play);
+  const seen = await page.evaluate(() => {
+    const { game, lab } = window;
+    const { bus } = lab;
+    lab.stand(-2, 0);
+    // facing away from it, which puts the camera on its side of you
+    game.rig.snap(game.player.position, -Math.PI / 2);
+    lab.run(90);
+    return { past: game.camera.position.x - bus.position.x, half: bus.model.half[0] };
+  });
+  expect(seen.past).toBeLessThan(-seen.half);
+});

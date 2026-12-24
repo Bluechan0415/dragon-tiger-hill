@@ -64,6 +64,18 @@ export class VehicleRegistry {
     v.dispose();
   }
 
+  /** Distance along a ray to the nearest vehicle other than `but`, or null. */
+  cast(from: Vector3, dir: Vector3, max: number, but: Vehicle | null): number | null {
+    let nearest: number | null = null;
+    for (const v of this.all) {
+      if (v === but || v.position.distanceTo(from) > max + v.model.half[2]) continue;
+      const met = v.pierce(from, dir);
+      // from inside one there is nothing to keep out of
+      if (met && met < (nearest ?? max)) nearest = met;
+    }
+    return nearest;
+  }
+
   /** Physics-step update: `inputs` holds whoever is actively driving. */
   step(dt: number, wet: number, inputs: ReadonlyMap<Vehicle, Controls>) {
     for (const v of this.all) v.remember();

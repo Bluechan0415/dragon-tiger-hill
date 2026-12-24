@@ -682,6 +682,7 @@ export class Game {
         target: player.position,
         height: eye,
         behind: v || player.mode === 'glide' ? player.heading : null,
+        blocked: (from, dir, max) => this.vehicleRegistry.cast(from, dir, max, v),
         speed: player.speed,
         ...front,
       },
