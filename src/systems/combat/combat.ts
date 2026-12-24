@@ -297,7 +297,7 @@ export class Combat {
     const { held, loaded, spare, reloading } = this.arms;
     state.set(Weapon, {
       gun: held ?? '',
-      owned: Object.keys(loaded).length > 0,
+      owned: Object.keys(loaded).length,
       loaded: held ? (loaded[held] ?? 0) : 0,
       spare: held ? (spare[held] ?? 0) : 0,
       reloading: reloading > 0,

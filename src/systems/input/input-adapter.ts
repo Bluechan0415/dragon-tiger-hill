@@ -92,7 +92,9 @@ export class InputAdapter {
   private mouseX = 0;
   private mouseY = 0;
   private drag: number | null = null;
-  private readonly mouse = { fire: false, aim: false, clicked: false };
+  private readonly mouse = { fire: false, aim: false, clicked: false, wheel: false };
+  /** When the wheel last turned. One flick sends a burst of events, which counts once. */
+  private rolled = -Infinity;
   /** True while a mouse is steering the view, which is steady enough to aim with unaided. */
   precise = matchMedia('(pointer: fine)').matches;
   /** Whether the game wants the mouse for looking around, or leaves it free for buttons. */
@@ -115,6 +117,15 @@ export class InputAdapter {
         this.drag ??= e.pointerId;
       }
     });
+    stage.addEventListener(
+      'wheel',
+      (e) => {
+        if (document.pointerLockElement !== stage) return;
+        this.mouse.wheel ||= e.timeStamp - this.rolled > 200;
+        this.rolled = e.timeStamp;
+      },
+      { passive: true },
+    );
     stage.addEventListener('contextmenu', (e) => {
       e.preventDefault();
     });
@@ -172,7 +183,7 @@ export class InputAdapter {
   }
   /** A button that comes up outside the page is never reported, so nothing stays held once the mouse is gone. */
   private letGo() {
-    this.mouse.fire = this.mouse.aim = this.mouse.clicked = false;
+    this.mouse.fire = this.mouse.aim = this.mouse.clicked = this.mouse.wheel = false;
     this.mouseX = this.mouseY = 0;
     this.drag = null;
     touch.held.clear();
@@ -201,8 +212,8 @@ export class InputAdapter {
     const turn = dt * 60;
     // on foot the triggers aim and shoot; in a car they are the pedals, so the right bumper shoots instead
     const shoot = riding ? b.actions.sprint : b.actions.fire;
-    const { fire, aim, clicked } = this.mouse;
-    this.mouse.clicked = false;
+    const { fire, aim, clicked, wheel } = this.mouse;
+    this.mouse.clicked = this.mouse.wheel = false;
     const padded = (n: Button, how: 'held' | 'pressed') =>
       n === 'fire' ? shoot[how] : n === 'aim' && riding ? false : b.actions[n][how];
     const intent: Intent = {
@@ -216,7 +227,12 @@ export class InputAdapter {
           a.actions[n].held || padded(n, 'held') || touch.held.has(n) || (n === 'fire' && fire) || (n === 'aim' && aim),
       ),
       pressed: each(
-        (n) => a.actions[n].pressed || padded(n, 'pressed') || touch.tapped.has(n) || (n === 'fire' && clicked),
+        (n) =>
+          a.actions[n].pressed ||
+          padded(n, 'pressed') ||
+          touch.tapped.has(n) ||
+          (n === 'fire' && clicked) ||
+          (n === 'swap' && wheel),
       ),
     };
     this.mouseX = this.mouseY = touch.lookX = touch.lookY = 0;

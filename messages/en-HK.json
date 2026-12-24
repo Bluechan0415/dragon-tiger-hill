@@ -228,6 +228,7 @@
   "do_aim": "Aim",
   "do_reload": "Reload",
   "do_swap": "Switch weapon",
+  "key_swap": "X or mouse wheel",
   "do_camera": "Camera",
   "do_horn": "Horn",
   "do_radio": "Change station",

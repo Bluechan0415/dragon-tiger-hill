@@ -165,7 +165,10 @@ export const NAMES: Record<string, Text> = {
 /** What is in your hand and how many rounds are left. */
 function Ammunition() {
   const w = useTrait(world, Weapon);
+  const riding = useTrait(world, Ride)?.kind;
   if (!w?.gun) return null;
+  // the reload key tunes the radio in a vehicle
+  const low = !riding && !w.reloading && w.loaded <= 3 && w.spare > 0;
   return (
     <div className="over text-right leading-tight">
       <p className="text-lg font-bold">{w.reloading ? m.reloading() : NAMES[w.gun]()}</p>
@@ -173,6 +176,12 @@ function Ammunition() {
         <span className={w.loaded <= 3 ? 'text-[#ff9a86]' : undefined}>{w.loaded}</span>
         <span className="ml-1.5 font-sans text-lg font-bold">{w.spare}</span>
       </p>
+      {low && (
+        <p className="mt-1 flex items-center justify-end gap-2 text-base font-bold">
+          <Key>R</Key>
+          {m.pad_reload()}
+        </p>
+      )}
       {w.loaded + w.spare === 0 && <p className="mt-1 text-base font-bold text-[#ff9a86]">{m.ammo_out()}</p>}
     </div>
   );
@@ -320,7 +329,14 @@ const RIDING: readonly (readonly [string, Text])[] = [
 function Guide() {
   const open = useStore((s) => s.settings.guide);
   const riding = useTrait(world, Ride)?.kind;
-  const list = open ? (riding ? RIDING : WALKING) : [];
+  const weapon = useTrait(world, Weapon);
+  const guns = weapon?.owned ?? 0;
+  // empty hands with a gun in the pocket need the key too, to get it back out
+  const armed: readonly (readonly [string, Text])[] = [
+    ...(weapon?.gun ? ([['R', m.pad_reload]] as const) : []),
+    ...(guns > 1 || (guns === 1 && !weapon?.gun) ? ([['X', m.do_swap]] as const) : []),
+  ];
+  const list = open ? (riding ? RIDING : [...WALKING, ...armed]) : [];
   const all = [...list, ['G', open ? m.guide_hide : m.hud_guide], ['Esc', m.hud_menu]] as const;
   return (
     <dl
