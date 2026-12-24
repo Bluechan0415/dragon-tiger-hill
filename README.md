@@ -55,6 +55,13 @@ bun run playthrough  # a bot plays the whole story
 bun run package      # writes release/
 ```
 
+With [Docker](https://www.docker.com) you need nothing else:
+
+```sh
+docker compose up --build                   # http://localhost:8080
+docker build --target page --output dist .  # writes dist/index.html
+```
+
 `bunx playwright install chromium firefox` fetches the browsers for the tests, and `bun run hooks` adds the checks to git.
 
 [Architecture](docs/architecture.md), [performance](docs/performance.md), [library decisions](docs/decisions.md), [quality gates](docs/quality.md) and [design](DESIGN.md) are written down. Coding agents should start at [AGENTS.md](AGENTS.md).
