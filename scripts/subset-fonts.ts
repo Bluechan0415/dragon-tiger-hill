@@ -9,10 +9,21 @@ const CACHE = 'node_modules/.cache/fonts';
 await mkdir(CACHE, { recursive: true });
 await mkdir('src/assets/fonts', { recursive: true });
 
-async function source(path: string) {
+async function download(path: string) {
   const file = Bun.file(`${CACHE}/${path.replaceAll(/[^\w.]+/g, '-')}`);
-  if (!(await file.exists())) await Bun.write(file, await fetch(`${BASE}/${path}`));
-  return Buffer.from(await file.arrayBuffer());
+  if (await file.exists()) return Buffer.from(await file.arrayBuffer());
+  const reply = await fetch(`${BASE}/${path}`);
+  if (!reply.ok) throw new Error(`${path}: ${reply.status}`);
+  const font = Buffer.from(await reply.arrayBuffer());
+  await Bun.write(file, font);
+  return font;
+}
+/** Some jobs share a file, and none of them may read it while another is still writing it. */
+const sources = new Map<string, Promise<Buffer>>();
+function source(path: string) {
+  const known = sources.get(path) ?? download(path);
+  sources.set(path, known);
+  return known;
 }
 const globs = ['src/**/*.{ts,tsx,css}', 'messages/*.json'].map((g) => new Glob(g).scan('.'));
 const files = (await Promise.all(globs.map((g) => Array.fromAsync(g)))).flat().filter((f) => !f.includes('paraglide'));
@@ -35,7 +46,9 @@ const make = async (j: (typeof jobs)[number]) => {
     targetFormat: 'woff2',
     ...(j.weight ? { variationAxes: { wght: j.weight } } : {}),
   });
-  await Bun.write(`src/assets/fonts/${j.out}.woff2`, out);
-  process.stdout.write(`${j.out}.woff2 ${(out.length / 1024).toFixed(1)} KB\n`);
+  return { file: `${j.out}.woff2`, out };
 };
-await Promise.all(jobs.map(make));
+// nothing is replaced unless every font worked
+const fonts = await Promise.all(jobs.map(make));
+await Promise.all(fonts.map(({ file, out }) => Bun.write(`src/assets/fonts/${file}`, out)));
+for (const { file, out } of fonts) process.stdout.write(`${file} ${(out.length / 1024).toFixed(1)} KB\n`);
