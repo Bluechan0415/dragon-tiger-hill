@@ -5,7 +5,16 @@ import type { RGB, Style } from '../../core/geometry/geometry-builder';
 import { hex, type GeometryBuilder } from '../../core/geometry/geometry-builder';
 import type { Rng } from '../../core/rng';
 import { rng, clamp } from '../../core/rng';
-import { SHUTTER, matchFronts, displayFor, clearOfStory, type Front } from '../../logic/shops';
+import {
+  along,
+  clearOfStory,
+  displayFor,
+  displayIndex,
+  type Front,
+  isLadder,
+  matchFronts,
+  SHUTTER,
+} from '../../logic/shops';
 import { addLight } from '../atmosphere/lightmap';
 import { railing, solid } from '../colliders';
 import type { Road } from '../layout';
@@ -227,7 +236,7 @@ function shopfront(k: GeometryBuilder, r: Rng, w: number, d: number, first?: num
     bays.push({
       road: id,
       side: face.side,
-      at: alongZ(id) ? z : x,
+      at: along(id, x, z),
       x,
       y,
       z,
@@ -240,14 +249,19 @@ function shopfront(k: GeometryBuilder, r: Rng, w: number, d: number, first?: num
   }
 }
 
-const alongZ = (id: string) => ['CEN', 'WAT', 'WES', 'HIL'].includes(id);
 type Tenant = (typeof TENANTS)[number];
 function dressBay(k: GeometryBuilder, b: Bay, shop?: Tenant) {
   const id = b.forced ?? shop?.id;
   const s = id === undefined ? undefined : HORIZONTAL[id];
   const opens = (shop?.opens ?? 0) / 255,
     duration = (shop?.duration ?? 96) / 255;
-  const card = shop ? displayFor(shop.category) : id === 0 ? 6 : id === 1 ? 0 : SHUTTER;
+  const card = shop
+    ? displayFor(shop.category)
+    : id === 0
+      ? displayIndex('teahouse')
+      : id === 1
+        ? displayIndex('convenience')
+        : SHUTTER;
   const w = b.width,
     edge = w / 2 - 0.15;
   const surface = fac(hex(b.paint), opens, duration, 2, w, 4.3, w - 0.45, 3.12);
@@ -282,7 +296,7 @@ function infill(k: GeometryBuilder) {
   for (const tenant of missing) {
     const { side, road: id, at } = tenant;
     const r = road(id === 'BON' ? 'PFL' : id);
-    const axis = alongZ(id) ? r.z : r.x;
+    const axis = isLadder(id) ? r.z : r.x;
     const nearest = axis.reduce((best, v, i) => (Math.abs(v - at) < Math.abs(axis[best] - at) ? i : best), 0);
     for (let delta = 0; delta < 24; delta++) {
       const i = nearest + (delta % 2 ? 1 : -1) * Math.ceil(delta / 2);
@@ -321,7 +335,7 @@ function infill(k: GeometryBuilder) {
         paint: '#c3bcae',
         road: id,
         side,
-        at: alongZ(id) ? fz : fx,
+        at: along(id, fx, fz),
         awning: '#166050',
       });
       break;

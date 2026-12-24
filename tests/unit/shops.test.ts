@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import source from '../../references/research/shops/shops.json';
 import { GeometryBuilder, type Style, type V3, type V4 } from '../../src/core/geometry/geometry-builder';
 import { COURSES, TARGETS } from '../../src/game/story';
-import { clearOfStory, displayFor, matchFronts, SHUTTER } from '../../src/logic/shops';
+import { along, clearOfStory, displayFor, matchFronts, SHUTTER } from '../../src/logic/shops';
 import { buildCity } from '../../src/world/buildings/city';
 import { HORIZONTAL, VERTICAL, signUV, TENANTS } from '../../src/world/buildings/signs';
 import { roadName, roadsNear } from '../../src/world/layout';
@@ -87,7 +87,7 @@ it('installs the right signs on the built streets and retains the two fictional 
       expect(s.a).toMatchObject({ 0: store.opens / 255, 3: store.duration / 255 });
       const key = store.road + store.side;
       const row = order.get(key) ?? [];
-      const at = ['CEN', 'WAT', 'WES', 'HIL'].includes(store.road) ? z : x;
+      const at = along(store.road, x, z);
       row.push({ at, survey: store.at });
       order.set(key, row);
     }

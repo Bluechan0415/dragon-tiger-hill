@@ -1,107 +1,161 @@
-/** Retail frontage. "at" increases east, or uphill on the ladder streets. Each street side is fitted separately. */
+/** Which real shop goes into which built shopfront, what its window shows, and where the story needs invented streets. */
+
+/** Retail frontage. Each side of a street is fitted separately. */
 export interface Front {
   road: string;
   side: number;
+  /** Metres along the street: `x` on the level streets, `z` on the ladder streets. See `along`. */
   at: number;
 }
 
-export const SHUTTER = 15;
-const displays: Record<string, number> = {
-  convenience: 0,
-  supermarket: 1,
-  pharmacy: 2,
-  'chinese-medicine': 3,
-  'fast-food': 4,
-  coffee: 5,
-  'cha-chaan-teng': 6,
-  restaurant: 6,
-  'roast-meat': 7,
-  bakery: 8,
-  bank: 9,
-  'estate-agent': 10,
-  clinic: 11,
-  hair: 11,
-  clothes: 12,
-  electronics: 13,
-  garage: 14,
-  general: 0,
-  stationer: 0,
-  pet: 0,
-  laundry: 14,
-};
-export const displayFor = (category: string) => displays[category] ?? SHUTTER;
+const LADDER_STREETS = new Set(['CEN', 'WAT', 'WES', 'HIL']);
+/** Whether a street climbs the hill from the harbour, instead of following the shore. */
+export const isLadder = (road: string) => LADDER_STREETS.has(road);
+export const along = (road: string, x: number, z: number) => (isLadder(road) ? z : x);
 
-// The story's fixed sites, parked vehicles and checkpoint rings. The van can stop anywhere, so its exclusion
-// zone follows the actual stop in the shader instead. Large campus and waterfront scenes get extra room.
-const quiet = [
+/** The interiors seen through shop windows, in the order they are painted. */
+const DISPLAYS = [
+  'convenience',
+  'supermarket',
+  'pharmacy',
+  'medicine',
+  'fast-food',
+  'coffee',
+  'teahouse',
+  'roast-meat',
+  'bakery',
+  'bank',
+  'agency',
+  'salon',
+  'clothes',
+  'electronics',
+  'workshop',
+  'shutter',
+] as const;
+type Display = (typeof DISPLAYS)[number];
+export const displayIndex = (display: Display) => DISPLAYS.indexOf(display);
+export const SHUTTER = displayIndex('shutter');
+
+const DISPLAY_OF: Partial<Record<string, Display>> = {
+  convenience: 'convenience',
+  general: 'convenience',
+  stationer: 'convenience',
+  pet: 'convenience',
+  supermarket: 'supermarket',
+  pharmacy: 'pharmacy',
+  'chinese-medicine': 'medicine',
+  'fast-food': 'fast-food',
+  coffee: 'coffee',
+  'cha-chaan-teng': 'teahouse',
+  restaurant: 'teahouse',
+  'roast-meat': 'roast-meat',
+  bakery: 'bakery',
+  bank: 'bank',
+  'estate-agent': 'agency',
+  clinic: 'salon',
+  hair: 'salon',
+  clothes: 'clothes',
+  electronics: 'electronics',
+  garage: 'workshop',
+  laundry: 'workshop',
+};
+/** The window for a kind of shop in the survey. A kind nobody has painted keeps its shutter down. */
+export const displayFor = (category: string) => displayIndex(DISPLAY_OF[category] ?? 'shutter');
+
+type Zone = readonly [x: number, z: number, radius: number];
+const RING = 18;
+/**
+ * Where the story happens, so no real shop may show its name there. A test compares this with the story's own places.
+ * The van can stop anywhere, so `nameVisible` in the material factory clears the street around it instead.
+ */
+const STORY: readonly Zone[] = [
+  // the cafe, the minibus and the road past them
   [60, -199, 35],
   [-20, -205, 30],
   [-14, -215, 30],
+  // the East Gate, and where the van sets off
   [205, -80, 30],
   [0, -58, 30],
+  // the campus: forecourt, courtyard, and the lift and the farm on the roof
   [98, -36, 42],
   [117, -9, 35],
   [-213, 80, 55],
+  // the pier, the yard and the battery
   [62, -332, 55],
   [118, -322, 45],
   [-50, 370, 70],
-  [-20, -222],
-  [-205, -250],
-  [-318, -250],
-  [-430, -222],
-  [-414, -50],
-  [-300, 8],
-  [-100, -51],
-  [160, -74],
-  [154, -145],
-  [330, -194],
-  [330, -280],
-  [150, -312],
-  [-212, 22],
-  [-212, -34],
-  [-211, -92],
-  [-208, -160],
-  [-204, -226],
-  [-204, -292],
+  // the rings of the delivery round
+  [-20, -222, RING],
+  [-205, -250, RING],
+  [-318, -250, RING],
+  [-430, -222, RING],
+  [-414, -50, RING],
+  [-300, 8, RING],
+  [-100, -51, RING],
+  [160, -74, RING],
+  [154, -145, RING],
+  [330, -194, RING],
+  [330, -280, RING],
+  [150, -312, RING],
+  // the rings of the flight off the roof
+  [-212, 22, RING],
+  [-212, -34, RING],
+  [-211, -92, RING],
+  [-208, -160, RING],
+  [-204, -226, RING],
+  [-204, -292, RING],
 ];
-export const clearOfStory = (x: number, z: number) => quiet.every(([a, b, r = 18]) => Math.hypot(x - a, z - b) > r);
+export const clearOfStory = (x: number, z: number) =>
+  STORY.every(([sx, sz, radius]) => Math.hypot(sx - x, sz - z) > radius);
 
-// Align each row of shops with the available bays. Reward a match, penalise displacement, forbid jumping
-// more than a short block. Skipping either a bay or a shop is legal, swapping two neighbours never is.
-export function matchFronts<B extends Front, S extends Front>(bays: B[], shops: S[]) {
-  const blocks: Record<string, number[]> = {
-    DVR: [-205, -20, 150, 330],
-    QRW: [-208, -20, 151, 330],
-    THI: [-20, 154],
-    BON: [159, 330],
-    CRW: [-205, -20, 150, 330],
-    HIL: [-250, -194],
-    WES: [-250, -192, -145],
-    WAT: [-250, -194, -145],
-    CEN: [-250, -194, -145],
-  };
-  const byStreet = (v: Front) => [v.road, v.side, (blocks[v.road] ?? []).filter((j) => v.at > j).length].join('/');
-  const byPosition = (a: Front, b: Front) => a.at - b.at;
-  const rows = Map.groupBy(bays, byStreet);
-  const matched = new Map<B, S>();
-  for (const [key, list] of Map.groupBy(shops, byStreet)) {
-    const sites = rows.get(key);
-    if (!sites) continue;
-    sites.sort(byPosition);
-    list.sort(byPosition);
-    const score = Array.from({ length: sites.length + 1 }, () => new Float64Array(list.length + 1));
-    for (let i = 1; i <= sites.length; i++)
-      for (let j = 1; j <= list.length; j++) {
-        const d = Math.abs(sites[i - 1].at - list[j - 1].at);
-        score[i][j] = Math.max(score[i - 1][j], score[i][j - 1], d > 44 ? 0 : score[i - 1][j - 1] + 100 - d);
-      }
-    let i = sites.length,
-      j = list.length;
-    while (i && j) {
-      if (score[i][j] === score[i - 1][j]) i--;
-      else if (score[i][j] === score[i][j - 1]) j--;
-      else matched.set(sites[--i], list[--j]);
+/** Where the side streets cut each street into blocks, measured like `Front.at`. */
+const JUNCTIONS: Partial<Record<string, readonly number[]>> = {
+  DVR: [-205, -20, 150, 330],
+  QRW: [-208, -20, 151, 330],
+  THI: [-20, 154],
+  BON: [159, 330],
+  CRW: [-205, -20, 150, 330],
+  HIL: [-250, -194],
+  WES: [-250, -192, -145],
+  WAT: [-250, -194, -145],
+  CEN: [-250, -194, -145],
+};
+const block = ({ road, side, at }: Front) =>
+  [road, side, (JUNCTIONS[road] ?? []).filter((junction) => at > junction).length].join('/');
+const byPosition = (a: Front, b: Front) => a.at - b.at;
+
+/** A shop may move this many metres from its address. */
+const SHIFT = 44;
+/** What a placed shop is worth, less a point for every metre it moves. */
+const PLACED = 100;
+/**
+ * Fits the shops of one block into its bays, both in street order. Leaving out a bay or a shop is allowed, and swapping
+ * two neighbours is not, which makes it the alignment of two sequences.
+ */
+function align<B extends Front, S extends Front>(bays: readonly B[], shops: readonly S[]): [B, S][] {
+  // best[i][j] is the most the first i bays and the first j shops can score
+  const best = Array.from({ length: bays.length + 1 }, () => new Float64Array(shops.length + 1));
+  for (let i = 1; i <= bays.length; i++)
+    for (let j = 1; j <= shops.length; j++) {
+      const shift = Math.abs(bays[i - 1].at - shops[j - 1].at);
+      const placed = shift > SHIFT ? 0 : best[i - 1][j - 1] + PLACED - shift;
+      best[i][j] = Math.max(best[i - 1][j], best[i][j - 1], placed);
     }
+  const pairs: [B, S][] = [];
+  let [i, j] = [bays.length, shops.length];
+  while (i && j) {
+    if (best[i][j] === best[i - 1][j]) i--;
+    else if (best[i][j] === best[i][j - 1]) j--;
+    else pairs.push([bays[--i], shops[--j]]);
   }
-  return matched;
+  return pairs;
+}
+/** Gives shops to bays on the same side of the same block, in the order they stand in the real street. */
+export function matchFronts<B extends Front, S extends Front>(bays: readonly B[], shops: readonly S[]): Map<B, S> {
+  const rows = Map.groupBy(bays, block);
+  return new Map(
+    [...Map.groupBy(shops, block)].flatMap(([key, row]) =>
+      align((rows.get(key) ?? []).toSorted(byPosition), row.toSorted(byPosition)),
+    ),
+  );
 }
