@@ -339,7 +339,8 @@ function hillside(k: GeometryBuilder, r: Road, s: number) {
     }
     both(kerb, lift(w1, -1.2), lift(w0, -1.2), lift(w0, 0.42), lift(w1, 0.42));
     both(kerb, lift(q1, -4), lift(q0, -4), lift(q0, 0.42), lift(q1, 0.42));
-    both(kerb, lift(w1, 0.42), lift(w0, 0.42), lift(q0, 0.42), lift(q1, 0.42));
+    // twisted on a slope, so both faces must fold along the same diagonal
+    k.sheet(kerb, lift(w1, 0.42), lift(w0, 0.42), lift(q0, 0.42), lift(q1, 0.42));
     for (const y of [0.74, 1.05]) k.sheet(steel, lift(w0, y), lift(w1, y), lift(w1, y + 0.06), lift(w0, y + 0.06));
     const [p0, p1] = [at(r, i, s * (e + 0.25)), at(r, i + 1, s * (e + 0.25))];
     barrier(p0, p1, -1.2, 0.42, 0.5);
