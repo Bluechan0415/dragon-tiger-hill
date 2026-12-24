@@ -35,7 +35,7 @@ const firearm = (packed: Parameters<typeof unpack>[0], rest: Omit<Firearm, 'geom
   geometry: unpack(packed),
   ...rest,
 });
-export const firearms = (): ReadonlyMap<Gun, Firearm> =>
+export const createFirearms = (): ReadonlyMap<Gun, Firearm> =>
   new Map([
     [
       'pistol',

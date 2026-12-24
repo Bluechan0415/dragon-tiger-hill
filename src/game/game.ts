@@ -1,7 +1,7 @@
 /** Wires every system together and runs the frame loop. */
 import { Mesh, PerspectiveCamera, Quaternion, Scene, Vector3 } from 'three/webgpu';
 
-import { firearms } from '../actors/people/firearm-factory';
+import { createFirearms } from '../actors/people/firearm-factory';
 import { loadCharacterFlyweights, type CharacterFlyweight, Person } from '../actors/people/person';
 import { Player } from '../actors/people/player';
 import { directions } from '../actors/vehicles/road-network';
@@ -112,7 +112,7 @@ export class Game {
     readonly cast: Map<string, CharacterFlyweight>,
     private readonly blobs: Blobs,
     ballistics: Ballistics,
-    guns: ReturnType<typeof firearms>,
+    guns: ReturnType<typeof createFirearms>,
   ) {
     this.combat = new Combat({
       ballistics,
@@ -196,7 +196,7 @@ export class Game {
       return l;
     };
     const nav = await Navigation.load(physics);
-    const guns = firearms();
+    const guns = createFirearms();
     const vehicleRegistry = new VehicleRegistry(physics, fading(w.mats['body']), q.lite);
     const player = new Player(physics, flyweight('kit'), w.mats['body']);
     const effects = new Effects();
