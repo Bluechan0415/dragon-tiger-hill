@@ -342,7 +342,7 @@ function Guide() {
   return (
     <dl
       aria-label={m.guide()}
-      className="over absolute top-1/2 right-6 -translate-y-1/2 space-y-1.5 text-base font-semibold"
+      className="over absolute top-1/2 right-6 -translate-y-1/2 space-y-1.5 text-base font-semibold short:grid short:grid-cols-2 short:gap-x-4 short:gap-y-1.5 short:space-y-0"
     >
       {all.map(([key, label]) => (
         <div key={key} className="flex flex-row-reverse items-center gap-3">
