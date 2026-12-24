@@ -21,6 +21,8 @@
 
 Lighthouse prints a performance score that is not gated. Build servers have no graphics card, so the number says nothing about a player's machine.
 
+CodeQL also runs, on pushes to `main`, on pull requests and once a week, with the settings in `.github/codeql.yml`. What it finds is listed under Security on GitHub.
+
 ## No suppressions
 
 ast-grep rejects disable comments, `@ts-ignore`, skipped or focused tests, double casts, hyphen divider comments, React effects and text typed into components. oxlint also reports unused directives.

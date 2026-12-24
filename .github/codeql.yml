@@ -1,0 +1,12 @@
+# Every query GitHub maintains for this code: security-and-quality holds security-extended and adds reliability and
+# maintainability, and security-experimental adds the security queries that are still being proven.
+name: Widest analysis
+queries:
+  - uses: security-and-quality
+  - uses: security-experimental
+# also treat files, environment variables and command lines as untrusted, not only the network
+threat-models: local
+paths-ignore:
+  # written by other people, or generated
+  - .claude/skills
+  - src/paraglide
