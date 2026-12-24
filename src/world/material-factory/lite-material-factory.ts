@@ -60,7 +60,7 @@ import { grade } from '../../core/rendering/grade';
 import { PANES, paneTexture } from '../../core/rendering/panes';
 import { U } from '../../core/rendering/shared-uniforms';
 import { foliageAtlas, noiseTexture, surfaces } from '../../core/rendering/textures';
-import { glowTex, heightTex, openness, sparkTex, wetness } from '../atmosphere/lightmap';
+import { glowTex, heightTex, openness, relief, ripples, sparkTex, wetness } from '../atmosphere/lightmap';
 import { castShadows, type Lamps } from '../atmosphere/shadows';
 import { signAtlas } from '../buildings/signs';
 import { BOUNDS, SIZE, terrainY } from '../layout';
@@ -255,7 +255,10 @@ export async function createLiteMaterials(lamps: Lamps, size: number, soft: bool
       .mul(cast)
       .add(ambient(n).mul(openness(n)))
       .add(pools(wp, n, high));
-    const facing = oneMinus(abs(dot(normalize(away), n)));
+    const drops = ripples(wetness(n).mul(step(0.9, n.y)))
+      .mul(0.4)
+      .toVar();
+    const facing = oneMinus(abs(dot(normalize(away), n.add(vec3(drops.x, 0, drops.y)))));
     const mirror = mix(U.horizon, U.zenith, 0.4)
       .mul(facing.mul(facing).mul(facing).add(0.05))
       .mul(
@@ -264,7 +267,7 @@ export async function createLiteMaterials(lamps: Lamps, size: number, soft: bool
           .mul(0.6)
           .add(wetness(n).mul(saturate(n.y)).mul(0.45)),
       );
-    return basic({ fragmentNode: done(paint.mul(soaked(n)).mul(light).add(self).add(mirror)) });
+    return basic({ fragmentNode: done(paint.mul(soaked(n)).mul(light).mul(relief(drops)).add(self).add(mirror)) });
   };
 
   const road = () => {
@@ -297,7 +300,12 @@ export async function createLiteMaterials(lamps: Lamps, size: number, soft: bool
     const wet = wetness(still);
     const puddle = smoothstep(0.62, 0.42, b.r.mul(0.75).add(grain.b.mul(0.25)).add(oneMinus(wet).mul(0.55)));
     const rough = mix(0.09, 0.015, puddle);
-    const n = normalize(still.add(vec3(grain.r.sub(0.5).mul(rough), 0, grain.g.sub(0.5).mul(rough)))).toVar();
+    const drops = ripples(wet)
+      .mul(mix(0.2, 0.28, puddle))
+      .toVar();
+    const n = normalize(
+      still.add(vec3(grain.r.sub(0.5).mul(rough).add(drops.x), 0, grain.g.sub(0.5).mul(rough).add(drops.y))),
+    ).toVar();
     const V = normalize(away);
     const R = reflect(V, n).toVar();
     const f1 = oneMinus(saturate(dot(V, n).negate())).toVar();
@@ -327,6 +335,7 @@ export async function createLiteMaterials(lamps: Lamps, size: number, soft: bool
         col
           .mul(mix(1, 0.5, wet))
           .mul(light)
+          .mul(relief(drops))
           .add(skyLite(R).mul(fres).mul(gloss).mul(0.8))
           .add(neon.mul(fres.add(0.1)).mul(gloss)),
       ),

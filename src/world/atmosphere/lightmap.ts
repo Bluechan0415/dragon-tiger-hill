@@ -7,7 +7,25 @@
  *              those long vertical neon streaks you only get on a rainy night in Hong Kong.
  * Cost: a few texture reads per pixel, regardless of how many lights exist.
  */
-import { max, type Nd, oneMinus, positionWorld, saturate, select, texture, varying, vec2 } from 'three/tsl';
+import {
+  dot,
+  floor,
+  Fn,
+  fract,
+  fwidth,
+  If,
+  max,
+  type Nd,
+  oneMinus,
+  positionWorld,
+  saturate,
+  select,
+  smoothstep,
+  texture,
+  varying,
+  vec2,
+  vec3,
+} from 'three/tsl';
 import {
   CanvasTexture,
   DataTexture,
@@ -172,3 +190,43 @@ export const landing = (xz: Nd) =>
 /** How wet a surface is: walls count as outside if the air in front of them is. */
 export const wetness = (normal: Nd) =>
   U.wet.mul(varying(exposed(positionWorld.xz.add(normal.xz.mul(0.8)), positionWorld.y.add(HEADROOM))));
+
+/** One drop per cell and beat, each in a new place. Gives the slope of the ring it leaves. */
+const ring = (p: Nd, t: Nd) => {
+  const cell = floor(p);
+  const a = fract(vec3(cell.x, cell.y, cell.x).mul(vec3(0.1031, 0.103, 0.0973))).toVar();
+  const b = a.add(dot(a, a.yzx.add(33.33))).toVar();
+  const k = fract(b.xxy.add(b.yzz).mul(b.zyx)).toVar();
+  const beat = t.add(k.z.mul(17)).toVar();
+  const age = fract(beat).toVar();
+  const centre = fract(k.xy.add(floor(beat).mul(vec2(0.7549, 0.5698))))
+    .mul(0.4)
+    .add(0.3);
+  const d = fract(p).sub(centre).toVar();
+  const r = max(d.length(), 0.001).toVar();
+  const x = r.sub(age.mul(0.3)).div(0.06).toVar();
+  const crest = saturate(oneMinus(x.mul(x)));
+  return d
+    .div(r)
+    .mul(x.mul(crest).mul(oneMinus(age)))
+    .mul(select(fract(k.x.mul(91.7)).lessThan(U.storm.mul(1.2)), 1, 0));
+};
+/** Slope of the rings that drops leave in standing water. Nothing in dry weather, or where a ring is under a pixel wide. */
+export const ripples = Fn(([wet]: [Nd]) => {
+  const p = positionWorld.xz;
+  const fine = fwidth(p).length().toVar();
+  const out = vec2(0).toVar();
+  If(wet.mul(U.storm).greaterThan(0.05).and(fine.lessThan(0.08)), () => {
+    const t = U.t.mul(1.7);
+    const q = vec2(p.x.mul(0.8).add(p.y.mul(0.6)), p.y.mul(0.8).sub(p.x.mul(0.6)));
+    out.assign(
+      ring(p.mul(2.6), t)
+        .add(ring(q.mul(4.1), t.mul(1.27)))
+        .mul(wet)
+        .mul(smoothstep(0.08, 0.02, fine)),
+    );
+  });
+  return out;
+});
+/** Rings of water catch the light on one side and lose it on the other. */
+export const relief = (slope: Nd) => slope.x.add(slope.y).mul(3.5).add(1);

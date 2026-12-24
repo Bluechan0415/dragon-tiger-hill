@@ -47,7 +47,7 @@ import { dress } from '../../core/rendering/dress';
 import { U } from '../../core/rendering/shared-uniforms';
 import type { Surf } from '../../core/rendering/textures';
 import { foliageAtlas, noiseTexture, surfaces } from '../../core/rendering/textures';
-import { glowTex, heightTex, openness, sparkTex, wetness } from '../atmosphere/lightmap';
+import { glowTex, heightTex, openness, relief, ripples, sparkTex, wetness } from '../atmosphere/lightmap';
 import { signAtlas } from '../buildings/signs';
 import { BOUNDS, SIZE } from '../layout';
 
@@ -171,8 +171,14 @@ export async function createStandardMaterials(o: MatOptions) {
       .mul(mix(0.8, 1.1, g))
       .mul(mix(1, mix(0.82, 1.03, streak), oneMinus(normalWorld.y.abs())));
     wetten(slots, col, t.a, wet);
-    slots.normalNode = normalMap(texture(s.normal, q), vec2(bump, bump));
-    lit(slots, col);
+    const drops = ripples(wetness(normalWorld).mul(step(0.9, normalWorld.y)).mul(wet))
+      .mul(0.3)
+      .toVar();
+    slots.normalNode = normalMap(texture(s.normal, q), vec2(bump, bump))
+      .add(transformNormalToView(vec3(drops.x, 1, drops.y)))
+      .sub(transformNormalToView(vec3(0, 1, 0)));
+    slots.colorNode = slots.colorNode?.mul(relief(drops));
+    lit(slots, col.mul(relief(drops)));
     return Object.assign(m, slots);
   };
 
@@ -228,14 +234,18 @@ export async function createStandardMaterials(o: MatOptions) {
       body = mix(col, vec3(0.42, 0.4, 0.37), rails);
     const wet = wetness(normalWorld),
       pud = puddle(wet),
+      drops = ripples(wet)
+        .mul(mix(0.2, 0.4, pud))
+        .toVar(),
       rip = nse(wp.xz.mul(0.9).add(vec2(U.t.mul(0.22), U.t.mul(-0.17))))
         .rg.sub(0.5)
-        .mul(U.storm.mul(0.06).add(0.012));
+        .mul(U.storm.mul(0.06).add(0.012))
+        .add(drops);
     const micro = nse(wp.xz.mul(1.7))
         .rg.sub(0.5)
         .mul(mix(0.07, 0.0, pud)),
       nW = normalize(normalWorld.add(vec3(rip.x.add(micro.x), 0, rip.y.add(micro.y))));
-    slots.colorNode = body.mul(mix(1, 0.5, wet));
+    slots.colorNode = body.mul(mix(1, 0.5, wet)).mul(relief(drops));
     slots.metalnessNode = rails.mul(0.9);
     slots.roughnessNode = mix(mix(0.86, 0.5, wet), 0.05, pud)
       .sub(rails.mul(0.45))
@@ -247,6 +257,7 @@ export async function createStandardMaterials(o: MatOptions) {
     const elev = attribute('dim', 'vec4').x;
     slots.emissiveNode = body
       .mul(cityGlow(wp, normalWorld, oneMinus(elev)))
+      .mul(relief(drops))
       .add(streaks(wp, nW).mul(F.add(0.1)).mul(gloss));
     return Object.assign(m, slots);
   };
