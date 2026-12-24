@@ -8,6 +8,7 @@ import { type PerspectiveCamera, type Scene, Vector3 } from 'three/webgpu';
 import { CROWD, type Look, Person } from '../actors/people';
 import type { Vehicle } from '../actors/vehicle';
 import { rng } from '../core/rng';
+import { meet } from '../logic/collision';
 import { damp, wrapPi } from '../logic/math';
 import { stroll, type Way, ways } from '../logic/stroll';
 import { KERB, ROADS, roadsNear } from '../world/layout';
@@ -168,7 +169,7 @@ export class Crowd {
     }
     this.shadow = this.nav.shadow(this.shadow, player);
     this.nav.update(dt);
-    const threats = Array.from(cars).filter((c) => Math.abs(c.speed) > 4 && (c.simulated || c === driven));
+    const threats = Array.from(cars).filter((c) => Math.abs(c.speed) > 0.3 && (c.simulated || c === driven));
     for (let i = this.walks.length - 1; i >= 0; i--) {
       const w = this.walks[i];
       const p = w.agent.position();
@@ -194,14 +195,17 @@ export class Crowd {
     w.scared -= dt;
     for (const c of threats) {
       const [dx, dz] = [p.x - c.position.x, p.z - c.position.z];
-      if (Math.abs(c.position.y - p.y) > 3 || Math.hypot(dx, dz) > 7 + Math.abs(c.speed) * 0.5) continue;
+      if (Math.abs(c.position.y - p.y) > 3) continue;
       const along = dx * c.forward.x + dz * c.forward.z;
       const across = dx * c.forward.z - dz * c.forward.x;
-      if (w.down <= 0 && Math.abs(along) < c.model.half[2] + 0.4 && Math.abs(across) < c.model.half[0] + 0.35) {
+      const met = w.down <= 0 ? meet(along, across, c.speed, c.model.half) : null;
+      if (met === 'hit') {
         w.down = 4.6;
         w.person.play('fallA', 1.2, 0.05);
+        // whoever saw it runs, and so does the victim once back up
+        this.scare(c.position.x, c.position.y, c.position.z, 12);
         if (c === driven) this.onBump();
-      } else if (along * Math.sign(c.speed) > 0 && w.scared < 1.5) {
+      } else if (met && w.scared < 1.5) {
         // jump sideways, out of the car's path
         w.scared = 2.4;
         w.still = 0;

@@ -14,6 +14,7 @@ import { Graphics } from '../core/renderer';
 import { U } from '../core/shared-uniforms';
 import { blank, gunName, m, nameOf } from '../i18n';
 import { type Gun, GUNS, ORDER, UNARMED } from '../logic/arms';
+import { meet } from '../logic/collision';
 import { clearance } from '../logic/footprint';
 import { arrest, cool, type Crime, forceFor, heatLevel, offend, stormFor } from '../logic/heat';
 import { clamp, damp } from '../logic/math';
@@ -257,7 +258,7 @@ export class Game {
     };
     this.crowd.onBump = () => {
       this.crime('bump');
-      this.sound.crash(0.4);
+      this.thump();
     };
     for (const [index, p] of TIGERS.entries()) {
       const mesh = tigerMesh(body);
@@ -560,6 +561,7 @@ export class Game {
     this.score();
     this.traffic.update(dt, player.position, v, U.storm.value);
     this.crowd.update(dt, player.position, this.garage.all, v, U.storm.value);
+    this.ram(v);
     this.justice(dt, hurt);
     director.update(dt, this.inputs);
     this.interact(intent);
@@ -635,6 +637,43 @@ export class Game {
       this.sound.cue('metal-1', 0.6);
       this.harm(3);
     } else this.harm({ pistol: 9, smg: 6, shotgun: 17, rifle: 12 }[s.gun]);
+  }
+  /** The player's vehicle has knocked somebody over, which costs it a little speed. */
+  private thump() {
+    this.sound.crash(0.4);
+    const v = this.player.vehicle;
+    if (!v) return;
+    // less than what counts as a crash
+    const lost = clamp(v.speed * 0.15, -1.8, 1.8) * v.body.mass();
+    v.body.applyImpulse(v.forward.clone().multiplyScalar(-lost), true);
+  }
+  /** Officers and gunmen the player's vehicle is touching, so that one collision counts once. */
+  private under = new Set<object>();
+  /** Knocks over officers and gunmen, who do not jump out of the way. */
+  private ram(v: Vehicle | null) {
+    const { police, gunmen } = this;
+    const met = <T extends { person: Person }>(list: readonly T[]) =>
+      list.filter(({ person }) => {
+        if (!v) return false;
+        const d = person.root.position.clone().sub(v.position);
+        const across = d.x * v.forward.z - d.z * v.forward.x;
+        return (
+          Math.abs(d.y) < 3 && meet(d.x * v.forward.x + d.z * v.forward.z, across, v.speed, v.model.half) === 'hit'
+        );
+      });
+    const guards = met(police.guards.filter((g) => g.down <= 0));
+    const crew = met(gunmen.standing);
+    for (const g of guards) {
+      police.wound(g, 100);
+      this.crime('officer');
+      this.thump();
+    }
+    for (const g of crew) {
+      if (this.under.has(g)) continue;
+      gunmen.wound(g, 100);
+      this.thump();
+    }
+    this.under = new Set(crew);
   }
   private readonly trodden = new Vector3();
   private struggle = 0;

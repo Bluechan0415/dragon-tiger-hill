@@ -123,3 +123,86 @@ test('only a vehicle within reach that has all but stopped can be taken', async 
   });
   expect(seen).toEqual({ far: 'foot', passing: 'foot', near: 'minibus' });
 });
+
+/** Drives a car along the forecourt at somebody standing there, and says what became of them and of the car. */
+const drive = (page: Page, who: 'walker' | 'officer' | 'gunman', speed: number) =>
+  page.evaluate(
+    ([kind, fast]) => {
+      const { game, lab } = window;
+      const { crowd, police, gunmen, garage, player } = game;
+      garage.remove(lab.bus);
+      player.teleport(98, 55.4, -24);
+      lab.run(240);
+      if (kind === 'officer')
+        for (let i = 0; !police.guards.length && i < 40; i++) {
+          game.crime('ram');
+          lab.run(30);
+        }
+      if (kind === 'gunman') gunmen.post({ x: 98, y: 55, z: -36 }, 1, 2, ['pistol'], false);
+      const [person] = { walker: crowd.walks, officer: police.guards, gunman: gunmen.standing }[kind];
+      const { root } = person.person;
+      const car = garage.spawn('sedan', 86, 55.3, -37, Math.PI / 2, true);
+      player.board(car);
+      person.agent.teleport({ x: 100, y: 55, z: -37 });
+      lab.run(1);
+      const { heat } = game.stats();
+      let [down, inside, lost] = [false, 0, 0];
+      while (car.position.x < 110 && !down) {
+        // straight at them until the last moment, then it is up to them
+        const { x } = car.body.translation();
+        if (x < root.position.x - 7) car.body.setTranslation({ x, y: 55.3, z: root.position.z }, true);
+        car.body.setLinvel({ x: fast, y: 0, z: 0 }, true);
+        lab.run(1);
+        down = kind === 'gunman' ? person.down >= 0 : person.down > 0;
+        if (Math.abs(root.position.x - car.position.x) < 2.1 && Math.abs(root.position.z - car.position.z) < 0.7)
+          inside += 1;
+      }
+      const hot = game.stats().heat;
+      lab.run(1);
+      lost = fast - car.speed;
+      const lay = root.position.clone();
+      player.leave(() => false);
+      garage.remove(car);
+      // out of reach of anyone who would shoot or arrest
+      player.teleport(98, 55.4, 10);
+      let up = false;
+      for (let i = 0; i < 60 * 13 && !up; i++) {
+        lab.run(1);
+        up = person.down <= 0;
+      }
+      lab.run(120);
+      return { down, up, inside, lost, heat: hot - heat, ran: lay.distanceTo(root.position) };
+    },
+    [who, speed] as const,
+  );
+
+test('a car at speed knocks a pedestrian over, who gets up and runs', async ({ page, play }) => {
+  await forecourt(page, play);
+  const seen = await drive(page, 'walker', 13);
+  expect(seen).toMatchObject({ down: true, up: true });
+  expect(seen.ran).toBeGreaterThan(4);
+  expect(seen.lost).toBeGreaterThan(1);
+  expect(seen.heat).toBeGreaterThanOrEqual(8);
+});
+
+test('a car at walking pace pushes people aside and hurts nobody', async ({ page, play }) => {
+  await forecourt(page, play);
+  const seen = await drive(page, 'walker', 3);
+  expect(seen).toMatchObject({ down: false, heat: 0 });
+  expect(seen.inside).toBeLessThan(10);
+});
+
+test('an officer is knocked over and gets up again', async ({ page, play }) => {
+  await forecourt(page, play);
+  const seen = await drive(page, 'officer', 12);
+  expect(seen).toMatchObject({ down: true, up: true });
+  expect(seen.lost).toBeGreaterThan(1);
+  expect(seen.heat).toBeGreaterThan(8);
+});
+
+test('a gunman is knocked over', async ({ page, play }) => {
+  await forecourt(page, play);
+  const seen = await drive(page, 'gunman', 12);
+  expect(seen.down).toBe(true);
+  expect(seen.lost).toBeGreaterThan(1);
+});
