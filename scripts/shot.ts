@@ -8,7 +8,7 @@ import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { launch } from './lib/game';
+import { launch, leaveMouse } from './lib/game';
 import { serveBuild } from './lib/site';
 
 const { values } = parseArgs({
@@ -31,6 +31,7 @@ const page = await browser.newPage({ viewport: { width, height } });
 page.on('pageerror', (e) => {
   process.stderr.write(`${e.message}\n`);
 });
+await page.addInitScript(leaveMouse);
 await page.goto(`${site.url.href}?webgl&e2e`);
 await page.waitForFunction(() => 'game' in window, null, { timeout: 120_000 });
 if (!values.title) {

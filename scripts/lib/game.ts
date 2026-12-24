@@ -45,6 +45,11 @@ export const launch = () =>
             : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
       });
 
+/** For every page a script presses a button on: on Windows a page that holds the mouse traps the real cursor, even without a window. */
+export const leaveMouse = () => {
+  Element.prototype.requestPointerLock = () => Promise.reject(new Error('The scripts leave the mouse alone'));
+};
+
 export async function openGame(o: Opening = {}) {
   const site = Bun.serve({ port: 0, fetch: () => new Response(Bun.file(o.page ?? 'dist/index.html')) });
   const browser = await launch();
@@ -61,10 +66,7 @@ export async function openGame(o: Opening = {}) {
   page.on('console', (m) => {
     if (m.type() === 'error' || m.type() === 'warning') complaints.push(m.text());
   });
-  // on Windows the installed Chrome traps the real cursor when a page holds the mouse, even without a window
-  await page.addInitScript(() => {
-    Element.prototype.requestPointerLock = () => Promise.reject(new Error('The scripts leave the mouse alone'));
-  });
+  await page.addInitScript(leaveMouse);
   await page.addInitScript((tier) => {
     localStorage.setItem('dragon-tiger-hill', JSON.stringify({ state: { settings: { tier } }, version: 0 }));
   }, o.tier ?? 'medium');
