@@ -22,7 +22,7 @@ const [m4, at, turn, size] = [new Matrix4(), new Vector3(), new Quaternion(), ne
 const [heel, tip, UP] = [new Vector3(), new Vector3(), new Vector3(0, 1, 0)];
 const [root, slope, tilt] = [new Vector3(), new Vector3(), new Quaternion()];
 
-export class Blobs {
+export class ContactShadowPool {
   readonly mesh: InstancedMesh;
   private readonly form = new InstancedBufferAttribute(new Float32Array(MOST * 2), 2);
   private used = 0;

@@ -47,7 +47,7 @@ import { Crowd } from '../systems/navigation/crowd';
 import { Navigation, type Spot } from '../systems/navigation/navigation-facade';
 import { Sound, STATIONS } from '../systems/presentation/audio-facade';
 import { CameraRig } from '../systems/presentation/camera';
-import { Blobs } from '../systems/presentation/contact-shadow-pool';
+import { ContactShadowPool } from '../systems/presentation/contact-shadow-pool';
 import { Effects, GROW_LAMP, PLAIN, tigerGeometry } from '../systems/presentation/effects';
 import { ROOFS } from '../world/atmosphere/lightmap';
 import { SPOTS } from '../world/buildings/campus';
@@ -110,7 +110,7 @@ export class Game {
     readonly input: Input,
     readonly physics: Awaited<ReturnType<typeof createPhysics>>,
     readonly cast: Map<string, CharacterFlyweight>,
-    private readonly blobs: Blobs,
+    private readonly contactShadowPool: ContactShadowPool,
     ballistics: Ballistics,
     guns: ReturnType<typeof createFirearms>,
   ) {
@@ -201,8 +201,8 @@ export class Game {
     const player = new Player(physics, flyweight('kit'), w.mats['body']);
     const effects = new Effects();
     scene.add(vehicleRegistry.group, player.group, effects.group);
-    const blobs = new Blobs(w.mats['blob']);
-    scene.add(blobs.mesh);
+    const contactShadowPool = new ContactShadowPool(w.mats['contactShadow']);
+    scene.add(contactShadowPool.mesh);
     const camera = new PerspectiveCamera(60, 1, 0.3, 5200);
     const ballistics = new Ballistics(physics, vehicleRegistry);
     const game = new Game(
@@ -223,7 +223,7 @@ export class Game {
       new Input(gfx.renderer.domElement),
       physics,
       cast,
-      blobs,
+      contactShadowPool,
       ballistics,
       guns,
     );
@@ -1074,22 +1074,22 @@ export class Game {
   /** Level of detail for people, and contact shadows for everyone and everything that moves. */
   private appear() {
     const eye = this.camera.position;
-    const { player, vehicleRegistry, crowd, police, blobs } = this;
+    const { player, vehicleRegistry, crowd, police, contactShadowPool } = this;
     const floor = (p: Spot) => this.nav.floor(p);
     const armed = [...police.guards, ...this.gunmen.list].map((g) => g.person);
     const people = [...this.extras, ...crowd.walks.map((w) => w.person), ...armed];
     for (const [i, p] of people.entries()) {
       const from = p.root.position.distanceTo(eye);
       p.seen(from, U.reach.value, i >= people.length - armed.length);
-      if (from < 60) blobs.person(p, p.root.position.y, from, floor);
+      if (from < 60) contactShadowPool.person(p, p.root.position.y, from, floor);
     }
     if (!player.vehicle) {
       const lift = Math.max(0, player.position.y - groundY(player.position.x, player.position.z));
-      blobs.person(player.person, lift > 1.2 ? player.position.y - lift : player.position.y, 0, floor);
+      contactShadowPool.person(player.person, lift > 1.2 ? player.position.y - lift : player.position.y, 0, floor);
     }
     for (const c of vehicleRegistry.all) {
       if (c.position.distanceTo(eye) > 75) continue;
-      blobs.under(
+      contactShadowPool.under(
         c.position,
         c.footing,
         c.model.half[0] * 2.5,
@@ -1098,7 +1098,7 @@ export class Game {
         c.model.wheels.length === 2 ? 0 : 0.55,
       );
     }
-    blobs.commit();
+    contactShadowPool.commit();
   }
 
   private report(dt: number) {

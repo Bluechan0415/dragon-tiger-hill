@@ -165,7 +165,7 @@ const swayed = () => {
  * Soft dark patch under anything that moves. It shows even where the sun does not reach. Each patch brings how far its
  * even middle reaches, 0 for an oval and towards 1 for a box, and how dark it is.
  */
-export const blob = (): Material => {
+export const createContactShadowMaterial = (): Material => {
   // a rounded box: nearly full strength at the sills of a car, which hide everything further in
   const form = attribute('form', 'vec2');
   const p = max(abs(uv().sub(0.5).mul(2)).sub(form.x), 0).div(oneMinus(form.x));

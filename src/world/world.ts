@@ -15,7 +15,7 @@ import { buildCity, FOOTPRINTS } from './buildings/city';
 import { Harbour } from './landscape/harbour';
 import { buildNature, Grove } from './landscape/nature';
 import { buildTerrain } from './landscape/terrain';
-import { blob, createLite } from './material-factory/lite-material-factory';
+import { createContactShadowMaterial, createLite } from './material-factory/lite-material-factory';
 import { createMaterials } from './material-factory/standard-material-factory';
 import { pressTerrain } from './streets/press';
 import { buildEdge, buildRoads, buildVerges } from './streets/roads';
@@ -104,5 +104,13 @@ export async function buildWorld(
     grove?.update(eye);
   };
   const scenery = () => [...town.children, ...land.children].filter((o) => o instanceof Mesh);
-  return { mats: { ...mats, blob: blob() }, sky, weather, harbour, person, focus, scenery };
+  return {
+    mats: { ...mats, contactShadow: createContactShadowMaterial() },
+    sky,
+    weather,
+    harbour,
+    person,
+    focus,
+    scenery,
+  };
 }
