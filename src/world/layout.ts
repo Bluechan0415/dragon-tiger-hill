@@ -16,6 +16,10 @@ import { clamp, lerp, rng, smooth } from '../core/rng';
 export const BOUNDS = { minX: -520, maxX: 520, minZ: -342, maxZ: 460 };
 export const SIZE = { x: BOUNDS.maxX - BOUNDS.minX, z: BOUNDS.maxZ - BOUNDS.minZ };
 export const SEA_Y = 0.6;
+/** Where the playable map stops: at the road closures, and a little way out over the harbour. The drawn ground goes on. */
+export const EDGE = { minX: -464, maxX: 464, minZ: -380, maxZ: 444 };
+/** Metres outside the playable map, negative inside it. */
+export const beyond = (x: number, z: number) => Math.max(EDGE.minX - x, x - EDGE.maxX, EDGE.minZ - z, z - EDGE.maxZ);
 
 type P = [x: number, z: number, y: number];
 interface RoadDef {
@@ -340,6 +344,12 @@ export function road(id: string): Road {
   return r;
 }
 
+/** The first and last sample open to traffic. A street that leads off the map stops ten metres short of its barrier. */
+export const openEnds = (r: Road): readonly [number, number] => [
+  beyond(r.x[0], r.z[0]) > 0 ? 9 : 0,
+  beyond(r.x[r.n - 1], r.z[r.n - 1]) > 0 ? r.n - 10 : r.n - 1,
+];
+
 // Spatial index over road samples
 const makeIndex = (roads: Road[]) => {
   const ids: [Road, number][] = roads.flatMap((r) => Array.from({ length: r.n }, (_, i): [Road, number] => [r, i]));
@@ -389,6 +399,15 @@ export function roadsNear(x: number, z: number, max: number, elevated = false): 
       past: Math.max(-on, on - r.len),
     };
   }).toSorted((a, b) => a.d - b.d);
+}
+
+/** The nearest open spot on the streets, on the left of the road. Beside a closure it faces back into the city. */
+export function safeStreet(x: number, z: number) {
+  const [{ road: r, i }] = roadsNear(x, z, 2000);
+  const j = clamp(i, ...openEnds(r));
+  const way = j < i ? -1 : 1;
+  const [tx, tz] = [r.tx[j] * way, r.tz[j] * way];
+  return { x: r.x[j] + tz * 2, y: r.y[j], z: r.z[j] - tx * 2, heading: Math.atan2(tx, tz) };
 }
 
 const RANK: Record<string, number> = { CRW: 9, DVR: 9, QRW: 8, PFL: 8, UD: 5, THI: 3, EGD: 1, HAT: 1 };

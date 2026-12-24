@@ -9,7 +9,20 @@ import { clearance } from '../logic/footprint';
 import { FOOTPRINTS, type Footprint } from './city';
 import { barrier, railing, solid, triFan, triQuad } from './colliders';
 import type { Road } from './layout';
-import { KERB, ROADS, STEP, naturalHeight, outranks, road, roadsNear, terrainY, verge } from './layout';
+import {
+  EDGE,
+  groundY,
+  KERB,
+  ROADS,
+  STEP,
+  naturalHeight,
+  openEnds,
+  outranks,
+  road,
+  roadsNear,
+  terrainY,
+  verge,
+} from './layout';
 import { addLight } from './lightmap';
 import { signUV } from './signs';
 
@@ -564,7 +577,7 @@ export function buildRoads(k: Kit) {
   for (const r of ROADS)
     for (const end of [0, 1]) {
       const i = end ? r.n - 5 : 4;
-      if (Math.abs(r.x[i]) < 455 && r.z[i] < 430) continue;
+      if (openEnds(r)[end] === (end ? r.n - 1 : 0)) continue;
       k.at(r.x[i], r.y[i], r.z[i], Math.atan2(r.tx[i], r.tz[i]) + (end ? Math.PI : 0), () => {
         const n = Math.ceil((r.hw * 2) / 3);
         for (let q = 0; q < n; q++) {
@@ -577,6 +590,33 @@ export function buildRoads(k: Kit) {
         solid(k, 0, 0, 0, (r.hw + 4) * 2, 6, 1);
       });
     }
+}
+
+/** The fence along the edge of the map, from one road closure to the next. Runs after the city, so it can stop at walls. */
+export function buildEdge(k: Kit) {
+  const steel: Style = { mat: 'prop', c: hex('#55695c'), a: [0.5, 0.6, 0, 0] };
+  const [TALL, GAP] = [2.4, 3];
+  const { minX, maxX, maxZ } = EDGE;
+  for (const [x0, z0, x1, z1] of [
+    [minX, -342, minX, maxZ],
+    [minX, maxZ, maxX, maxZ],
+    [maxX, maxZ, maxX, -342],
+  ]) {
+    const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / GAP);
+    const post = (i: number): V3 => {
+      const [x, z] = [x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n];
+      return [x, groundY(x, z), z];
+    };
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [post(i), post(i + 1)];
+      const [x, z] = [(a[0] + b[0]) / 2, (a[2] + b[2]) / 2];
+      if (roadsNear(x, z, 14).some((q) => q.d < q.road.hw) || FOOTPRINTS.some((f) => clearance(f, x, z) < 0)) continue;
+      k.box(steel, a[0], a[1] - 0.6, a[2], 0.09, TALL + 0.65, 0.09);
+      for (const y of [0.25, 0.95, 1.65, TALL])
+        k.sheet(steel, lift(a, y - 0.05), lift(b, y - 0.05), lift(b, y), lift(a, y));
+      triQuad(lift(a, -0.6), lift(b, -0.6), lift(b, TALL), lift(a, TALL));
+    }
+  }
 }
 
 /** Paths that must stay clear: both traffic lanes of every street, at bumper and roof height. */

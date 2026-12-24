@@ -1,8 +1,8 @@
 /** Rapier world: static collision for the whole map plus helpers shared by every moving thing. */
-import { ColliderDesc, init, Ray, World } from '@dimforge/rapier3d-compat';
+import { ColliderDesc, HalfSpace, init, Ray, World } from '@dimforge/rapier3d-compat';
 
 import { boxes, tri } from '../world/colliders';
-import { BOUNDS, HEIGHTS, HNX, HNZ, SIZE } from '../world/layout';
+import { BOUNDS, EDGE, HEIGHTS, HNX, HNZ, SIZE } from '../world/layout';
 
 export const GROUP = { world: 1, player: 2, vehicle: 4, prop: 8 } as const;
 /** Packs Rapier interaction groups: what I am, and what I touch. */
@@ -75,6 +75,14 @@ export async function createPhysics(): Promise<PhysicsWorld> {
         .setRotation({ x: 0, y: Math.sin(b.ry / 2), z: 0, w: Math.cos(b.ry / 2) }),
       b.soft,
     );
+  // the edge of the map is solid all the way out and all the way up, so no speed, ramp or umbrella gets past it
+  for (const [x, z, nx, nz] of [
+    [EDGE.minX, 0, 1, 0],
+    [EDGE.maxX, 0, -1, 0],
+    [0, EDGE.minZ, 0, 1],
+    [0, EDGE.maxZ, 0, -1],
+  ])
+    fixed(new ColliderDesc(new HalfSpace({ x: nx, y: 0, z: nz })).setTranslation(x, 0, z));
   return world;
 }
 

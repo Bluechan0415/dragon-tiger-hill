@@ -15,7 +15,7 @@ import { blob, createLite } from './material-factory/lite';
 import { createMaterials } from './material-factory/standard';
 import { buildNature, Grove } from './nature';
 import { pressTerrain } from './press';
-import { buildRoads, buildVerges } from './roads';
+import { buildEdge, buildRoads, buildVerges } from './roads';
 import { Sky } from './sky';
 import { buildTerrain } from './terrain';
 import { Weather } from './weather';
@@ -66,6 +66,7 @@ export async function buildWorld(
   await breathe();
   buildCity(kit, q.trees > 0.5 ? 1 : 0);
   buildVerges(kit);
+  buildEdge(kit);
   progress(m.load_main, 0.5);
   await breathe();
   buildCampus(kit);

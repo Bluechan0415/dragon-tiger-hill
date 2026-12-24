@@ -49,7 +49,7 @@ import { Navigation } from '../systems/navigation';
 import { Police } from '../systems/police';
 import { SPOTS } from '../world/campus';
 import { FOOTPRINTS } from '../world/city';
-import { groundY, placeAt, roadsNear, terrainY } from '../world/layout';
+import { beyond, groundY, placeAt, roadsNear, safeStreet, terrainY } from '../world/layout';
 import { JUNCTIONS, lanes } from '../world/roads';
 import { breathe, buildWorld, type World } from '../world/world';
 import { Director } from './director';
@@ -889,6 +889,7 @@ export class Game {
       if (intent.pressed.enter && Math.abs(v.speed) < 9) {
         player.leave(
           (x, z) =>
+            beyond(x, z) > -0.5 ||
             FOOTPRINTS.some((f) => clearance(f, x, z) < 0) ||
             this.garage.all.some((c) => c !== v && Math.abs(c.position.y - p.y) < 3 && beside(c, { x, z }) < 0.3),
         );
@@ -990,11 +991,8 @@ export class Game {
   }
   /** Puts a stranded vehicle back on the nearest street. */
   private recover(v: Vehicle) {
-    const n = roadsNear(v.position.x, v.position.z, 140)[0];
-    if (!n) return;
-    const { road: r, i } = n;
-    const a = Math.atan2(r.tx[i], r.tz[i]);
-    v.place(r.x[i] + r.tz[i] * 2, r.y[i] + 0.6, r.z[i] - r.tx[i] * 2, a);
+    const s = safeStreet(v.position.x, v.position.z);
+    v.place(s.x, s.y + 0.6, s.z, s.heading);
   }
 
   private collectables(intent: Intent, photo: boolean) {
@@ -1133,8 +1131,13 @@ export class Game {
       this.sound.crossing();
     }
     this.lift = heatLevel(state.get(HeatState)?.points ?? 0);
-    if (v && p.y < terrainY(p.x, p.z) - 5) this.recover(v);
-    if (p.y < terrainY(p.x, p.z) - 6 && !v && p.y > 0) player.teleport(p.x, groundY(p.x, p.z) + 0.5, p.z);
+    // nobody should get out or under the ground, but whoever does is put back once, on a street and not on the same spot
+    if (beyond(p.x, p.z) < 3 && p.y > terrainY(p.x, p.z) - (v ? 5 : 6)) return;
+    if (v) this.recover(v);
+    else if (p.y > 0) {
+      const s = safeStreet(p.x, p.z);
+      player.teleport(s.x, s.y + 0.3, s.z, s.heading);
+    }
   }
   /** Every path that has to stay clear: the streets, and the flight through the rings with a few metres to spare. */
   lanes() {
