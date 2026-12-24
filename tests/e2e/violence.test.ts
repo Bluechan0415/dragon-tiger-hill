@@ -51,3 +51,31 @@ test('an officer who dies stays down', async ({ page, play }) => {
   });
   expect(got).toEqual({ killed: true, down: true, there: true, again: false });
 });
+
+test('blood lies on the ground, and rain washes it away', async ({ page, play }) => {
+  await ready(play);
+  const got = await page.evaluate(() => {
+    const { game } = window;
+    const { gore } = game;
+    const at = game.player.position.clone();
+    at.x += 2;
+    gore.stain(at, 1);
+    /** Seconds until the stain has gone, stepping only the blood. */
+    const lasts = (storm: number) => {
+      gore.stain(at, 1);
+      let t = 0;
+      while (t < 200) {
+        gore.update(0.5, storm);
+        t += 0.5;
+        if (gore.lying.every((s) => s.left <= 0)) break;
+      }
+      return t;
+    };
+    gore.update(0.5, 0);
+    const shown = gore.group.children.some((m) => m.visible);
+    return { shown, dry: lasts(0), wet: lasts(1) };
+  });
+  expect(got.shown).toBe(true);
+  expect(got.dry).toBeGreaterThan(60);
+  expect(got.wet).toBeLessThan(15);
+});

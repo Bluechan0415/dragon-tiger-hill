@@ -51,6 +51,7 @@ import { AudioFacade, STATIONS } from '../systems/presentation/audio-facade';
 import { CameraRig } from '../systems/presentation/camera';
 import { ContactShadowPool } from '../systems/presentation/contact-shadow-pool';
 import { Effects, GROW_LAMP, PLAIN, tigerGeometry } from '../systems/presentation/effects';
+import { Gore } from '../systems/presentation/gore';
 import { ROOFS } from '../world/atmosphere/lightmap';
 import { SPOTS } from '../world/buildings/campus';
 import { FOOTPRINTS } from '../world/buildings/city';
@@ -61,6 +62,7 @@ import { Director } from './director';
 import { COURSES, LANDMARKS, SCENES, syncTargets, TARGETS, TIGERS } from './story';
 
 const FIXED = 1 / 60;
+const UP = new Vector3(0, 1, 0);
 /** A vehicle going faster than this, in m/s, cannot be got into. */
 const SLOW = 3;
 /** How far a spot is from the bodywork of a vehicle, in metres, or how far inside as a negative number. */
@@ -117,7 +119,10 @@ export class Game {
     ballistics: Ballistics,
     guns: ReturnType<typeof createFirearms>,
   ) {
+    this.gore = new Gore(navigation);
+    effects.group.add(this.gore.group);
     this.combat = new Combat({
+      gore: this.gore,
       ballistics,
       camera,
       rig,
@@ -274,6 +279,7 @@ export class Game {
   }
   readonly director: Director;
   readonly combat: Combat;
+  readonly gore: Gore;
 
   private populate(body: Parameters<typeof tigerMesh>[0], flyweight: (n: string) => CharacterFlyweight) {
     this.world.weather.onThunder = (p) => {
@@ -291,8 +297,11 @@ export class Game {
       this.crime('murder');
       this.thump();
     };
-    this.crowd.onScream = () => {
+    this.crowd.onWound = ({ person, dead }) => {
       this.audio.scream();
+      const { x, y, z } = person.root.position;
+      this.gore.spray(new Vector3(x, y + 1.1, z), new Vector3(), 8);
+      if (dead >= 0) this.combat.bled(person);
     };
     for (const [index, p] of TIGERS.entries()) {
       const mesh = tigerMesh(body);
@@ -710,14 +719,16 @@ export class Game {
     const crew = met(gunmen.standing);
     for (const g of guards) {
       const fast = v !== null && Math.abs(v.speed) > DEADLY;
-      if (fast) police.wound(g, Infinity);
+      this.gore.spray(g.person.root.position.clone().setY(g.person.root.position.y + 0.9), v?.forward ?? UP, 10);
+      if (fast && police.wound(g, Infinity)) this.combat.bled(g.person);
       else police.knock(g);
       this.crime(fast ? 'murder' : 'officer');
       this.thump();
     }
     for (const g of crew) {
       if (this.under.has(g)) continue;
-      gunmen.wound(g, 100);
+      this.gore.spray(g.person.root.position.clone().setY(g.person.root.position.y + 0.9), v?.forward ?? UP, 10);
+      if (gunmen.wound(g, 100)) this.combat.bled(g.person);
       this.thump();
     }
     this.under = new Set(crew);
@@ -1102,6 +1113,7 @@ export class Game {
           : this.director.forecast;
     sky.storm = damp(sky.storm, target, target < sky.storm ? 0.16 : 0.32, dt);
     weather.update(dt, sky.storm, this.time, this.camera.position);
+    this.gore.update(dt, sky.storm);
     harbour.update(this.time, sky.storm);
     sky.dome.position.copy(this.camera.position);
     this.world.focus(this.camera.position);

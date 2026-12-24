@@ -2,6 +2,7 @@
 import { type Material, type PerspectiveCamera, Vector3 } from 'three/webgpu';
 
 import type { Firearm } from '../../actors/people/firearm-factory';
+import type { Person } from '../../actors/people/person';
 import type { Player } from '../../actors/people/player';
 import type { Vehicle } from '../../actors/vehicles/vehicle';
 import {
@@ -28,6 +29,7 @@ import type { Crowd, Walk } from '../navigation/crowd';
 import type { Cue, AudioFacade } from '../presentation/audio-facade';
 import type { CameraRig } from '../presentation/camera';
 import type { Effects } from '../presentation/effects';
+import type { Gore } from '../presentation/gore';
 import type { Ballistics } from './ballistics';
 import type { Gunman, Gunmen } from './gunmen';
 import type { Guard, Police } from './police';
@@ -47,6 +49,7 @@ export interface Field {
   police: Police;
   crowd: Crowd;
   effects: Effects;
+  gore: Gore;
   audio: AudioFacade;
   input: InputAdapter;
   material: Material;
@@ -263,8 +266,12 @@ export class Combat {
     this.sight.hit = 0.22;
     audio.cue('hit', 0.3, 1.7);
     const pain = damage(gun, met.distance, met.head);
+    const push = at.clone().sub(this.f.player.position).setY(0).normalize();
+    this.f.gore.spray(at, push, met.head ? 14 : 7);
     if (met.kind === 'gunman') {
-      if (gunmen.wound(met.who, pain)) this.sight.down = 0.6;
+      if (!gunmen.wound(met.who, pain)) return;
+      this.sight.down = 0.6;
+      this.bled(met.who.person);
       return;
     }
     if (met.kind === 'bystander') {
@@ -274,8 +281,15 @@ export class Combat {
       return;
     }
     const killed = police.wound(met.who, pain);
-    if (killed) this.sight.down = 0.6;
+    if (killed) {
+      this.sight.down = 0.6;
+      this.bled(met.who.person);
+    }
     this.f.crime(killed ? 'murder' : 'officer');
+  }
+  /** The pool that spreads under someone who has died. */
+  bled({ root }: Person) {
+    this.f.gore.stain(root.position, 1.5);
   }
   /** Blast damage around a burning vehicle. `car` is the one that went up. */
   explode(at: Vector3, car: Vehicle | null = null) {
@@ -290,13 +304,20 @@ export class Combat {
         5,
       );
     const force = (p: Vector3) => Math.max(0, 1 - p.distanceTo(at) / 8.5) * 150;
-    for (const g of gunmen.standing) gunmen.wound(g, force(g.person.root.position));
+    /** Whether the blast killed them. */
+    const caught = (person: Person, wound: (amount: number) => boolean) => {
+      const pain = force(person.root.position);
+      if (pain <= 0) return false;
+      const chest = person.root.position.clone().setY(person.root.position.y + 1.1);
+      this.f.gore.spray(chest, chest.clone().sub(at).normalize(), 10);
+      if (!wound(pain)) return false;
+      this.bled(person);
+      return true;
+    };
+    for (const g of gunmen.standing) caught(g.person, (n) => gunmen.wound(g, n));
     const mine = car === null || this.holed.has(car) || player.vehicle === car;
-    for (const g of police.guards) if (police.wound(g, force(g.person.root.position)) && mine) this.f.crime('murder');
-    for (const w of crowd.walks) {
-      const pain = force(w.person.root.position);
-      if (pain > 0 && crowd.wound(w, pain) && mine) this.f.crime('murder');
-    }
+    for (const g of police.guards) if (caught(g.person, (n) => police.wound(g, n)) && mine) this.f.crime('murder');
+    for (const w of crowd.walks) if (caught(w.person, (n) => crowd.wound(w, n)) && mine) this.f.crime('murder');
     if (!player.vehicle) this.f.hurt(force(player.position) * 0.6);
   }
 

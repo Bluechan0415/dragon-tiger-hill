@@ -99,8 +99,8 @@ export class Crowd {
   onBump: () => void = () => undefined;
   /** Fires when the player's vehicle runs somebody down hard enough to kill them. */
   onKill: () => void = () => undefined;
-  /** Fires when somebody sees something that makes them scream. */
-  onScream: () => void = () => undefined;
+  /** Fires whenever somebody is hurt. */
+  onWound: (w: Walk) => void = () => undefined;
   private readonly map: readonly Way[];
   private readonly r = rng(3);
   private timer = 0;
@@ -184,7 +184,7 @@ export class Crowd {
       w.person.play('fallA', 1.2, 0.05);
       this.navigation.leave(w.agent);
     }
-    this.onScream();
+    this.onWound(w);
     this.scare(x, y, z, 40);
     return w.dead === 0;
   }
