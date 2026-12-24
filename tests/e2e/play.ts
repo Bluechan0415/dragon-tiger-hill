@@ -17,7 +17,11 @@ export class Play {
 
   async open(query = '?webgl&e2e') {
     await this.page.goto(`./${query}`);
-    await this.page.waitForFunction(() => 'game' in window, null, { timeout: 120_000 });
+    await this.page.waitForFunction(() => 'game' in window || document.querySelector('[role=alert]'), null, {
+      timeout: 120_000,
+    });
+    // a game that could not start says why, which beats running out of time
+    await expect(this.page.getByRole('alert')).toBeHidden();
   }
   /** Advances the simulation without drawing. */
   run(seconds: number) {
