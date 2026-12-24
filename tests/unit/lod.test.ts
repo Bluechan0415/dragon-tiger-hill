@@ -3,8 +3,8 @@ import { MeshBVH } from 'three-mesh-bvh';
 import { type BufferGeometry, MeshBasicNodeMaterial, Triangle, Vector3 } from 'three/webgpu';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { buildFleet, type Kind, KINDS } from '../../src/actors/vehicles/vehicle-model-factory';
-import { Garage } from '../../src/actors/vehicles/vehicle-registry';
+import { createVehicleModels, type Kind, KINDS } from '../../src/actors/vehicles/vehicle-model-factory';
+import { VehicleRegistry } from '../../src/actors/vehicles/vehicle-registry';
 import { simplifierReady } from '../../src/core/geometry/lod';
 import { REACH } from '../../src/logic/governor';
 
@@ -41,14 +41,14 @@ function damage(full: BufferGeometry, light: BufferGeometry) {
   return { drift: below(drift, 0.95), bend: below(bend, 0.5) };
 }
 
-let near: ReturnType<typeof buildFleet>;
-let phone: ReturnType<typeof buildFleet>;
-let garage: Garage;
+let near: ReturnType<typeof createVehicleModels>;
+let phone: ReturnType<typeof createVehicleModels>;
+let vehicleRegistry: VehicleRegistry;
 beforeAll(async () => {
   await Promise.all([init(), simplifierReady]);
-  near = buildFleet(false);
-  phone = buildFleet(true);
-  garage = new Garage(new World({ x: 0, y: 0, z: 0 }), new MeshBasicNodeMaterial(), false);
+  near = createVehicleModels(false);
+  phone = createVehicleModels(true);
+  vehicleRegistry = new VehicleRegistry(new World({ x: 0, y: 0, z: 0 }), new MeshBasicNodeMaterial(), false);
 }, 60_000);
 
 describe('a car with fewer triangles', () => {
@@ -63,10 +63,10 @@ describe('a car with fewer triangles', () => {
   });
 
   it.each(REACH)('is not swapped in nearer when only %f of the viewing distance is left', (share) => {
-    const car = garage.spawn('coupe', 0, 0, 0, 0, false);
-    garage.sync(0, new Vector3(0, 0, 39), share);
+    const car = vehicleRegistry.spawn('coupe', 0, 0, 0, 0, false);
+    vehicleRegistry.sync(0, new Vector3(0, 0, 39), share);
     expect(car.mesh.geometry === car.model.geometry).toBe(true);
-    garage.sync(0, new Vector3(0, 0, 41), share);
+    vehicleRegistry.sync(0, new Vector3(0, 0, 41), share);
     expect(car.mesh.geometry === car.model.far).toBe(true);
   });
 });

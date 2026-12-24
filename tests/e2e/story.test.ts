@@ -50,8 +50,8 @@ test('the white van drives away instead of parking itself on the kerb', async ({
   await play.skipScenes();
   await play.chapter(1);
   await page.evaluate(() => {
-    const { garage, player, director } = window.game;
-    player.board(garage.spawn('taxi', 222, 42, -83, -Math.PI / 2, true));
+    const { vehicleRegistry, player, director } = window.game;
+    player.board(vehicleRegistry.spawn('taxi', 222, 42, -83, -Math.PI / 2, true));
     director.signal({ type: 'entered', vehicle: 'taxi' });
   });
   await play.skipScenes();
@@ -68,17 +68,17 @@ test('every vehicle climbs a kerb', async ({ page, play }) => {
   await play.start();
   await play.skipScenes();
   const reached = await page.evaluate(() => {
-    const { garage, physics } = window.game;
+    const { vehicleRegistry, physics } = window.game;
     // Des Voeux Road West runs along z = -250 and its kerb is 9 metres to the south
     return (['taxi', 'coupe', 'scooter', 'minibus', 'van'] as const).map((kind) => {
-      const car = garage.spawn(kind, 40, 5, -250, 0, true);
+      const car = vehicleRegistry.spawn(kind, 40, 5, -250, 0, true);
       for (let i = 0; i < 210; i++) {
-        garage.step(1 / 60, 0, new Map([[car, { throttle: 1, steer: 0, handbrake: false }]]));
+        vehicleRegistry.step(1 / 60, 0, new Map([[car, { throttle: 1, steer: 0, handbrake: false }]]));
         physics.step();
-        garage.sync(1 / 60, window.game.camera.position);
+        vehicleRegistry.sync(1 / 60, window.game.camera.position);
       }
       const { z } = car.position;
-      garage.remove(car);
+      vehicleRegistry.remove(car);
       return { kind, past: z > -238.5 };
     });
   });
@@ -132,11 +132,11 @@ test('the forecourt is solid where it is paved, and cars can drive onto it', asy
       return game.player.position.y;
     };
     const heights = [60, 98, 120, 130].map(stand);
-    const car = game.garage.spawn('taxi', 146, 55.4, -36, -Math.PI / 2, true);
+    const car = game.vehicleRegistry.spawn('taxi', 146, 55.4, -36, -Math.PI / 2, true);
     for (let i = 0; i < 240; i++) {
-      game.garage.step(1 / 60, 0, new Map([[car, { throttle: 0.7, steer: 0, handbrake: false }]]));
+      game.vehicleRegistry.step(1 / 60, 0, new Map([[car, { throttle: 0.7, steer: 0, handbrake: false }]]));
       game.physics.step();
-      game.garage.sync(1 / 60, window.game.camera.position);
+      game.vehicleRegistry.sync(1 / 60, window.game.camera.position);
     }
     return { feet: heights, end: car.position.toArray() };
   });

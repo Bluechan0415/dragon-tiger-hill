@@ -9,7 +9,7 @@ import { groundY, openEnds, road, STEP } from '../../world/layout';
 import { NET, onRoad } from './road-network';
 import type { Vehicle } from './vehicle';
 import type { Kind } from './vehicle-model-factory';
-import { CAR_REACH, type Garage, TRAM_REACH } from './vehicle-registry';
+import { CAR_REACH, type VehicleRegistry, TRAM_REACH } from './vehicle-registry';
 
 interface Driver {
   car: Vehicle;
@@ -40,7 +40,7 @@ export class Traffic {
   private timer = 0;
 
   constructor(
-    private readonly garage: Garage,
+    private readonly vehicleRegistry: VehicleRegistry,
     private readonly camera: PerspectiveCamera,
     private readonly max: number,
   ) {
@@ -57,7 +57,7 @@ export class Traffic {
     const lane = dir > 0 ? -1.5 : 1.5;
     const p = onRoad('DVR', s, lane);
     const heading = Math.atan2(p.tx * dir, p.tz * dir);
-    const car = this.garage.spawn('tram', p.x, p.y, p.z, heading, false);
+    const car = this.vehicleRegistry.spawn('tram', p.x, p.y, p.z, heading, false);
     car.occupied = true;
     this.drivers.push({
       car,
@@ -86,9 +86,9 @@ export class Traffic {
     for (let i = this.strays.length - 1; i >= 0; i--) {
       const car = this.strays[i];
       const crowded = this.strays.length > 8 && i === 0;
-      if (!this.garage.has(car)) this.strays.splice(i, 1);
+      if (!this.vehicleRegistry.has(car)) this.strays.splice(i, 1);
       else if (car !== player && !car.pinned && far(car) > (crowded ? 40 : 95) && !this.seen(car.position)) {
-        this.garage.remove(car);
+        this.vehicleRegistry.remove(car);
         this.strays.splice(i, 1);
       }
     }
@@ -111,7 +111,7 @@ export class Traffic {
     const kind = this.r.pick(MIX);
     if (kind === 'bus' && ['WES', 'CEN', 'THI', 'HIL', 'WAT', 'UD'].includes(a.road)) return;
     const heading = Math.atan2(p.tx * dir, p.tz * dir);
-    const car = this.garage.spawn(kind, p.x, p.y, p.z, heading, false);
+    const car = this.vehicleRegistry.spawn(kind, p.x, p.y, p.z, heading, false);
     car.occupied = true;
     this.drivers.push({
       car,
@@ -141,7 +141,7 @@ export class Traffic {
       const d = this.drivers[i];
       const gone = Math.hypot(d.x - focus.x, d.z - focus.z) > CAR_REACH + 10 && !d.tram;
       if (gone || d.car.simulated) {
-        if (gone && !d.car.pinned && d.car !== player) this.garage.remove(d.car);
+        if (gone && !d.car.pinned && d.car !== player) this.vehicleRegistry.remove(d.car);
         else this.adopt(d.car);
         this.drivers.splice(i, 1);
         continue;
@@ -177,7 +177,7 @@ export class Traffic {
       if (along > 0.5 && along < reach + r && Math.abs(dx * fz - dz * fx) < 1.5 + d.car.model.half[0])
         v = Math.min(v, Math.max(0, (along - r - d.car.model.half[2] - 2) * 0.9));
     };
-    for (const o of this.garage.all)
+    for (const o of this.vehicleRegistry.all)
       if (o !== d.car && Math.abs(o.position.y - d.car.position.y) < 3)
         avoid(o.position.x, o.position.z, o.model.half[2]);
     if (!player && Math.abs(focus.y - d.car.position.y) < 3) avoid(focus.x, focus.z, 0.6);
@@ -186,7 +186,7 @@ export class Traffic {
     if (left < 2 && !this.seen(d.car.position, d.tram ? TRAM_REACH : undefined)) {
       if (d.tram) this.turnTram(d);
       else {
-        this.garage.remove(d.car);
+        this.vehicleRegistry.remove(d.car);
         this.drivers.splice(this.drivers.indexOf(d), 1);
         return;
       }
@@ -210,7 +210,7 @@ export class Traffic {
         const through = onward.filter((e) => !leadsOut(e));
         const options = through.length ? through : onward;
         if (!options.length) {
-          this.garage.remove(d.car);
+          this.vehicleRegistry.remove(d.car);
           this.drivers.splice(this.drivers.indexOf(d), 1);
           return;
         }

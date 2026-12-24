@@ -7,7 +7,7 @@ import { Player } from '../actors/people/player';
 import { directions } from '../actors/vehicles/road-network';
 import { Traffic } from '../actors/vehicles/traffic';
 import type { Controls, Vehicle } from '../actors/vehicles/vehicle';
-import { Garage } from '../actors/vehicles/vehicle-registry';
+import { VehicleRegistry } from '../actors/vehicles/vehicle-registry';
 import { castWorld, createPhysics } from '../core/physics';
 import { fading } from '../core/rendering/detail';
 import { detectTier, type Quality, type Tier, TIERS } from '../core/rendering/quality';
@@ -97,7 +97,7 @@ export class Game {
     readonly camera: PerspectiveCamera,
     readonly gfx: Graphics,
     readonly world: World,
-    readonly garage: Garage,
+    readonly vehicleRegistry: VehicleRegistry,
     readonly traffic: Traffic,
     readonly crowd: Crowd,
     readonly police: Police,
@@ -144,7 +144,7 @@ export class Game {
     gunmen.onShot = answer;
     police.onShot = answer;
     this.director = new Director({
-      garage: this.garage,
+      vehicleRegistry: this.vehicleRegistry,
       player: this.player,
       effects: this.effects,
       setMinutes: (minutes) => {
@@ -197,23 +197,23 @@ export class Game {
     };
     const nav = await Navigation.load(physics);
     const guns = firearms();
-    const garage = new Garage(physics, fading(w.mats['body']), q.lite);
+    const vehicleRegistry = new VehicleRegistry(physics, fading(w.mats['body']), q.lite);
     const player = new Player(physics, look('kit'), w.mats['body']);
     const effects = new Effects();
-    scene.add(garage.group, player.group, effects.group);
+    scene.add(vehicleRegistry.group, player.group, effects.group);
     const blobs = new Blobs(w.mats['blob']);
     scene.add(blobs.mesh);
     const camera = new PerspectiveCamera(60, 1, 0.3, 5200);
-    const ballistics = new Ballistics(physics, garage);
+    const ballistics = new Ballistics(physics, vehicleRegistry);
     const game = new Game(
       scene,
       camera,
       gfx,
       w,
-      garage,
-      new Traffic(garage, camera, q.cars),
+      vehicleRegistry,
+      new Traffic(vehicleRegistry, camera, q.cars),
       new Crowd(scene, cast, nav, camera, q.people),
-      new Police(scene, physics, garage, ballistics, cast, nav, guns.get('pistol') ?? null, w.mats['body']),
+      new Police(scene, physics, vehicleRegistry, ballistics, cast, nav, guns.get('pistol') ?? null, w.mats['body']),
       new Gunmen(scene, ballistics, cast, nav, guns, w.mats['body']),
       nav,
       player,
@@ -296,7 +296,7 @@ export class Game {
       [30, -330, 0.3, 'van'],
       [178, 352, 1.4, 'sedan'],
     ] as const) {
-      const v = this.garage.spawn(kind, x, groundY(x, z) + 0.2, z, a, true);
+      const v = this.vehicleRegistry.spawn(kind, x, groundY(x, z) + 0.2, z, a, true);
       v.pinned = true;
     }
     this.player.teleport(cafe.x + 0.2, cafe.y, cafe.z + 0.2, Math.PI / 2);
@@ -516,13 +516,13 @@ export class Game {
     this.accumulator = Math.min(this.accumulator + dt, FIXED * 6);
     while (this.accumulator >= FIXED) {
       step?.(FIXED);
-      this.garage.step(FIXED, U.wet.value, this.inputs);
+      this.vehicleRegistry.step(FIXED, U.wet.value, this.inputs);
       this.physics.timestep = FIXED;
       this.physics.step();
       this.accumulator -= FIXED;
     }
     const part = this.accumulator / FIXED;
-    this.garage.sync(dt, this.camera.position, U.reach.value, part);
+    this.vehicleRegistry.sync(dt, this.camera.position, U.reach.value, part);
     if (step) this.player.settle(part);
   }
 
@@ -542,7 +542,7 @@ export class Game {
     const v = player.vehicle;
     // AI drivers wrote their inputs last frame; only drop entries whose driver has gone
     for (const car of this.inputs.keys())
-      if (!this.garage.has(car) || (car !== v && !this.driven(car))) this.inputs.delete(car);
+      if (!this.vehicleRegistry.has(car) || (car !== v && !this.driven(car))) this.inputs.delete(car);
     if (v)
       this.inputs.set(v, {
         throttle: clamp(-intent.y + intent.gas, -1, 1),
@@ -575,7 +575,7 @@ export class Game {
     this.loot(intent.pressed.fire);
     this.score();
     this.traffic.update(dt, player.position, v, U.storm.value);
-    this.crowd.update(dt, player.position, this.garage.all, v, U.storm.value);
+    this.crowd.update(dt, player.position, this.vehicleRegistry.all, v, U.storm.value);
     this.ram(v);
     this.justice(dt, hurt);
     director.update(dt, this.inputs);
@@ -797,7 +797,7 @@ export class Game {
       this.rig.jolt(0.6);
       this.sound.crash(0.5);
     }
-    for (const c of this.garage.all) {
+    for (const c of this.vehicleRegistry.all) {
       if (c.impact < 2.4 || !c.simulated) continue;
       c.health = Math.max(0, c.health - (c.impact - 2) * 1.7);
       if (c !== v) continue;
@@ -814,13 +814,13 @@ export class Game {
       }
     }
     this.bolted -= dt;
-    for (const c of this.garage.all) {
+    for (const c of this.vehicleRegistry.all) {
       if (!c.simulated || c.health > 0 || c.burnt || this.director.quarry?.car === c) continue;
       c.burnt = true;
       if (c === v) player.leave(() => false);
       this.combat.explode(c.position.clone().setY(c.position.y + 0.8));
     }
-    for (const c of this.garage.all)
+    for (const c of this.vehicleRegistry.all)
       if (c.simulated && c.health < 42 && Math.random() < dt * (c.health < 15 ? 16 : 7))
         this.effects.puff(
           new Vector3()
@@ -897,7 +897,9 @@ export class Game {
           (x, z) =>
             beyond(x, z) > -0.5 ||
             FOOTPRINTS.some((f) => clearance(f, x, z) < 0) ||
-            this.garage.all.some((c) => c !== v && Math.abs(c.position.y - p.y) < 3 && beside(c, { x, z }) < 0.3),
+            this.vehicleRegistry.all.some(
+              (c) => c !== v && Math.abs(c.position.y - p.y) < 3 && beside(c, { x, z }) < 0.3,
+            ),
         );
         v.occupied = false;
       }
@@ -926,7 +928,7 @@ export class Game {
         });
       return;
     }
-    const car = this.garage.all
+    const car = this.vehicleRegistry.all
       .filter((c) => c.kind !== 'tram' && c.health > 0 && c.position.distanceTo(p) < c.model.half[2] + 1.9)
       .filter((c) => Math.abs(c.speed) < SLOW && beside(c, p) < 1.9)
       .toSorted((a, b) => beside(a, p) - beside(b, p))
@@ -1066,13 +1068,13 @@ export class Game {
     this.effects.hue.lerp(inside ? GROW_LAMP : PLAIN, 1 - Math.exp(-3.7 * dt));
     this.effects.light(this.player.position, this.camera.position, this.player.vehicle === null);
     for (const e of this.extras) if (e.root.position.distanceToSquared(this.camera.position) < 8000) e.update(dt);
-    if (phase() === 'title' || phase() === 'loading') this.garage.sync(0, this.camera.position, U.reach.value);
+    if (phase() === 'title' || phase() === 'loading') this.vehicleRegistry.sync(0, this.camera.position, U.reach.value);
   }
 
   /** Level of detail for people, and contact shadows for everyone and everything that moves. */
   private appear() {
     const eye = this.camera.position;
-    const { player, garage, crowd, police, blobs } = this;
+    const { player, vehicleRegistry, crowd, police, blobs } = this;
     const floor = (p: Spot) => this.nav.floor(p);
     const armed = [...police.guards, ...this.gunmen.list].map((g) => g.person);
     const people = [...this.extras, ...crowd.walks.map((w) => w.person), ...armed];
@@ -1085,7 +1087,7 @@ export class Game {
       const lift = Math.max(0, player.position.y - groundY(player.position.x, player.position.z));
       blobs.person(player.person, lift > 1.2 ? player.position.y - lift : player.position.y, 0, floor);
     }
-    for (const c of garage.all) {
+    for (const c of vehicleRegistry.all) {
       if (c.position.distanceTo(eye) > 75) continue;
       blobs.under(
         c.position,
@@ -1180,7 +1182,7 @@ export class Game {
     return {
       backend: this.gfx.backend,
       phase: phase(),
-      cars: this.garage.all.length,
+      cars: this.vehicleRegistry.all.length,
       people: this.crowd.walks.length,
       police: this.police.guards.length + this.police.units.length,
       gunmen: this.gunmen.standing.length,

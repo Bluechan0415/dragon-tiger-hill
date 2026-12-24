@@ -14,9 +14,9 @@ const charge = (page: Page, way: Way, from: [x: number, y: number, z: number, he
   page.evaluate(
     ([how, [x, y, z, heading], time]) => {
       const { game } = window;
-      const { player, garage, traffic, input } = game;
+      const { player, vehicleRegistry, traffic, input } = game;
       const old = player.leave(() => false);
-      if (old) garage.remove(old);
+      if (old) vehicleRegistry.remove(old);
       traffic.update = () => undefined;
       const read = input.read.bind(input);
       let open = how === 'glide';
@@ -31,7 +31,7 @@ const charge = (page: Page, way: Way, from: [x: number, y: number, z: number, he
       if (how === 'run' || how === 'glide') {
         player.teleport(x, y + (how === 'glide' ? 35 : 0.4), z, heading);
         game.rig.snap(player.position, heading);
-      } else player.board(garage.spawn(how, x, y + 0.3, z, heading, true));
+      } else player.board(vehicleRegistry.spawn(how, x, y + 0.3, z, heading, true));
       if (player.vehicle) player.position.set(x, y, z);
       const far = { x: 0, south: -Infinity, north: Infinity, jumps: 0 };
       const last = player.position.clone();
@@ -77,7 +77,7 @@ test('whoever is outside or under the city is put back on a street once', async 
   await begin(play);
   const trips = await page.evaluate(() => {
     const { game } = window;
-    const { player, garage } = game;
+    const { player, vehicleRegistry } = game;
     const settle = () => {
       let jumps = 0;
       const last = player.position.clone();
@@ -97,12 +97,12 @@ test('whoever is outside or under the city is put back on a street once', async 
     ]) {
       player.teleport(x, y, z);
       out.push(settle());
-      const v = garage.spawn('scooter', x, y, z, 0, true);
+      const v = vehicleRegistry.spawn('scooter', x, y, z, 0, true);
       player.board(v);
       player.position.set(x, y, z);
       out.push(settle());
       player.leave(() => false);
-      garage.remove(v);
+      vehicleRegistry.remove(v);
     }
     return out;
   });
@@ -135,7 +135,7 @@ for (const [name, bar] of Object.entries(BARS))
     const through = await page.evaluate(
       ([kind, { at, way, back, cars, low }]) => {
         const { game, streets } = window;
-        const { player, garage, traffic, input } = game;
+        const { player, vehicleRegistry, traffic, input } = game;
         traffic.update = () => undefined;
         let [spot, heading] = [{ x: at[0], y: at[1], z: at[2] }, way];
         for (const [on, road, i, off] of [
@@ -165,12 +165,12 @@ for (const [name, bar] of Object.entries(BARS))
           ...(cars ? (['scooter', 'coupe'] as const) : []),
         ] as const) {
           const old = player.leave(() => false);
-          if (old) garage.remove(old);
+          if (old) vehicleRegistry.remove(old);
           const [x, z] = [spot.x - dx * back, spot.z - dz * back];
           leap = how === 'jump';
           if (how === 'run' || how === 'jump') player.teleport(x, spot.y + 0.3, z, heading);
           else {
-            const car = garage.spawn(how, x, spot.y + 0.3, z, heading, true);
+            const car = vehicleRegistry.spawn(how, x, spot.y + 0.3, z, heading, true);
             car.body.setLinvel({ x: dx * 20, y: 0, z: dz * 20 }, true);
             player.board(car);
           }

@@ -25,13 +25,13 @@ async function forecourt(page: Page, play: Play) {
     };
     const [x, y, z] = [98, 55.4, -30];
     game.player.teleport(x - 12, y, z);
-    const bus = game.garage.spawn('minibus', x, y, z, 0, true);
+    const bus = game.vehicleRegistry.spawn('minibus', x, y, z, 0, true);
     const lab = {
       keys,
       run,
       bus,
       scooter: (dx: number, dz: number) => {
-        const v = game.garage.spawn('scooter', x + dx, y, z + dz, 0, true);
+        const v = game.vehicleRegistry.spawn('scooter', x + dx, y, z + dz, 0, true);
         run(40);
         game.player.board(v);
         run(3);
@@ -56,8 +56,8 @@ async function forecourt(page: Page, play: Play) {
 interface Lab {
   keys: { enter: boolean; gas: number };
   run: (n: number) => void;
-  bus: Window['game']['garage']['all'][number];
-  scooter: (dx: number, dz: number) => Window['game']['garage']['all'][number];
+  bus: Window['game']['vehicleRegistry']['all'][number];
+  scooter: (dx: number, dz: number) => Window['game']['vehicleRegistry']['all'][number];
   stand: (dx: number, dz: number) => void;
   press: () => string;
 }
@@ -129,8 +129,8 @@ const drive = (page: Page, who: 'walker' | 'officer' | 'gunman', speed: number) 
   page.evaluate(
     ([kind, fast]) => {
       const { game, lab } = window;
-      const { crowd, police, gunmen, garage, player } = game;
-      garage.remove(lab.bus);
+      const { crowd, police, gunmen, vehicleRegistry, player } = game;
+      vehicleRegistry.remove(lab.bus);
       player.teleport(98, 55.4, -24);
       lab.run(240);
       if (kind === 'officer')
@@ -141,7 +141,7 @@ const drive = (page: Page, who: 'walker' | 'officer' | 'gunman', speed: number) 
       if (kind === 'gunman') gunmen.post({ x: 98, y: 55, z: -36 }, 1, 2, ['pistol'], false);
       const [person] = { walker: crowd.walks, officer: police.guards, gunman: gunmen.standing }[kind];
       const { root } = person.person;
-      const car = garage.spawn('sedan', 86, 55.3, -37, Math.PI / 2, true);
+      const car = vehicleRegistry.spawn('sedan', 86, 55.3, -37, Math.PI / 2, true);
       player.board(car);
       person.agent.teleport({ x: 100, y: 55, z: -37 });
       lab.run(1);
@@ -162,7 +162,7 @@ const drive = (page: Page, who: 'walker' | 'officer' | 'gunman', speed: number) 
       lost = fast - car.speed;
       const lay = root.position.clone();
       player.leave(() => false);
-      garage.remove(car);
+      vehicleRegistry.remove(car);
       // out of reach of anyone who would shoot or arrest
       player.teleport(98, 55.4, 10);
       let up = false;
@@ -213,7 +213,7 @@ test("a rider's feet stay off the road in the hardest turn", async ({ page, play
   await play.skipScenes();
   const lowest = await page.evaluate(() => {
     const { game } = window;
-    const scooter = game.garage.spawn('scooter', 75, 55.3, -36, Math.PI / 2, true);
+    const scooter = game.vehicleRegistry.spawn('scooter', 75, 55.3, -36, Math.PI / 2, true);
     game.player.board(scooter);
     const read = game.input.read.bind(game.input);
     let least = Infinity;

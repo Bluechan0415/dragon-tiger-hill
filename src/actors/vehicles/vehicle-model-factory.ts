@@ -27,7 +27,7 @@ interface Wheel {
   r: number;
   w: number;
 }
-export interface Model {
+export interface VehicleModel {
   geometry: BufferGeometry;
   wheels: Wheel[];
   tyres: WheelDesign;
@@ -432,15 +432,15 @@ const CAB: CarSpec = {
   bumper: '#23282a',
 };
 
-const box = (L: number, W: number, H: number): Pick<Model, 'half' | 'centre'> => ({
+const box = (L: number, W: number, H: number): Pick<VehicleModel, 'half' | 'centre'> => ({
   half: [W / 2, (H - 0.45) / 2, L / 2],
   centre: (H - 0.45) / 2 + 0.45,
 });
 
 /** Every model, plus a lighter copy of each body for when it is far from the camera. */
-export function buildFleet(lite: boolean): Record<Kind, Model & { far: BufferGeometry }> {
+export function createVehicleModels(lite: boolean): Record<Kind, VehicleModel & { far: BufferGeometry }> {
   const models = design();
-  const light = (m: Model) => {
+  const light = (m: VehicleModel) => {
     const tris = (m.geometry.index?.count ?? 0) / 3;
     return {
       ...m,
@@ -460,7 +460,7 @@ export function buildFleet(lite: boolean): Record<Kind, Model & { far: BufferGeo
     scooter: light(models.scooter),
   };
 }
-function design(): Record<Kind, Model> {
+function design(): Record<Kind, VehicleModel> {
   const saloon = {
     tyres: 'road' as const,
     half: [0.87, 0.5, 2.3] as V3,

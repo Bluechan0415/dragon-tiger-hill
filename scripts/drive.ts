@@ -44,7 +44,7 @@ const result = await game.page.evaluate(
     if (storm !== null) g.director.forecast = storm;
     const lane = g.lanes().find((l) => l.name === `${name} lane`)?.points ?? [];
     const [from, next] = [lane[40], lane[41]];
-    const scooter = g.garage.spawn(
+    const scooter = g.vehicleRegistry.spawn(
       'scooter',
       from[0],
       from[1] + 0.3,

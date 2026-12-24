@@ -4,7 +4,7 @@ import { Vector3 } from 'three/webgpu';
 
 import type { Person } from '../../actors/people/person';
 import type { Vehicle } from '../../actors/vehicles/vehicle';
-import type { Garage } from '../../actors/vehicles/vehicle-registry';
+import type { VehicleRegistry } from '../../actors/vehicles/vehicle-registry';
 import { castWorld } from '../../core/physics';
 import type { Rng } from '../../core/rng';
 import { type Gun, GUNS, stray, threat } from '../../logic/arms';
@@ -29,14 +29,14 @@ const PARTS = [1.6, 1.1, 0.45];
 export class Ballistics {
   constructor(
     private readonly world: World,
-    private readonly garage: Garage,
+    private readonly vehicleRegistry: VehicleRegistry,
   ) {}
 
   /** The first wall, slope or vehicle along a line, or null. `own` is a vehicle to look past. */
   obstacle(from: Vector3, dir: Vector3, range: number, own: Vehicle | null) {
     const wall = castWorld(this.world, from, dir, range);
     let best: { distance: number; car: Vehicle | null } | null = wall === null ? null : { distance: wall, car: null };
-    for (const v of this.garage.all) {
+    for (const v of this.vehicleRegistry.all) {
       const near = best?.distance ?? range;
       if (v === own || v.position.distanceTo(from) > near + 7) continue;
       const d = v.pierce(from, dir);

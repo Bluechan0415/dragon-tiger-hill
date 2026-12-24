@@ -44,7 +44,7 @@ for (const tier of TIERS) {
         [false, true].map((riding) => {
           game.player.teleport(60, 12.4, -187, 1.57);
           const { x, y, z } = game.player.position;
-          const ride = riding ? game.garage.spawn('scooter', x + 3, y, z, 1.57, true) : null;
+          const ride = riding ? game.vehicleRegistry.spawn('scooter', x + 3, y, z, 1.57, true) : null;
           if (ride) game.player.board(ride);
           game.world.sky.minutes = 23 * 60;
           for (let i = 0; i < 4; i++) game.tick(1 / 30);
@@ -57,7 +57,7 @@ for (const tier of TIERS) {
           // the soft light that keeps faces readable never gets past 5
           for (const o of game.effects.group.children) if ('intensity' in o) most = Math.max(most, Number(o.intensity));
           flow.send({ type: 'SKIP' });
-          if (ride) game.garage.remove(ride);
+          if (ride) game.vehicleRegistry.remove(ride);
           return { id, riding, most };
         }),
       );
@@ -70,7 +70,7 @@ for (const tier of TIERS) {
     await roam(page, play, tier);
     const burnt = await page.evaluate(async () => {
       const { game } = window;
-      const ride = game.garage.spawn('scooter', 60, 12.6, -190, 1.57, true);
+      const ride = game.vehicleRegistry.spawn('scooter', 60, 12.6, -190, 1.57, true);
       game.player.board(ride);
       game.world.sky.minutes = 23 * 60;
       for (let i = 0; i < 40; i++) game.tick(1 / 30);
@@ -158,7 +158,7 @@ for (const tier of TIERS) {
           const shown = Math.abs(x) < 1 && Math.abs(y) < 1 && z < 1;
           now.set(o, shown ? reach - p.distanceTo(game.camera.position) : 0);
         };
-        for (const v of game.garage.all) note(v, v.position, 200);
+        for (const v of game.vehicleRegistry.all) note(v, v.position, 200);
         for (const w of game.crowd.walks) note(w, w.person.root.position, 95);
         if (i > 60) {
           for (const [o, near] of now) if (!last.has(o) && near > 0) found.push(`came ${Math.round(near)} m too near`);

@@ -8,7 +8,7 @@ import { type Look, Person } from '../../actors/people/person';
 import type { Player } from '../../actors/people/player';
 import { directions, NET, onRoad } from '../../actors/vehicles/road-network';
 import type { Controls, Vehicle } from '../../actors/vehicles/vehicle';
-import type { Garage } from '../../actors/vehicles/vehicle-registry';
+import type { VehicleRegistry } from '../../actors/vehicles/vehicle-registry';
 import { castWorld } from '../../core/physics';
 import { rng } from '../../core/rng';
 import { KICK } from '../../logic/arms';
@@ -60,7 +60,7 @@ export class Police {
   constructor(
     private readonly scene: Scene,
     private readonly world: World,
-    private readonly garage: Garage,
+    private readonly vehicleRegistry: VehicleRegistry,
     private readonly ballistics: Ballistics,
     private readonly looks: ReadonlyMap<string, Look>,
     private readonly nav: Navigation,
@@ -116,7 +116,7 @@ export class Police {
     const d = Math.hypot(q.x - p.x, q.z - p.z);
     if (d < 70 || d > 190) return;
     const dir = e.to > e.from ? 1 : -1;
-    const car = this.garage.spawn('patrol', q.x, q.y, q.z, Math.atan2(q.tx * dir, q.tz * dir), true);
+    const car = this.vehicleRegistry.spawn('patrol', q.x, q.y, q.z, Math.atan2(q.tx * dir, q.tz * dir), true);
     car.occupied = true;
     this.units.push({ car, path: [], replan: 0, stuck: 0, sees: false, reverse: 0 });
   }
@@ -308,7 +308,7 @@ export class Police {
       const u = this.units[i];
       const d = u.car.position.distanceTo(p);
       if (d > 260 || u.car.health <= 0 || u.car.position.y < -4 || (this.units.length > force.cars && d > 60)) {
-        this.garage.remove(u.car);
+        this.vehicleRegistry.remove(u.car);
         this.units.splice(i, 1);
       }
     }
@@ -323,7 +323,7 @@ export class Police {
       this.nav.leave(g.agent);
       g.person.dispose();
     }
-    for (const u of this.units) this.garage.remove(u.car);
+    for (const u of this.units) this.vehicleRegistry.remove(u.car);
     this.guards.length = this.units.length = 0;
   }
 }

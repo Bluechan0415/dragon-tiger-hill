@@ -55,7 +55,7 @@ test('a police bullet hurts, and ramming a car raises the signal', async ({ page
   await play.skipScenes();
   const { health, points } = await page.evaluate(() => {
     const { game } = window;
-    const { police, player, garage } = game;
+    const { police, player, vehicleRegistry } = game;
     const update = police.update.bind(police);
     let shots = 1;
     police.update = (...args) => {
@@ -66,11 +66,11 @@ test('a police bullet hurts, and ramming a car raises the signal', async ({ page
     };
     game.tick(1 / 60);
     const after = game.stats().health;
-    const car = garage.all.find((c) => c.simulated);
+    const car = vehicleRegistry.all.find((c) => c.simulated);
     if (!car) throw new Error('no parked vehicle');
     player.board(car);
-    const sync = garage.sync.bind(garage);
-    garage.sync = (...args) => {
+    const sync = vehicleRegistry.sync.bind(vehicleRegistry);
+    vehicleRegistry.sync = (...args) => {
       sync(...args);
       car.impact = 7;
     };

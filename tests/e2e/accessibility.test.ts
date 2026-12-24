@@ -49,8 +49,8 @@ for (const locale of ['yue-HK', 'en-HK'] as const) {
     await play.run(0.3);
     await look(page, play, 'empty gun and a signal');
     await page.evaluate(() => {
-      const { garage, player } = window.game;
-      const scooter = garage.all.find((c) => c.kind === 'scooter');
+      const { vehicleRegistry, player } = window.game;
+      const scooter = vehicleRegistry.all.find((c) => c.kind === 'scooter');
       if (scooter) player.board(scooter);
     });
     await play.run(0.3);

@@ -5,8 +5,8 @@ test('touch controls are thumb-sized and clear of the display', async ({ page, p
   await play.start();
   await play.skipScenes();
   await page.evaluate(() => {
-    const { garage, player } = window.game;
-    const scooter = garage.all.find((c) => c.kind === 'scooter');
+    const { vehicleRegistry, player } = window.game;
+    const scooter = vehicleRegistry.all.find((c) => c.kind === 'scooter');
     if (scooter) player.board(scooter);
     for (let i = 0; i < 4; i++) window.game.crime('ram');
   });

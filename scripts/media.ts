@@ -50,7 +50,7 @@ await keep('courtyard', await game.page.screenshot({ timeout: 120_000 }));
 await game.stand([-60, 12.4, -190, 1.57], 1200, 0.5);
 await game.page.evaluate(() => {
   const { game: g } = window;
-  const car = g.garage.spawn('minibus', -52, 12.2, -192, 1.57, true);
+  const car = g.vehicleRegistry.spawn('minibus', -52, 12.2, -192, 1.57, true);
   g.player.board(car);
   g.rig.snap(g.player.position, 1.57);
   for (let i = 0; i < 70; i++) g.tick(1 / 30);

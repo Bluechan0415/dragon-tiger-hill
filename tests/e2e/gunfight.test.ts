@@ -43,7 +43,7 @@ test('nobody shoots through a van or a plant room', async ({ page, play }) => {
   await ready(play);
   const shots = await page.evaluate(() => {
     const { game } = window;
-    const { gunmen, police, player, garage } = game;
+    const { gunmen, police, player, vehicleRegistry } = game;
     let fired = 0;
     gunmen.onShot = () => {
       fired += 1;
@@ -69,10 +69,10 @@ test('nobody shoots through a van or a plant room', async ({ page, play }) => {
       [84, 55.05, -36],
     ] as const;
     const open = watch(you, them);
-    const van = garage.spawn('van', 95.5, 55.3, -36, 0, true);
+    const van = vehicleRegistry.spawn('van', 95.5, 55.3, -36, 0, true);
     van.pinned = true;
     const van1 = watch(you, them);
-    garage.remove(van);
+    vehicleRegistry.remove(van);
     const roof = watch([-213, 104.3, 100], [-200.8, 104.3, 100]);
     return { open, van: van1, roof };
   });

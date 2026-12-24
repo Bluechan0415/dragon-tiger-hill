@@ -5,7 +5,7 @@ import type { Player } from '../actors/people/player';
 import { Runner } from '../actors/vehicles/runner';
 import type { Controls, Vehicle } from '../actors/vehicles/vehicle';
 import type { Kind } from '../actors/vehicles/vehicle-model-factory';
-import type { Garage } from '../actors/vehicles/vehicle-registry';
+import type { VehicleRegistry } from '../actors/vehicles/vehicle-registry';
 import { blank, m, money } from '../i18n';
 import type { Gun } from '../logic/arms';
 import { heatLevel } from '../logic/heat';
@@ -31,7 +31,7 @@ import { road } from '../world/layout';
 import { COURSES, MISSIONS, SCENES, TARGETS } from './story';
 
 export interface Stage {
-  garage: Garage;
+  vehicleRegistry: VehicleRegistry;
   player: Player;
   effects: Effects;
   setMinutes(m: number): void;
@@ -95,9 +95,9 @@ export class Director {
 
   private prop(name: string): Vehicle {
     const old = this.props.get(name);
-    if (old && this.s.garage.has(old) && old.health > 20 && old.position.y > 0) return old;
+    if (old && this.s.vehicleRegistry.has(old) && old.health > 20 && old.position.y > 0) return old;
     const p = PROPS[name];
-    const v = this.s.garage.spawn(p.kind, p.x, p.y, p.z, p.heading, true);
+    const v = this.s.vehicleRegistry.spawn(p.kind, p.x, p.y, p.z, p.heading, true);
     v.pinned = true;
     this.props.set(name, v);
     return v;
@@ -177,7 +177,7 @@ export class Director {
       const q = road('PFL');
       let i = 0;
       while (q.x[i] > 205) i++;
-      const v = this.s.garage.spawn('van', q.x[i], q.y[i], q.z[i], Math.atan2(q.tx[i], q.tz[i]), true);
+      const v = this.s.vehicleRegistry.spawn('van', q.x[i], q.y[i], q.z[i], Math.atan2(q.tx[i], q.tz[i]), true);
       Object.assign(v, { pinned: true, occupied: true });
       this.quarry = new Runner(v, 'PFL', i);
     } else if (this.quarry) {
@@ -274,7 +274,7 @@ export class Director {
     notify(m.mission_failed, REASONS[reason], 'bad');
     const index = this.mission ? MISSIONS.indexOf(this.mission) : 0;
     this.s.fade(() => {
-      if (this.quarry) this.s.garage.remove(this.quarry.car);
+      if (this.quarry) this.s.vehicleRegistry.remove(this.quarry.car);
       this.quarry = null;
       this.s.gunmen.clear();
       this.posted = -1;
@@ -285,7 +285,7 @@ export class Director {
       player.leave(() => false);
       const { step, x, y, z } = this.checkpoint;
       player.teleport(x, y, z);
-      for (const v of this.props.values()) if (v !== player.vehicle) this.s.garage.remove(v);
+      for (const v of this.props.values()) if (v !== player.vehicle) this.s.vehicleRegistry.remove(v);
       this.props.clear();
       const again = MISSIONS.at(index);
       if (again) {

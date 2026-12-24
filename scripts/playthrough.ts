@@ -122,7 +122,7 @@ const bot = await game.page.evaluateHandle(() => {
   /** Walks to the nearest vehicle that will do and gets in. */
   const fetch = (i: ReturnType<typeof read>, wanted: (kind: string, v: object) => boolean, tapped: boolean) => {
     const me = g.player.position;
-    const car = g.garage.all
+    const car = g.vehicleRegistry.all
       .filter((c) => c.health > 0 && wanted(c.kind, c))
       .toSorted((a, b) => a.position.distanceTo(me) - b.position.distanceTo(me))
       .at(0);

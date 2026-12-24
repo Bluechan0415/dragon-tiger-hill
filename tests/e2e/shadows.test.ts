@@ -14,7 +14,7 @@ for (const tier of ['medium', 'high'])
       const { sky } = game.world;
       // the slowest computer gets the least sharpness and reach, and must keep its shadows
       for (let late = 2.9; late > 0.8; late *= 0.85) game.gfx.govern(late, late * 1000, game.camera);
-      const scooter = game.garage.spawn('scooter', 101, 55.6, -40.5, 0.9, true);
+      const scooter = game.vehicleRegistry.spawn('scooter', 101, 55.6, -40.5, 0.9, true);
       game.player.teleport(98, 55.3, -40, 0);
       const look = async () => {
         await new Promise((done) => {

@@ -3,7 +3,7 @@ import type { World } from '@dimforge/rapier3d-compat';
 import { Group, type Material, type Vector3 } from 'three/webgpu';
 
 import { type Controls, IDLE, Vehicle } from './vehicle';
-import { buildFleet, type Kind } from './vehicle-model-factory';
+import { createVehicleModels, type Kind } from './vehicle-model-factory';
 import { WheelInstancePool } from './wheel-instance-pool';
 
 /** Vehicles have dissolved into the distance by here, in metres. Trams are bigger and keep to a timetable. */
@@ -14,10 +14,10 @@ const WHEEL_REACH = 130;
 /** Beyond this, in metres, nobody can count the spokes. */
 const WHEEL_DETAIL = 22;
 
-export class Garage {
+export class VehicleRegistry {
   readonly group = new Group();
   readonly all: Vehicle[] = [];
-  private readonly fleet: ReturnType<typeof buildFleet>;
+  private readonly models: ReturnType<typeof createVehicleModels>;
   private readonly wheelPool: WheelInstancePool;
 
   constructor(
@@ -25,14 +25,14 @@ export class Garage {
     private readonly material: Material,
     lite: boolean,
   ) {
-    this.fleet = buildFleet(lite);
+    this.models = createVehicleModels(lite);
     this.wheelPool = new WheelInstancePool(this.group, material, WHEEL_REACH);
   }
 
   spawn(kind: Kind, x: number, y: number, z: number, heading: number, simulated: boolean): Vehicle {
     const v = new Vehicle(
       kind,
-      this.fleet[kind],
+      this.models[kind],
       this.world,
       this.material,
       x,

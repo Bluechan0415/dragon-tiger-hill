@@ -13,7 +13,7 @@ import { MOVING } from '../../core/geometry/geometry-builder';
 import { EVERYTHING, GROUP, groups } from '../../core/physics';
 import { lean, steerLimit } from '../../logic/gait';
 import { clamp, damp, lerp } from '../../logic/math';
-import type { Kind, Model } from './vehicle-model-factory';
+import type { Kind, VehicleModel } from './vehicle-model-factory';
 import type { WheelInstancePool } from './wheel-instance-pool';
 
 export interface Controls {
@@ -56,7 +56,7 @@ export class Vehicle {
 
   constructor(
     readonly kind: Kind,
-    readonly model: Model & { far: BufferGeometry },
+    readonly model: VehicleModel & { far: BufferGeometry },
     private readonly world: World,
     material: Material,
     x: number,
