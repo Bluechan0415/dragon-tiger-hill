@@ -592,8 +592,8 @@ function design(): Record<Kind, Model> {
       mass: 260,
       name: 'Wing Fat Scooter',
       zh: '外賣綿羊仔',
-      power: 2600,
-      top: 33,
+      power: 2000,
+      top: 29,
       grip: 2.4,
     },
   };
