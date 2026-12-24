@@ -221,11 +221,11 @@ export class GeometryBuilder {
   }
   /** Turns everything drawn so far into meshes, split by material, size class and place. */
   finish(materials: Record<string, Material>, o: FinishOptions = {}) {
-    const pack = o.pack ?? plain;
+    const packingStrategy = o.packingStrategy ?? plainPackingStrategy;
     const batches = new Map<string, Batch>();
     for (const [key, g] of this.geos) {
       const mat = key.split('|')[0];
-      const bucket = pack.bucket(mat);
+      const bucket = packingStrategy.bucket(mat);
       if (!materials[bucket]) throw new Error(`No material ${bucket}`);
       const keep = !this.chunk || WHOLE.has(mat);
       for (let t = 0; t < g.idx.length; t += 3) {
@@ -249,7 +249,10 @@ export class GeometryBuilder {
     for (const [id, b] of batches) {
       const reach = this.chunk ? o.reach?.[b.size] : undefined;
       const material = materials[b.bucket];
-      const mesh = new Mesh(pack.build([...b.parts.values()], b.bucket), reach ? fading(material) : material);
+      const mesh = new Mesh(
+        packingStrategy.build([...b.parts.values()], b.bucket),
+        reach ? fading(material) : material,
+      );
       mesh.name = id;
       mesh.matrixAutoUpdate = false;
       mesh.castShadow = o.cast ? o.cast(b.bucket) : true;
@@ -276,7 +279,7 @@ interface Batch {
   parts: Map<string, Part>;
 }
 /** Decides which material a surface ends up in, and how its vertices are stored. */
-export interface Packer {
+export interface GeometryPackingStrategy {
   bucket(mat: string): string;
   build(parts: Part[], bucket: string): BufferGeometry;
 }
@@ -284,11 +287,11 @@ export interface FinishOptions {
   cast?: (bucket: string) => boolean;
   /** How far away each size class stays visible, in metres. */
   reach?: Partial<Record<Size, number>>;
-  pack?: Packer;
+  packingStrategy?: GeometryPackingStrategy;
   /** Makes the cells larger, for fewer draws with more in each. */
   cell?: number;
 }
-export const plain: Packer = {
+export const plainPackingStrategy: GeometryPackingStrategy = {
   bucket: (mat) => mat,
   build: (parts) => {
     const out = new Geo();

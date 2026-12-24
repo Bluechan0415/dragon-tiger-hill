@@ -34,7 +34,13 @@ import {
   type Texture,
 } from 'three/webgpu';
 
-import { Geo, hex, GeometryBuilder, type Packer, type Style } from '../../core/geometry/geometry-builder';
+import {
+  Geo,
+  hex,
+  GeometryBuilder,
+  type GeometryPackingStrategy,
+  type Style,
+} from '../../core/geometry/geometry-builder';
 import { U } from '../../core/rendering/shared-uniforms';
 import { canvas } from '../../core/rendering/textures';
 import { rng } from '../../core/rng';
@@ -256,14 +262,14 @@ export class Harbour {
   constructor(
     mats: Record<string, Material>,
     noise: Texture,
-    lite: { pack: Packer; water: (sky: Texture, plane: typeof PLANE) => Material } | null,
+    lite: { packingStrategy: GeometryPackingStrategy; water: (sky: Texture, plane: typeof PLANE) => Material } | null,
   ) {
     const sky = skylineTexture();
     const water = new Mesh(
       new PlaneGeometry(5200, 2600, 1, 1).rotateX(-Math.PI / 2),
       lite ? lite.water(sky, PLANE) : waterMaterial(noise, sky),
     );
-    const how = { cast: () => false, ...(lite ? { pack: lite.pack } : {}) };
+    const how = { cast: () => false, ...(lite ? { packingStrategy: lite.packingStrategy } : {}) };
     water.position.set(0, SEA_Y, -342 - 1300);
     water.receiveShadow = false;
     const far = new Mesh(new PlaneGeometry(SPAN, TALL), farSkyline(sky));

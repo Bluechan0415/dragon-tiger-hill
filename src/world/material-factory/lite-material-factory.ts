@@ -53,7 +53,7 @@ import {
   type Texture,
 } from 'three/webgpu';
 
-import { type Packer, type Part, plain } from '../../core/geometry/geometry-builder';
+import { type GeometryPackingStrategy, type Part, plainPackingStrategy } from '../../core/geometry/geometry-builder';
 import { presence, speckle } from '../../core/rendering/detail';
 import { dress } from '../../core/rendering/dress';
 import { grade } from '../../core/rendering/grade';
@@ -567,7 +567,7 @@ export async function createLite(lamps: Lamps, size: number, soft: boolean) {
     glass: glass(),
     body: body(),
   };
-  return { mats, noise: N, leaves, person, impostor, water, pack: packer(S) };
+  return { mats, noise: N, leaves, person, impostor, water, packingStrategy: createLitePackingStrategy(S) };
 }
 /** Distance to the ground is stored in the spare byte of each normal, 127 metres at full scale. */
 const normalAbove = () => attribute('normal', 'vec4').w.mul(127);
@@ -580,7 +580,7 @@ const KINDS = [PANES.home, PANES.office, PANES.shop, PANES.campus];
 const byte = (v: number) => Math.max(0, Math.min(255, Math.round(v * 255)));
 
 /** Rewrites desktop vertices (96 bytes each) into 32-byte ones that all point into the shared texture array. */
-function packer(S: Record<Surface, { metres: number }>): Packer {
+function createLitePackingStrategy(S: Record<Surface, { metres: number }>): GeometryPackingStrategy {
   const inCity = new Set<string>([...SURFACES, 'facade', 'prop', 'neon']);
   type Vertex = { layer: number; u: number; v: number; tag: number[]; alpha: number };
   const describe = (p: Part, i: number): Vertex => {
@@ -612,7 +612,7 @@ function packer(S: Record<Surface, { metres: number }>): Packer {
     bucket: (mat) => (inCity.has(mat) ? 'city' : mat),
     build(parts, bucket) {
       // leaves use the same material as the trees, which sway by an attribute the packed layout leaves out
-      if (bucket === 'leaf') return plain.build(parts, bucket);
+      if (bucket === 'leaf') return plainPackingStrategy.build(parts, bucket);
       const [pos, uvs, nor, col, tags, idx]: number[][] = [[], [], [], [], [], []];
       for (const p of parts) {
         const seen = new Map<number, number>();
