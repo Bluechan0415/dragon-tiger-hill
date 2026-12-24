@@ -52,7 +52,7 @@ bun run playthrough  # a bot plays the whole story
 bun run package      # writes release/
 ```
 
-`bunx playwright install chromium` fetches the browser for the tests, and `bun run hooks` adds the checks to git.
+`bunx playwright install chromium firefox` fetches the browsers for the tests, and `bun run hooks` adds the checks to git.
 
 [Architecture](docs/architecture.md), [performance](docs/performance.md), [library decisions](docs/decisions.md), [quality gates](docs/quality.md) and [design](DESIGN.md) are written down. Coding agents should start at [AGENTS.md](AGENTS.md).
 

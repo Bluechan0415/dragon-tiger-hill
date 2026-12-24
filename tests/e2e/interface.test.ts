@@ -177,8 +177,9 @@ test('a graphics chip lost while the game still loads is explained too', async (
   await expect(page.getByRole('alert')).toContainText('畫面斷咗', { timeout: 60_000 });
 });
 
-test('the problem report is copied, stays small, and remembers the visit before', async ({ page, play }) => {
-  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+test('the problem report is copied, stays small, and remembers the visit before', async ({ page, play, browserName }) => {
+  // Firefox knows no such permission, and its settings for the tests allow this already
+  if (browserName === 'chromium') await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   const copy = async () => {
     await page.getByRole('button', { name: '設定' }).click();
     await page.getByRole('button', { name: '複製錯誤報告' }).click();

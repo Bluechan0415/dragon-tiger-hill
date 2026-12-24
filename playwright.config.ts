@@ -48,5 +48,20 @@ export default defineConfig({
       testMatch: /touch|accessibility/u,
       use: { ...devices['Pixel 7 landscape'], viewport: { width: 844, height: 390 } },
     },
+    {
+      name: 'firefox',
+      testMatch: web ? [] : /shadows|interface/u,
+      use: {
+        ...devices['Desktop Firefox'],
+        viewport: { width: 960, height: 540 },
+        launchOptions: {
+          firefoxUserPrefs: {
+            'webgl.force-enabled': true,
+            'media.autoplay.default': 0,
+            'dom.events.testing.asyncClipboard': true,
+          },
+        },
+      },
+    },
   ],
 });
