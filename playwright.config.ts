@@ -5,20 +5,22 @@ import { defineConfig, devices } from '@playwright/test';
 // Playwright runs on Node, which does not read .env.local by itself the way Bun does
 if (existsSync('.env.local')) process.loadEnvFile('.env.local');
 
-/** SwiftShader renders WebGL on the CPU, so the same tests run on a build server without a graphics card. */
+/** SwiftShader renders WebGL on the CPU, so the same tests run on a build server without a graphics card. GPU=fast uses a real one. */
 const launchOptions = {
   executablePath: process.env['CHROMIUM_PATH'] || undefined,
   args: [
-    '--use-angle=swiftshader',
-    '--enable-unsafe-swiftshader',
+    ...(process.env['GPU'] === 'fast'
+      ? ['--enable-gpu', '--use-angle=vulkan', '--force_high_performance_gpu']
+      : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
     '--ignore-gpu-blocklist',
     '--autoplay-policy=no-user-gesture-required',
   ],
 };
 /** `SITE=web` tests the build that web hosts get: many files, below a folder of the address, as on GitHub Pages. */
 const web = process.env['SITE'] === 'web';
-/** Another port lets two copies of the repository be tested at once. */
-const port = process.env['PORT'] ?? '4173';
+/** Every copy of the repository gets a port of its own, or the tests of one would quietly run against the build of another. */
+const own = Array.from(import.meta.dirname).reduce((sum, c) => (sum * 31 + (c.codePointAt(0) ?? 0)) % 2000, 0);
+const port = process.env['PORT'] ?? String(4200 + own);
 const url = `http://localhost:${port}/${web ? 'dragon-tiger-hill/' : ''}`;
 const command = `bunx vite preview --port ${port} --strictPort${web ? ' --mode web --outDir dist-web --base /dragon-tiger-hill/' : ''}`;
 

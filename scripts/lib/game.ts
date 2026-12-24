@@ -26,9 +26,11 @@ export const SPOTS: Record<string, readonly [number, number, number, number]> = 
 
 /**
  * A browser that draws on the CPU, so it works on a machine without a graphics card. With GPU=1 in the environment it is
- * the installed Chrome on the real card instead, with the frame rate cap off.
+ * the installed Chrome on the real card instead, with the frame rate cap off. GPU=fast is for getting pictures and tests
+ * done sooner, not for timing: the test browser on the fastest card there is.
  */
 export const HARDWARE = process.env['GPU'] === '1';
+const FAST = ['--enable-gpu', '--use-angle=vulkan', '--force_high_performance_gpu', '--ignore-gpu-blocklist'];
 export const launch = () =>
   HARDWARE
     ? chromium.launch({
@@ -37,7 +39,10 @@ export const launch = () =>
       })
     : chromium.launch({
         executablePath: process.env['CHROMIUM_PATH'] || undefined,
-        args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+        args:
+          process.env['GPU'] === 'fast'
+            ? FAST
+            : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
       });
 
 export async function openGame(o: Opening = {}) {

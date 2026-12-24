@@ -14,7 +14,7 @@ CI runs these same scripts. If Playwright cannot download a browser, set `CHROMI
 
 ## Tools that already exist
 
-Use these before you write another one. All of them except `bun run references` need a build first and write to `reports/`.
+Use these before you write another one. All of them except `bun run references` need a build first and write to `reports/`. On Windows with a graphics card, put `GPU=fast` in front of these and of Playwright to finish sooner. CI draws on the processor, so run once without it before you push.
 
 | To find out                                                           | Run                                                                |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------ |
