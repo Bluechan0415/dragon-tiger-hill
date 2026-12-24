@@ -151,7 +151,7 @@ const clip = (name: ClipName) => {
   return made;
 };
 
-export interface Look {
+export interface CharacterFlyweight {
   geometry: BufferGeometry;
   /** The same body for when it is a few dozen pixels tall. */
   far: BufferGeometry;
@@ -177,13 +177,13 @@ async function picture(file: string, srgb: boolean, most: number) {
   });
 }
 /** Decodes every body and texture once; individual people are cheap clones afterwards. */
-export async function loadCast(
+export async function loadCharacterFlyweights(
   material: (map: Texture, normal: Texture, crew: boolean) => Material,
   lite: boolean,
-): Promise<Map<string, Look>> {
+): Promise<Map<string, CharacterFlyweight>> {
   await simplifierReady;
-  const looks = await Promise.all(
-    CAST_NAMES.map(async (name): Promise<[string, Look][]> => {
+  const flyweights = await Promise.all(
+    CAST_NAMES.map(async (name): Promise<[string, CharacterFlyweight][]> => {
       const body = files[`${PATH}${name}.json`];
       const most = lite ? 512 : 1024;
       const [map, normal] = await Promise.all([
@@ -193,7 +193,7 @@ export async function loadCast(
       ]);
       const whole = decode(body);
       const geometry = lite ? simplify(whole, 0.45, 0.01) : whole;
-      const look = {
+      const flyweight = {
         geometry,
         far: simplify(whole, 0.14, 0.04),
         material: fading(material(map, normal, false)),
@@ -201,15 +201,15 @@ export async function loadCast(
         female: WOMEN.has(name),
       };
       // the men in the crowd double as Sung's crew, dressed in black
-      return CROWD.includes(name) && !look.female
+      return CROWD.includes(name) && !flyweight.female
         ? [
-            [name, look],
-            [`${name}-crew`, { ...look, material: fading(material(map, normal, true)) }],
+            [name, flyweight],
+            [`${name}-crew`, { ...flyweight, material: fading(material(map, normal, true)) }],
           ]
-        : [[name, look]];
+        : [[name, flyweight]];
     }),
   );
-  return new Map(looks.flat());
+  return new Map(flyweights.flat());
 }
 
 const at = (b: BoneName) => BONES.indexOf(b) * 3;
@@ -258,8 +258,8 @@ export class Person {
   private readonly actions = new Map<ClipName, AnimationAction>();
   private current: ClipName | null = null;
 
-  constructor(readonly look: Look) {
-    const { rest } = look;
+  constructor(readonly flyweight: CharacterFlyweight) {
+    const { rest } = flyweight;
     const bones = BONES.map((name) => Object.assign(new Bone(), { name }));
     this.bones = new Map(BONES.map((b, i) => [b, bones[i]]));
     const arm = (side: Side): Arm => {
@@ -277,7 +277,7 @@ export class Person {
       bones[i].position.set(rest[i * 3] - x, rest[i * 3 + 1] - y, rest[i * 3 + 2] - z);
       (p ? bones[BONES.indexOf(p)] : sway).add(bones[i]);
     }
-    const mesh = new SkinnedMesh(look.geometry, look.material);
+    const mesh = new SkinnedMesh(flyweight.geometry, flyweight.material);
     mesh.add(sway);
     mesh.updateMatrixWorld(true);
     mesh.bind(new Skeleton(bones));
@@ -323,7 +323,7 @@ export class Person {
       const clipName = Math.abs(turn) > 2.3 ? 'back' : turn > 0 ? 'left' : 'right';
       this.play(clipName, speed / 1.5, 0.15);
     } else if (speed < 0.12) this.play('idle', 1, 0.25);
-    else if (speed < 2.6) this.play(this.look.female ? 'walkF' : 'walk', speed / 1.42, 0.2);
+    else if (speed < 2.6) this.play(this.flyweight.female ? 'walkF' : 'walk', speed / 1.42, 0.2);
     else if (speed < 7) this.play('jog', speed / 4.1, 0.2);
     else this.play('sprint', speed / 7.6, 0.2);
   }
@@ -419,7 +419,7 @@ export class Person {
   }
   private near = true;
   private shape() {
-    const { geometry, far, rest } = this.look;
+    const { geometry, far, rest } = this.flyweight;
     this.mesh.geometry = this.near ? (this.held ? clenched(geometry, rest) : geometry) : far;
   }
   /** Picks how much detail to draw, given the distance to the camera in metres. Anyone who can shoot stays in sight. */

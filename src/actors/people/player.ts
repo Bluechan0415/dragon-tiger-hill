@@ -9,7 +9,7 @@ import { damp, wrapPi } from '../../logic/math';
 import type { Mode } from '../../logic/mission-machine';
 import type { Intent } from '../../systems/input/input-adapter';
 import type { Vehicle } from '../vehicles/vehicle';
-import type { Look } from './person';
+import type { CharacterFlyweight } from './person';
 import { Person } from './person';
 
 const HALF = 0.55;
@@ -60,8 +60,8 @@ export class Player {
   private readonly canopy: Mesh;
   private air = 0;
 
-  constructor(world: World, look: Look, material: Material) {
-    this.person = new Person(look);
+  constructor(world: World, flyweight: CharacterFlyweight, material: Material) {
+    this.person = new Person(flyweight);
     this.canopy = umbrella(material);
     this.group.add(this.person.root, this.canopy);
     this.body = world.createCollider(

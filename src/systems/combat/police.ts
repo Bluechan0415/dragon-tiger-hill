@@ -4,7 +4,7 @@ import type { CrowdAgent } from 'recast-navigation';
 import { type Material, type Scene, Vector3 } from 'three/webgpu';
 
 import type { Firearm } from '../../actors/people/firearm-factory';
-import { type Look, Person } from '../../actors/people/person';
+import { type CharacterFlyweight, Person } from '../../actors/people/person';
 import type { Player } from '../../actors/people/player';
 import { directions, NET, onRoad } from '../../actors/vehicles/road-network';
 import type { Controls, Vehicle } from '../../actors/vehicles/vehicle';
@@ -62,7 +62,7 @@ export class Police {
     private readonly world: World,
     private readonly vehicleRegistry: VehicleRegistry,
     private readonly ballistics: Ballistics,
-    private readonly looks: ReadonlyMap<string, Look>,
+    private readonly flyweights: ReadonlyMap<string, CharacterFlyweight>,
     private readonly nav: Navigation,
     private readonly sidearm: Firearm | null,
     private readonly material: Material,
@@ -87,11 +87,11 @@ export class Police {
     const d = this.r.range(24, 40);
     const near = { x: p.x + Math.sin(a) * d, y: p.y, z: p.z + Math.cos(a) * d };
     const at = this.nav.stand(near);
-    const look = this.looks.get(this.r.pick(['guard1', 'guard2']));
-    if (!look || !at || !this.nav.reaches(at, p)) return;
+    const flyweight = this.flyweights.get(this.r.pick(['guard1', 'guard2']));
+    if (!flyweight || !at || !this.nav.reaches(at, p)) return;
     const agent = this.nav.enter(at, 5.9, 0.36);
     if (!agent) return;
-    const person = new Person(look);
+    const person = new Person(flyweight);
     person.root.position.set(at.x, this.nav.floor(at), at.z);
     this.scene.add(person.root);
     this.guards.push({

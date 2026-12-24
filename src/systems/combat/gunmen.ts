@@ -3,7 +3,7 @@ import type { CrowdAgent } from 'recast-navigation';
 import { type Material, type Scene, Vector3 } from 'three/webgpu';
 
 import type { Firearm } from '../../actors/people/firearm-factory';
-import { type Look, Person } from '../../actors/people/person';
+import { type CharacterFlyweight, Person } from '../../actors/people/person';
 import { rng } from '../../core/rng';
 import { type Gun, GUNS, KICK } from '../../logic/arms';
 import { damp, wrapPi } from '../../logic/math';
@@ -44,7 +44,7 @@ export class Gunmen {
   constructor(
     private readonly scene: Scene,
     private readonly ballistics: Ballistics,
-    private readonly looks: ReadonlyMap<string, Look>,
+    private readonly flyweights: ReadonlyMap<string, CharacterFlyweight>,
     private readonly nav: Navigation,
     private readonly guns: ReadonlyMap<Gun, Firearm>,
     private readonly material: Material,
@@ -58,11 +58,13 @@ export class Gunmen {
   post(at: Spot, count: number, radius: number, armed: readonly Gun[], boss: boolean) {
     for (let i = 0; i < count; i++) {
       const lead = boss && i === 0;
-      const look = this.looks.get(lead ? 'sung' : THUGS[i % THUGS.length]);
+      const flyweight = this.flyweights.get(lead ? 'sung' : THUGS[i % THUGS.length]);
       const spot = this.nav.wander(at, radius) ?? this.nav.rescue(at);
-      const agent = look && spot ? this.nav.enter(spot, 3.4, 0.36) : null;
-      if (!look || !agent) continue;
-      const person = new Person(lead ? look : (this.looks.get(`${THUGS[i % THUGS.length]}-crew`) ?? look));
+      const agent = flyweight && spot ? this.nav.enter(spot, 3.4, 0.36) : null;
+      if (!flyweight || !agent) continue;
+      const person = new Person(
+        lead ? flyweight : (this.flyweights.get(`${THUGS[i % THUGS.length]}-crew`) ?? flyweight),
+      );
       const gun = lead ? 'rifle' : armed[i % armed.length];
       person.hold(this.guns.get(gun) ?? null, this.material);
       const { x, y, z } = agent.position();

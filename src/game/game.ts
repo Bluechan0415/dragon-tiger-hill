@@ -2,7 +2,7 @@
 import { Mesh, PerspectiveCamera, Quaternion, Scene, Vector3 } from 'three/webgpu';
 
 import { firearms } from '../actors/people/firearm-factory';
-import { loadCast, type Look, Person } from '../actors/people/person';
+import { loadCharacterFlyweights, type CharacterFlyweight, Person } from '../actors/people/person';
 import { Player } from '../actors/people/player';
 import { directions } from '../actors/vehicles/road-network';
 import { Traffic } from '../actors/vehicles/traffic';
@@ -109,7 +109,7 @@ export class Game {
     readonly sound: Sound,
     readonly input: Input,
     readonly physics: Awaited<ReturnType<typeof createPhysics>>,
-    readonly cast: Map<string, Look>,
+    readonly cast: Map<string, CharacterFlyweight>,
     private readonly blobs: Blobs,
     ballistics: Ballistics,
     guns: ReturnType<typeof firearms>,
@@ -189,8 +189,8 @@ export class Game {
     progress(m.load_physics, 0.8);
     const physics = await createPhysics();
     progress(m.load_people, 0.88);
-    const cast = await loadCast(w.person, q.lite);
-    const look = (n: string): Look => {
+    const cast = await loadCharacterFlyweights(w.person, q.lite);
+    const flyweight = (n: string): CharacterFlyweight => {
       const l = cast.get(n);
       if (!l) throw new Error(`No look ${n}`);
       return l;
@@ -198,7 +198,7 @@ export class Game {
     const nav = await Navigation.load(physics);
     const guns = firearms();
     const vehicleRegistry = new VehicleRegistry(physics, fading(w.mats['body']), q.lite);
-    const player = new Player(physics, look('kit'), w.mats['body']);
+    const player = new Player(physics, flyweight('kit'), w.mats['body']);
     const effects = new Effects();
     scene.add(vehicleRegistry.group, player.group, effects.group);
     const blobs = new Blobs(w.mats['blob']);
@@ -227,7 +227,7 @@ export class Game {
       ballistics,
       guns,
     );
-    game.populate(w.mats['body'], look);
+    game.populate(w.mats['body'], flyweight);
     gfx.compose(scene, camera);
     gfx.resize(camera);
     window.addEventListener('resize', () => {
@@ -255,7 +255,7 @@ export class Game {
   readonly director: Director;
   readonly combat: Combat;
 
-  private populate(body: Parameters<typeof tigerMesh>[0], look: (n: string) => Look) {
+  private populate(body: Parameters<typeof tigerMesh>[0], flyweight: (n: string) => CharacterFlyweight) {
     this.world.weather.onThunder = (p) => {
       this.sound.thunder(p);
     };
@@ -281,7 +281,7 @@ export class Game {
       ['bing', -9.8, 11.6, -207.5, -0.8, 'phone'],
       ['dot', 203.4, 162.4, 386.5, 2.2, 'look'],
     ] as const) {
-      const p = new Person(look(name));
+      const p = new Person(flyweight(name));
       p.root.position.set(x, this.nav.floor({ x, y, z }), z);
       p.root.rotation.y = ry;
       p.play(clip);

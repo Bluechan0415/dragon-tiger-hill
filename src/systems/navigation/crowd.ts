@@ -5,7 +5,7 @@
 import type { CrowdAgent } from 'recast-navigation';
 import { type PerspectiveCamera, type Scene, Vector3 } from 'three/webgpu';
 
-import { CROWD, type Look, Person, PERSON_REACH } from '../../actors/people/person';
+import { CROWD, type CharacterFlyweight, Person, PERSON_REACH } from '../../actors/people/person';
 import type { Vehicle } from '../../actors/vehicles/vehicle';
 import { noticed } from '../../core/rendering/detail';
 import { rng } from '../../core/rng';
@@ -106,7 +106,7 @@ export class Crowd {
 
   constructor(
     private readonly scene: Scene,
-    private readonly looks: ReadonlyMap<string, Look>,
+    private readonly flyweights: ReadonlyMap<string, CharacterFlyweight>,
     private readonly nav: Navigation,
     private readonly camera: PerspectiveCamera,
     private readonly max: number,
@@ -147,15 +147,15 @@ export class Crowd {
       (this.settling <= 0 && this.noticed(x, y, z))
     )
       return;
-    const look = this.looks.get(this.r.pick(CROWD));
+    const flyweight = this.flyweights.get(this.r.pick(CROWD));
     const from = this.nav.wander({ x, y, z }, 1.6);
     const pace = this.r.range(1.05, 1.55);
     // two people in the same spot are shoved apart in a single frame, which looks like a jump
     if (!from || this.walks.some((w) => Math.hypot(w.agent.position().x - from.x, w.agent.position().z - from.z) < 1))
       return;
-    const agent = look ? this.nav.enter(from, pace) : null;
-    if (!look || !agent) return;
-    const person = new Person(look);
+    const agent = flyweight ? this.nav.enter(from, pace) : null;
+    if (!flyweight || !agent) return;
+    const person = new Person(flyweight);
     this.scene.add(person.root);
     const w: Walk = { person, agent, at, from: at, heading: this.r.range(0, 6.28), still: 0, down: 0, scared: 0, pace };
     this.walks.push(w);
@@ -272,7 +272,7 @@ export class Crowd {
     root.rotation.y = w.heading;
     if (w.down > 0 && w.down < 1.6) w.person.play('rise', 1, 0.1);
     if (w.down <= 0) {
-      if (w.still > 0) w.person.play(w.person.look.female ? 'talkF' : i % 2 ? 'phone' : 'look', 1, 0.3);
+      if (w.still > 0) w.person.play(w.person.flyweight.female ? 'talkF' : i % 2 ? 'phone' : 'look', 1, 0.3);
       else w.person.move(speed);
     }
     const from = root.position.distanceTo(this.camera.position);
