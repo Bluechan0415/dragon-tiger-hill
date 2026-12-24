@@ -225,6 +225,8 @@ function tongLau(k: GeometryBuilder, r: Rng, w: number, d: number, first?: numbe
           slats = r.chance(0.5),
           clear = !k.buried(x, y + 0.2, z + 0.5);
         if (clear) k.box(steel, ax, y + 0.28, z + 0.28, 0.78, 0.46, 0.52);
+        // up a steep street an upper window can be at head height, where the unit is something to hide behind
+        if (clear && k.buried(ax, y - 3, z + 0.5)) solid(k, ax, y + 0.28, z + 0.28, 0.78, 0.46, 0.52);
         if (clear && slats) k.box(metal('#87684a', 0.9, 0.2), x, y + 0.2, z + 0.27, 1, 0.06, 0.5);
       }
       if (r.chance(0.14)) {

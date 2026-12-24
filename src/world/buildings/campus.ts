@@ -208,7 +208,10 @@ function modernBlocks(k: GeometryBuilder) {
   });
   k.at(178, 59, 74, 0, () => {
     modern(k, { w: 22, d: 20, h: 68, wall: hex('#778b99'), cell: [2, 4, 1.95, 3.92], seed: 0.21, fins: 'h' });
-    for (const side of [-1, 1]) k.box(PLASTER, side * 10.4, 0, 0, 1.2, 70, 22);
+    for (const side of [-1, 1]) {
+      k.box(PLASTER, side * 10.4, 0, 0, 1.2, 70, 22);
+      solid(k, side * 10.4, 0, 0, 1.2, 70, 22);
+    }
     for (let y = 0; y < 68; y += 4) k.box(PLASTER, 0, y, 0, 22.1, 1.16, 20.34);
   });
   k.at(-94, 56, 2, 0, () =>
@@ -688,6 +691,7 @@ function pier(k: GeometryBuilder) {
         );
       }
       for (let i = 1; i < 9; i++) k.box(steel, 0, i * 2, -1.4 - i * 1.4, 1.8, 0.1, 0.1);
+      for (const s of [-1, 1]) solid(k, s * 0.9, 0, -2, 0.4, 2.4, 0.8);
       k.box(paint('#4d5a58', 0.6, 0.5), 0, 0, 0, 4.4, 2.6, 3.4);
       solid(k, 0, 0, 0, 4.4, 2.6, 3.4);
     });

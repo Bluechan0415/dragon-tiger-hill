@@ -318,8 +318,10 @@ function hillside(k: GeometryBuilder, r: Road, s: number) {
     const q0 = at(r, i, s * (e + 0.5));
     const A = here.height;
     // close the end of the wall, so nobody sees that it is hollow
-    if (here.kind === 'wall' && (list[i - 1]?.kind !== 'wall' || next?.kind !== 'wall'))
+    if (here.kind === 'wall' && (list[i - 1]?.kind !== 'wall' || next?.kind !== 'wall')) {
       both(rubble, lift(w0, -0.6), lift(q0, -0.6), lift(q0, A), lift(w0, A), [0, 0, 0.5, A]);
+      triQuad(lift(w0, -0.6), lift(q0, -0.6), lift(q0, A), lift(w0, A));
+    }
     if (here.kind === 'rail' && (list[i - 1]?.kind !== 'rail' || next?.kind !== 'rail'))
       both(kerb, lift(w0, -1.2), lift(q0, -4), lift(q0, 0.42), lift(w0, 0.42));
     if (!next || next.kind !== here.kind) continue;
@@ -333,8 +335,8 @@ function hillside(k: GeometryBuilder, r: Road, s: number) {
       ]);
       both(coping, lift(w1, B), lift(w0, A), lift(q0, A), lift(q1, B), [0, 0, STEP, 0.5]);
       both(rubble, lift(q1, B), lift(q0, A), lift(q0, A - 2.4), lift(q1, B - 2.4), [r.s[i + 1], 2.4, r.s[i], 0]);
-      triQuad(w0, w1, lift(w1, B), lift(w0, A));
-      triQuad(lift(q0, A - 2), lift(q1, B - 2), lift(q1, B), lift(q0, A));
+      triQuad(lift(w0, -0.6), lift(w1, -0.6), lift(w1, B), lift(w0, A));
+      triQuad(lift(q0, A - 2.4), lift(q1, B - 2.4), lift(q1, B), lift(q0, A));
       continue;
     }
     both(kerb, lift(w1, -1.2), lift(w0, -1.2), lift(w0, 0.42), lift(w1, 0.42));
@@ -364,6 +366,7 @@ function skirt(k: GeometryBuilder, a: V3, b: V3, deep: number, kerb: boolean) {
   deep = Math.max(deep, ...low);
   k.quad(st, a, b, lift(b, -deep), lift(a, -deep), [0, deep, long, 0]);
   k.quad(st, b, a, lift(a, -deep), lift(b, -deep), [0, deep, long, 0]);
+  triQuad(a, b, lift(b, -deep), lift(a, -deep));
 }
 
 /** Paves what is left between a street and its buildings. Runs after the city, so it can stop at their walls. */
@@ -454,7 +457,7 @@ export function buildRoads(k: GeometryBuilder) {
           railing(p0, p1, 0.55);
           continue;
         }
-        if (!r.walk)
+        if (!r.walk) {
           both(
             { mat: 'concrete' },
             at(r, j, s * hw),
@@ -463,6 +466,8 @@ export function buildRoads(k: GeometryBuilder) {
             at(r, j, s * hw, -1.6),
             [r.s[j], 1.6, r.s[i], 0],
           );
+          triQuad(at(r, j, s * hw), at(r, i, s * hw), at(r, i, s * hw, -1.6), at(r, j, s * hw, -1.6));
+        }
         if (r.walk) {
           surface(
             k,
@@ -592,6 +597,7 @@ export function buildRoads(k: GeometryBuilder) {
           solid(k, X, b, 0, 1.3, top - b, 1.5);
         }
         k.box(con, 0, top - 1.2, 0, 14, 1.2, 1.7);
+        solid(k, 0, top - 1.2, 0, 14, 1.2, 1.7);
       } else {
         const b = terrainY(x, z) - 1.5;
         k.add(
@@ -601,6 +607,7 @@ export function buildRoads(k: GeometryBuilder) {
           (_x, y, _z, u) => [u * 6, y],
         );
         k.box(con, 0, top - 1.1, 0, 7.4, 1.1, 1.9);
+        solid(k, 0, top - 1.1, 0, 7.4, 1.1, 1.9);
         roundPost(k, 0, b, 0, 1.08, top - b);
       }
     });
