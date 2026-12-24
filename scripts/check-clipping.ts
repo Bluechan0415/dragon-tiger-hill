@@ -1,5 +1,5 @@
 /**
- * Looks for ground that clips. It pulls the finished geometry out of a build and asks thirteen questions with
+ * Looks for ground that clips. It pulls the finished geometry out of a build and asks fourteen questions with
  * three-mesh-bvh, half a metre at a time:
  *
  *   poke      does the hillside show through a road, pavement or floor?
@@ -15,6 +15,7 @@
  *   low       does a sign hang where people would walk into it, or is it partly buried?
  *   covered   does anything stand in front of a sign?
  *   pit       does the ground beside a building drop away more steeply than a person can climb?
+ *   window    is any window or louvre of a facade below the paving in front of it?
  *
  *   bun run clipping              report, and fail if anything is found
  *   bun run clipping --list 40    show more places
@@ -36,6 +37,7 @@ const { meshes, lanes, solid } = await game.page.evaluate(() => {
   return {
     meshes: window.game.survey().map((m) => ({
       name: m.name,
+      panes: m.uv && m.dim && m.aux ? [m.uv, m.dim, m.aux].map((a) => new Uint8Array(a.buffer).toBase64()) : null,
       p: new Uint8Array(m.position.buffer).toBase64(),
       i: new Uint8Array(m.index.buffer).toBase64(),
     })),
@@ -92,6 +94,7 @@ const KINDS = [
   'low',
   'covered',
   'pit',
+  'window',
 ] as const;
 interface Finding {
   kind: (typeof KINDS)[number];
@@ -211,6 +214,51 @@ for (const lane of lanes.filter((l) => l.name !== 'flight'))
         found.push({ kind: 'hole', what, x: hit.point.x, y: hit.point.y, z: hit.point.z, by: hit.distance });
       }
   }
+// the openings of every facade against the paving in front of them
+const openings = new Set<string>();
+for (const m of meshes) {
+  if (!m.panes) continue;
+  const [uv, dim, aux] = m.panes.map((s) => new Float32Array(bytes(s)));
+  const p = new Float32Array(bytes(m.p));
+  const index = new Uint32Array(bytes(m.i));
+  for (let t = 0; t < index.length; t += 3) {
+    const [i, j, k] = [index[t], index[t + 1], index[t + 2]];
+    a.fromArray(p, i * 3);
+    b.fromArray(p, j * 3);
+    c.fromArray(p, k * 3);
+    n.copy(b).sub(a).cross(q.copy(c).sub(a)).normalize();
+    const [cw, ch, ww, wh] = dim.subarray(i * 4, i * 4 + 4);
+    const kind = aux[i * 4 + 2];
+    const [us, vs] = [0, 1].map((o) => [i, j, k].map((v) => uv[v * 2 + o]));
+    const area = (us[1] - us[0]) * (vs[2] - vs[0]) - (us[2] - us[0]) * (vs[1] - vs[0]);
+    if (Math.abs(n.y) > 0.1 || Math.abs(area) < 1e-6) continue;
+    const low = Math.min(...vs);
+    // the shader's window, and under a home's the louvre of its air conditioner
+    const sill = ch * (kind === 2 ? 0.45 : 0.55) - wh / 2 - (kind === 0 ? 0.47 : 0.05);
+    for (let col = Math.floor(Math.min(...us) / cw); col * cw < Math.max(...us); col++)
+      for (let row = Math.floor(low / ch); row * ch < Math.max(...vs); row++)
+        for (const side of [-0.45, 0.45]) {
+          const u = (col + 0.5) * cw + side * ww;
+          const v = Math.max(row * ch + sill, low + 0.02);
+          if (v > row * ch + sill + wh) continue;
+          const w1 = ((u - us[0]) * (vs[2] - vs[0]) - (us[2] - us[0]) * (v - vs[0])) / area;
+          const w2 = ((us[1] - us[0]) * (v - vs[0]) - (u - us[0]) * (vs[1] - vs[0])) / area;
+          if (w1 < 0 || w2 < 0 || w1 + w2 > 1) continue;
+          q.copy(a)
+            .multiplyScalar(1 - w1 - w2)
+            .addScaledVector(b, w1)
+            .addScaledVector(c, w2)
+            .addScaledVector(n, 0.4);
+          ray.origin.set(q.x, q.y + 6, q.z);
+          ray.direction.copy(DOWN);
+          const paved = paving.bvh.raycastFirst(ray, DoubleSide, 0, 6 - 0.1);
+          const key = `${Math.round(q.x)}|${Math.round(q.y)}|${Math.round(q.z)}`;
+          if (!paved || openings.has(key)) continue;
+          openings.add(key);
+          found.push({ kind: 'window', what: 'under the paving', x: q.x, y: q.y, z: q.z, by: 6 - paved.distance });
+        }
+  }
+}
 /** The barriers that close the map stand outside the city, and nobody gets there. */
 const closed = (x: number, z: number) => Math.abs(x) > 450 || z > 430;
 const report = (kind: Finding['kind'], what: string, p: Vector3, by: number) => {

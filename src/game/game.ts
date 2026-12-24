@@ -1345,11 +1345,17 @@ export class Game {
       const geometry = mesh instanceof InstancedMesh ? placed(mesh) : mesh.geometry;
       const { index } = geometry;
       const position = geometry.getAttribute('position');
-      return {
-        name: mesh.name.startsWith('terrain|') ? 'planter' : mesh.name.split('|')[0],
+      const name = mesh.name.startsWith('terrain|') ? 'planter' : mesh.name.split('|')[0];
+      // where the windows of a facade are: metres across and up it, the size of one bay, and what kind of wall
+      const panes: Partial<Record<'uv' | 'dim' | 'aux', Float32Array<ArrayBuffer>>> = {};
+      if (name === 'facade')
+        for (const of of ['uv', 'dim', 'aux'] as const) panes[of] = Float32Array.from(geometry.getAttribute(of).array);
+      const out = {
+        name,
         position: Float32Array.from(position.array),
         index: index ? Uint32Array.from(index.array) : Uint32Array.from({ length: position.count }, (_, i) => i),
       };
+      return Object.assign(out, panes);
     });
   }
   /** Diagnostics for the end-to-end tests. */

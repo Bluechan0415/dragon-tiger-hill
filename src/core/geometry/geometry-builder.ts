@@ -100,6 +100,61 @@ export class GeometryBuilder {
     fn();
     this.stack.pop();
   }
+  /** The height of the paving at a place. While it is set, a facade has plain wall where an opening would be under it. */
+  ground?: (x: number, z: number) => number;
+  /** Whether a point in the current space is under that paving. */
+  buried(x: number, y: number, z: number) {
+    const [wx, wy, wz] = this.world(x, y, z);
+    return this.ground !== undefined && wy < this.ground(wx, wz);
+  }
+  /**
+   * Writes a level facade wall in pieces, leaving out every window and louvre that the paving would cut. Says whether
+   * it did: a wall that is clear of the ground is left to be written whole.
+   */
+  private wall(s: Style, a: V3, b: V3, d: V3, uv: V4) {
+    const ground = this.ground;
+    const [cw, ch, ww, wh] = s.d ?? ZERO;
+    if (!ground || s.mat !== 'facade' || a[1] !== b[1] || d[1] <= a[1]) return false;
+    const [u0, v0, u1, v1] = uv;
+    const [pa, pb, pd] = [this.world(...a), this.world(...b), this.world(...d)];
+    const out = new Vector3(pb[0] - pa[0], 0, pb[2] - pa[2]).cross(new Vector3(0, 1, 0)).setLength(0.4);
+    const kind = s.a?.[2] ?? 0;
+    // the shader's window, and under a home's the louvre of its air conditioner
+    const sill = ch * (kind === 2 ? 0.45 : 0.55) - wh / 2 - (kind === 0 ? 0.5 : 0.1);
+    const rise = (pd[1] - pa[1]) / (v1 - v0);
+    const bays: { from: number; to: number; cut: number }[] = [];
+    for (let col = Math.floor(u0 / cw); col * cw < u1 - 1e-3; col++) {
+      const [from, to] = [Math.max(u0, col * cw), Math.min(u1, (col + 1) * cw)];
+      const paving = Math.max(
+        ...[-0.5, 0, 0.5].map((side) => {
+          const t = (Math.min(to, Math.max(from, (col + 0.5) * cw + side * ww)) - u0) / (u1 - u0);
+          return ground(pa[0] + (pb[0] - pa[0]) * t + out.x, pa[2] + (pb[2] - pa[2]) * t + out.z);
+        }),
+      );
+      let cut = v0;
+      for (let row = Math.floor(v0 / ch); row * ch < v1 - 1e-3; row++) {
+        if (pa[1] + Math.max(0, row * ch + sill - v0) * rise >= paving + 0.15) break;
+        cut = Math.min(v1, (row + 1) * ch);
+      }
+      bays.push({ from, to, cut });
+    }
+    if (bays.every((bay) => bay.cut === v0)) return false;
+    const point = (u: number, v: number): V3 => {
+      const [t, up] = [(u - u0) / (u1 - u0), (v - v0) / (v1 - v0)];
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (d[1] - a[1]) * up, a[2] + (b[2] - a[2]) * t];
+    };
+    const piece = (st: Style, from: number, to: number, low: number, high: number) => {
+      if (high - low > 1e-3)
+        this.quad(st, point(from, low), point(to, low), point(to, high), point(from, high), [from, low, to, high]);
+    };
+    this.ground = undefined;
+    for (const { from, to, cut } of bays) {
+      piece({ mat: 'concrete', c: s.c }, from, to, v0, cut);
+      piece(s, from, to, cut, v1);
+    }
+    this.ground = ground;
+    return true;
+  }
   /** Set while a box or model is being written, so all its faces share one size class. */
   private current: Size | null = null;
   geo(mat: string, wx: number, wz: number) {
@@ -115,6 +170,7 @@ export class GeometryBuilder {
 
   /** Quad a→b→c→d (counter-clockwise from the front); uv spans [u0,v0]–[u1,v1]. */
   quad(s: Style, a: V3, b: V3, c: V3, d: V3, uv: V4 = [0, 0, 1, 1], normals?: V3[]) {
+    if (this.wall(s, a, b, d, uv)) return;
     const P = [a, b, c, d].map((q) => this.world(...q));
     const e = P[0],
       f = P[1],

@@ -8,6 +8,7 @@ import type { Arms, Gun } from '../../logic/arms';
 import { HOLDUP, type Offer, offers, SHUT, takings, type Trade } from '../../logic/economy';
 import type { Text } from '../../logic/mission-machine';
 import { Counter, notify, world as state } from '../../state/observable-traits';
+import { groundY } from '../../world/layout';
 import { BUTTONS, type Intent } from '../input/input-adapter';
 
 export interface Business {
@@ -90,6 +91,13 @@ const CANOPY: Record<Trade, string> = { dealer: '#3a3f2c', clinic: '#e8efe9', sh
 
 function stall(b: Business, body: Material) {
   const k = new GeometryBuilder(0);
+  // level on the highest paving under it, with a base that reaches the lowest
+  const [x, z] = [Math.cos(b.ry) * 0.95, -Math.sin(b.ry) * 0.95];
+  const ends = [groundY(b.x - x, b.z - z), groundY(b.x, b.z), groundY(b.x + x, b.z + z)];
+  const top = Math.max(...ends);
+  const drop = top - Math.min(...ends) + 0.15;
+  k.box(paint('#3b2d22'), 0, -drop, 0, 1.8, drop, 0.45);
+  for (const s of [-0.9, 0.9]) k.box(paint('#23262a'), s, -drop, -0.2, 0.07, drop, 0.07);
   k.box(paint('#5a4332'), 0, 0, 0, 1.8, 0.95, 0.45);
   k.box(paint('#d8cdb4'), 0, 0.95, 0, 1.9, 0.07, 0.55);
   for (const s of [-0.9, 0.9]) k.box(paint('#23262a'), s, 0, -0.2, 0.07, 2.35, 0.07);
@@ -114,7 +122,7 @@ function stall(b: Business, body: Material) {
   const sign = new Mesh(new PlaneGeometry(1.8, 0.5), new MeshBasicNodeMaterial({ map: plate }));
   sign.position.set(0, 2.7, 0.42);
   group.add(sign);
-  group.position.set(b.x, b.y, b.z);
+  group.position.set(b.x, top, b.z);
   group.rotation.y = b.ry;
   return group;
 }

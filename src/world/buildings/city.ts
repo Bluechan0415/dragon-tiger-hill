@@ -219,16 +219,13 @@ function tongLau(k: GeometryBuilder, r: Rng, w: number, d: number, first?: numbe
         onBay = projections && Math.abs(x) < bw / 2,
         z = d / 2 + (onBay ? 1.2 : 0);
       if (r.chance(0.5)) {
-        k.box(
-          metal(r.pick(['#d8d6cc', '#c9c6b8', '#b9bdb6']), 0.7, 0.1),
-          x + r.range(-0.4, 0.4),
-          y + 0.28,
-          z + 0.28,
-          0.78,
-          0.46,
-          0.52,
-        );
-        if (r.chance(0.5)) k.box(metal('#87684a', 0.9, 0.2), x, y + 0.2, z + 0.27, 1, 0.06, 0.5);
+        // drawn from the dice first, so that leaving one out moves nothing else in the city
+        const steel = metal(r.pick(['#d8d6cc', '#c9c6b8', '#b9bdb6']), 0.7, 0.1),
+          ax = x + r.range(-0.4, 0.4),
+          slats = r.chance(0.5),
+          clear = !k.buried(x, y + 0.2, z + 0.5);
+        if (clear) k.box(steel, ax, y + 0.28, z + 0.28, 0.78, 0.46, 0.52);
+        if (clear && slats) k.box(metal('#87684a', 0.9, 0.2), x, y + 0.2, z + 0.27, 1, 0.06, 0.5);
       }
       if (r.chance(0.14)) {
         for (let q = 0; q < 4; q++)
@@ -355,6 +352,8 @@ export const CAFE = { x: 0, z: 0, ry: 0 };
 const low = () => 'low';
 export function buildCity(k: GeometryBuilder, detail: number) {
   const r = rng(1842);
+  // windows and louvres stop where the pavement of a steep street climbs past them
+  k.ground = groundY;
   const put = (x: number, z: number, ry: number, w: number, d: number, front: number, fn: () => number) => {
     let lo = 1e9;
     const c = Math.cos(ry),
@@ -494,4 +493,5 @@ export function buildCity(k: GeometryBuilder, detail: number) {
         });
       }
   }
+  k.ground = undefined;
 }
