@@ -6,6 +6,7 @@
  *   bun run bench --page old.html --tier medium --label before
  *   GPU=1 bun run bench --size 1707x1067 --dpr 1.5 --tier high --webgpu
  *   GPU=1 bun run bench --browser chromium,firefox --runs 3
+ *   bun run bench --browser chromium,firefox --guard     fails if Firefox is given much more to draw
  */
 import { mkdir } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
@@ -24,6 +25,7 @@ const { values } = parseArgs({
     minutes: { type: 'string' },
     storm: { type: 'string' },
     webgpu: { type: 'boolean', default: false },
+    guard: { type: 'boolean', default: false },
     ...BROWSER_OPTIONS,
   },
 });
@@ -134,6 +136,16 @@ const numbers = async (browser: BrowserName): Promise<Numbers> => {
 const table = await compare(names, Number(values.runs), numbers);
 if (new Set(reports.map((r) => r.chip.replace(/,? *D3D.*$/u, ''))).size > 1)
   process.stdout.write('The browsers drew on different chips: see CHROME_ARGS in docs/performance.md.\n');
+// times differ by the machine, but both browsers are handed the same scenes: only the counts are worth failing on
+if (values.guard) {
+  const more = table.filter(
+    ({ metric, cells: [a, b] }) => /drawCalls|triangles/u.test(metric) && a && b && b.median > a.median * 1.25,
+  );
+  if (more.length) {
+    process.stderr.write(`The second browser drew over a quarter more: ${more.map((r) => r.metric).join(', ')}\n`);
+    process.exitCode = 1;
+  }
+}
 await mkdir('reports/bench', { recursive: true });
 const [only] = reports;
 await Bun.write(

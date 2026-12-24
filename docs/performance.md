@@ -46,6 +46,26 @@ Each was measured the same evening on the same chip, against the build before it
 
 `GPU=fast` draws on the strongest card in the computer to finish tests sooner. Its times say nothing about a player's machine. `GPU=1` is for timing.
 
+## Firefox beside Chromium
+
+`bench`, `drive` and `profile` take `--browser firefox`. `bench` and `drive` also take `chromium,firefox` and `--runs`, where the browsers take turns, and print the median and the spread. Use `GPU=1`, or Chromium draws on the processor. Every result names the graphics chip. On a laptop with two, Chrome and Firefox may pick different ones: find the LUID of Firefox's chip on `chrome://gpu` and set `CHROME_ARGS=--use-adapter-luid=0,71583`, with your own two numbers.
+
+Not available in Firefox: `--throttle`, the amount of memory the page uses, and WebGPU, which headless Firefox does not offer. Firefox players are likely to get WebGPU on Windows, so these numbers, all from WebGL 2, may not be theirs. `bench --guard` fails when the second browser is handed over a quarter more draw calls or triangles. It runs locally only: CI has no graphics card.
+
+Measured on 25 December 2026 on a Radeon 890M, medium tier, 844x390, five runs each, with other work running on the computer. Measure again on a quiet one.
+
+| Median of five runs | Chromium      | Firefox       |
+| ------------------- | ------------- | ------------- |
+| Frame, four places  | 6.3 to 7.3 ms | 8.7 to 9.8 ms |
+| Render submission   | 3.0 to 3.8 ms | 4.0 to 5.1 ms |
+| Game step           | 0.6 to 2.4 ms | 1.2 to 3.3 ms |
+| Draw calls          | 105 to 180    | 115 to 182    |
+| To the title        | 10.8 s        | 15.8 s        |
+
+Firefox has no `WEBGL_multi_draw`, which is the likely reason it needs more draw calls.
+
+A twenty second ride (`drive`, 1707x1067 at 1.5, medians of three) is further apart: 128 against 68 frames a second, a 99th percentile of 15 against 29 ms, a game step of 2.8 against 5.3 ms and submission of 4.0 against 6.7 ms. React takes under 0.4 ms of a frame in both.
+
 ## What was done
 
 | Change                                                                   | Where                                                                                |
@@ -66,6 +86,7 @@ Each was measured the same evening on the same chip, against the build before it
 | Everything is drawn once at thumbnail size while loading                 | `warm` in `src/core/rendering/renderer.ts`                                           |
 | Uniforms that every surface shares are sent once a frame                 | `src/core/rendering/shared-uniforms.ts`                                              |
 | Cars nobody is driving are cleared away                                  | `tidy` in `src/actors/vehicles/traffic.ts`                                           |
+| Rapier only walks all 7500 shapes after something was removed            | `createPhysics` in `src/core/physics.ts`                                             |
 
 The last one was a leak. In 1.0 every car you bumped or left stayed for the rest of the session, still simulated, while traffic kept refilling. A long session had 60 cars where 28 belong.
 

@@ -22,6 +22,7 @@ Use these before you write another one. All of them except `bun run references` 
 | Whether scenery clips, floats, leaves gaps or steps, or blocks a lane | `bun run clipping`                                                 |
 | How many draw calls, triangles and milliseconds a phone frame takes   | `bun run bench --tier medium --label mine`                         |
 | How smooth a ride is on this computer's own graphics chip             | `GPU=1 bun run drive --webgpu`, and `--throttle 4` for a slow one  |
+| How Firefox compares with Chromium on the same scenes                 | `GPU=1 bun run bench --browser chromium,firefox --runs 3`          |
 | Which material costs the most                                         | `bun run profile --spot campus`                                    |
 | How eight places look at once, at any hour and weather                | `bun run tour --tier medium --minutes 1200 --storm 0.5`            |
 | How one place or chapter looks                                        | `bun run shot`, see `.claude/skills/playtest`                      |
