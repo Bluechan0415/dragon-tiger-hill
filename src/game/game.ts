@@ -33,6 +33,7 @@ import {
   notify,
   Prompt,
   Ride,
+  Stance,
   Vitals,
   Whereabouts,
   world as state,
@@ -1113,6 +1114,7 @@ export class Game {
     contactShadowPool.commit();
   }
 
+  private aloft = 0;
   private report(dt: number) {
     const { player } = this;
     const v = player.vehicle;
@@ -1131,6 +1133,9 @@ export class Game {
           }
         : { name: '', zh: '', kind: '', speed: 0, health: 100, tuned: this.audio.station },
     );
+    this.aloft = v || player.grounded ? 0 : this.aloft + dt;
+    // as long as the umbrella needs, and too long for a kerb
+    state.set(Stance, { doing: player.mode === 'glide' ? 'glide' : this.aloft > 0.18 ? 'air' : 'stand' });
     const place = placeAt(p.x, p.z);
     const near = roadsNear(p.x, p.z, 14)[0];
     const here =

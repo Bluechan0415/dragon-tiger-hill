@@ -1,33 +1,57 @@
-/** On-screen controls: a nipplejs stick under the left thumb, enamel keys under the right. */
+/**
+ * Play on a touch screen: a nipplejs stick under the left thumb, four keys at most under the right, and along the top left
+ * what is seldom needed. The keys stay below the map however short the screen, and each is there only while it does something.
+ */
 import { useTrait } from 'koota/react';
 import {
+  Aperture,
+  ArrowUp,
   Camera,
+  CircleStop,
   Crosshair,
-  CarFront,
-  CircleParking,
   DoorOpen,
   Footprints,
   type LucideIcon,
-  Map as MapIcon,
+  Maximize,
+  Megaphone,
+  Pause,
   Radio,
   Repeat2,
   RotateCcw,
   RotateCw,
   Umbrella,
-  Volume2,
+  X,
   Zap,
 } from 'lucide-react';
 import { create } from 'nipplejs';
 import type { PointerEvent } from 'react';
 
 import { m } from '../i18n';
-import { Prompt, Ride, Weapon, world } from '../state/observable-traits';
+import { GUNS, ORDER } from '../logic/arms';
+import { Camera35, Prompt, Ride, Stance, Weapon, world } from '../state/observable-traits';
 import { type Button, touch } from '../systems/input/input-adapter';
+import { canFill, fill, useFullscreen } from './fullscreen';
+import {
+  Announcement,
+  Arrest,
+  Compass,
+  Crosshair as Sights,
+  Goal,
+  NAMES,
+  Pace,
+  PhotoHint,
+  Speedometer,
+  Trouble,
+  Viewfinder,
+  Wallet,
+} from './hud';
 
 interface KeyProps {
   readonly name: Button;
   readonly label: string;
   readonly icon: LucideIcon;
+  /** The word on the key, if the whole label is too long for it. Empty if the icon says it all. */
+  readonly tag?: string;
 }
 const press = (name: Button) => () => {
   touch.held.add(name);
@@ -40,38 +64,41 @@ const lift = (name: Button) => () => {
 /** A key that disappears under a thumb never hears it lift. */
 const gone = (name: Button) => () => lift(name);
 const keyFace =
-  'grid touch-none place-items-center rounded-full border-[3px] border-soot bg-enamel/90 text-soot select-none active:bg-sodium';
+  'grid touch-none place-content-center justify-items-center rounded-full border-[3px] border-soot bg-enamel/90 text-soot select-none active:bg-sodium';
+const word = 'text-[0.6875rem] leading-none font-bold';
 
-function PadKey({ name, label, icon: Icon }: KeyProps) {
+function PadKey({ name, label, icon: Icon, tag = label }: KeyProps) {
   return (
     <button
       type="button"
       aria-label={label}
-      className={`${keyFace} size-13`}
+      className={`${keyFace} size-(--key)`}
       ref={gone(name)}
       onPointerDown={press(name)}
       onPointerUp={lift(name)}
       onPointerCancel={lift(name)}
       onPointerLeave={lift(name)}
     >
-      <Icon aria-hidden="true" size={22} strokeWidth={2.25} />
+      <Icon aria-hidden="true" size={tag ? 19 : 22} strokeWidth={2.25} />
+      {tag && <span className={word}>{tag}</span>}
     </button>
   );
 }
 /** The key the thumb rests on. */
-function ThumbKey({ name, label, icon: Icon }: KeyProps) {
+function ThumbKey({ name, label, icon: Icon, tag = label }: KeyProps) {
   return (
     <button
       type="button"
       aria-label={label}
-      className={`${keyFace} size-19`}
+      className={`${keyFace} size-(--thumb)`}
       ref={gone(name)}
       onPointerDown={press(name)}
       onPointerUp={lift(name)}
       onPointerCancel={lift(name)}
       onPointerLeave={lift(name)}
     >
-      <Icon aria-hidden="true" size={32} strokeWidth={2.25} />
+      <Icon aria-hidden="true" size={28} strokeWidth={2.25} />
+      <span className={word}>{tag}</span>
     </button>
   );
 }
@@ -86,53 +113,114 @@ function Trigger() {
     <button
       type="button"
       aria-label={m.pad_fire()}
-      className={`${keyFace} size-19 bg-taxi/90 text-white`}
+      className={`${keyFace} size-(--thumb) bg-taxi text-white active:text-soot`}
       ref={gone('fire')}
       onPointerDown={press('fire')}
       onPointerMove={slide}
       onPointerUp={lift('fire')}
       onPointerCancel={lift('fire')}
     >
-      <Crosshair aria-hidden="true" size={34} strokeWidth={2.25} />
+      <Crosshair aria-hidden="true" size={28} strokeWidth={2.25} />
+      <span className={word}>{m.pad_fire()}</span>
     </button>
   );
 }
-/** Appears once there is a gun to use. With empty hands only the key that draws one is left. */
-function GunKeys() {
-  const weapon = useTrait(world, Weapon);
-  const riding = useTrait(world, Ride)?.kind;
-  if (!weapon?.owned) return null;
+/** The gun in hand and its rounds. Tapping it brings out the next one. */
+function WeaponKey() {
+  const w = useTrait(world, Weapon);
+  if (!w?.owned) return null;
   return (
-    <>
-      <PadKey name="swap" label={m.pad_swap()} icon={Repeat2} />
-      {riding || !weapon.gun ? <span /> : <PadKey name="radio" label={m.pad_reload()} icon={RotateCw} />}
-      {weapon.gun ? <Trigger /> : <span />}
-    </>
+    <button
+      type="button"
+      className="plate flex h-12 touch-none items-center gap-1.5 px-2 text-left leading-none font-bold select-none active:bg-sodium"
+      ref={gone('swap')}
+      onPointerDown={press('swap')}
+      onPointerUp={lift('swap')}
+      onPointerCancel={lift('swap')}
+    >
+      <Repeat2 aria-hidden="true" size={18} strokeWidth={2.25} />
+      <span className={w.gun ? 'sr-only' : 'text-sm'}>{m.pad_swap()}</span>
+      {w.gun && (
+        <span>
+          <span className="block text-xs max-[640px]:sr-only">{w.reloading ? m.reloading() : NAMES[w.gun]()}</span>
+          <span className="sr-only">{m.ammo({ loaded: w.loaded, spare: w.spare })}</span>
+          <span aria-hidden="true" className={w.loaded <= 3 ? 'text-taxi' : undefined}>
+            <span className="font-display text-lg leading-none">{w.loaded}</span>
+            <span className="ml-1 text-sm">{w.spare}</span>
+          </span>
+        </span>
+      )}
+    </button>
   );
 }
 
-function WalkingKeys() {
-  return (
-    <>
-      <PadKey name="photo" label={m.pad_camera()} icon={Camera} />
-      <PadKey name="kick" label={m.pad_kick()} icon={Footprints} />
-      <PadKey name="map" label={m.pad_pause()} icon={MapIcon} />
-      <PadKey name="sprint" label={m.pad_sprint()} icon={Zap} />
-      <PadKey name="enter" label={m.pad_enter()} icon={CarFront} />
-      <ThumbKey name="jump" label={m.pad_jump()} icon={Umbrella} />
-    </>
+/** Reloading while there is something to load, and otherwise a kick. */
+function CloseKey() {
+  const w = useTrait(world, Weapon);
+  const gun = ORDER.find((g) => g === w?.gun);
+  const room = w && gun && !w.reloading && w.spare > 0 && w.loaded < GUNS[gun].magazine;
+  return room ? (
+    <PadKey key="radio" name="radio" label={m.pad_reload()} icon={RotateCw} />
+  ) : (
+    <PadKey key="kick" name="kick" label={m.pad_kick()} icon={Footprints} />
   );
 }
-function DrivingKeys() {
+/** One press jumps, the next opens the umbrella, and another folds it. */
+function JumpKey() {
+  const doing = useTrait(world, Stance)?.doing;
+  if (doing === 'glide') return <ThumbKey name="jump" label={m.pad_fold()} tag={m.tag_fold()} icon={Umbrella} />;
+  if (doing === 'air') return <ThumbKey name="jump" label={m.pad_umbrella()} icon={Umbrella} />;
+  return <ThumbKey name="jump" label={m.pad_jump()} icon={ArrowUp} />;
+}
+function FullscreenKey() {
+  const full = useFullscreen();
+  if (!canFill || full) return null;
   return (
-    <>
-      <PadKey name="radio" label={m.pad_radio()} icon={Radio} />
-      <PadKey name="recover" label={m.pad_recover()} icon={RotateCcw} />
-      <PadKey name="map" label={m.pad_pause()} icon={MapIcon} />
-      <PadKey name="horn" label={m.pad_horn()} icon={Volume2} />
-      <PadKey name="enter" label={m.pad_exit()} icon={DoorOpen} />
-      <ThumbKey name="jump" label={m.pad_brake()} icon={CircleParking} />
-    </>
+    <button
+      type="button"
+      aria-label={m.full_on()}
+      className={`${keyFace} size-(--key)`}
+      onClick={() => {
+        void fill();
+      }}
+    >
+      <Maximize aria-hidden="true" size={22} strokeWidth={2.25} />
+    </button>
+  );
+}
+
+/** Below this speed, in km/h, a vehicle may be stuck. Above the other nobody can get out. */
+const STUCK = 5;
+const JUMPABLE = 32;
+/** Along the top left, out of the way of both thumbs. */
+function Strip() {
+  const ride = useTrait(world, Ride);
+  const photo = useTrait(world, Camera35)?.active;
+  return (
+    <div className="flex gap-2 portrait:gap-1">
+      <PadKey name="map" label={m.pad_pause()} tag="" icon={Pause} />
+      {photo && <PadKey name="photo" label={m.pad_lower()} tag="" icon={X} />}
+      {!photo && <FullscreenKey />}
+      {!photo && !ride?.kind && <PadKey name="photo" label={m.pad_camera()} icon={Camera} />}
+      {ride?.kind && <PadKey name="radio" label={m.pad_radio()} tag={m.tag_radio()} icon={Radio} />}
+      {ride?.kind && ride.speed < STUCK && (
+        <PadKey name="recover" label={m.pad_recover()} tag={m.tag_recover()} icon={RotateCcw} />
+      )}
+    </div>
+  );
+}
+/** Under the right thumb: the two big keys at the edge of the screen and a small one beside each. */
+function ThumbKeys() {
+  const armed = useTrait(world, Weapon)?.gun;
+  const ride = useTrait(world, Ride);
+  return (
+    <div className="absolute right-4 bottom-3 grid grid-cols-2 place-items-center gap-2">
+      {ride?.kind ? <PadKey name="horn" label={m.pad_horn()} icon={Megaphone} /> : <CloseKey />}
+      {armed ? <Trigger /> : <span />}
+      {!ride?.kind && <PadKey name="sprint" label={m.pad_sprint()} icon={Zap} />}
+      {ride?.kind && (ride.speed < JUMPABLE ? <PadKey name="enter" label={m.pad_exit()} icon={DoorOpen} /> : <span />)}
+      {ride?.kind ? <ThumbKey name="jump" label={m.pad_brake()} icon={CircleStop} /> : <JumpKey />}
+    </div>
   );
 }
 function ActionPlate() {
@@ -143,7 +231,8 @@ function ActionPlate() {
   return (
     <button
       type="button"
-      className="arrow absolute bottom-64 short:bottom-28 left-1/2 -translate-x-1/2 text-lg"
+      className="arrow text-lg leading-tight"
+      ref={gone(button)}
       onPointerDown={press(button)}
       onPointerUp={lift(button)}
       onPointerCancel={lift(button)}
@@ -177,16 +266,56 @@ const stick = (zone: HTMLDivElement) => {
   };
 };
 
-export function TouchControls() {
-  const riding = useTrait(world, Ride)?.kind;
+/** Composing a picture leaves no room for anything else. */
+function Photographing() {
   return (
     <>
-      <div ref={stick} className="pointer-events-auto absolute bottom-0 left-0 h-[52%] w-[44%] touch-none" />
-      <div className="absolute right-4 bottom-6 grid grid-cols-3 items-end justify-items-center gap-2.5">
-        <GunKeys />
-        {riding ? <DrivingKeys /> : <WalkingKeys />}
+      <Viewfinder />
+      <div className="absolute right-4 bottom-3">
+        <ThumbKey name="jump" label={m.pad_shutter()} tag={m.tag_shutter()} icon={Aperture} />
       </div>
-      <ActionPlate />
     </>
+  );
+}
+function Acting() {
+  return (
+    <>
+      <div className="absolute top-17 left-4 max-w-[28vw] portrait:max-w-[55vw]">
+        <Goal />
+      </div>
+      <Sights />
+      <div className="absolute top-3 right-4 flex items-start gap-2 portrait:flex-col-reverse portrait:items-end">
+        <Trouble />
+        <WeaponKey />
+        <div className="flex flex-col items-end gap-2">
+          <Wallet />
+          <Compass size="size-28 short:size-24" />
+          <Pace short />
+        </div>
+      </div>
+      <div className="notice absolute">
+        <Announcement />
+      </div>
+      <div className="foot absolute flex flex-col items-center justify-end gap-2">
+        <PhotoHint />
+        <Arrest />
+        <Speedometer />
+        <ActionPlate />
+      </div>
+      <ThumbKeys />
+    </>
+  );
+}
+
+export function TouchPlay() {
+  const photo = useTrait(world, Camera35)?.active;
+  return (
+    <div className="touch">
+      <div ref={stick} className="pointer-events-auto absolute bottom-0 left-0 h-[52%] w-[44%] touch-none" />
+      {photo ? <Photographing /> : <Acting />}
+      <div className="absolute top-3 left-4">
+        <Strip />
+      </div>
+    </div>
   );
 }

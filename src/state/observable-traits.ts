@@ -19,6 +19,8 @@ export const Objective = trait({
 });
 /** The gun in hand. An empty name means bare hands. */
 export const Weapon = trait({ gun: '', owned: false, loaded: 0, spare: 0, reloading: false });
+/** On your feet, off the ground long enough to open the umbrella, or hanging from it. */
+export const Stance = trait<{ doing: 'stand' | 'air' | 'glide' }>({ doing: 'stand' });
 /** What a button would do here. It is the one for getting in and using things, unless `kick` says otherwise. */
 export const Prompt = trait({ text: () => blank, kick: false });
 export const Camera35 = trait({ active: false, hint: () => blank });
@@ -34,6 +36,7 @@ export const world = createWorld(
   Objective,
   Prompt,
   Weapon,
+  Stance,
   Camera35,
   Notice,
   Boot,

@@ -8,19 +8,10 @@ import { flow, type Phase } from '../state/flow-machine';
 import { useStore } from '../state/settings';
 import { GameContext, useGame } from './context';
 import { isTouch } from './fullscreen';
-import { DesktopHud, TouchHud } from './hud';
+import { DesktopHud } from './hud';
 import { PauseMenu } from './pause';
 import { Choice, Down, Ending, Loading, Lost, Scene, Stopped, Title } from './screens';
-import { TouchControls } from './touch';
-
-function TouchPlay() {
-  return (
-    <>
-      <TouchHud />
-      <TouchControls />
-    </>
-  );
-}
+import { TouchPlay } from './touch';
 
 const SCREENS: Record<Phase, ComponentType> = {
   loading: Loading,

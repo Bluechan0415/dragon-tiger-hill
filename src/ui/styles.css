@@ -142,6 +142,38 @@
     background: var(--color-soot);
     color: var(--color-enamel);
   }
+  /* Covers the screen up to the notch and the home bar, less the margins that everything at the edge has anyway. */
+  .touch {
+    --key: clamp(3rem, 13.4dvh, 3.25rem);
+    --thumb: clamp(4rem, 18.5dvh, 4.75rem);
+    position: absolute;
+    inset: max(0px, env(safe-area-inset-top) - 0.75rem) max(0px, env(safe-area-inset-right) - 1rem)
+      max(0px, env(safe-area-inset-bottom) - 0.75rem) max(0px, env(safe-area-inset-left) - 1rem);
+  }
+  /* News, between the objective and the map, and what to do here, between the thumbs. */
+  .touch .notice {
+    top: 4.25rem;
+    inset-inline: max(9rem, 28vw + 1.75rem);
+  }
+  .touch .foot {
+    bottom: 0.75rem;
+    inset-inline: calc(var(--key) + var(--thumb) + 2rem);
+  }
+  @media (max-width: 640px) {
+    .touch .notice {
+      right: 9.5rem;
+    }
+  }
+  @media (orientation: portrait) {
+    .touch .notice {
+      top: 20rem;
+      inset-inline: 1.5rem;
+    }
+    .touch .foot {
+      bottom: 11.5rem;
+      inset-inline: 1rem;
+    }
+  }
   /* For whatever fills the screen: its background reaches the edges, and its contents stay clear of the notch. */
   .clear {
     border: solid transparent;

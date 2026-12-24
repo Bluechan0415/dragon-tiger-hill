@@ -19,7 +19,8 @@ test('touch controls are thumb-sized and clear of the display', async ({ page, p
   for (const b of boxes) {
     expect(b?.width).toBeGreaterThanOrEqual(48);
     expect(b?.height).toBeGreaterThanOrEqual(48);
-    if (b && badge) expect(b.y > badge.y + badge.height || b.x > badge.x + badge.width).toBe(true);
+    if (b && badge)
+      expect(b.y > badge.y + badge.height || b.x > badge.x + badge.width || b.x + b.width < badge.x).toBe(true);
   }
   await page.getByRole('button', { name: '暫停' }).dispatchEvent('pointerdown');
   await play.run(0.1);

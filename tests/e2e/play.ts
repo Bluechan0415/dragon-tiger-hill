@@ -42,11 +42,15 @@ export class Play {
       }
     });
   }
-  /** Chooses the language before the page opens. */
-  speak(locale: 'yue-HK' | 'en-HK') {
-    return this.page.addInitScript((l) => {
-      localStorage.setItem('dragon-tiger-hill', JSON.stringify({ state: { settings: { locale: l } }, version: 0 }));
-    }, locale);
+  /** Chooses the language, and what is in your pocket, before the page opens. */
+  speak(locale: 'yue-HK' | 'en-HK', cash = 120) {
+    return this.page.addInitScript(
+      ([l, c]) => {
+        const state = { settings: { locale: l }, save: { version: 2, cash: c, chapter: 0 } };
+        localStorage.setItem('dragon-tiger-hill', JSON.stringify({ state, version: 0 }));
+      },
+      [locale, cash] as const,
+    );
   }
   async chapter(index: number) {
     await this.page.evaluate((i) => {

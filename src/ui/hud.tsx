@@ -1,4 +1,4 @@
-/** In-game display. Desktop and touch layouts compose the same parts differently. */
+/** In-game display. The touch layout in touch.tsx composes the same parts differently. */
 import { useTrait } from 'koota/react';
 import type { ReactNode } from 'react';
 
@@ -29,7 +29,7 @@ import { SignalMark } from './signal';
 const duration = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const distance = (metres: number) => (metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${metres} m`);
 
-function Goal() {
+export function Goal() {
   const o = useTrait(world, Objective);
   const text = o?.text();
   if (!o || !text) return null;
@@ -55,7 +55,7 @@ function Goal() {
   );
 }
 
-function Wallet() {
+export function Wallet() {
   const cash = useTrait(world, Vitals)?.cash ?? 0;
   const minutes = useTrait(world, Clock)?.minutes ?? 0;
   return (
@@ -66,29 +66,29 @@ function Wallet() {
   );
 }
 
-function Trouble() {
+export function Trouble() {
   const signal = signalFor(useTrait(world, HeatState)?.points ?? 0);
   if (signal === 0) return null;
   return (
     <div className="flex flex-col items-end gap-1.5">
       <output
         key={signal}
-        className="hoist flex items-center gap-2 rounded-[3px] border-[3px] border-soot bg-taxi px-2.5 py-0.5 text-white"
+        className="hoist flex items-center gap-2 rounded-[3px] border-[3px] border-soot bg-taxi px-2.5 py-0.5 text-white max-[640px]:gap-1 max-[640px]:px-1"
       >
         <SignalMark signal={signal} size={32} />
-        <span className="font-display text-3xl leading-none">{signal}</span>
+        <span className="font-display text-3xl leading-none max-[640px]:text-xl">{signal}</span>
       </output>
     </div>
   );
 }
 
 /** An officer has hold of you: what is happening, how long is left, and above the prompt that says what to press. */
-function Arrest() {
+export function Arrest() {
   const arrest = useTrait(world, Vitals)?.arrest ?? 0;
   const riding = useTrait(world, Ride)?.kind;
   if (arrest <= 0.02) return null;
   return (
-    <div className="over absolute inset-x-0 bottom-44 flex flex-col items-center gap-1.5">
+    <div className="over flex flex-col items-center gap-1.5 text-center">
       <p role="alert" className="font-display text-2xl text-[#ff9a86] md:text-3xl">
         {riding ? m.arrest_riding() : m.arrest_held()}
       </p>
@@ -102,7 +102,7 @@ function Arrest() {
   );
 }
 
-function Compass({ size, children }: { readonly size: string; readonly children?: ReactNode }) {
+export function Compass({ size, children }: { readonly size: string; readonly children?: ReactNode }) {
   const health = useTrait(world, Vitals)?.health ?? 100;
   const ring = health < 35 ? 'var(--color-taxi)' : '#39b98c';
   return (
@@ -133,12 +133,12 @@ function StreetPlate() {
 }
 
 /** The red speed display fitted to every green minibus. */
-function Speedometer() {
+export function Speedometer() {
   const ride = useTrait(world, Ride);
   if (!ride?.kind) return null;
   return (
     <div className="flex items-end gap-3">
-      <div className="over text-right leading-tight portrait:hidden">
+      <div className="over text-right leading-tight whitespace-nowrap max-[640px]:hidden">
         <p className="text-lg font-bold">{nameOf(ride)}</p>
         <progress
           aria-label={m.condition()}
@@ -147,7 +147,7 @@ function Speedometer() {
           className={`meter mt-1 ml-auto block w-24 ${ride.health < 35 ? '[--fill:#ff6b57]' : '[--fill:#39b98c]'}`}
         />
       </div>
-      <p className="rounded-[3px] border-[3px] border-soot bg-[#1a0604] px-3 py-1 font-display text-4xl leading-none text-led [text-shadow:0_0_7px_#ff3b2288]">
+      <p className="rounded-[3px] border-[3px] border-soot bg-[#1a0604] whitespace-nowrap px-3 py-1 font-display text-4xl leading-none text-led [text-shadow:0_0_7px_#ff3b2288]">
         <span className="inline-block min-w-[3ch] text-right">{ride.speed}</span>
         <span className="ml-1.5 font-sans text-base font-bold">km/h</span>
       </p>
@@ -155,7 +155,7 @@ function Speedometer() {
   );
 }
 
-const NAMES: Record<string, Text> = {
+export const NAMES: Record<string, Text> = {
   pistol: m.gun_pistol,
   smg: m.gun_smg,
   shotgun: m.gun_shotgun,
@@ -192,7 +192,7 @@ const track = (game: Game) => (el: HTMLDivElement) => {
     }
   });
 };
-function Crosshair() {
+export function Crosshair() {
   const gun = useTrait(world, Weapon)?.gun;
   const game = useGame();
   if (!gun) return null;
@@ -209,11 +209,11 @@ function Crosshair() {
   );
 }
 
-function Announcement() {
+export function Announcement() {
   const n = useTrait(world, Notice);
   const tone = n?.tone === 'good' ? 'text-[#7fe3bb]' : n?.tone === 'bad' ? 'text-[#ff9a86]' : 'text-sodium';
   return (
-    <div aria-live="polite" className="absolute inset-x-0 top-[18%] flex justify-center px-6">
+    <div aria-live="polite" className="flex justify-center">
       {n?.title() && (
         <div className="over max-w-md text-center">
           <p className={`font-display text-2xl text-balance md:text-4xl ${tone}`}>{n.title()}</p>
@@ -236,14 +236,18 @@ function KeyPrompt() {
   );
 }
 
-function Viewfinder() {
+/** Asks for the camera when there is something to photograph. */
+export function PhotoHint() {
   const lens = useTrait(world, Camera35);
-  const hint = lens?.hint();
-  if (!lens || (!lens.active && !hint)) return null;
-  if (!lens.active) return <p className="over absolute inset-x-0 bottom-44 text-center text-lg font-bold">{hint}</p>;
+  if (!lens || lens.active || !lens.hint()) return null;
+  return <p className="over text-center text-lg font-bold">{lens.hint()}</p>;
+}
+export function Viewfinder() {
+  const lens = useTrait(world, Camera35);
+  if (!lens?.active) return null;
   return (
-    <div className="absolute inset-[9%] border-2 border-enamel">
-      <p className="over absolute inset-x-0 bottom-3 text-center text-lg font-bold">{hint}</p>
+    <div className="absolute inset-[9%] border-2 border-enamel pointer-coarse:inset-x-36">
+      <p className="over absolute inset-x-0 bottom-3 text-center text-lg font-bold">{lens.hint()}</p>
       <span className="absolute top-1/2 left-1/2 h-8 w-px -translate-1/2 bg-enamel" />
       <span className="absolute top-1/2 left-1/2 h-px w-8 -translate-1/2 bg-enamel" />
     </div>
@@ -254,16 +258,21 @@ function Viewfinder() {
 const measure = (game: Game) => (el: HTMLParagraphElement) =>
   game.onDisplay(() => {
     const { fps, ms, worst } = game.gfx.pace;
-    if (fps) el.textContent = m.pace({ fps, ms: ms.toFixed(1), worst: worst.toFixed(0) });
+    if (!fps) return;
+    el.textContent = el.dataset['short']
+      ? m.pace_short({ fps })
+      : m.pace({ fps, ms: ms.toFixed(1), worst: worst.toFixed(0) });
   }, 2);
-function Pace() {
+/** A phone only has room for the first of the numbers. The problem report has the rest. */
+export function Pace({ short = false }: { readonly short?: boolean }) {
   const shown = useStore((s) => s.settings.stats);
   const game = useGame();
   if (!shown) return null;
   return (
     <p
       ref={measure(game)}
-      className="over absolute inset-x-0 top-1.5 text-center text-sm font-semibold pointer-coarse:top-auto pointer-coarse:bottom-1.5"
+      data-short={short || undefined}
+      className={`over text-sm font-semibold ${short ? '' : 'absolute inset-x-0 top-1.5 text-center'}`}
     />
   );
 }
@@ -329,36 +338,17 @@ export function DesktopHud() {
         <Speedometer />
       </div>
       <Crosshair />
-      <Announcement />
-      <Arrest />
+      <div className="absolute inset-x-0 top-[18%] px-6">
+        <Announcement />
+      </div>
+      <div className="absolute inset-x-0 bottom-44 flex flex-col items-center gap-1.5">
+        <PhotoHint />
+        <Arrest />
+      </div>
       <KeyPrompt />
       <Viewfinder />
       <Guide />
       <Pace />
-    </div>
-  );
-}
-
-export function TouchHud() {
-  return (
-    <div className="absolute inset-0">
-      <Pace />
-      <div className="absolute top-3 left-4 flex flex-col items-start gap-3">
-        <Goal />
-        <Speedometer />
-      </div>
-      <Crosshair />
-      <div className="absolute top-3 right-4 flex items-start gap-3">
-        <Trouble />
-        <Ammunition />
-        <div className="flex flex-col items-end gap-2">
-          <Wallet />
-          <Compass size="size-28 short:size-24" />
-        </div>
-      </div>
-      <Announcement />
-      <Arrest />
-      <Viewfinder />
     </div>
   );
 }
