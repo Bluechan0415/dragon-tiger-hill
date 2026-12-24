@@ -61,6 +61,19 @@ test('the dealer sells rounds from a menu', async ({ page, play }) => {
   await expect(page.getByRole('heading', { name: /Uncle Ha/u })).toBeHidden();
 });
 
+test('a menu frees the mouse to click with, and leaving takes it back', async ({ page, play }) => {
+  const held = () => page.evaluate(() => document.pointerLockElement !== null);
+  await ready(play);
+  await expect.poll(held).toBe(true);
+  await visit(play, 'dealer');
+  await press(play, 'enter');
+  await expect.poll(held).toBe(false);
+  await page.getByRole('button', { name: 'Leave' }).click();
+  await expect(page.getByRole('heading', { name: /Uncle Ha/u })).toBeHidden();
+  await expect.poll(held).toBe(true);
+  expect(await play.run(0.1)).toMatchObject({ phase: 'playing' });
+});
+
 test('the clinic heals for money', async ({ page, play }) => {
   await ready(play);
   await visit(play, 'clinic');

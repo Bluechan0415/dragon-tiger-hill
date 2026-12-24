@@ -128,6 +128,8 @@ export interface Customer {
   pay(amount: number): void;
   give(gun: Gun, rounds: number): void;
   heal(): void;
+  /** A menu has opened or closed. */
+  browsing(): void;
   /** A gun is up and pointed this way. */
   threatening(at: Vector3): boolean;
   robbery(): void;
@@ -166,6 +168,7 @@ export class Businesses {
   }
   close() {
     state.set(Counter, { id: '', at: 0 });
+    this.customer.browsing();
   }
   buy(at: number) {
     const offer = this.list().at(at);
@@ -200,6 +203,7 @@ export class Businesses {
       if (!intent.pressed.enter) return;
       intent.pressed.enter = false;
       state.set(Counter, { id: near.id, at: 0 });
+      this.customer.browsing();
       return;
     }
     if (this.shut.has(near.id)) return;

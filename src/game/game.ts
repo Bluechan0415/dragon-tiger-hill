@@ -27,6 +27,7 @@ import { flow, phase } from '../state/flow-machine';
 import {
   Camera35,
   Clock,
+  Counter,
   fadeNotice,
   HeatState,
   type Label,
@@ -174,6 +175,9 @@ export class Game {
         const to = at.clone().sub(camera.position).normalize();
         return this.combat.aiming && to.dot(camera.getWorldDirection(new Vector3())) > 0.9;
       },
+      browsing: () => {
+        this.holdMouse();
+      },
       robbery: () => {
         this.crime('robbery');
         this.audio.scream();
@@ -288,10 +292,9 @@ export class Game {
     window.addEventListener('resize', () => {
       gfx.resize(camera);
     });
-    // the mouse looks around during play and is free for buttons at every other moment
-    flow.subscribe(({ value }) => {
-      if (value === 'playing') game.input.capture();
-      else game.input.release();
+    // the mouse looks around during play and is free for buttons at every other moment, a counter's menu included
+    flow.subscribe(() => {
+      game.holdMouse();
     });
     game.input.onLost = () => {
       flow.send({ type: 'PAUSE' });
@@ -1119,6 +1122,10 @@ export class Game {
     this.player.board(car);
     this.director.signal({ type: 'entered', vehicle: car.kind });
     notify(() => nameOf(car.model));
+  }
+  private holdMouse() {
+    if (flow.getSnapshot().value === 'playing' && !state.get(Counter)?.id) this.input.capture();
+    else this.input.release();
   }
   /** Puts a stranded vehicle back on the nearest street. */
   private recover(v: Vehicle) {
