@@ -219,6 +219,49 @@ function entrance(k: GeometryBuilder) {
   });
 }
 
+/** The stairs from the entrance hall up to Loke Yew Hall: their width, the height they climb, and where they begin. */
+const STAIRS = { width: 4.6, rise: 3.6, start: -4.4 };
+/** Height of the ceiling over the stairs. */
+const WELL = 8.6;
+/** They pass through the first floor, and leave a way round on both sides to the arcades of the courtyards. */
+function hallStairs(k: GeometryBuilder, back: number) {
+  const { width, rise, start } = STAIRS;
+  const end = back + 1.8;
+  const edge = width / 2;
+  const [length, z] = [start - back, (start + back) / 2];
+  // the hall in front of the stairs, with rooms above it
+  k.box({ mat: 'tile' }, 0, 0.02, (start + 0.4) / 2, HALL * 2, 0.05, 0.4 - start, 'b');
+  k.box(BRICK, 0, G, start / 2, 9, TOP - G, -start, 'b');
+  solid(k, 0, G, start / 2, 9, TOP - G, -start);
+  k.box(PLASTER, 0, G - 0.25, start / 2, HALL * 2, 0.3, -start);
+  k.box(PLASTER, 0, WELL, z, 9, TOP - WELL, length);
+  solid(k, 0, WELL, z, 9, TOP - WELL, length);
+  for (const side of [-1, 1]) {
+    const x = ((HALL + edge) / 2) * side;
+    const post = side * (edge + 0.2);
+    k.box({ mat: 'tile' }, x, 0.02, z, HALL - edge, 0.05, length, 'b');
+    k.box(PLASTER, x, G - 0.25, z, HALL - edge, 0.3, length);
+    k.box(PLASTER, side * (edge + 0.18), G, z, 0.36, 3.1, length);
+    k.box(STONE, post, 0, start, 0.68, 1.45, 0.72);
+    solid(k, post, 0, start, 0.68, 1.45, 0.72);
+    k.box(PLASTER, post, 1.44, start, 0.8, 0.16, 0.82);
+    k.at(side * edge, rise, (end + back) / 2, Math.PI / 2, () => balustrade(k, -0.9, 0.9, 0, 0));
+  }
+  k.at(0, 0.07, start, 0, () => steps(k, width, rise - 0.07, start - end, STONE));
+  // the sides of the flight, below the treads
+  const wedge = new Shape([new Vector2(0, 0), new Vector2(start - end, 0), new Vector2(start - end, rise)]);
+  k.add(
+    STONE,
+    new ExtrudeGeometry(wedge, { depth: width - 0.04, bevelEnabled: false }),
+    new Matrix4().makeRotationY(Math.PI / 2).setPosition(0.02 - edge, 0, start),
+  );
+  solid(k, 0, 0, (start + end) / 2, width - 0.04, 0.08, start - end);
+  ramp(...k.world(0, 0.07, start), ...k.world(0, rise, end), edge);
+  // the landing
+  k.box(STONE, 0, 0, (end + back) / 2, width, rise, end - back);
+  solid(k, 0, 0, (end + back) / 2, width, rise, end - back);
+}
+
 export function mainBuilding(k: GeometryBuilder) {
   // ground-floor rooms, either side of an entrance hall as wide as all three arches
   block(k, [-39, -HALL, -9.4, 0], 0, G, true);
@@ -267,44 +310,8 @@ export function mainBuilding(k: GeometryBuilder) {
   }
   block(k, [-39, 39, -62, rear], 0, TOP, false);
   block(k, [-inner, inner, rear, court1], 0, TOP + 2.4, false); // Loke Yew Hall
-  // A stairwell interrupts the first-floor slab. Keep two clear paths around
-  // it to the courtyard arcades, including for the chapter one approach.
-  const width = 4.6;
-  const rise = 3.6;
-  const start = -4.4;
-  const end = court1 + 1.8;
-  k.box({ mat: 'tile' }, 0, 0.02, (start + 0.4) / 2, HALL * 2, 0.05, 0.4 - start, 'b');
-  k.box(BRICK, 0, G, start / 2, 9, TOP - G, -start, 'b');
-  solid(k, 0, G, start / 2, 9, TOP - G, -start);
-  k.box(PLASTER, 0, G - 0.25, start / 2, HALL * 2, 0.3, -start);
-  k.box(PLASTER, 0, 8.6, (court1 + start) / 2, 9, TOP - 8.6, start - court1);
-  solid(k, 0, 8.6, (court1 + start) / 2, 9, TOP - 8.6, start - court1);
-  for (const side of [-1, 1]) {
-    const length = start - court1;
-    const z = (start + court1) / 2;
-    const edge = width / 2;
-    const x = ((HALL + edge) / 2) * side;
-    k.box({ mat: 'tile' }, x, 0.02, z, HALL - edge, 0.05, length, 'b');
-    k.box(PLASTER, x, G - 0.25, z, HALL - edge, 0.3, length);
-    k.box(PLASTER, side * (edge + 0.18), G, z, 0.36, 3.1, length);
-    k.box(STONE, side * (edge + 0.2), 0, start, 0.68, 1.45, 0.72);
-    solid(k, side * (edge + 0.2), 0, start, 0.68, 1.45, 0.72);
-    k.box(PLASTER, side * (edge + 0.2), 1.44, start, 0.8, 0.16, 0.82);
-    k.at(side * edge, rise, (end + court1) / 2, Math.PI / 2, () => balustrade(k, -0.9, 0.9, 0, 0));
-  }
-  k.at(0, 0.07, start, 0, () => steps(k, width, rise - 0.07, start - end, STONE));
-  // Fill the wedge below the treads on each side, behind the handrails.
-  const base = new Shape([new Vector2(0, 0), new Vector2(start - end, 0), new Vector2(start - end, rise)]);
-  k.add(
-    STONE,
-    new ExtrudeGeometry(base, { depth: width - 0.04, bevelEnabled: false }),
-    new Matrix4().makeRotationY(Math.PI / 2).setPosition(0.02 - width / 2, 0, start),
-  );
-  solid(k, 0, 0, (start + end) / 2, width - 0.04, 0.08, start - end);
-  ramp(...k.world(0, 0.07, start), ...k.world(0, rise, end), width / 2);
-  k.box(STONE, 0, 0, (end + court1) / 2, width, rise, end - court1);
-  solid(k, 0, 0, (end + court1) / 2, width, rise, end - court1);
-  k.at(0, rise, court1, 0, () => {
+  hallStairs(k, court1);
+  k.at(0, STAIRS.rise, court1, 0, () => {
     const oak = paint('#4a2413', 0.45);
     const panel = paint('#3a1b0e', 0.5);
     const brass = paint('#c9a24a', 0.3, 0.8);
