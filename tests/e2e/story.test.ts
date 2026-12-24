@@ -109,7 +109,7 @@ test('the finale offers its choice and reaches an ending', async ({ page, play }
   await play.skipScenes();
   await page.getByRole('button', { name: '交畀何督察' }).click();
   await play.skipScenes();
-  await expect(page.getByRole('heading', { name: '污點證人' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '控方證人' })).toBeVisible();
   await play.draw('ending');
   await page.getByRole('button', { name: '繼續玩' }).click();
   expect(await play.run(0.2)).toMatchObject({ phase: 'playing', mission: null });

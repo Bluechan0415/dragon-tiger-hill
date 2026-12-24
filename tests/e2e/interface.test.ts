@@ -65,7 +65,7 @@ test('language can be switched mid-game and is remembered', async ({ page, play 
   await page.getByRole('tab', { name: '設定' }).click();
   await page.getByRole('radio', { name: 'English' }).click();
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
-  await expect(page.getByText("Get on Auntie Lin's scooter")).toBeVisible();
+  await expect(page.getByText("Ride Auntie Lin's scooter")).toBeVisible();
   await play.open();
   await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
 });
@@ -77,7 +77,7 @@ test('dialogue moves on with a click anywhere or E, and X skips the rest', async
   await page.mouse.click(300, 200);
   await expect(page.getByText('幫佢畫咗三張通風圖')).toBeVisible();
   await press(page, play, 'KeyE');
-  await expect(page.getByText('佢話今日喺本部大樓庭園搵你')).toBeVisible();
+  await expect(page.getByText('種生菜使乜裝咁多抽風機')).toBeVisible();
   await press(page, play, 'KeyX');
   expect(await play.run(0.1)).toMatchObject({ phase: 'playing' });
 });
@@ -115,10 +115,10 @@ test('keys and frame rate are on screen, and both can be put away', async ({ pag
   await play.open();
   await page.getByRole('button', { name: '操作' }).click();
   await expect(page.getByRole('dialog', { name: '操作' })).toContainText('G');
-  await page.getByRole('button', { name: '閂埋' }).click();
+  await page.getByRole('button', { name: '關閉' }).click();
   await play.start();
   await play.skipScenes();
-  await expect(page.getByText('選單同設定')).toBeVisible();
+  await expect(page.getByText('選單及設定')).toBeVisible();
   await expect(page.getByText('上車', { exact: false }).first()).toBeVisible();
   await page.evaluate(() => {
     window.game.loop();
@@ -128,10 +128,10 @@ test('keys and frame rate are on screen, and both can be put away', async ({ pag
     void window.game.gfx.renderer.setAnimationLoop(null);
   });
   await press(page, play, 'KeyG');
-  await expect(page.getByText('睇按鍵')).toBeVisible();
-  await expect(page.getByText('選單同設定')).toBeVisible();
+  await expect(page.getByText('顯示按鍵')).toBeVisible();
+  await expect(page.getByText('選單及設定')).toBeVisible();
   await press(page, play, 'Escape');
   await page.getByRole('tab', { name: '設定' }).click();
-  await page.getByRole('switch', { name: /FPS/u }).click();
+  await page.getByRole('switch', { name: /幀率/u }).click();
   await expect(page.getByText(/\d+ FPS/u)).toBeHidden();
 });

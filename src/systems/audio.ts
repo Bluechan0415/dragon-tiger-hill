@@ -15,21 +15,21 @@ interface Song {
 const song = (file: string, name: string, by: string): Song => ({ file, name: `${name}, ${by}`, zh: `${name}，${by}` });
 export const STATIONS = [
   {
-    name: 'Neon FM 88.1',
-    zh: '霓虹台 88.1',
+    name: 'Sai Wan FM 88.1',
+    zh: '西環電台 88.1',
     songs: [song('neon-1', 'NIGHTDRIV3R', 'R0B B3RY'), song('neon-2', 'Synthwave House', 'Slampe')],
   },
   {
-    name: 'Rain Check 97.4',
-    zh: '避雨電台 97.4',
+    name: 'Night Watch 97.4',
+    zh: '夜航台 97.4',
     songs: [song('lofi-1', 'Chill Lofi Inspired', 'omfgdude'), song('lofi-2', 'Funky Hip Hop Lofi Jam', 'omfgdude')],
   },
   {
-    name: 'Dragon Boat Radio',
-    zh: '龍舟電台',
+    name: 'Classic Hits 102.3',
+    zh: '經典金曲台 102.3',
     songs: [song('street-1', 'My Street', 'congusbongus'), song('street-2', 'Midnight Drive', 'congusbongus')],
   },
-  { name: 'Radio off', zh: '熄咗收音機', songs: [] },
+  { name: 'Radio off', zh: '收音機關', songs: [] },
 ] satisfies { name: string; zh: string; songs: Song[] }[];
 
 /** What the scene calls for. Anything but `walk` drowns out the car radio. */

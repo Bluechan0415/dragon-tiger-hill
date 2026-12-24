@@ -33,28 +33,28 @@ export const HORIZONTAL: SignDef[] = [
   { zh: '龍記燒臘飯店', en: 'LUNG KEE ROAST', c: '#ffd35a', bg: '#7a1212' },
   { zh: '海味大王', en: 'DRIED SEAFOOD', c: '#7a1010', bg: '#f0c24a' },
   { zh: '港大影印', en: 'THESIS BINDING', c: '#101010', bg: '#ffd91a' },
-  { zh: '麵包西餅', en: 'EGG TART BAKERY', c: '#6a3410', bg: '#ffe9b8' },
+  { zh: '麵包西餅', en: 'BAKERY & CAKE SHOP', c: '#6a3410', bg: '#ffe9b8' },
   { zh: '珍珠奶茶', en: 'BUBBLE TEA', c: '#ffffff', bg: '#7a4bd0' },
   { zh: '洗衣', en: 'LAUNDRY', c: '#ffffff', bg: '#1687c9' },
-  { zh: '便利店', en: 'LATE NIGHT MART', c: '#ffffff', bg: '#0b8a4a' },
-  { zh: '地產', en: 'FLATS FROM $9M', c: '#ffffff', bg: '#d05512' },
+  { zh: '便利店', en: 'CONVENIENCE STORE', c: '#ffffff', bg: '#0b8a4a' },
+  { zh: '地產代理', en: 'PROPERTY AGENCY', c: '#ffffff', bg: '#d05512' },
   { zh: '魚蛋粉', en: 'FISHBALL NOODLE', c: '#fff', bg: '#174b8f' },
   { zh: '藥房', en: 'DISPENSARY', c: '#d01f1f', bg: '#ffffff' },
-  { zh: '花店', en: 'BAUHINIA FLORIST', c: '#ffe4f3', bg: '#a02468' },
+  { zh: '花店', en: 'FLORIST', c: '#ffe4f3', bg: '#a02468' },
   { zh: '車房', en: 'MOTOR REPAIR', c: '#ffe14d', bg: '#23272b' },
-  { zh: '餐廳', en: 'CHA CHAAN TENG', c: '#ffefd2', bg: '#b03a14' },
-  { zh: '唱片', en: 'HARBOUR RECORDS', c: '#6cf5e4', bg: '#1c1433' },
+  { zh: '茶餐廳', en: 'CAFE & RESTAURANT', c: '#ffefd2', bg: '#b03a14' },
+  { zh: '唱片店', en: 'RECORD SHOP', c: '#6cf5e4', bg: '#1c1433' },
 ];
 /** Blue-and-white style plates and one-off boards. */
 const PLATES: SignDef[] = [
-  { zh: '港大站', en: 'HKU STATION', c: '#ffffff', bg: '#1f7a5c' },
+  { zh: '香港大學站', en: 'HKU STATION', c: '#ffffff', bg: '#1f7a5c' },
   { zh: '本部大樓', en: 'Main Building', c: '#f4ecd8', bg: '#3b1f18' },
   { zh: '陸佑堂', en: 'Loke Yew Hall', c: '#f4ecd8', bg: '#3b1f18' },
-  { zh: '前面封路', en: 'ROAD CLOSED · TYPHOON', c: '#111', bg: '#ffb400' },
+  { zh: '前面封路', en: 'ROAD CLOSED AHEAD', c: '#111', bg: '#ffb400' },
   { zh: '山道', en: 'Hill Road', c: '#111', bg: '#f3f3ee' },
   { zh: '克頓道', en: 'Hatton Road', c: '#111', bg: '#f3f3ee' },
-  { zh: '松林炮台', en: 'Pinewood Battery 1905', c: '#f7edd2', bg: '#4a3a24' },
-  { zh: '美術博物館', en: 'University Museum', c: '#f4ecd8', bg: '#3b1f18' },
+  { zh: '松林炮台', en: 'Pinewood Battery', c: '#f7edd2', bg: '#4a3a24' },
+  { zh: '大學美術博物館', en: 'University Museum and Art Gallery', c: '#f4ecd8', bg: '#3b1f18' },
 ];
 const ATLAS = 2048;
 /** Atlas cells: 16 vertical (256×768), 16 horizontal (512×128 in two columns), 8 plates, road legends. */
