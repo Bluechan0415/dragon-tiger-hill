@@ -23,6 +23,20 @@ Lighthouse prints a performance score that is not gated. Build servers have no g
 
 CodeQL also runs, on pushes to `main`, on pull requests and once a week, with the settings in `.github/codeql.yml`. What it finds is listed under Security on GitHub.
 
+## Numbers
+
+The badges in the README come from `bun run coverage`, which CI runs after the tests and publishes with the site, beside `badges/summary.json`.
+
+| Badge          | Meaning                                                                                            |
+| -------------- | -------------------------------------------------------------------------------------------------- |
+| Unit coverage  | Lines of `src/logic` that a unit test runs                                                         |
+| Mutation score | Share of deliberate bugs Stryker plants in `src/logic` that a unit test catches                    |
+| One per folder | Lines of that folder of `src` that a unit test or a Chromium browser test on desktop or phone runs |
+
+Browser coverage says that a line ran, not that anything checked what it did. A line that the minifier folded into another is left out, unless a unit test runs it. Colours: 90 and above bright green, 75 green, 60 yellow-green, 40 yellow, 20 orange, below that red.
+
+To measure here: `bun run build`, then `bun run test`, `bun run test:mutation`, the browser tests with `COVERAGE=1`, and `bun run coverage`. Empty `reports/v8` first.
+
 ## No suppressions
 
 ast-grep rejects disable comments, `@ts-ignore`, skipped or focused tests, double casts, hyphen divider comments, React effects and text typed into components. oxlint also reports unused directives.
