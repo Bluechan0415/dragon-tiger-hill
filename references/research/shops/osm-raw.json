@@ -1,0 +1,6726 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API via overpass-rust v.0.3.6",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-24T10:54:33Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+    {
+      "type": "node",
+      "id": 356671840,
+      "lat": 22.2866001,
+      "lon": 114.1361951,
+      "tags": {
+        "name": "華偉行",
+        "shop": "appliance"
+      }
+    },
+    {
+      "type": "node",
+      "id": 579166058,
+      "lat": 22.2848665,
+      "lon": 114.1411993,
+      "tags": {
+        "addr:country": "HK",
+        "brand": "7-Eleven",
+        "brand:wikidata": "Q259340",
+        "name": "7-Eleven",
+        "name:en": "7-Eleven",
+        "name:zh": "7-11便利店",
+        "shop": "convenience",
+        "source": "Kaart Ground Survey 2017",
+        "website": "https://www.7-eleven.com.hk/",
+        "wheelchair": "limited"
+      }
+    },
+    {
+      "type": "node",
+      "id": 579167930,
+      "lat": 22.284723,
+      "lon": 114.1418465,
+      "tags": {
+        "addr:city": "Sai Ying Pun, Hong Kong",
+        "addr:housenumber": "37-47",
+        "addr:street": "般咸道 Bonham Road",
+        "name": "International by PARKnSHOP",
+        "name:en": "International by PARKnSHOP",
+        "not:brand:wikidata": "Q7138619",
+        "opening_hours": "08:00-22:00",
+        "operator": "PARKnSHOP",
+        "shop": "supermarket",
+        "wheelchair": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 604276469,
+      "lat": 22.2826742,
+      "lon": 114.1391583,
+      "tags": {
+        "amenity": "fast_food",
+        "cuisine": "chinese",
+        "level": "4",
+        "name": "美心Food² Maxim's Food²",
+        "name:en": "Maxim's Food²",
+        "name:zh": "美心Food²",
+        "name:zh-Hans": "美心Food²",
+        "name:zh-Hant": "美心Food²",
+        "opening_hours": "Mo-Su 07:30-21:30",
+        "phone": "+852 2857 5511"
+      }
+    },
+    {
+      "type": "node",
+      "id": 629119552,
+      "lat": 22.2870664,
+      "lon": 114.1430352,
+      "tags": {
+        "addr:housenumber": "263",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "restaurant",
+        "name": "坤記煲仔小菜 Kwun Kee Claypot Specialist",
+        "name:en": "Kwun Kee Claypot Specialist",
+        "name:zh": "坤記煲仔小菜",
+        "opening_hours": "Mo-Sa 11:00-00:30; Su 18:00-00:30"
+      }
+    },
+    {
+      "type": "node",
+      "id": 849359635,
+      "lat": 22.2859972,
+      "lon": 114.1399269,
+      "tags": {
+        "addr:housenumber": "27",
+        "addr:street": "薄扶林道 Pok Fu Lam Road",
+        "amenity": "post_office",
+        "name": "西營盤郵政局 Sai Ying Pun Post Office",
+        "name:en": "Sai Ying Pun Post Office",
+        "name:zh": "西營盤郵政局",
+        "opening_hours": "Mo-Fr 09:30-17:00; Sa 09:30-13:00",
+        "operator": "香港郵政 Hongkong Post",
+        "operator:en": "Hongkong Post",
+        "operator:wikidata": "Q196631",
+        "operator:wikipedia": "zh:香港郵政",
+        "operator:zh": "香港郵政",
+        "ref": "SYP"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1041274225,
+      "lat": 22.286463,
+      "lon": 114.13882,
+      "tags": {
+        "addr:housenumber": "420",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "restaurant",
+        "level": "0",
+        "name": "藍山食坊",
+        "ref:openrice": "31989"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1280317651,
+      "lat": 22.2863827,
+      "lon": 114.1365719,
+      "tags": {
+        "addr:country": "HK",
+        "brand": "7-Eleven",
+        "brand:wikidata": "Q259340",
+        "name": "7-Eleven",
+        "name:en": "7-Eleven",
+        "name:zh": "7-11便利店",
+        "shop": "convenience",
+        "website": "https://www.7-eleven.com.hk/"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1280317772,
+      "lat": 22.2866698,
+      "lon": 114.1366323,
+      "tags": {
+        "amenity": "fast_food",
+        "brand": "大快活 Fairwood",
+        "brand:en": "Fairwood",
+        "brand:wikidata": "Q5430935",
+        "brand:zh": "大快活",
+        "brand:zh-Hans": "大快活",
+        "brand:zh-Hant": "大快活",
+        "cuisine": "cantonese;western",
+        "level": "1",
+        "name": "大快活 Fairwood",
+        "name:en": "Fairwood",
+        "name:zh": "大快活",
+        "name:zh-Hans": "大快活",
+        "name:zh-Hant": "大快活",
+        "takeaway": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1298704926,
+      "lat": 22.2841642,
+      "lon": 114.1437079,
+      "tags": {
+        "addr:housenumber": "62",
+        "addr:street": "般咸道 Bonham Road",
+        "brand": "惠康 Wellcome",
+        "brand:en": "Wellcome",
+        "brand:wikidata": "Q706247",
+        "brand:wikipedia": "zh:惠康",
+        "brand:zh": "惠康",
+        "brand:zh-Hans": "惠康",
+        "brand:zh-Hant": "惠康",
+        "level": "0",
+        "name": "惠康 Wellcome",
+        "name:en": "Wellcome",
+        "name:zh": "惠康",
+        "name:zh-Hans": "惠康",
+        "name:zh-Hant": "惠康",
+        "shop": "supermarket"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1501689538,
+      "lat": 22.28342,
+      "lon": 114.14182,
+      "tags": {
+        "amenity": "restaurant",
+        "cuisine": "japanese",
+        "level": "0",
+        "name": "松本日本料理 Matsumoto",
+        "name:en": "Matsumoto",
+        "name:zh": "松本日本料理",
+        "ref:openrice": "524728",
+        "wheelchair": "limited"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1921996830,
+      "lat": 22.2852184,
+      "lon": 114.1394447,
+      "tags": {
+        "addr:housenumber": "50",
+        "addr:street": "薄扶林道 Pok Fu Lam Road",
+        "addr:street:en": "Pok Fu Lam Road",
+        "addr:street:wikidata": "Q863292",
+        "addr:street:zh": "薄扶林道",
+        "alt_name": "西區牙科診療所 Western Dental Clinic",
+        "alt_name:en": "Western Dental Clinic",
+        "alt_name:zh": "西區牙科診療所",
+        "amenity": "dentist",
+        "healthcare": "clinic",
+        "name": "衞生署西區牙科診所 Department of Health Western Dental Clinic",
+        "name:en": "Department of Health Western Dental Clinic",
+        "name:zh": "衞生署西區牙科診所",
+        "short_name": "西區牙科診所 Western Dental Clinic",
+        "short_name:en": "Western Dental Clinic",
+        "short_name:zh": "西區牙科診所"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1925674003,
+      "lat": 22.2840982,
+      "lon": 114.1330794,
+      "tags": {
+        "addr:city": "Kennedy Town, Central and Western",
+        "addr:housenumber": "91",
+        "addr:street": "薄扶林道 Pok Fu Lam Road",
+        "amenity": "restaurant",
+        "capacity": "120",
+        "cuisine": "chinese",
+        "name": "港大宴會廳"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1925678352,
+      "lat": 22.2831086,
+      "lon": 114.1349751,
+      "tags": {
+        "amenity": "cafe",
+        "cuisine": "coffee_shop;pastry",
+        "delivery": "no",
+        "internet_access": "yes",
+        "internet_access:fee": "no",
+        "level": "0",
+        "name": "Délifrance",
+        "opening_hours": "Mo-Fr 07:30-22:00;Sa-Su,PH 08:00-20:00",
+        "operator": "Délifrance",
+        "outdoor_seating": "yes",
+        "payment:cash": "yes",
+        "payment:ep_octopus": "yes",
+        "phone": "+852 25462121",
+        "smoking": "no",
+        "takeaway": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1925678683,
+      "lat": 22.2830057,
+      "lon": 114.1364905,
+      "tags": {
+        "alt_name": "學生會餐廳 Union Restaurant",
+        "amenity": "restaurant",
+        "cuisine": "chinese",
+        "level": "4",
+        "name": "EAT",
+        "opening_hours": "Mo-Su 07:30-21:30",
+        "operator": "Sodexo",
+        "outdoor_seating": "yes",
+        "payment:cash": "no",
+        "payment:mastercard": "yes",
+        "payment:visa": "yes",
+        "start_date": "2018-09-27"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1925678747,
+      "lat": 22.2819669,
+      "lon": 114.1374162,
+      "tags": {
+        "amenity": "restaurant",
+        "cuisine": "international",
+        "name": "Joseph's",
+        "name:en": "Joseph's"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1926823773,
+      "lat": 22.2838667,
+      "lon": 114.1396208,
+      "tags": {
+        "amenity": "cafe",
+        "brand": "太平洋咖啡 Pacific Coffee",
+        "brand:en": "Pacific Coffee",
+        "brand:wikidata": "Q7122398",
+        "brand:wikipedia": "en:Pacific Coffee",
+        "brand:zh": "太平洋咖啡",
+        "cuisine": "coffee_shop",
+        "level": "0",
+        "name": "太平洋咖啡 Pacific Coffee",
+        "name:en": "Pacific Coffee",
+        "name:zh": "太平洋咖啡",
+        "takeaway": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1926830927,
+      "lat": 22.2835126,
+      "lon": 114.1381132,
+      "tags": {
+        "amenity": "fast_food",
+        "cuisine": "asian",
+        "level": "0",
+        "name": "Mein Bowl",
+        "name:en": "Mein Bowl",
+        "outdoor_seating": "yes",
+        "smoking": "no",
+        "start_date": "2018-11-02",
+        "takeaway": "yes",
+        "wheelchair": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1926836335,
+      "lat": 22.2799798,
+      "lon": 114.1307883,
+      "tags": {
+        "amenity": "restaurant",
+        "capacity": "120",
+        "cuisine": "chinese",
+        "name": "HKU Hill View Restaurant",
+        "name:en": "HKU Hill View Restaurant"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1928260801,
+      "lat": 22.2861675,
+      "lon": 114.1354266,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "bank",
+        "brand": "星展銀行 DBS",
+        "brand:en": "DBS",
+        "brand:wikidata": "Q705417",
+        "brand:zh": "星展銀行",
+        "brand:zh-Hans": "星展银行",
+        "brand:zh-Hant": "星展銀行",
+        "name": "星展銀行 DBS",
+        "name:en": "DBS",
+        "name:zh": "星展銀行",
+        "name:zh-Hans": "星展银行",
+        "name:zh-Hant": "星展銀行",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 1932297114,
+      "lat": 22.2838172,
+      "lon": 114.134177,
+      "tags": {
+        "amenity": "restaurant",
+        "cuisine": "regional",
+        "diet:vegetarian": "only",
+        "level": "0",
+        "name": "一念素食 Bijas Vegetarian",
+        "name:en": "Bijas Vegetarian",
+        "name:zh": "一念素食",
+        "opening_hours": "Mo-Fr 08:00-21:00; PH Sa 11:30-21:00; Su off",
+        "smoking": "no",
+        "wheelchair": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 2037708275,
+      "lat": 22.2865866,
+      "lon": 114.1421147,
+      "tags": {
+        "addr:housenumber": "63-65",
+        "addr:street": "第一街 First Street",
+        "brand": "惠康 Wellcome",
+        "brand:en": "Wellcome",
+        "brand:wikidata": "Q706247",
+        "brand:wikipedia": "zh:惠康",
+        "brand:zh": "惠康",
+        "brand:zh-Hans": "惠康",
+        "brand:zh-Hant": "惠康",
+        "name": "惠康 Wellcome",
+        "name:en": "Wellcome",
+        "name:fa": "سوپرمارکت ولکام",
+        "name:zh": "惠康",
+        "name:zh-Hans": "惠康",
+        "name:zh-Hant": "惠康",
+        "operator": "Wellcome",
+        "shop": "supermarket"
+      }
+    },
+    {
+      "type": "node",
+      "id": 2037708276,
+      "lat": 22.286676,
+      "lon": 114.142163,
+      "tags": {
+        "amenity": "fast_food",
+        "brand": "大家樂 Café de Coral",
+        "brand:en": "Café de Coral",
+        "brand:wikidata": "Q16241484",
+        "brand:wikipedia": "en:Café de Coral (restaurant)",
+        "brand:zh": "大家樂",
+        "brand:zh-Hans": "大家乐",
+        "brand:zh-Hant": "大家樂",
+        "cuisine": "cantonese;western",
+        "name": "大家樂 Café de Coral",
+        "name:en": "Café de Coral",
+        "name:zh": "大家樂",
+        "name:zh-Hans": "大家乐",
+        "name:zh-Hant": "大家樂",
+        "takeaway": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 2037708346,
+      "lat": 22.2869932,
+      "lon": 114.142883,
+      "tags": {
+        "amenity": "fast_food",
+        "brand": "麥當勞 McDonald's",
+        "brand:en": "McDonald's",
+        "brand:wikidata": "Q38076",
+        "brand:wikipedia": "zh:麦当劳",
+        "brand:zh": "麥當勞",
+        "brand:zh-Hans": "麦当劳",
+        "brand:zh-Hant": "麥當勞",
+        "cuisine": "burger",
+        "name": "麥當勞 McDonald's",
+        "name:en": "McDonald's",
+        "name:zh": "麥當勞",
+        "name:zh-Hans": "麦当劳",
+        "name:zh-Hant": "麥當勞",
+        "takeaway": "yes",
+        "wheelchair": "no"
+      }
+    },
+    {
+      "type": "node",
+      "id": 2092498560,
+      "lat": 22.2878981,
+      "lon": 114.1445921,
+      "tags": {
+        "addr:city": "Hong Kong",
+        "addr:housenumber": "125",
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "brand": "7-Eleven",
+        "brand:wikidata": "Q259340",
+        "brand:wikipedia": "en:7-Eleven",
+        "name": "7-Eleven",
+        "opening_hours": "24/7",
+        "shop": "convenience",
+        "website": "https://www.7-eleven.com.hk/"
+      }
+    },
+    {
+      "type": "node",
+      "id": 2092498567,
+      "lat": 22.2878931,
+      "lon": 114.1447691,
+      "tags": {
+        "amenity": "bank",
+        "brand": "中國銀行 Bank of China",
+        "brand:en": "Bank of China",
+        "brand:wikidata": "Q790068",
+        "brand:wikipedia": "en:Bank of China",
+        "brand:zh": "中國銀行（香港）",
+        "brand:zh-Hans": "中国银行（香港）",
+        "brand:zh-Hant": "中國銀行（香港）",
+        "name": "中國銀行（香港） Bank of China (Hong Kong)",
+        "name:en": "Bank of China (Hong Kong)",
+        "name:zh": "中國銀行（香港）",
+        "name:zh-Hans": "中国银行（香港）",
+        "name:zh-Hant": "中國銀行（香港）"
+      }
+    },
+    {
+      "type": "node",
+      "id": 2523472018,
+      "lat": 22.2856439,
+      "lon": 114.1404998,
+      "tags": {
+        "brand": "华润万家",
+        "brand:en": "Vanguard",
+        "brand:wikidata": "Q5099892",
+        "brand:zh": "华润万家",
+        "name": "华润万家",
+        "name:en": "Vanguard",
+        "name:zh": "华润万家",
+        "shop": "supermarket"
+      }
+    },
+    {
+      "type": "node",
+      "id": 2653342426,
+      "lat": 22.2842409,
+      "lon": 114.142371,
+      "tags": {
+        "amenity": "cafe",
+        "brand": "星巴克 Starbucks",
+        "brand:en": "Starbucks",
+        "brand:wikidata": "Q37158",
+        "brand:zh": "星巴克",
+        "cuisine": "coffee_shop",
+        "internet_access": "wlan",
+        "name": "星巴克 Starbucks",
+        "name:en": "Starbucks",
+        "name:zh": "星巴克",
+        "takeaway": "yes",
+        "website": "https://www.starbucks.com.hk/"
+      }
+    },
+    {
+      "type": "node",
+      "id": 2653343439,
+      "lat": 22.2843881,
+      "lon": 114.1419623,
+      "tags": {
+        "amenity": "restaurant",
+        "brand": "必勝客 Pizza Hut",
+        "brand:en": "Pizza Hut",
+        "brand:wikidata": "Q191615",
+        "brand:zh": "必勝客",
+        "brand:zh-Hans": "必胜客",
+        "brand:zh-Hant": "必勝客",
+        "capacity": "0",
+        "cuisine": "pizza",
+        "name": "必勝客 Pizza Hut",
+        "name:en": "Pizza Hut",
+        "name:zh": "必勝客",
+        "name:zh-Hans": "必胜客",
+        "name:zh-Hant": "必勝客",
+        "website": "https://www.pizzahut.com.hk/"
+      }
+    },
+    {
+      "type": "node",
+      "id": 2657774666,
+      "lat": 22.2864038,
+      "lon": 114.136452,
+      "tags": {
+        "amenity": "restaurant",
+        "capacity": "20",
+        "cuisine": "japanese"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3125709386,
+      "lat": 22.2863218,
+      "lon": 114.1337245,
+      "tags": {
+        "addr:housenumber": "562-566",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "brand": "惠康 Wellcome",
+        "brand:en": "Wellcome",
+        "brand:wikidata": "Q706247",
+        "brand:wikipedia": "zh:惠康",
+        "brand:zh": "惠康",
+        "brand:zh-Hans": "惠康",
+        "brand:zh-Hant": "惠康",
+        "name": "惠康 Wellcome",
+        "name:en": "Wellcome",
+        "name:zh": "惠康",
+        "name:zh-Hans": "惠康",
+        "name:zh-Hant": "惠康",
+        "shop": "supermarket"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3125709389,
+      "lat": 22.2877889,
+      "lon": 114.1414186,
+      "tags": {
+        "addr:housenumber": "260-264",
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "branch": "正德大廈 Wellcome   Ching Tak Building",
+        "brand": "惠康 Wellcome",
+        "brand:en": "Wellcome",
+        "brand:wikidata": "Q706247",
+        "brand:zh": "惠康",
+        "brand:zh-Hans": "惠康",
+        "brand:zh-Hant": "惠康",
+        "name": "惠康 Wellcome",
+        "name:en": "Wellcome",
+        "name:zh": "惠康",
+        "name:zh-Hans": "惠康",
+        "name:zh-Hant": "惠康",
+        "shop": "supermarket"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3125709391,
+      "lat": 22.2849485,
+      "lon": 114.1332927,
+      "tags": {
+        "addr:housenumber": "8",
+        "addr:street": "卑路乍街 Belcher's Street",
+        "addr:street:en": "Belcher's Street",
+        "addr:street:wikidata": "Q4882048",
+        "addr:street:zh": "卑路乍街",
+        "brand": "惠康 Wellcome",
+        "brand:en": "Wellcome",
+        "brand:wikidata": "Q706247",
+        "brand:zh": "惠康",
+        "brand:zh-Hans": "惠康",
+        "brand:zh-Hant": "惠康",
+        "name": "惠康 Wellcome",
+        "name:en": "Wellcome",
+        "name:zh": "惠康",
+        "name:zh-Hans": "惠康",
+        "name:zh-Hant": "惠康",
+        "shop": "supermarket"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3141194046,
+      "lat": 22.286412,
+      "lon": 114.1333173,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "林品珍茶行",
+        "shop": "tea"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3141194051,
+      "lat": 22.2868983,
+      "lon": 114.1363146,
+      "tags": {
+        "name": "名店廣場 Top-hit Plaza",
+        "name:en": "Top-hit Plaza",
+        "name:zh": "名店廣場",
+        "shop": "mall"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3276856747,
+      "lat": 22.2838062,
+      "lon": 114.1304409,
+      "tags": {
+        "name": "南海商場 Nan Hai Plaza",
+        "name:en": "Nan Hai Plaza",
+        "name:zh": "南海商場",
+        "shop": "mall"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3276856752,
+      "lat": 22.285881,
+      "lon": 114.1356798,
+      "tags": {
+        "amenity": "fast_food",
+        "name": "唐記包點 Tong Kee Bao Dim",
+        "name:en": "Tong Kee Bao Dim",
+        "name:zh": "唐記包點",
+        "takeaway": "only"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3276860389,
+      "lat": 22.2843412,
+      "lon": 114.1312976,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "level": "0",
+        "name": "旬屋 Shun Ya",
+        "name:en": "Shun Ya",
+        "name:zh": "旬屋",
+        "name:zh-Hans": "旬屋",
+        "name:zh-Hant": "旬屋",
+        "shop": "supermarket"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3296355750,
+      "lat": 22.286735,
+      "lon": 114.1398234,
+      "tags": {
+        "name": "愛寵店 My Dear Pet Shop",
+        "name:en": "My Dear Pet Shop",
+        "name:zh": "愛寵店",
+        "shop": "pet"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3296355752,
+      "lat": 22.2868933,
+      "lon": 114.1403778,
+      "tags": {
+        "amenity": "clinic",
+        "healthcare": "clinic",
+        "name": "趙醒楠跌打館 Chiu Sing Nam Clinic",
+        "name:en": "Chiu Sing Nam Clinic",
+        "name:zh": "趙醒楠跌打館"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3296355756,
+      "lat": 22.2870946,
+      "lon": 114.1379673,
+      "tags": {
+        "addr:housenumber": "350",
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "brand": "萬寧 Mannings",
+        "brand:en": "Mannings",
+        "brand:wikidata": "Q13646560",
+        "brand:wikipedia": "zh:萬寧 (零售商)",
+        "brand:zh": "萬寧",
+        "brand:zh-Hans": "万宁",
+        "brand:zh-Hant": "萬寧",
+        "name": "萬寧 Mannings",
+        "name:en": "Mannings",
+        "name:zh": "萬寧",
+        "name:zh-Hans": "万宁",
+        "name:zh-Hant": "萬寧",
+        "shop": "chemist"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3296360044,
+      "lat": 22.286458,
+      "lon": 114.13879,
+      "tags": {
+        "addr:housenumber": "420-424",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "addr:unit": "B",
+        "amenity": "restaurant",
+        "level": "0",
+        "name": "書湘門第 Cafe Hunan",
+        "name:en": "Cafe Hunan",
+        "name:zh": "書湘門第",
+        "ref:openrice": "121262"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3493469174,
+      "lat": 22.2880194,
+      "lon": 114.1391168,
+      "tags": {
+        "amenity": "restaurant",
+        "name": "茶餐A",
+        "name:zh": "茶餐A",
+        "name:zh-Hans": "茶餐A",
+        "name:zh-Hant": "茶餐A"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3727065823,
+      "lat": 22.2865544,
+      "lon": 114.1401723,
+      "tags": {
+        "addr:housenumber": "11",
+        "addr:street": "薄扶林道 Pok Fu Lam Road",
+        "addr:street:en": "Pok Fu Lam Road",
+        "addr:street:wikidata": "Q863292",
+        "addr:street:zh": "薄扶林道",
+        "amenity": "restaurant",
+        "name": "Saam Hui Yaat",
+        "opening_hours": "Mo-Su 06:30-14:30",
+        "phone": "+852 2547 3917"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3729526134,
+      "lat": 22.2861729,
+      "lon": 114.1397284,
+      "tags": {
+        "addr:housenumber": "124",
+        "addr:street": "第二街 Second Street",
+        "amenity": "restaurant",
+        "name": "Thai Ná",
+        "opening_hours": "Mo-Su 12:00-15:00",
+        "phone": "28032331",
+        "website": "www.thai-na.com.hk"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3937121772,
+      "lat": 22.2826415,
+      "lon": 114.1391599,
+      "tags": {
+        "shop": "supermarket"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3937121773,
+      "lat": 22.2832776,
+      "lon": 114.1347715,
+      "tags": {
+        "amenity": "bank",
+        "atm": "yes",
+        "brand": "東亞銀行 The Bank of East Asia",
+        "level": "0",
+        "name": "東亞銀行香港大學分行 The Bank of East Asia HKU Branch",
+        "name:en": "The Bank of East Asia HKU Branch",
+        "name:zh": "東亞銀行香港大學分行",
+        "opening_hours": "Mo-Fr 09:00-17:00; Sa Su PH off",
+        "operator": "東亞銀行 The Bank of East Asia",
+        "wheelchair": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3937121774,
+      "lat": 22.2827967,
+      "lon": 114.1366672,
+      "tags": {
+        "amenity": "atm",
+        "cash_in": "no",
+        "drive_through": "no",
+        "opening_hours": "24/7",
+        "operator": "中國銀行 The Bank of China"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3937121775,
+      "lat": 22.2825216,
+      "lon": 114.1380146,
+      "tags": {
+        "amenity": "bank",
+        "brand": "香港上海滙豐銀行 HSBC",
+        "brand:en": "HSBC",
+        "brand:wikidata": "Q190464",
+        "brand:zh": "香港上海滙豐銀行",
+        "brand:zh-Hans": "香港上海汇丰银行",
+        "brand:zh-Hant": "香港上海滙豐銀行",
+        "name": "滙豐銀行 HSBC",
+        "name:en": "HSBC",
+        "name:zh": "滙豐銀行",
+        "name:zh-Hans": "汇丰银行",
+        "name:zh-Hant": "滙豐銀行"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3955302518,
+      "lat": 22.2851936,
+      "lon": 114.1424471,
+      "tags": {
+        "addr:city": "Sai Ying Pun, Hong Kong",
+        "addr:housenumber": "43",
+        "addr:street": "高街 High Street",
+        "amenity": "restaurant",
+        "cuisine": "pizza",
+        "name": "Pizzeria Italia",
+        "takeaway": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4116132389,
+      "lat": 22.2869002,
+      "lon": 114.1356634,
+      "tags": {
+        "amenity": "fast_food",
+        "brand": "大快活 Fairwood",
+        "brand:en": "Fairwood",
+        "brand:wikidata": "Q5430935",
+        "brand:wikipedia": "zh:大快活",
+        "brand:zh": "大快活",
+        "brand:zh-Hans": "大快活",
+        "brand:zh-Hant": "大快活",
+        "cuisine": "cantonese;western",
+        "level": "1",
+        "name": "大快活 Fairwood",
+        "name:en": "Fairwood",
+        "name:zh": "大快活",
+        "name:zh-Hans": "大快活",
+        "name:zh-Hant": "大快活",
+        "takeaway": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4116132390,
+      "lat": 22.2880755,
+      "lon": 114.1407118,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "brand": "百佳超級市場 PARKnSHOP",
+        "brand:en": "PARKnSHOP",
+        "brand:wikidata": "Q7138619",
+        "brand:wikipedia": "zh:百佳超級市場",
+        "brand:zh": "百佳超級市場",
+        "brand:zh-Hans": "百佳超級市場",
+        "brand:zh-Hant": "百佳超级市场",
+        "name": "百佳 PARKnSHOP",
+        "name:en": "PARKnSHOP",
+        "name:zh": "百佳",
+        "name:zh-Hans": "百佳",
+        "name:zh-Hant": "百佳",
+        "shop": "supermarket",
+        "source": "Kaart Ground Survey 2017",
+        "wheelchair": "limited"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4116132392,
+      "lat": 22.2872913,
+      "lon": 114.138711,
+      "tags": {
+        "addr:country": "HK",
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "brand": "7-Eleven",
+        "brand:wikidata": "Q259340",
+        "brand:wikipedia": "en:7-Eleven",
+        "level": "0",
+        "name": "7-Eleven",
+        "name:en": "7-Eleven",
+        "name:zh": "7-11便利店",
+        "shop": "convenience",
+        "source": "Kaart Ground Survey 2017",
+        "website": "https://www.7-eleven.com.hk/"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4128170388,
+      "lat": 22.2862923,
+      "lon": 114.1426508,
+      "tags": {
+        "addr:housenumber": "8",
+        "addr:street": "第一街 First Street",
+        "brand": "Market Place by Jasons",
+        "brand:en": "Market Place by Jasons",
+        "brand:wikidata": "Q6770713",
+        "name": "Market Place by Jasons",
+        "name:en": "Market Place by Jasons",
+        "opening_hours": "Mo-Su,PH 08:00-22:00",
+        "operator": "Market Place by Jasons",
+        "shop": "supermarket"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4135501550,
+      "lat": 22.2851062,
+      "lon": 114.1416931,
+      "tags": {
+        "addr:city": "Sai Ying Pun, Hong Kong",
+        "addr:housenumber": "48-78",
+        "addr:street": "高街 High Street",
+        "amenity": "restaurant",
+        "name": "High Street Grill",
+        "opening_hours": "08:00-00:00",
+        "website": "http://www.casteloconcepts.com/our-venues/high-street-grill/high-street-grill"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4135506017,
+      "lat": 22.285038,
+      "lon": 114.1419927,
+      "tags": {
+        "amenity": "restaurant",
+        "name": "Ollies Cafe & Restaurant",
+        "website": "https://www.facebook.com/ollieshongkong/"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4214819189,
+      "lat": 22.2861987,
+      "lon": 114.1345286,
+      "tags": {
+        "addr:housenumber": "526",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "restaurant",
+        "name": "Lin Heung Tea House",
+        "name:zh": "蓮香樓"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4236919992,
+      "lat": 22.28307,
+      "lon": 114.137955,
+      "tags": {
+        "amenity": "cafe",
+        "brand": "星巴克 Starbucks",
+        "brand:en": "Starbucks",
+        "brand:wikidata": "Q37158",
+        "brand:wikipedia": "en:Starbucks",
+        "brand:zh": "星巴克",
+        "cuisine": "coffee_shop",
+        "internet_access": "wlan",
+        "name": "星巴克 Starbucks",
+        "name:en": "Starbucks",
+        "name:zh": "星巴克",
+        "official_name": "Starbucks Coffee",
+        "opening_hours": "Mo-Fr 07:30-22:00; Sa 07:30-19:00; Su,SH 10:00-19:00",
+        "takeaway": "yes",
+        "website": "https://www.starbucks.com/"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4397222334,
+      "lat": 22.2850335,
+      "lon": 114.142125,
+      "tags": {
+        "addr:street": "高街 High Street",
+        "amenity": "restaurant",
+        "name": "Metropolitan"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4416529189,
+      "lat": 22.2869503,
+      "lon": 114.1388286,
+      "tags": {
+        "addr:housenumber": "1C-1K",
+        "addr:street": "水街 Water Street",
+        "amenity": "restaurant",
+        "name": "周記點心",
+        "name:en": "Chau Kee",
+        "name:zh": "周記點心",
+        "opening_hours": "Tu-Su 08:00-18:00",
+        "phone": "+852 2559 2389"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4478902310,
+      "lat": 22.2880381,
+      "lon": 114.1415018,
+      "tags": {
+        "addr:housenumber": "247",
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "restaurant",
+        "description": "Vietnamese Food",
+        "name": "Soo Viet",
+        "opening_hours": "Mo-Su 11:30-22:00",
+        "website": "sooviet-hk.com"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4478903789,
+      "lat": 22.288037,
+      "lon": 114.1415829,
+      "tags": {
+        "addr:housenumber": "239",
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "restaurant",
+        "description": "Chinese Dim Sum",
+        "name": "New Hing Dim Sum"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4682290490,
+      "lat": 22.2862824,
+      "lon": 114.1397346,
+      "tags": {
+        "amenity": "bar",
+        "name:en": "Ping Pong 129"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4739962060,
+      "lat": 22.288017,
+      "lon": 114.14428,
+      "tags": {
+        "addr:housenumber": "118",
+        "addr:street": "干諾道西 Connaught Road West",
+        "addr:unit": "6-8",
+        "level": "0",
+        "name": "香港賽馬會 The Hong Kong Jockey Club",
+        "name:en": "The Hong Kong Jockey Club",
+        "name:zh": "香港賽馬會",
+        "operator": "香港賽馬會 The Hong Kong Jockey Club",
+        "operator:en": "The Hong Kong Jockey Club",
+        "operator:short": "HKJC",
+        "operator:wikidata": "Q1262858",
+        "operator:wikipedia": "zh:香港賽馬會",
+        "operator:zh": "香港賽馬會",
+        "shop": "bookmaker",
+        "website": "https://www.hkjc.com/"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4757165430,
+      "lat": 22.2872604,
+      "lon": 114.1385887,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "cafe",
+        "brand": "星巴克 Starbucks",
+        "brand:en": "Starbucks",
+        "brand:wikidata": "Q37158",
+        "brand:zh": "星巴克",
+        "cuisine": "coffee_shop",
+        "name": "星巴克 Starbucks",
+        "name:en": "Starbucks",
+        "name:zh": "星巴克",
+        "source": "Kaart Ground Survey 2017",
+        "takeaway": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4795303721,
+      "lat": 22.2867931,
+      "lon": 114.1430256,
+      "tags": {
+        "amenity": "restaurant",
+        "name": "正斗滷鵝"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4811637924,
+      "lat": 22.2855972,
+      "lon": 114.1345419,
+      "tags": {
+        "addr:housenumber": "8號",
+        "addr:street": "南里 South Lane",
+        "amenity": "cafe",
+        "name": "Cobohouse by 2am",
+        "name:en": "Cobohouse by 2am",
+        "name:zh": "Cobohouse by 2am",
+        "opening_hours": "Mo-Fr 12:00-15:00, 18:00-00:00; Sa-Su 12:00-00:00"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4816601736,
+      "lat": 22.28827,
+      "lon": 114.14282,
+      "tags": {
+        "addr:city": "Sai Ying Pun, Hong Kong",
+        "addr:country": "HK",
+        "addr:housenumber": "148",
+        "addr:street": "干諾道西 Connaught Road West",
+        "name": "Hamilton & Spill Ltd",
+        "shop": "furniture"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4824631221,
+      "lat": 22.2851186,
+      "lon": 114.1411968,
+      "tags": {
+        "addr:housenumber": "48-78號12號舖",
+        "addr:street": "高街 High Street",
+        "amenity": "cafe",
+        "name": "十字冰室",
+        "name:en": "Cross Cafe",
+        "name:zh": "十字冰室",
+        "opening_hours": "Mo-Su 07:15-18:15"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848280339,
+      "lat": 22.2841262,
+      "lon": 114.1439644,
+      "tags": {
+        "addr:housenumber": "56",
+        "addr:street": "般咸道 Bonham Road",
+        "name": "大業汽車 Tai Yip Motors",
+        "name:en": "Tai Yip Motors",
+        "name:zh": "大業汽車",
+        "shop": "car_repair"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848280344,
+      "lat": 22.2841712,
+      "lon": 114.1432625,
+      "tags": {
+        "shop": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848280349,
+      "lat": 22.2842025,
+      "lon": 114.1431488,
+      "tags": {
+        "name": "Organic Oasis",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848280350,
+      "lat": 22.2842118,
+      "lon": 114.14311,
+      "tags": {
+        "name": "Lavande",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848280355,
+      "lat": 22.2842187,
+      "lon": 114.1430724,
+      "tags": {
+        "name": "Ingrid Millet",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848280356,
+      "lat": 22.2842292,
+      "lon": 114.1430288,
+      "tags": {
+        "amenity": "cafe",
+        "name": "Pesto Cafe",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848332867,
+      "lat": 22.2856501,
+      "lon": 114.139398,
+      "tags": {
+        "addr:street": "第三街 Third Street",
+        "name": "Hair Terminal",
+        "shop": "beauty",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848332868,
+      "lat": 22.2856694,
+      "lon": 114.1399031,
+      "tags": {
+        "addr:street": "第三街 Third Street",
+        "name": "Galaxy Realty",
+        "office": "estate_agent",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848332869,
+      "lat": 22.2856624,
+      "lon": 114.1402713,
+      "tags": {
+        "addr:street": "第三街 Third Street",
+        "name": "Potato Head",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848332870,
+      "lat": 22.2856697,
+      "lon": 114.1406894,
+      "tags": {
+        "addr:street": "西邊街 Western Street",
+        "name": "Panda Music Zone",
+        "shop": "music",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848332871,
+      "lat": 22.2856447,
+      "lon": 114.1406894,
+      "tags": {
+        "addr:street": "西邊街 Western Street",
+        "name": "Eat My Cakes",
+        "shop": "bakery",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848332872,
+      "lat": 22.2856205,
+      "lon": 114.1406894,
+      "tags": {
+        "addr:street": "西邊街 Western Street",
+        "amenity": "restaurant",
+        "name": "La Terrazza Pizzería",
+        "phone": "2517 1555",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848346603,
+      "lat": 22.2858117,
+      "lon": 114.139729,
+      "tags": {
+        "addr:street": "第三街 Third Street",
+        "amenity": "restaurant",
+        "name": "BBQ"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848346604,
+      "lat": 22.2856794,
+      "lon": 114.1400889,
+      "tags": {
+        "addr:street": "第三街 Third Street",
+        "amenity": "restaurant",
+        "name": "Shop 9",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848346605,
+      "lat": 22.2857539,
+      "lon": 114.1402885,
+      "tags": {
+        "addr:street": "第三街 Third Street",
+        "name": "Care Optometric Centre",
+        "shop": "optician",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848346606,
+      "lat": 22.2857528,
+      "lon": 114.1404531,
+      "tags": {
+        "name": "Sage World (Sai Ying Pun)",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848346607,
+      "lat": 22.2857536,
+      "lon": 114.1405212,
+      "tags": {
+        "addr:street": "第三街 Third Street",
+        "name": "El Fishawy",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848361589,
+      "lat": 22.284822,
+      "lon": 114.1410936,
+      "tags": {
+        "addr:street": "般咸道 Bonham Road",
+        "amenity": "pharmacy",
+        "brand": "萬寧 Mannings",
+        "brand:en": "Mannings",
+        "brand:wikidata": "Q13646560",
+        "brand:wikipedia": "zh:萬寧 (零售商)",
+        "brand:zh": "萬寧",
+        "brand:zh-Hans": "万宁",
+        "brand:zh-Hant": "萬寧",
+        "healthcare": "pharmacy",
+        "name": "萬寧 Mannings",
+        "name:en": "Mannings",
+        "name:zh": "萬寧",
+        "name:zh-Hans": "万宁",
+        "name:zh-Hant": "萬寧",
+        "shop": "chemist",
+        "source": "Kaart Ground Survey 2017",
+        "wheelchair": "limited"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848361595,
+      "lat": 22.2848537,
+      "lon": 114.1414146,
+      "tags": {
+        "addr:street": "般咸道 Bonham Road",
+        "brand": "中原地產 Centaline Property",
+        "brand:en": "Centaline Property",
+        "brand:wikidata": "Q5058993",
+        "brand:wikipedia": "zh:中原地產",
+        "brand:zh": "中原地產",
+        "name": "中原地產 Centaline Property",
+        "name:en": "Centaline Property",
+        "name:zh": "中原地產",
+        "office": "estate_agent",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848432326,
+      "lat": 22.2857799,
+      "lon": 114.1387729,
+      "tags": {
+        "addr:country": "HK",
+        "addr:street": "第三街 Third Street",
+        "brand": "7-Eleven",
+        "brand:wikidata": "Q259340",
+        "brand:wikipedia": "en:7-Eleven",
+        "name": "7-Eleven",
+        "name:en": "7-Eleven",
+        "name:zh": "7-11便利店",
+        "shop": "convenience",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848464998,
+      "lat": 22.2870579,
+      "lon": 114.1409671,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "Vaily Beauty",
+        "shop": "beauty",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848464999,
+      "lat": 22.28706,
+      "lon": 114.1409329,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "Mou Sun Property",
+        "office": "estate_agent",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848465000,
+      "lat": 22.2868509,
+      "lon": 114.1403768,
+      "tags": {
+        "addr:street": "薄扶林道 Pok Fu Lam Road",
+        "name": "Mayce Cut",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848465001,
+      "lat": 22.2856466,
+      "lon": 114.1399192,
+      "tags": {
+        "addr:street": "薄扶林道 Pok Fu Lam Road",
+        "name": "Look",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848465002,
+      "lat": 22.285574,
+      "lon": 114.1399014,
+      "tags": {
+        "addr:street": "薄扶林道 Pok Fu Lam Road",
+        "name": "Tea Time",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017",
+        "website": "https://www.ttshop.com.hk/"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848465003,
+      "lat": 22.2850545,
+      "lon": 114.1389028,
+      "tags": {
+        "addr:street": "薄扶林道 Pok Fu Lam Road",
+        "name": "Yan Ngai",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4848465004,
+      "lat": 22.2850653,
+      "lon": 114.1388718,
+      "tags": {
+        "addr:street": "薄扶林道 Pok Fu Lam Road",
+        "name": "Paper Max Corp.",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4849846778,
+      "lat": 22.2857477,
+      "lon": 114.1384228,
+      "tags": {
+        "addr:street": "第三街 Third Street",
+        "amenity": "veterinary",
+        "name": "Biorecovery Veterinary Clinic",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4849846779,
+      "lat": 22.2857809,
+      "lon": 114.1388662,
+      "tags": {
+        "addr:street": "第三街 Third Street",
+        "name": "Perfect Property",
+        "office": "estate_agent",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4850179780,
+      "lat": 22.2868841,
+      "lon": 114.1408964,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "dentist",
+        "healthcare": "dentist",
+        "name": "李祖恩牙科醫生 Dr. Li Joe Yan Joe, Dental Surgeon",
+        "name:en": "Dr. Li Joe Yan Joe, Dental Surgeon",
+        "name:zh": "李祖恩牙科醫生",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4850179785,
+      "lat": 22.2861744,
+      "lon": 114.1402706,
+      "tags": {
+        "addr:street": "第二街 Second Street",
+        "name": "LN Coffee",
+        "shop": "coffee",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4850187710,
+      "lat": 22.2859449,
+      "lon": 114.1383998,
+      "tags": {
+        "addr:street": "第三街 Third Street",
+        "name": "The Groomers Centre",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4850518894,
+      "lat": 22.287479,
+      "lon": 114.1424024,
+      "tags": {
+        "addr:street": "正街 Centre Street",
+        "name": "華昌堂中西藥業 WCT Medicine",
+        "name:en": "WCT Medicine",
+        "name:zh": "華昌堂中西藥業",
+        "shop": "chemist"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4850518903,
+      "lat": 22.2869963,
+      "lon": 114.1422394,
+      "tags": {
+        "addr:city": "Hong Kong",
+        "addr:district": "Sai Ying Pun",
+        "addr:housenumber": "301",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "restaurant",
+        "cuisine": "burger;western",
+        "name": "Electric Ave",
+        "opening_hours": "Mo-Tu 17:00 - 23:00; Wo-Fr 17:00 - 02:00; Sa 12:00 - 02:00; Su 12:00 - 23:00",
+        "phone": "+852 2858 8883",
+        "source": "local knowledge",
+        "takeaway": "yes",
+        "website": "https://www.facebook.com/electricavehk/"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4850518909,
+      "lat": 22.2873395,
+      "lon": 114.143822,
+      "tags": {
+        "addr:street": "東邊街 Eastern Street",
+        "name": "Shun Yuen Trading Co.",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4850555690,
+      "lat": 22.286818,
+      "lon": 114.1426785,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "Ninoen",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862057447,
+      "lat": 22.2867158,
+      "lon": 114.1355086,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "COMEBUYTEA",
+        "shop": "beverages",
+        "takeaway": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862057448,
+      "lat": 22.2866848,
+      "lon": 114.1356334,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "restaurant",
+        "name": "Super Farm"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862057450,
+      "lat": 22.286677,
+      "lon": 114.1364691,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "restaurant",
+        "name": "好螺記 Ho Lo Kee",
+        "name:en": "Ho Lo Kee",
+        "name:zh": "好螺記"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862057451,
+      "lat": 22.2867094,
+      "lon": 114.1367159,
+      "tags": {
+        "addr:country": "HK",
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "healthcare": "alternative",
+        "healthcare:speciality": "traditional_chinese_medicine",
+        "name": "和順堂中醫診所"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862057452,
+      "lat": 22.2867818,
+      "lon": 114.1368843,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "brand": "豐澤 Fortress",
+        "brand:en": "Fortress",
+        "brand:wikidata": "Q15904138",
+        "brand:wikipedia": "zh:豐澤電器",
+        "brand:zh": "豐澤",
+        "name": "豐澤 Fortress",
+        "name:en": "Fortress",
+        "name:zh": "豐澤",
+        "shop": "electronics"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862057453,
+      "lat": 22.2867987,
+      "lon": 114.1369354,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "brand": "屈臣氏 Watsons",
+        "brand:en": "Watsons",
+        "brand:wikidata": "Q7974785",
+        "brand:wikipedia": "zh:屈臣氏個人護理店",
+        "brand:zh": "屈臣氏",
+        "brand:zh-Hans": "屈臣氏",
+        "brand:zh-Hant": "屈臣氏",
+        "name": "屈臣氏 Watsons",
+        "name:en": "Watsons",
+        "name:zh": "屈臣氏",
+        "name:zh-Hans": "屈臣氏",
+        "name:zh-Hant": "屈臣氏",
+        "shop": "chemist"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862057455,
+      "lat": 22.2868897,
+      "lon": 114.1372533,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "Beauty Life",
+        "shop": "clothes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862057456,
+      "lat": 22.2869096,
+      "lon": 114.1373244,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "Blue Outlet",
+        "shop": "clothes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862057457,
+      "lat": 22.2869382,
+      "lon": 114.1374063,
+      "tags": {
+        "addr:housenumber": "374-378",
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "branch": "Ka On Building",
+        "brand": "U購Select U Select",
+        "brand:en": "U Select",
+        "brand:wikidata": "Q22098822",
+        "brand:zh": "U購Select",
+        "brand:zh-Hans": "U购Select",
+        "brand:zh-Hant": "U購Select",
+        "name": "U購Select U Select",
+        "name:en": "U Select",
+        "name:zh": "U購Select",
+        "name:zh-Hans": "U购Select",
+        "name:zh-Hant": "U購Select",
+        "opening_hours": "Mo-Su 08:30-21:30",
+        "phone": "+852 25467754",
+        "shop": "supermarket"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862057458,
+      "lat": 22.2870602,
+      "lon": 114.137754,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "restaurant",
+        "name": "大頭蝦餐廳 King Prawn Restaurant",
+        "name:en": "King Prawn Restaurant",
+        "name:zh": "大頭蝦餐廳"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862057459,
+      "lat": 22.2871403,
+      "lon": 114.1364618,
+      "tags": {
+        "addr:street": "屈地街 Whitty Street",
+        "name": "香港賽馬會 The Hong Kong Jockey Club",
+        "name:en": "The Hong Kong Jockey Club",
+        "name:zh": "香港賽馬會",
+        "operator": "香港賽馬會 The Hong Kong Jockey Club",
+        "operator:en": "The Hong Kong Jockey Club",
+        "operator:short": "HKJC",
+        "operator:wikidata": "Q1262858",
+        "operator:zh": "香港賽馬會",
+        "shop": "bookmaker"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862057460,
+      "lat": 22.287278,
+      "lon": 114.138655,
+      "tags": {
+        "addr:housenumber": "320",
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "contact:facebook": "https://www.facebook.com/dailybreadsaiwan/",
+        "contact:instagram": "https://www.instagram.com/dailybreadsaiwan/",
+        "name": "天天烘焙 Daily Bread",
+        "name:en": "Daily Bread",
+        "name:zh": "天天烘焙",
+        "shop": "bakery",
+        "wikidata": "Q117204792",
+        "wikimedia_commons": "Category:Daily Bread Bakery, Sai Ying Pun"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862093642,
+      "lat": 22.2869543,
+      "lon": 114.139926,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "Pong's",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862093643,
+      "lat": 22.2868234,
+      "lon": 114.1394805,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "Feng Yang Fang Chinese Medicine",
+        "shop": "herbalist",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862093644,
+      "lat": 22.2868172,
+      "lon": 114.1394469,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "Fancy Home",
+        "shop": "houseware",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862093645,
+      "lat": 22.2867793,
+      "lon": 114.1393112,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "restaurant",
+        "name": "Cafe 2",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862093646,
+      "lat": 22.2867524,
+      "lon": 114.1392397,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "VIP Music Centre",
+        "shop": "music",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862113229,
+      "lat": 22.2869584,
+      "lon": 114.135607,
+      "tags": {
+        "addr:street": "干諾道西 Connaught Road West",
+        "amenity": "bank",
+        "brand": "大眾銀行 Public Bank",
+        "brand:en": "Public Bank",
+        "brand:wikidata": "Q3046561",
+        "brand:zh": "大眾銀行",
+        "brand:zh-Hans": "大众银行",
+        "brand:zh-Hant": "大眾銀行",
+        "name": "大眾銀行（香港） Public Bank (Hong Kong)",
+        "name:en": "Public Bank (Hong Kong)",
+        "name:zh": "大眾銀行（香港）",
+        "name:zh-Hans": "大众银行（香港）",
+        "name:zh-Hant": "大眾銀行（香港）",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862113231,
+      "lat": 22.2868105,
+      "lon": 114.1360216,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "restaurant",
+        "name": "Pascucci",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862113232,
+      "lat": 22.286808,
+      "lon": 114.1361333,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "Takad Furniture",
+        "shop": "furniture",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862113233,
+      "lat": 22.2868643,
+      "lon": 114.1363803,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "Ocean Tailor",
+        "shop": "tailor",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862113234,
+      "lat": 22.2868695,
+      "lon": 114.1364072,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "bank",
+        "brand": "恒生銀行 Hang Seng Bank",
+        "brand:en": "Hang Seng Bank",
+        "brand:wikidata": "Q1575470",
+        "brand:wikipedia": "en:Hang Seng Bank",
+        "brand:zh": "恒生銀行",
+        "brand:zh-Hans": "恒生银行",
+        "brand:zh-Hant": "恒生銀行",
+        "name": "恒生銀行 Hang Seng Bank",
+        "name:en": "Hang Seng Bank",
+        "name:zh": "恒生銀行",
+        "name:zh-Hans": "恒生银行",
+        "name:zh-Hant": "恒生銀行",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862113235,
+      "lat": 22.2868788,
+      "lon": 114.1364407,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "Joe Asia Property Agency",
+        "office": "estate_agent",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862113236,
+      "lat": 22.2869758,
+      "lon": 114.1365132,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "10M",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862113238,
+      "lat": 22.2869561,
+      "lon": 114.1366842,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "fast_food",
+        "brand": "吉野家 Yoshinoya",
+        "brand:en": "Yoshinoya",
+        "brand:ja": "吉野家",
+        "brand:wikidata": "Q776272",
+        "brand:wikipedia": "ja:吉野家",
+        "brand:zh": "吉野家",
+        "brand:zh-Hans": "吉野家",
+        "brand:zh-Hant": "吉野家",
+        "cuisine": "beef_bowl",
+        "name": "吉野家 Yoshinoya",
+        "name:en": "Yoshinoya",
+        "name:ja": "吉野家",
+        "name:zh": "吉野家",
+        "name:zh-Hans": "吉野家",
+        "name:zh-Hant": "吉野家",
+        "source": "Kaart Ground Survey 2017",
+        "takeaway": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862113239,
+      "lat": 22.2869664,
+      "lon": 114.1367256,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "Just Med LTD",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862113240,
+      "lat": 22.2871244,
+      "lon": 114.1372019,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "Classified",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862113241,
+      "lat": 22.2871658,
+      "lon": 114.1373606,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "bank",
+        "brand": "中國工商銀行",
+        "brand:en": "Industrial and Commercial Bank of China",
+        "brand:wikidata": "Q26463",
+        "brand:wikipedia": "zh:中国工商银行",
+        "brand:zh": "中國工商銀行",
+        "brand:zh-Hans": "中国工商银行",
+        "brand:zh-Hant": "中國工商銀行",
+        "name": "中國工商銀行（亞洲） ICBC (Asia)",
+        "name:en": "ICBC (Asia)",
+        "name:zh": "中國工商銀行（亞洲）",
+        "name:zh-Hans": "中国工商银行（亚洲）",
+        "name:zh-Hant": "中國工商銀行（亞洲）",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862113242,
+      "lat": 22.2872421,
+      "lon": 114.1375858,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "759",
+        "shop": "convenience",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862113243,
+      "lat": 22.2873765,
+      "lon": 114.1381367,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "L 88",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862113244,
+      "lat": 22.2873972,
+      "lon": 114.1382429,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "Man Chai Salon",
+        "shop": "hairdresser",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862113245,
+      "lat": 22.2874137,
+      "lon": 114.138301,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "dentist",
+        "healthcare": "dentist",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862113247,
+      "lat": 22.2874499,
+      "lon": 114.1384586,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "clinic",
+        "healthcare": "clinic",
+        "name": "Foot Doc",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862113248,
+      "lat": 22.2874603,
+      "lon": 114.1385056,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "So So",
+        "shop": "massage",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862113249,
+      "lat": 22.2875405,
+      "lon": 114.1386245,
+      "tags": {
+        "addr:country": "HK",
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "brand": "OK便利店 Circle K",
+        "brand:en": "Circle K",
+        "brand:wikidata": "Q3268010",
+        "brand:wikipedia": "zh:OK便利店",
+        "brand:zh": "OK便利店",
+        "brand:zh-Hans": "OK便利店",
+        "brand:zh-Hant": "OK便利店",
+        "name": "OK便利店 Circle K",
+        "name:en": "Circle K",
+        "name:zh": "OK便利店",
+        "name:zh-Hans": "OK便利店",
+        "name:zh-Hant": "OK便利店",
+        "shop": "convenience",
+        "source": "Kaart Ground Survey 2017",
+        "website": "https://www.circlek.hk/"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862122128,
+      "lat": 22.2876933,
+      "lon": 114.139557,
+      "tags": {
+        "addr:country": "HK",
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "brand": "7-Eleven",
+        "brand:wikidata": "Q259340",
+        "brand:wikipedia": "en:7-Eleven",
+        "name": "7-Eleven",
+        "name:en": "7-Eleven",
+        "name:zh": "7-11便利店",
+        "shop": "convenience",
+        "source": "Kaart Ground Survey 2017",
+        "wheelchair": "no"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862122129,
+      "lat": 22.2880115,
+      "lon": 114.1405332,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "Shipped Foot",
+        "shop": "massage",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862122130,
+      "lat": 22.2880311,
+      "lon": 114.140607,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "Magic",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862122131,
+      "lat": 22.2880249,
+      "lon": 114.1405802,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "Ho King Properties",
+        "office": "estate_agent",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862122132,
+      "lat": 22.2880601,
+      "lon": 114.1406841,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "Korean",
+        "shop": "clothes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862122133,
+      "lat": 22.2880116,
+      "lon": 114.1409714,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "Andre Music",
+        "name:en": "Andre Music",
+        "shop": "music",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862122138,
+      "lat": 22.2878161,
+      "lon": 114.1409133,
+      "tags": {
+        "addr:street": "西邊街 Western Street",
+        "name": "Apps Hair Salon",
+        "shop": "hairdresser",
+        "source": "Kaart Ground Survey 2017",
+        "wheelchair": "no"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862122139,
+      "lat": 22.2877199,
+      "lon": 114.1409066,
+      "tags": {
+        "addr:street": "西邊街 Western Street",
+        "name": "Silver Power Property Agency Limited",
+        "office": "estate_agent",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862122142,
+      "lat": 22.2875266,
+      "lon": 114.1408988,
+      "tags": {
+        "addr:street": "西邊街 Western Street",
+        "name": "Alpha",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862122143,
+      "lat": 22.2874873,
+      "lon": 114.1408954,
+      "tags": {
+        "addr:housenumber": "12",
+        "addr:street": "西邊街 Western Street",
+        "name": "德昌森記蒸籠 Tuck Chong Sum Kee Bamboo Steamer",
+        "name:en": "Tuck Chong Sum Kee Bamboo Steamer",
+        "name:zh": "德昌森記蒸籠",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862122144,
+      "lat": 22.2873983,
+      "lon": 114.1408909,
+      "tags": {
+        "addr:housenumber": "20",
+        "addr:street": "西邊街 Western Street",
+        "name": "國光書局 Kwok Kwong Book Shop",
+        "name:en": "Kwok Kwong Book Shop",
+        "name:zh": "國光書局",
+        "shop": "stationery",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862125277,
+      "lat": 22.2867902,
+      "lon": 114.1399965,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "Siu Hinf Property Agency",
+        "office": "estate_agent",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862125278,
+      "lat": 22.2866765,
+      "lon": 114.1395729,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "Continental Enterprises",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862125279,
+      "lat": 22.2866486,
+      "lon": 114.1395081,
+      "tags": {
+        "addr:housenumber": "390",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "doctors",
+        "healthcare": "doctor",
+        "name": "西醫李漢鈞 Dr. Lee Hon Kwan",
+        "name:en": "Dr. Lee Hon Kwan",
+        "name:zh": "西醫李漢鈞",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862125280,
+      "lat": 22.2866341,
+      "lon": 114.1394142,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "Film & Design",
+        "shop": "car_parts",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862125281,
+      "lat": 22.2866134,
+      "lon": 114.1393337,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "404 Store",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862556853,
+      "lat": 22.28669,
+      "lon": 114.138902,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "restaurant",
+        "cuisine": "vietnamese",
+        "level": "0",
+        "name": "越北牛肉粉專門店 North Viet Pho",
+        "name:en": "North Viet Pho",
+        "name:zh": "越北牛肉粉專門店",
+        "ref:openrice": "515635"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862556854,
+      "lat": 22.2866507,
+      "lon": 114.1388609,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "Y-Design",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862556855,
+      "lat": 22.28661,
+      "lon": 114.138641,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "restaurant",
+        "level": "0",
+        "name": "十二味熱辣火鍋莊 Andy's Hot Pot",
+        "name:en": "Andy's Hot Pot",
+        "name:zh": "十二味熱辣火鍋莊",
+        "ref:openrice": "518493"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862556856,
+      "lat": 22.2865865,
+      "lon": 114.1385761,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "restaurant",
+        "name": "WPS",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862556857,
+      "lat": 22.2865829,
+      "lon": 114.138493,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "Force HK",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862556858,
+      "lat": 22.2865696,
+      "lon": 114.1384082,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "brand": "759阿信屋 759 Store",
+        "brand:wikidata": "Q10846179",
+        "brand:wikipedia": "en:759 Store",
+        "brand:zh": "759阿信屋",
+        "brand:zh-Hans": "759阿信屋",
+        "brand:zh-Hant": "759阿信屋",
+        "name": "759阿信屋 759 Store",
+        "name:en": "759 Store",
+        "name:zh": "759阿信屋",
+        "name:zh-Hans": "759阿信屋",
+        "name:zh-Hant": "759阿信屋",
+        "shop": "convenience",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862556859,
+      "lat": 22.28642,
+      "lon": 114.13781,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "萬豐 Man Fung",
+        "name:en": "Man Fung",
+        "name:zh": "萬豐",
+        "shop": "houseware"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862556861,
+      "lat": 22.2863303,
+      "lon": 114.1376649,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "Times Fly Pro Shop",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862556862,
+      "lat": 22.2863193,
+      "lon": 114.1376338,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "H Hair",
+        "shop": "hairdresser",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862556865,
+      "lat": 22.2858739,
+      "lon": 114.1367319,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "restaurant",
+        "fixme": "name",
+        "mapillary": "475816433489846",
+        "name": "香港仔魚蛋王",
+        "source": "Kaart Ground Survey 2017",
+        "survey:date": "2017-04-11"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862556866,
+      "lat": 22.285875,
+      "lon": 114.1365957,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "bank",
+        "brand": "恒生銀行 Hang Seng Bank",
+        "brand:en": "Hang Seng Bank",
+        "brand:wikidata": "Q1575470",
+        "brand:wikipedia": "en:Hang Seng Bank",
+        "brand:zh": "恒生銀行",
+        "brand:zh-Hans": "恒生银行",
+        "brand:zh-Hant": "恒生銀行",
+        "mapillary": "487290712611414",
+        "name": "恒生銀行 Hang Seng Bank",
+        "name:en": "Hang Seng Bank",
+        "name:zh": "恒生銀行",
+        "name:zh-Hans": "恒生银行",
+        "name:zh-Hant": "恒生銀行",
+        "source": "Kaart Ground Survey 2017",
+        "survey:date": "2017-04-11"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862556867,
+      "lat": 22.2858905,
+      "lon": 114.1365395,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "Hang Tong Technology",
+        "shop": "electronics",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862556868,
+      "lat": 22.2859038,
+      "lon": 114.1364809,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "Hair Treatment Centre",
+        "shop": "beauty",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862556869,
+      "lat": 22.2859148,
+      "lon": 114.1364355,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "Ameyokocho",
+        "shop": "convenience",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862556870,
+      "lat": 22.2859403,
+      "lon": 114.1362406,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "brand": "名創優品 MINISO",
+        "brand:en": "MINISO",
+        "brand:wikidata": "Q20732498",
+        "brand:zh": "名創優品",
+        "name": "名創優品 MINISO",
+        "name:en": "MINISO",
+        "name:zh": "名創優品",
+        "shop": "department_store",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862556871,
+      "lat": 22.2859845,
+      "lon": 114.1360338,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "Fresh Everyday",
+        "shop": "greengrocer",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862556872,
+      "lat": 22.2860033,
+      "lon": 114.1359466,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "restaurant",
+        "name": "Tangs Roast",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862556873,
+      "lat": 22.2860835,
+      "lon": 114.1356096,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "Outlet",
+        "shop": "clothes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862580144,
+      "lat": 22.2863092,
+      "lon": 114.1347061,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "So. G. Hair",
+        "shop": "hairdresser",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862580145,
+      "lat": 22.2863582,
+      "lon": 114.1345222,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "bank",
+        "brand": "渣打銀行 Standard Chartered",
+        "brand:en": "Standard Chartered",
+        "brand:wikidata": "Q548278",
+        "brand:wikipedia": "en:Standard Chartered",
+        "brand:zh": "渣打銀行",
+        "brand:zh-Hans": "渣打银行",
+        "brand:zh-Hant": "渣打銀行",
+        "name": "渣打銀行 Standard Chartered",
+        "name:en": "Standard Chartered",
+        "name:zh": "渣打銀行",
+        "name:zh-Hans": "渣打银行",
+        "name:zh-Hant": "渣打銀行",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862580146,
+      "lat": 22.2865413,
+      "lon": 114.1338161,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "bank",
+        "brand": "中國建設銀行 China Construction Bank",
+        "brand:en": "China Construction Bank",
+        "brand:wikidata": "Q26299",
+        "brand:wikipedia": "zh:中国建设银行",
+        "brand:zh": "中國建設銀行",
+        "brand:zh-Hans": "中国建设银行",
+        "brand:zh-Hant": "中國建設銀行",
+        "name": "中國建設銀行（亞洲） CCB (Asia)",
+        "name:en": "CCB (Asia)",
+        "name:zh": "中國建設銀行（亞洲）",
+        "name:zh-Hans": "中国建设银行（亚洲）",
+        "name:zh-Hant": "中國建設銀行（亞洲）",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862580147,
+      "lat": 22.2865602,
+      "lon": 114.1337415,
+      "tags": {
+        "addr:country": "HK",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "brand": "7-Eleven",
+        "brand:wikidata": "Q259340",
+        "brand:wikipedia": "en:7-Eleven",
+        "name": "7-Eleven",
+        "name:en": "7-Eleven",
+        "name:zh": "7-11便利店",
+        "shop": "convenience",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862580148,
+      "lat": 22.2865583,
+      "lon": 114.1335932,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "level": "0",
+        "name": "真美彩色沖印攝影器材 Beauty Photo Supplies Co.",
+        "name:en": "Beauty Photo Supplies Co.",
+        "name:zh": "真美彩色沖印攝影器材",
+        "shop": "photo",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862580149,
+      "lat": 22.2866003,
+      "lon": 114.1334723,
+      "tags": {
+        "addr:housenumber": "509",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "restaurant",
+        "cuisine": "sushi",
+        "name": "幸鮨屋 Sushi Shiawase",
+        "name:en": "Sushi Shiawase",
+        "name:zh": "幸鮨屋"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862580150,
+      "lat": 22.2866459,
+      "lon": 114.1333473,
+      "tags": {
+        "addr:housenumber": "513",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "addr:unit": "B",
+        "amenity": "restaurant",
+        "level": "0",
+        "name": "馬六 Malacca Cuisine",
+        "name:en": "Malacca Cuisine",
+        "name:zh": "馬六"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862580152,
+      "lat": 22.2865474,
+      "lon": 114.1326552,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "中原地產 Centaline Property",
+        "name:en": "Centaline Property",
+        "name:zh": "中原地產",
+        "office": "estate_agent"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862580153,
+      "lat": 22.2865235,
+      "lon": 114.1326471,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "石緣珠寶 Shi Yan Jewelry",
+        "name:en": "Shi Yan Jewelry",
+        "name:zh": "石緣珠寶",
+        "shop": "jewelry"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862580154,
+      "lat": 22.2864132,
+      "lon": 114.1326037,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "華輝地產 Wah Fai Property",
+        "name:en": "Wah Fai Property Co.",
+        "name:zh": "華輝地產公司",
+        "office": "estate_agent"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862580155,
+      "lat": 22.2863764,
+      "lon": 114.132591,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "星光市場 Star Mart",
+        "name:en": "Star Mart",
+        "name:zh": "星光市場",
+        "shop": "supermarket"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862580156,
+      "lat": 22.2863179,
+      "lon": 114.1325733,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "brand": "中原地產 Centaline Property",
+        "brand:en": "Centaline Property",
+        "brand:wikidata": "Q5058993",
+        "brand:wikipedia": "zh:中原地產",
+        "brand:zh": "中原地產",
+        "name": "中原地產 Centaline Property",
+        "name:en": "Centaline Property",
+        "name:zh": "中原地產",
+        "office": "estate_agent"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862580157,
+      "lat": 22.2860954,
+      "lon": 114.1324935,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "盛威夾萬 Safewell",
+        "name:en": "Safewell",
+        "name:zh": "盛威夾萬",
+        "shop": "security"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862580158,
+      "lat": 22.2860649,
+      "lon": 114.1324822,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "利嘉閣 Ricacorp Properties",
+        "name:en": "Ricacorp Properties",
+        "name:zh": "利嘉閣",
+        "office": "estate_agent"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862580159,
+      "lat": 22.2860258,
+      "lon": 114.1324679,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "brand": "中原地產 Centaline Property",
+        "brand:en": "Centaline Property",
+        "brand:wikidata": "Q5058993",
+        "brand:wikipedia": "zh:中原地產",
+        "brand:zh": "中原地產",
+        "name": "中原地產 Centaline Property",
+        "name:en": "Centaline Property",
+        "name:zh": "中原地產",
+        "office": "estate_agent"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862580161,
+      "lat": 22.285953,
+      "lon": 114.1324427,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "新利仔 Sunny Boy",
+        "name:en": "Sunny Boy",
+        "name:zh": "新利仔",
+        "shop": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862580162,
+      "lat": 22.2858624,
+      "lon": 114.1324105,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "MC2",
+        "shop": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862580163,
+      "lat": 22.2858385,
+      "lon": 114.132401,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "富雅時裝公司",
+        "shop": "clothes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862580164,
+      "lat": 22.2858085,
+      "lon": 114.1323902,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "中原地產 Centaline Property",
+        "name:en": "Centaline Property",
+        "name:zh": "中原地產",
+        "office": "estate_agent"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862589349,
+      "lat": 22.2853314,
+      "lon": 114.1322412,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "AA Place",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862589350,
+      "lat": 22.2852719,
+      "lon": 114.1322105,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "Ka Wing Motor",
+        "shop": "car_repair",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862589351,
+      "lat": 22.2852122,
+      "lon": 114.1321872,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "LaundrYup",
+        "shop": "laundry",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862589352,
+      "lat": 22.2851779,
+      "lon": 114.1321696,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "Royal",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862589353,
+      "lat": 22.2849684,
+      "lon": 114.1320213,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "Tai Yuen Electrical",
+        "shop": "electronics",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862589354,
+      "lat": 22.2849473,
+      "lon": 114.1320009,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "Parker Plastic Works Company",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862589355,
+      "lat": 22.2849228,
+      "lon": 114.1319888,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "Ocean City",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862589356,
+      "lat": 22.2848973,
+      "lon": 114.1319672,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "Nai Shing Property",
+        "office": "estate_agent",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862589358,
+      "lat": 22.2846856,
+      "lon": 114.1317573,
+      "tags": {
+        "addr:housenumber": "7-11",
+        "addr:street": "卑路乍街 Belcher's Street",
+        "addr:unit": "4",
+        "brand": "Shell",
+        "brand:wikidata": "Q110716465",
+        "name": "中英行 Chun Ying Hong",
+        "name:en": "Chun Ying Hong",
+        "name:zh": "中英行",
+        "phone": "+852 2544 1074",
+        "shop": "appliance",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862589360,
+      "lat": 22.2846033,
+      "lon": 114.1316587,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "Pink Lady",
+        "not:brand:wikidata": "Q20716793",
+        "shop": "clothes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862589362,
+      "lat": 22.2842438,
+      "lon": 114.1311781,
+      "tags": {
+        "addr:housenumber": "13",
+        "addr:street": "卑路乍街 Belcher's Street",
+        "addr:unit": "2-4",
+        "amenity": "restaurant",
+        "level": "0",
+        "name": "十二味 Twelve Flavors",
+        "name:en": "Twelve Flavors",
+        "name:zh": "十二味",
+        "opening_hours": "Mo-Fr 11:30-15:45,17:00-22:15; Sa,Su,PH 11:30-22:15",
+        "phone": "+852 6790 1070",
+        "website": "https://www.12flavors.com"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862589364,
+      "lat": 22.2837598,
+      "lon": 114.1306042,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "鴻城地產 Hung Shing Property Agency Limited",
+        "name:en": "Hung Shing Property Agency Limited",
+        "name:zh": "鴻城地產",
+        "shop": "estate_agent",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862589366,
+      "lat": 22.2836438,
+      "lon": 114.1304397,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "Hair Revive",
+        "shop": "hairdresser"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862589367,
+      "lat": 22.2834579,
+      "lon": 114.1302138,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "A. X. Hair",
+        "shop": "hairdresser"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862589368,
+      "lat": 22.2834285,
+      "lon": 114.1301781,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "天盛窗簾 Tin Shing Curtain",
+        "name:en": "Tin Shing Curtain",
+        "name:zh": "天盛窗簾",
+        "shop": "curtain"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862597869,
+      "lat": 22.2832308,
+      "lon": 114.12993,
+      "tags": {
+        "addr:street": "山市街 Sands Street",
+        "name": "萬基地產 Fortuneland Realty",
+        "name:en": "Fortuneland Realty",
+        "name:zh": "萬基地產",
+        "office": "estate_agent",
+        "wheelchair": "no"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862597870,
+      "lat": 22.2832047,
+      "lon": 114.1298952,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "amenity": "pharmacy",
+        "name": "西環中西大藥房 Kennedy Town Dispensary",
+        "name:en": "Kennedy Town Dispensary",
+        "name:zh": "西環中西大藥房"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862597871,
+      "lat": 22.283166,
+      "lon": 114.1298425,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "New 21",
+        "shop": "clothes",
+        "source": "Kaart Ground Survey 2017",
+        "wheelchair": "no"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862597872,
+      "lat": 22.2831231,
+      "lon": 114.1297864,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "amenity": "restaurant",
+        "name": "豪景茶餐廳",
+        "wheelchair": "limited"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862597873,
+      "lat": 22.2830546,
+      "lon": 114.1296889,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "amenity": "pharmacy",
+        "brand": "萬寧 Mannings",
+        "brand:en": "Mannings",
+        "brand:wikidata": "Q13646560",
+        "brand:wikipedia": "zh:萬寧 (零售商)",
+        "brand:zh": "萬寧",
+        "brand:zh-Hans": "万宁",
+        "brand:zh-Hant": "萬寧",
+        "healthcare": "pharmacy",
+        "name": "萬寧 Mannings",
+        "name:en": "Mannings",
+        "name:zh": "萬寧",
+        "name:zh-Hans": "万宁",
+        "name:zh-Hant": "萬寧",
+        "shop": "chemist",
+        "wheelchair": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862618391,
+      "lat": 22.286513,
+      "lon": 114.13897,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "fast_food",
+        "level": "0",
+        "name": "一口齊 Mouth Full",
+        "name:en": "Mouth Full",
+        "name:zh": "一口齊",
+        "ref:openrice": "138031"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862618392,
+      "lat": 22.28651,
+      "lon": 114.138952,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "level": "0",
+        "name": "集成物業 Integration Property",
+        "name:en": "Integration Property",
+        "name:zh": "集成物業",
+        "office": "estate_agent"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862618393,
+      "lat": 22.286494,
+      "lon": 114.138898,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "restaurant",
+        "level": "0",
+        "name": "新一餐廳小廚 New One Cafe",
+        "name:en": "New One Cafe",
+        "name:zh": "新一餐廳小廚",
+        "ref:openrice": "56098"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862618394,
+      "lat": 22.286443,
+      "lon": 114.138741,
+      "tags": {
+        "addr:country": "HK",
+        "addr:housenumber": "420-424",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "addr:unit": "C",
+        "brand": "7-Eleven",
+        "brand:wikidata": "Q259340",
+        "brand:wikipedia": "en:7-Eleven",
+        "level": "0",
+        "name": "7-Eleven",
+        "name:en": "7-Eleven",
+        "name:zh": "7-11便利店",
+        "opening_hours": "24/7",
+        "shop": "convenience",
+        "website": "https://www.7-eleven.com.hk"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862618395,
+      "lat": 22.286406,
+      "lon": 114.138572,
+      "tags": {
+        "addr:housenumber": "428-432",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "level": "0",
+        "name": "通泰超級市場 Tung Tai Supermarket",
+        "name:en": "Tung Tai Supermarket",
+        "name:zh": "通泰超級市場",
+        "shop": "supermarket"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862618396,
+      "lat": 22.2858637,
+      "lon": 114.1357524,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "惠康 Wellcome",
+        "name:en": "Wellcome",
+        "name:zh": "惠康",
+        "shop": "supermarket"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862618397,
+      "lat": 22.2859051,
+      "lon": 114.13557,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "brand": "優品360 Best Mart 360",
+        "brand:en": "Best Mart 360",
+        "brand:wikidata": "Q65117567",
+        "brand:zh": "優品360",
+        "level": "0",
+        "name": "優品360 Best Mart 360",
+        "name:en": "Best Mart 360",
+        "name:zh": "優品360",
+        "name:zh-Hans": "优品360",
+        "name:zh-Hant": "優品360",
+        "shop": "convenience",
+        "website": "https://www.bestmart360.com"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862618398,
+      "lat": 22.2859201,
+      "lon": 114.1353193,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "fast_food",
+        "brand": "麥當勞 McDonald's",
+        "brand:en": "McDonald's",
+        "brand:wikidata": "Q38076",
+        "brand:wikipedia": "zh:麦当劳",
+        "brand:zh": "麥當勞",
+        "brand:zh-Hans": "麦当劳",
+        "brand:zh-Hant": "麥當勞",
+        "cuisine": "burger",
+        "drive_through": "no",
+        "name": "麥當勞 McDonald's",
+        "name:en": "McDonald's",
+        "name:zh": "麥當勞",
+        "name:zh-Hans": "麦当劳",
+        "name:zh-Hant": "麥當勞",
+        "source": "Kaart Ground Survey 2017",
+        "takeaway": "yes",
+        "wheelchair": "no"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862618399,
+      "lat": 22.28588,
+      "lon": 114.1354939,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "bank",
+        "brand": "中信銀行 China CITIC Bank",
+        "brand:en": "China CITIC Bank",
+        "brand:wikidata": "Q38960",
+        "brand:wikipedia": "zh:中信银行",
+        "brand:zh": "中信銀行",
+        "brand:zh-Hans": "中信银行",
+        "brand:zh-Hant": "中信銀行",
+        "name": "中信銀行（國際） China CITIC Bank International",
+        "name:en": "China CITIC Bank International",
+        "name:zh": "中信銀行（國際）",
+        "name:zh-Hans": "中信银行（国际）",
+        "name:zh-Hant": "中信銀行（國際）",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862618400,
+      "lat": 22.2854273,
+      "lon": 114.1367059,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "bank",
+        "brand": "東亞銀行 Bank of East Asia",
+        "brand:en": "Bank of East Asia",
+        "brand:wikidata": "Q806679",
+        "brand:wikipedia": "zh:東亞銀行",
+        "brand:zh-Hans": "东亚银行",
+        "brand:zh-Hant": "東亞銀行",
+        "name": "東亞銀行 BEA",
+        "name:en": "Bank of East Asia",
+        "name:zh": "東亞銀行",
+        "name:zh-Hans": "东亚银行",
+        "name:zh-Hant": "東亞銀行",
+        "short_name": "BEA",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862618401,
+      "lat": 22.2859462,
+      "lon": 114.1351125,
+      "tags": {
+        "addr:street": "山道 Hill Road",
+        "name": "Arome",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862618402,
+      "lat": 22.2860805,
+      "lon": 114.1345167,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "Genus Optical & Contact Lense Centre",
+        "shop": "optician",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862618403,
+      "lat": 22.2861526,
+      "lon": 114.1344042,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "bank",
+        "brand": "中國銀行 Bank of China",
+        "brand:en": "Bank of China",
+        "brand:wikidata": "Q790068",
+        "brand:wikipedia": "en:Bank of China",
+        "brand:zh": "中國銀行（香港）",
+        "brand:zh-Hans": "中国银行（香港）",
+        "brand:zh-Hant": "中國銀行（香港）",
+        "name": "中國銀行（香港） Bank of China (Hong Kong)",
+        "name:en": "Bank of China (Hong Kong)",
+        "name:zh": "中國銀行（香港）",
+        "name:zh-Hans": "中国银行（香港）",
+        "name:zh-Hant": "中國銀行（香港）",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862618404,
+      "lat": 22.2862232,
+      "lon": 114.1341941,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "Wing Wah",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862618405,
+      "lat": 22.2862425,
+      "lon": 114.1341337,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "restaurant",
+        "name": "Hey Hey Kitchen",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862618406,
+      "lat": 22.286274,
+      "lon": 114.1340238,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "brand": "眼鏡88 Optical 88",
+        "brand:en": "Optical 88",
+        "brand:wikidata": "Q7098807",
+        "brand:wikipedia": "zh:眼鏡88",
+        "brand:zh": "眼鏡88",
+        "brand:zh-Hans": "眼镜88",
+        "brand:zh-Hant": "眼鏡88",
+        "name": "眼鏡88 Optical 88",
+        "name:en": "Optical 88",
+        "name:zh": "眼鏡88",
+        "name:zh-Hans": "眼鏡88",
+        "name:zh-Hant": "眼鏡88",
+        "shop": "optician",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862626527,
+      "lat": 22.2863538,
+      "lon": 114.1335791,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "brand": "萬寧 Mannings",
+        "brand:en": "Mannings",
+        "brand:wikidata": "Q13646560",
+        "brand:wikipedia": "zh:萬寧 (零售商)",
+        "brand:zh": "萬寧",
+        "brand:zh-Hans": "万宁",
+        "brand:zh-Hant": "萬寧",
+        "name": "萬寧 Mannings",
+        "name:en": "Mannings",
+        "name:zh": "萬寧",
+        "name:zh-Hans": "万宁",
+        "name:zh-Hant": "萬寧",
+        "shop": "chemist"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862626528,
+      "lat": 22.2863728,
+      "lon": 114.1334922,
+      "tags": {
+        "addr:housenumber": "576-584",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "level": "0",
+        "name": "Pandamart",
+        "shop": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862626529,
+      "lat": 22.2863908,
+      "lon": 114.1334161,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "樂高寵物 Lego Pet",
+        "name:en": "Lego Pet",
+        "name:zh": "樂高寵物",
+        "shop": "pet"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862626530,
+      "lat": 22.2864219,
+      "lon": 114.1332724,
+      "tags": {
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "Top Beauty",
+        "shop": "beauty"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862626531,
+      "lat": 22.2864588,
+      "lon": 114.133106,
+      "tags": {
+        "addr:housenumber": "596",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "restaurant",
+        "level": "0",
+        "name": "嘉興餐廳 Ka Hing Restaurant",
+        "name:en": "Ka Hing Restaurant",
+        "name:zh": "嘉興餐廳"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862626532,
+      "lat": 22.2864906,
+      "lon": 114.1328859,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "Wing Hing Property Agency",
+        "office": "estate_agent",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862626533,
+      "lat": 22.2864896,
+      "lon": 114.1328562,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "William Property Agency",
+        "office": "estate_agent",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862626534,
+      "lat": 22.2862107,
+      "lon": 114.1327436,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "brand": "美聯物業 Midland Realty",
+        "brand:en": "Midland Realty",
+        "brand:wikidata": "Q6842356",
+        "brand:wikipedia": "zh:美聯集團",
+        "brand:zh": "美聯物業",
+        "name": "美聯物業 Midland Realty",
+        "name:en": "Midland Realty",
+        "name:zh": "美聯物業",
+        "office": "estate_agent",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862626535,
+      "lat": 22.286151,
+      "lon": 114.132724,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "卓泓地產 Cheuk Wang Real Estate",
+        "name:en": "Cheuk Wang Real Estate",
+        "name:zh": "卓泓地產",
+        "office": "estate_agent"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862626536,
+      "lat": 22.2838895,
+      "lon": 114.1310484,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "Queenland",
+        "shop": "beauty"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862626537,
+      "lat": 22.2838517,
+      "lon": 114.130981,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "addr:unit": "Shop D",
+        "branch": "Kennedy Town",
+        "level": "0",
+        "name": "大生生活超市 DS Groceries",
+        "name:en": "DS Groceries",
+        "name:zh": "大生生活超市",
+        "opening_hours": "Mo-Su 09:00-21:30",
+        "phone": "+852 34622473",
+        "shop": "supermarket",
+        "was:name": "Modern Denk1",
+        "was:shop": "furniture"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862626538,
+      "lat": 22.2837777,
+      "lon": 114.130904,
+      "tags": {
+        "addr:country": "HK",
+        "addr:street": "卑路乍街 Belcher's Street",
+        "brand": "7-Eleven",
+        "brand:wikidata": "Q259340",
+        "brand:wikipedia": "en:7-Eleven",
+        "name": "7-Eleven",
+        "name:en": "7-Eleven",
+        "name:zh": "7-11便利店",
+        "shop": "convenience",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862626539,
+      "lat": 22.2837276,
+      "lon": 114.1308377,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "amenity": "restaurant",
+        "name": "東北餃子"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862626540,
+      "lat": 22.2836764,
+      "lon": 114.1308023,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "amenity": "restaurant",
+        "name": "堅離地冰室 Kennedy Cafe",
+        "name:en": "Kennedy Cafe",
+        "name:zh": "堅離地冰室"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862626541,
+      "lat": 22.2836283,
+      "lon": 114.1307515,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "Keat",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862626542,
+      "lat": 22.2835271,
+      "lon": 114.1306285,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "Family Store",
+        "name:zh": "救世軍家品店",
+        "shop": "second_hand"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862635219,
+      "lat": 22.2833444,
+      "lon": 114.130379,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "amenity": "doctors",
+        "name": "劉智豪醫生醫務所 Dr. Lau Chi Ho Medical Practice",
+        "name:en": "Dr. Lau Chi Ho Medical Practice",
+        "name:zh": "劉智豪醫生醫務所"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862635220,
+      "lat": 22.2832878,
+      "lon": 114.1303127,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "E & C Property Company",
+        "office": "estate_agent",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862637021,
+      "lat": 22.283252,
+      "lon": 114.1302685,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "name": "Festival City Property Agency",
+        "office": "estate_agent",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862637022,
+      "lat": 22.2830938,
+      "lon": 114.1300661,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "amenity": "restaurant",
+        "name": "粥君好",
+        "wheelchair": "no"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4862637023,
+      "lat": 22.2828467,
+      "lon": 114.129724,
+      "tags": {
+        "addr:street": "卑路乍街 Belcher's Street",
+        "brand": "屈臣氏 Watsons",
+        "brand:en": "Watsons",
+        "brand:wikidata": "Q7974785",
+        "brand:wikipedia": "zh:屈臣氏個人護理店",
+        "brand:zh": "屈臣氏",
+        "brand:zh-Hans": "屈臣氏",
+        "brand:zh-Hant": "屈臣氏",
+        "name": "屈臣氏 Watsons",
+        "name:en": "Watsons",
+        "name:zh": "屈臣氏",
+        "name:zh-Hans": "屈臣氏",
+        "name:zh-Hant": "屈臣氏",
+        "shop": "chemist",
+        "wheelchair": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870047893,
+      "lat": 22.2869962,
+      "lon": 114.1376158,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "restaurant",
+        "name": "西環添飯餸",
+        "opening_hours": "Mo-Su 10:00-21:00"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870047894,
+      "lat": 22.2877372,
+      "lon": 114.1386272,
+      "tags": {
+        "addr:housenumber": "168",
+        "addr:street": "干諾道西 Connaught Road West",
+        "name": "森永大藥房 Worthy Dispensary",
+        "name:en": "Worthy Dispensary",
+        "name:zh": "森永大藥房",
+        "shop": "convenience",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870047895,
+      "lat": 22.2879319,
+      "lon": 114.1387833,
+      "tags": {
+        "addr:street": "水街 Water Street",
+        "amenity": "cafe",
+        "name": "Momo Cafe",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870058496,
+      "lat": 22.2875099,
+      "lon": 114.1386928,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "In Technologies",
+        "shop": "electronics",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870058498,
+      "lat": 22.2876424,
+      "lon": 114.1386511,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "restaurant",
+        "name": "Dim Sum Restaurant",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870058499,
+      "lat": 22.2877884,
+      "lon": 114.1386121,
+      "tags": {
+        "addr:housenumber": "168",
+        "addr:street": "干諾道西 Connaught Road West",
+        "name": "保華汽車工程公司 Po Wah Auto Repairing Service Company",
+        "name:en": "Po Wah Auto Repairing Service Company",
+        "name:zh": "保華汽車工程公司",
+        "shop": "car_repair",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870058500,
+      "lat": 22.2878898,
+      "lon": 114.1385851,
+      "tags": {
+        "addr:housenumber": "168",
+        "addr:street": "干諾道西 Connaught Road West",
+        "amenity": "restaurant",
+        "name": "摩登快餐廳 Modern Cafe",
+        "name:en": "Modern Cafe",
+        "name:zh": "摩登快餐廳",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870058501,
+      "lat": 22.2877703,
+      "lon": 114.1383176,
+      "tags": {
+        "addr:street": "干諾道西 Connaught Road West",
+        "name": "Suing Kee Motors Company",
+        "shop": "car_repair",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870058502,
+      "lat": 22.2877445,
+      "lon": 114.1382153,
+      "tags": {
+        "addr:street": "干諾道西 Connaught Road West",
+        "name": "Ki Yip Spare Parts",
+        "shop": "car_parts",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870058503,
+      "lat": 22.287708,
+      "lon": 114.138077,
+      "tags": {
+        "addr:street": "干諾道西 Connaught Road West",
+        "name": "N.G. Overseas Trading Co",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870058504,
+      "lat": 22.2875192,
+      "lon": 114.1372769,
+      "tags": {
+        "addr:street": "干諾道西 Connaught Road West",
+        "name": "Upton",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870132717,
+      "lat": 22.2871711,
+      "lon": 114.1382461,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "bank",
+        "brand": "南洋商業銀行 Nanyang Commercial Bank",
+        "brand:en": "Nanyang Commercial Bank",
+        "brand:wikidata": "Q3335816",
+        "brand:zh": "南洋商業銀行",
+        "brand:zh-Hans": "南洋商业银行",
+        "brand:zh-Hant": "南洋商業銀行",
+        "name": "南洋商業銀行 NCB",
+        "name:en": "Nanyang Commercial Bank",
+        "name:zh": "南洋商業銀行",
+        "name:zh-Hans": "南洋商业银行",
+        "name:zh-Hant": "南洋商業銀行",
+        "short_name": "NCB",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870132718,
+      "lat": 22.2866168,
+      "lon": 114.1362535,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "restaurant",
+        "name": "旺盛麵店 Mong Shing Noodle Restaurant",
+        "name:en": "Mong Shing Noodle Restaurant",
+        "name:zh": "旺盛麵店"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870132719,
+      "lat": 22.286586,
+      "lon": 114.1361477,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "鴻昌包裝文具公司 Hung Cheung Packing & Stationery",
+        "name:en": "Hung Cheung Packing & Stationery Co.",
+        "name:zh": "鴻昌包裝文具公司",
+        "shop": "stationery"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870132720,
+      "lat": 22.2867536,
+      "lon": 114.1352709,
+      "tags": {
+        "addr:housenumber": "426-428B",
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "branch": "SW-YCB",
+        "level": "0",
+        "name": "大生生活超市 DS Groceries",
+        "name:en": "DS Groceries",
+        "name:zh": "大生生活超市",
+        "opening_hours": "Mo-Su 09:00-21:30",
+        "phone": "+852 23962198",
+        "shop": "supermarket",
+        "was:brand": "佳宝食品超級市場 Kai Bo Food Supermarket",
+        "was:brand:en": "Kai Bo Food Supermarket",
+        "was:brand:wikidata": "Q10886987",
+        "was:brand:zh": "佳宝食品超級市場",
+        "was:name": "佳宝食品超級市場 Kai Bo Food Supermarket",
+        "was:name:en": "Kai Bo Food Supermarket",
+        "was:name:fa": "سوپرمارکت کای بو فود",
+        "was:name:zh": "佳宝食品超級市場",
+        "was:source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870132921,
+      "lat": 22.2867967,
+      "lon": 114.1351404,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "Elegence Beauty Centre",
+        "shop": "beauty",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870132922,
+      "lat": 22.2867692,
+      "lon": 114.1349313,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "Excellence Property LTD",
+        "office": "estate_agent",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870132923,
+      "lat": 22.2868569,
+      "lon": 114.1347967,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "Harmony Beauty House",
+        "shop": "beauty",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870132925,
+      "lat": 22.287111,
+      "lon": 114.1338033,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "brand": "Volkswagen",
+        "brand:wikidata": "Q246",
+        "name": "Volkswagen Hong Kong Service Centre",
+        "shop": "car_repair",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870132926,
+      "lat": 22.2859321,
+      "lon": 114.1321389,
+      "tags": {
+        "addr:street": "堅彌地城海旁 Praya, Kennedy Town",
+        "name": "Bulls",
+        "shop": "yes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870132927,
+      "lat": 22.284997,
+      "lon": 114.1313245,
+      "tags": {
+        "addr:street": "堅彌地城海旁 Praya, Kennedy Town",
+        "name": "Kin Hing Hong co",
+        "shop": "convenience",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870132928,
+      "lat": 22.2849685,
+      "lon": 114.1312876,
+      "tags": {
+        "addr:street": "堅彌地城海旁 Praya, Kennedy Town",
+        "name": "Puppy Doggy",
+        "shop": "pet",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870132929,
+      "lat": 22.2848897,
+      "lon": 114.1311991,
+      "tags": {
+        "addr:street": "堅彌地城海旁 Praya, Kennedy Town",
+        "name": "Hing Tat Trading",
+        "shop": "convenience",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870132930,
+      "lat": 22.2847935,
+      "lon": 114.1310744,
+      "tags": {
+        "addr:street": "堅彌地城海旁 Praya, Kennedy Town",
+        "name": "SKG G'zox",
+        "shop": "car_repair",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870132931,
+      "lat": 22.2840473,
+      "lon": 114.1301596,
+      "tags": {
+        "addr:street": "堅彌地城海旁 Praya, Kennedy Town",
+        "name": "Kana",
+        "shop": "clothes",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870132932,
+      "lat": 22.2840064,
+      "lon": 114.1301005,
+      "tags": {
+        "addr:street": "堅彌地城海旁 Praya, Kennedy Town",
+        "name": "香港賽馬會 The Hong Kong Jockey Club",
+        "name:en": "The Hong Kong Jockey Club",
+        "name:zh": "香港賽馬會",
+        "operator": "香港賽馬會 The Hong Kong Jockey Club",
+        "operator:en": "The Hong Kong Jockey Club",
+        "operator:short": "HKJC",
+        "operator:wikidata": "Q1262858",
+        "operator:wikipedia": "zh:香港賽馬會",
+        "operator:zh": "香港賽馬會",
+        "shop": "bookmaker",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870132934,
+      "lat": 22.2838481,
+      "lon": 114.1299047,
+      "tags": {
+        "addr:street": "堅彌地城海旁 Praya, Kennedy Town",
+        "name": "Free Market",
+        "shop": "convenience",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870169135,
+      "lat": 22.2873444,
+      "lon": 114.1380545,
+      "tags": {
+        "amenity": "clinic",
+        "healthcare": "clinic",
+        "name": "Abundant Life",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870169136,
+      "lat": 22.2870391,
+      "lon": 114.136824,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "bank",
+        "brand": "創興銀行 Chong Hing Bank",
+        "brand:en": "Chong Hing Bank",
+        "brand:wikidata": "Q5104600",
+        "brand:wikipedia": "en:Chong Hing Bank",
+        "brand:zh": "創興銀行",
+        "brand:zh-Hans": "创兴银行",
+        "brand:zh-Hant": "創興銀行",
+        "name": "創興銀行 Chong Hing Bank",
+        "name:en": "Chong Hing Bank",
+        "name:zh": "創興銀行",
+        "name:zh-Hans": "创兴银行",
+        "name:zh-Hant": "創興銀行",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870169137,
+      "lat": 22.2868642,
+      "lon": 114.1358518,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "bar",
+        "name": "Meeting Point Restaurant & Bar",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870386982,
+      "lat": 22.2848501,
+      "lon": 114.1411436,
+      "tags": {
+        "addr:street": "般咸道 Bonham Road",
+        "name": "Fotomax",
+        "shop": "photo",
+        "source": "Kaart Ground Survey 2017",
+        "wheelchair": "limited"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870386988,
+      "lat": 22.2847348,
+      "lon": 114.1410058,
+      "tags": {
+        "addr:city": "Hong Kong",
+        "addr:district": "Sai Wan",
+        "addr:housenumber": "59-61",
+        "addr:street": "般咸道 Bonham Road",
+        "brand": "美聯物業 Midland Realty",
+        "brand:en": "Midland Realty",
+        "brand:wikidata": "Q6842356",
+        "brand:wikipedia": "zh:美聯集團",
+        "brand:zh": "美聯物業",
+        "name": "美聯物業 Midland Realty",
+        "name:en": "Midland Realty",
+        "name:zh": "美聯物業",
+        "office": "estate_agent",
+        "source": "Kaart Ground Survey 2017"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870386989,
+      "lat": 22.2846864,
+      "lon": 114.140975,
+      "tags": {
+        "addr:city": "Hong Kong",
+        "addr:district": "Sai Wan",
+        "addr:housenumber": "59-61",
+        "addr:street": "般咸道 Bonham Road",
+        "amenity": "restaurant",
+        "check_date": "2026-11-28",
+        "cuisine": "hawaiian",
+        "name": "Poké Love"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4870410164,
+      "lat": 22.2842542,
+      "lon": 114.1399139,
+      "tags": {
+        "addr:housenumber": "63B-F",
+        "addr:street": "般咸道 Bonham Road",
+        "amenity": "fast_food",
+        "cuisine": "pizza",
+        "delivery": "yes",
+        "drive_through": "no",
+        "name": "PHD",
+        "source": "Kaart Ground Survey 2017",
+        "takeaway": "only",
+        "website": "https://www.phd.hk/en/home.html"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5158156721,
+      "lat": 22.2867946,
+      "lon": 114.144092,
+      "tags": {
+        "addr:housenumber": "210-218",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "restaurant",
+        "name": "兄弟記海鮮飯店",
+        "opening_hours": "Mo-Su 04:30-01:30"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5211800775,
+      "lat": 22.2838587,
+      "lon": 114.1345912,
+      "tags": {
+        "email": "upweb@hku.hk",
+        "level": "0",
+        "name": "香港大學出版社書店 Hong Kong University Press Bookshop",
+        "name:en": "Hong Kong University Press Bookshop",
+        "name:zh": "香港大學出版社書店",
+        "opening_hours": "Mo-Fr 10:00-17:00; Sa-Su PH off",
+        "phone": "+852 39177801",
+        "shop": "books",
+        "website": "http://hkupress.org"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5211827929,
+      "lat": 22.2832635,
+      "lon": 114.1349509,
+      "tags": {
+        "amenity": "restaurant",
+        "cuisine": "asian;chinese;noodle;oriental",
+        "delivery": "no",
+        "internet_access": "yes",
+        "internet_access:fee": "no",
+        "level": "-1",
+        "name": "譚仔三哥",
+        "name:en": "TamJai SamGor",
+        "opening_hours": "Mo-Fr 07:45-21:30; Sa-Su 07:45-20:30",
+        "outdoor_seating": "yes",
+        "payment:cash": "yes",
+        "payment:ep_octopus": "yes",
+        "phone": "+85282001880",
+        "self_service": "no",
+        "smoking": "no",
+        "start_date": "2018-11-14",
+        "takeaway": "yes",
+        "website": "https://catering.hku.hk/en/eateries/CCOutletB/",
+        "wheelchair": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5283270070,
+      "lat": 22.2844228,
+      "lon": 114.1307275,
+      "tags": {
+        "name": "偉業冷氣水電工程",
+        "phone": "+85228193961",
+        "shop": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5283273410,
+      "lat": 22.2834994,
+      "lon": 114.1297385,
+      "tags": {
+        "name": "佳景地產",
+        "name:zh": "佳景地產",
+        "name:zh-Hans": "佳景地产",
+        "name:zh-Hant": "佳景地產",
+        "shop": "estate_agent"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5283275438,
+      "lat": 22.2840693,
+      "lon": 114.130642,
+      "tags": {
+        "brand": "百佳超級市場 PARKnSHOP",
+        "brand:en": "PARKnSHOP",
+        "brand:wikidata": "Q7138619",
+        "brand:zh": "百佳超級市場",
+        "brand:zh-Hans": "百佳超級市場",
+        "brand:zh-Hant": "百佳超级市场",
+        "name": "百佳 PARKnSHOP",
+        "name:en": "PARKnSHOP",
+        "name:zh": "百佳",
+        "name:zh-Hans": "百佳",
+        "name:zh-Hant": "百佳",
+        "operator": "屈臣氏集團 A.S. Watson Group",
+        "operator:en": "A.S. Watson Group",
+        "operator:wikidata": "Q4647401",
+        "operator:zh": "屈臣氏集團",
+        "operator:zh-Hans": "屈臣氏集团",
+        "operator:zh-Hant": "屈臣氏集團",
+        "shop": "supermarket"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5321773468,
+      "lat": 22.2848059,
+      "lon": 114.1425212,
+      "tags": {
+        "description": "Great coffee from all over the world.",
+        "name": "Happiness Single Coffee",
+        "phone": "+852 2803 0868",
+        "shop": "coffee"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5461003429,
+      "lat": 22.286233,
+      "lon": 114.137429,
+      "tags": {
+        "addr:housenumber": "419R",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "level": "0",
+        "name": "Sky Blue Bikes",
+        "opening_hours": "Mo-Sa 11:00-19:30; Su 13:00-18:00",
+        "shop": "bicycle",
+        "website": "https://www.skybluebikes.com"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5527361822,
+      "lat": 22.2873754,
+      "lon": 114.1437062,
+      "tags": {
+        "addr:housenumber": "11",
+        "addr:street": "東邊街 Eastern Street",
+        "name:en": "Sunshine 24",
+        "opening_hours": "24/7",
+        "shop": "laundry"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5538696817,
+      "lat": 22.2866039,
+      "lon": 114.1409315,
+      "tags": {
+        "amenity": "restaurant",
+        "capacity": "20",
+        "cuisine": "japanese",
+        "delivery": "no",
+        "name": "澄居",
+        "outdoor_seating": "no",
+        "smoking": "no",
+        "takeaway": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5653670117,
+      "lat": 22.2850969,
+      "lon": 114.1425717,
+      "tags": {
+        "addr:housenumber": "24",
+        "addr:street": "高街 High Street",
+        "bulk_purchase": "only",
+        "name": "Live Zero",
+        "opening_hours": "Mo-Sa 11:00-20:00; Su 11:00-18:00",
+        "shop": "convenience",
+        "website": "https://livezero.hk/"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5767664454,
+      "lat": 22.2865559,
+      "lon": 114.1433323,
+      "tags": {
+        "addr:housenumber": "21",
+        "addr:street": "第一街 First Street",
+        "addr:street:en": "First Street",
+        "addr:street:zh": "第一街",
+        "amenity": "cafe",
+        "cuisine": "cake;coffee_shop",
+        "email": "contact@shazconfections.com",
+        "internet_access": "wlan",
+        "name": "Shaz Confections Bakery Cafe",
+        "name:en": "Shaz Confections Bakery Cafe",
+        "opening_hours": "Mo-Sa 10:00-19:00",
+        "phone": "+85255965956",
+        "website": "https://www.shazconfections.com/"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5824533200,
+      "lat": 22.2834063,
+      "lon": 114.1301507,
+      "tags": {
+        "name": "OK便利店 Circle K",
+        "name:en": "Circle K",
+        "name:zh": "OK便利店",
+        "shop": "convenience"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5872337761,
+      "lat": 22.2827211,
+      "lon": 114.139121,
+      "tags": {
+        "amenity": "cafe",
+        "level": "2",
+        "name": "Cafe 330",
+        "name:en": "Cafe 330",
+        "opening_hours": "Mo-Fr 07:30-20:30; Sa-Su PH 10:00-18:30",
+        "operator": "New Life Support Enterprises Ltd.",
+        "phone": "+852 2794 3778"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5872343405,
+      "lat": 22.2838689,
+      "lon": 114.1396956,
+      "tags": {
+        "amenity": "restaurant",
+        "level": "2",
+        "name": "Fong Shu Chuen Amenities Centre Restaurant",
+        "opening_hours": "Mo-Fr 07:30-20:00; Sa 11:00-14:00; PH Su off",
+        "operator": "Asia Pacific Catering",
+        "phone": "+852 2548 1109"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5872350035,
+      "lat": 22.2838987,
+      "lon": 114.1397631,
+      "tags": {
+        "amenity": "restaurant",
+        "cuisine": "kebab",
+        "diet:halal": "only",
+        "name": "Ebeneezer's Kebabs & Pizzeria",
+        "name:en": "Ebeneezer's Kebabs & Pizzeria"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5872358686,
+      "lat": 22.2826412,
+      "lon": 114.1383404,
+      "tags": {
+        "amenity": "fast_food",
+        "brand": "Subway",
+        "brand:wikidata": "Q244457",
+        "brand:wikipedia": "en:Subway (restaurant)",
+        "building": "kiosk",
+        "check_date": "2025-09-06",
+        "covered": "yes",
+        "cuisine": "sandwich",
+        "level": "0",
+        "name": "Subway",
+        "name:en": "Subway",
+        "opening_hours": "Mo-Sa 08:30-20:30; PH Su 08:00-18:00",
+        "phone": "+852 2561 9002",
+        "takeaway": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5872360694,
+      "lat": 22.2826519,
+      "lon": 114.1381314,
+      "tags": {
+        "building": "kiosk",
+        "covered": "yes",
+        "level": "0",
+        "name": "iBakery",
+        "name:en": "iBakery",
+        "opening_hours": "Mo-Fr 08:00-17:00; PH Sa-Su off",
+        "operator": "東華三院 Tung Wah Group Hospital",
+        "phone": "+852 5402 4546",
+        "shop": "bakery"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5872368049,
+      "lat": 22.2831356,
+      "lon": 114.1357695,
+      "tags": {
+        "amenity": "cafe",
+        "brand": "星巴克 Starbucks",
+        "brand:en": "Starbucks",
+        "brand:wikidata": "Q37158",
+        "brand:wikipedia": "en:Starbucks",
+        "brand:zh": "星巴克",
+        "cuisine": "coffee_shop",
+        "internet_access": "wlan",
+        "level": "0",
+        "name": "星巴克 Starbucks",
+        "name:en": "Starbucks",
+        "name:zh": "星巴克",
+        "official_name": "Starbucks Coffee",
+        "opening_hours": "Mo-Fr 07:30-22:00;Sa 07:30-20:00;Su,PH 11:00-18:30",
+        "phone": "+852 2559 9061",
+        "takeaway": "yes",
+        "website": "https://www.starbucks.com/"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5872371137,
+      "lat": 22.2836132,
+      "lon": 114.1338722,
+      "tags": {
+        "amenity": "restaurant",
+        "construction": "yes",
+        "cuisine": "asian",
+        "internet_access": "wlan",
+        "level": "0",
+        "name": "Pan Asian strEAT Food",
+        "name:en": "Pan Asian strEAT Food",
+        "smoking": "no"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5874058714,
+      "lat": 22.2826109,
+      "lon": 114.1388841,
+      "tags": {
+        "amenity": "atm",
+        "cash_in": "no",
+        "drive_through": "no",
+        "opening_hours": "24/7"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5882497425,
+      "lat": 22.2830712,
+      "lon": 114.1362864,
+      "tags": {
+        "amenity": "fast_food",
+        "demolished:operator": "Sodexo",
+        "demolished:start_date": "2018-08-22",
+        "fast_food": "cafeteria",
+        "opening_hours": "Mo-Fr 11:30-14:30;PH off"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5882515885,
+      "lat": 22.2827118,
+      "lon": 114.1390039,
+      "tags": {
+        "amenity": "fast_food",
+        "brand": "美心MX Maxim's MX",
+        "brand:en": "Maxim's MX",
+        "brand:wikidata": "Q7213063",
+        "brand:zh": "美心MX",
+        "cuisine": "cantonese;western",
+        "level": "0",
+        "name": "美心MX Maxim's MX",
+        "name:en": "Maxim's MX",
+        "name:zh": "美心MX",
+        "opening_hours": "Mo-Fr 12:00-14:00;PH off",
+        "operator": "Maxim's",
+        "start_date": "2018-08-27",
+        "takeaway": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 5930357485,
+      "lat": 22.2874646,
+      "lon": 114.144904,
+      "tags": {
+        "addr:housenumber": "189",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "restaurant",
+        "brand": "PizzaExpress",
+        "brand:wikidata": "Q662845",
+        "brand:wikipedia": "en:PizzaExpress",
+        "cuisine": "pizza",
+        "name": "PizzaExpress",
+        "name:en": "PizzaExpress",
+        "phone": "+85231641301"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6052787368,
+      "lat": 22.28644,
+      "lon": 114.13789,
+      "tags": {
+        "amenity": "restaurant",
+        "level": "0",
+        "name": "火井火鍋海鮮飯店",
+        "ref:openrice": "461688"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6052787369,
+      "lat": 22.28638,
+      "lon": 114.138483,
+      "tags": {
+        "amenity": "restaurant",
+        "level": "0",
+        "name": "加記 Ka Kee Restaurant",
+        "name:en": "Ka Kee Restaurant",
+        "name:zh": "加記",
+        "ref:openrice": "11329"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6052787370,
+      "lat": 22.286486,
+      "lon": 114.138865,
+      "tags": {
+        "amenity": "restaurant",
+        "level": "0",
+        "name": "京香餃 Hometown Dumpling",
+        "name:en": "Hometown Dumpling",
+        "name:zh": "京香餃",
+        "ref:openrice": "492853"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6224203768,
+      "lat": 22.2859321,
+      "lon": 114.1338562,
+      "tags": {
+        "amenity": "restaurant",
+        "cuisine": "chinese",
+        "name": "桃源川粵小廚",
+        "name:zh": "桃源川粵小廚"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6224204128,
+      "lat": 22.2857652,
+      "lon": 114.1338498,
+      "tags": {
+        "addr:housenumber": "18",
+        "addr:street": "南里 South Lane",
+        "name": "龍華食品有限公司 Lung Wah Food Products Co. Ltd.",
+        "name:en": "Lung Wah Food Products Co. Ltd.",
+        "name:zh": "龍華食品有限公司",
+        "shop": "frozen_food"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6224204129,
+      "lat": 22.2862769,
+      "lon": 114.1339438,
+      "tags": {
+        "amenity": "cafe",
+        "brand": "太平洋咖啡 Pacific Coffee",
+        "brand:en": "Pacific Coffee",
+        "brand:wikidata": "Q7122398",
+        "brand:zh": "太平洋咖啡",
+        "cuisine": "coffee_shop",
+        "level": "0",
+        "name": "太平洋咖啡 Pacific Coffee",
+        "name:en": "Pacific Coffee",
+        "name:zh": "太平洋咖啡",
+        "takeaway": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6224204327,
+      "lat": 22.2858082,
+      "lon": 114.1338291,
+      "tags": {
+        "amenity": "restaurant",
+        "cuisine": "chinese",
+        "name": "湘聚小廚 Jiang's Hunan Chef",
+        "name:en": "Jiang's Hunan Chef",
+        "name:zh": "湘聚小廚"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6308234786,
+      "lat": 22.2852793,
+      "lon": 114.1390652,
+      "tags": {
+        "amenity": "restaurant",
+        "name:en": "Bi-Yu Muslim Restaurant"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6314187085,
+      "lat": 22.286975,
+      "lon": 114.1442758,
+      "tags": {
+        "addr:housenumber": "213",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "cafe",
+        "name": "Winston's Coffee",
+        "name:en": "Winstons Coffee"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6339252785,
+      "lat": 22.2870075,
+      "lon": 114.1446639,
+      "tags": {
+        "amenity": "cafe",
+        "name:en": "Winstons Wants"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6339252885,
+      "lat": 22.2871965,
+      "lon": 114.1388436,
+      "tags": {
+        "addr:housenumber": "316",
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "restaurant",
+        "contact:facebook": "https://www.facebook.com/profile.php?id=100064211522351",
+        "contact:instagram": "https://www.instagram.com/kamcheung316/",
+        "cuisine": "chinese;noodle",
+        "name": "金祥排骨麵 Kam Cheung Pork Noodle",
+        "name:en": "Kam Cheung Pork Noodle",
+        "name:zh": "金祥排骨麵",
+        "opening_hours": "08:00-23:00; Tu off",
+        "phone": "+852 2857 6738"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6419051342,
+      "lat": 22.2862567,
+      "lon": 114.1349412,
+      "tags": {
+        "amenity": "restaurant",
+        "name": "源興隆麵家"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6419051343,
+      "lat": 22.2862995,
+      "lon": 114.1339835,
+      "tags": {
+        "amenity": "restaurant",
+        "name": "火鍋撚"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6419051344,
+      "lat": 22.2858426,
+      "lon": 114.135845,
+      "tags": {
+        "amenity": "restaurant",
+        "name": "傾吓偈粉麵茶餐廳"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6419051345,
+      "lat": 22.2862768,
+      "lon": 114.1340727,
+      "tags": {
+        "amenity": "restaurant",
+        "name": "英記燒臘茶餐小廚"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6419051346,
+      "lat": 22.2864715,
+      "lon": 114.1330349,
+      "tags": {
+        "addr:housenumber": "600",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "level": "0",
+        "name": "迦南麵包西餅店",
+        "shop": "bakery"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6419143861,
+      "lat": 22.2867882,
+      "lon": 114.1453731,
+      "tags": {
+        "amenity": "restaurant",
+        "name": "平記餐廳"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6463442685,
+      "lat": 22.2868867,
+      "lon": 114.1443606,
+      "tags": {
+        "addr:housenumber": "208",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "name": "金源公司",
+        "name:en": "Jin Yuan tea shop",
+        "name:ru": "Чайный магазин Дзинь Уань",
+        "shop": "convenience"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6620355989,
+      "lat": 22.2869646,
+      "lon": 114.1391024,
+      "tags": {
+        "amenity": "restaurant",
+        "name:en": "Hestia kitchen.Robot"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6821496612,
+      "lat": 22.2857112,
+      "lon": 114.1426578,
+      "tags": {
+        "brand": "佳宝食品超級市場 Kai Bo Food Supermarket",
+        "brand:en": "Kai Bo Food Supermarket",
+        "brand:wikidata": "Q10886987",
+        "brand:zh": "佳宝食品超級市場",
+        "name": "佳宝食品超級市場 Kai Bo Food Supermarket",
+        "name:en": "Kai Bo Food Supermarket",
+        "name:zh": "佳宝食品超級市場",
+        "shop": "supermarket"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6849035141,
+      "lat": 22.2880939,
+      "lon": 114.1407488,
+      "tags": {
+        "addr:city": "Hong Kong",
+        "addr:district": "Sai Ying Pun",
+        "addr:housenumber": "271",
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "restaurant",
+        "cuisine": "chinese",
+        "name": "明星海鮮酒家 Star Seafood Restaurant",
+        "wheelchair": "limited"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6849035143,
+      "lat": 22.2861407,
+      "lon": 114.1416179,
+      "tags": {
+        "addr:city": "Hong Kong",
+        "addr:district": "Sai Ying Pun",
+        "addr:housenumber": "68",
+        "addr:street": "第二街 Second Street",
+        "name": "大昌食品專門店 Dch Food Mart Deluxe",
+        "shop": "supermarket"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6865766736,
+      "lat": 22.2868658,
+      "lon": 114.1416311,
+      "tags": {
+        "addr:city": "Hong Kong",
+        "addr:district": "Sai Ying Pun",
+        "addr:housenumber": "330-6",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "doctors",
+        "healthcare": "doctor",
+        "healthcare:speciality": "general",
+        "name": "陳祖彥醫生 Dr. Chan Cho Yin",
+        "name:en": "Dr. Chan Cho Yin",
+        "name:zh": "陳祖彥醫生"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6947985852,
+      "lat": 22.2868173,
+      "lon": 114.1422322,
+      "tags": {
+        "addr:city": "Hong Kong",
+        "addr:district": "Sai Ying Pun",
+        "addr:housenumber": "292-298",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "fast_food",
+        "brand": "大快活 Fairwood",
+        "brand:en": "Fairwood",
+        "brand:wikidata": "Q5430935",
+        "brand:wikipedia": "zh:大快活",
+        "brand:zh": "大快活",
+        "brand:zh-Hans": "大快活",
+        "brand:zh-Hant": "大快活",
+        "cuisine": "cantonese;western",
+        "name": "大快活 Fairwood",
+        "name:en": "Fairwood",
+        "name:zh": "大快活",
+        "name:zh-Hans": "大快活",
+        "name:zh-Hant": "大快活",
+        "takeaway": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 7136811558,
+      "lat": 22.2873933,
+      "lon": 114.1411538,
+      "tags": {
+        "amenity": "cafe",
+        "name": "和光咖啡屋 Wako2ffee House",
+        "name:en": "Wako2ffee House",
+        "name:zh": "和光咖啡屋",
+        "wheelchair": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 7639850987,
+      "lat": 22.2839491,
+      "lon": 114.1308335,
+      "tags": {
+        "addr:city": "堅尼地城 Kennedy Town",
+        "addr:housenumber": "23",
+        "addr:province": "Hong Kong",
+        "addr:street": "卑路乍街 Belcher's Street",
+        "amenity": "hospital",
+        "emergency": "no",
+        "healthcare": "hospital",
+        "healthcare:speciality": "speech_therapy",
+        "name": "香港大學言語及聽覺診所",
+        "name:en": "Speech, Language and Hearing Clinic, The University of Hong Kong",
+        "name:zh": "香港大學言語及聽覺診所",
+        "operator": "Human Communication, Development and Information Sciences, Faculty of Education, The University of Hong Kong",
+        "operator:type": "private"
+      }
+    },
+    {
+      "type": "node",
+      "id": 7682425287,
+      "lat": 22.2851755,
+      "lon": 114.143152,
+      "tags": {
+        "addr:housenumber": "23",
+        "addr:street": "高街 High Street",
+        "amenity": "bar",
+        "name:en": "TJ’s place"
+      }
+    },
+    {
+      "type": "node",
+      "id": 7684933182,
+      "lat": 22.2822168,
+      "lon": 114.1391526,
+      "tags": {
+        "access": "private",
+        "amenity": "clinic",
+        "check_date": "2025-09-06",
+        "healthcare": "clinic",
+        "name": "香港大學醫療保健處 University Health Service, The University of Hong Kong",
+        "name:en": "University Health Service, The University of Hong Kong",
+        "name:zh": "香港大學醫療保健處",
+        "name:zh-Hans": "香港大学医疗保健处",
+        "name:zh-Hant": "香港大學醫療保健處"
+      }
+    },
+    {
+      "type": "node",
+      "id": 8424231336,
+      "lat": 22.2851878,
+      "lon": 114.1425423,
+      "tags": {
+        "addr:district": "Sai Ying Pun",
+        "addr:housenumber": "39-41",
+        "addr:street": "高街 High Street",
+        "air_conditioning": "yes",
+        "amenity": "restaurant",
+        "capacity": "26",
+        "cuisine": "thai",
+        "level": "G",
+        "name": "Thai On High",
+        "takeaway": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 8424231338,
+      "lat": 22.2852711,
+      "lon": 114.1404524,
+      "tags": {
+        "addr:street": "高街 High Street",
+        "air_conditioning": "yes",
+        "amenity": "cafe",
+        "cuisine": "coffee_shop;pastry",
+        "email": "hashtagcoffeehk@gmail.com",
+        "name": "Hashtag Coffee"
+      }
+    },
+    {
+      "type": "node",
+      "id": 8490943553,
+      "lat": 22.2854066,
+      "lon": 114.1317978,
+      "tags": {
+        "amenity": "cafe",
+        "cuisine": "chicken",
+        "name": "Aspho Deli"
+      }
+    },
+    {
+      "type": "node",
+      "id": 9171211113,
+      "lat": 22.2857773,
+      "lon": 114.1350081,
+      "tags": {
+        "brand": "7-Eleven",
+        "brand:wikidata": "Q259340",
+        "brand:wikipedia": "en:7-Eleven",
+        "name": "7-Eleven",
+        "shop": "convenience"
+      }
+    },
+    {
+      "type": "node",
+      "id": 9719941300,
+      "lat": 22.2865504,
+      "lon": 114.1436372,
+      "tags": {
+        "addr:housenumber": "5A",
+        "addr:street": "第一街 First Street",
+        "amenity": "bar",
+        "name": "The Bottle & Steak"
+      }
+    },
+    {
+      "type": "node",
+      "id": 9720055485,
+      "lat": 22.2868839,
+      "lon": 114.1357524,
+      "tags": {
+        "brand": "Yata",
+        "name": "Yata",
+        "shop": "supermarket"
+      }
+    },
+    {
+      "type": "node",
+      "id": 10095922821,
+      "lat": 22.2860672,
+      "lon": 114.1432361,
+      "tags": {
+        "addr:housenumber": "6-8",
+        "addr:street": "第二街 Second Street",
+        "amenity": "cafe",
+        "contact:facebook": "https://www.facebook.com/nggynn852/",
+        "contact:instagram": "https://www.instagram.com/nggyn_/",
+        "name": "吾子廚房 Nggy &",
+        "name:en": "Nggy &",
+        "name:zh": "吾子廚房",
+        "website": "https://nggyn.com/"
+      }
+    },
+    {
+      "type": "node",
+      "id": 10097190620,
+      "lat": 22.2855794,
+      "lon": 114.1354658,
+      "tags": {
+        "addr:housenumber": "31-37",
+        "addr:street": "山道 Hill Road",
+        "amenity": "cafe",
+        "contact:facebook": "https://www.facebook.com/soulfreecafe",
+        "contact:instagram": "https://www.instagram.com/soulfreecafehk/",
+        "cuisine": "western;pasta;cake",
+        "name": "SoulFree",
+        "name:en": "SoulFree",
+        "opening_hours": "Mo-Su 12:00-21:00",
+        "phone": "+852 5402 0650"
+      }
+    },
+    {
+      "type": "node",
+      "id": 10098504113,
+      "lat": 22.2833599,
+      "lon": 114.1299607,
+      "tags": {
+        "addr:housenumber": "1",
+        "addr:street": "山市街 Sands Street",
+        "amenity": "restaurant",
+        "contact:facebook": "https://www.facebook.com/profile.php?id=100078255759514",
+        "contact:instagram": "https://www.instagram.com/pasta.de.show/",
+        "cuisine": "pasta",
+        "name": "Pasta de Show",
+        "opening_hours": "Mo-Su 12:00-15:30,18:00-22:00",
+        "phone": "+852 6759 6900"
+      }
+    },
+    {
+      "type": "node",
+      "id": 10098551265,
+      "lat": 22.2847451,
+      "lon": 114.1363213,
+      "tags": {
+        "addr:housenumber": "9-15",
+        "addr:street": "保德街 Po Tuck Street",
+        "amenity": "cafe",
+        "contact:facebook": "https://www.facebook.com/DearNeighborCoffee/",
+        "contact:instagram": "https://www.instagram.com/dearneighborhk/",
+        "level": "0",
+        "name": "Dear Neighbor",
+        "opening_hours": "Tu-Su 08:30-18:00",
+        "phone": "+852 6067 5007"
+      }
+    },
+    {
+      "type": "node",
+      "id": 10112178780,
+      "lat": 22.2846256,
+      "lon": 114.131694,
+      "tags": {
+        "addr:housenumber": "7-11",
+        "addr:street": "卑路乍街 Belcher's Street",
+        "addr:unit": "6",
+        "amenity": "cafe",
+        "brand": "茶星人 E.Tea",
+        "brand:en": "E.Tea",
+        "brand:wikidata": "Q116188631",
+        "brand:zh": "茶星人",
+        "contact:facebook": "https://www.facebook.com/profile.php?id=100063965526431",
+        "contact:instagram": "https://www.instagram.com/e.tea.hk/",
+        "cuisine": "bubble_tea",
+        "level": "0",
+        "name": "茶星人 E.Tea",
+        "name:en": "E.Tea",
+        "name:zh": "茶星人",
+        "takeaway": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 10119007375,
+      "lat": 22.2855414,
+      "lon": 114.135582,
+      "tags": {
+        "addr:housenumber": "35",
+        "addr:street": "山道 Hill Road",
+        "amenity": "restaurant",
+        "contact:facebook": "https://www.facebook.com/Cheungwosaiwan/",
+        "contact:instagram": "https://www.instagram.com/cheungwonoodles/",
+        "cuisine": "noodle",
+        "level": "0",
+        "name": "暢和麵家 Cheung Wo Noodles",
+        "name:en": "Cheung Wo Noodles",
+        "name:zh": "暢和麵家",
+        "opening_hours": "12:00-21:00; Tu off",
+        "phone": "+852 2889 1250"
+      }
+    },
+    {
+      "type": "node",
+      "id": 10137516521,
+      "lat": 22.2865537,
+      "lon": 114.1336268,
+      "tags": {
+        "addr:housenumber": "503",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "amenity": "restaurant",
+        "contact:facebook": "https://www.facebook.com/hkKatsuisen/",
+        "cuisine": "japanese;sushi",
+        "level": "0",
+        "name": "活一鮮 Katsuisen",
+        "name:en": "Katsuisen",
+        "name:zh": "活一鮮"
+      }
+    },
+    {
+      "type": "node",
+      "id": 10184908349,
+      "lat": 22.2846195,
+      "lon": 114.1308223,
+      "tags": {
+        "brand": "Triumph",
+        "brand:wikidata": "Q1140383",
+        "name": "Triumph",
+        "shop": "motorcycle"
+      }
+    },
+    {
+      "type": "node",
+      "id": 10185182583,
+      "lat": 22.2870316,
+      "lon": 114.141989,
+      "tags": {
+        "amenity": "restaurant",
+        "cuisine": "chinese",
+        "diet:vegan": "yes",
+        "name": "Vegetarian Food",
+        "takeaway": "yes",
+        "toilets:wheelchair": "no",
+        "wheelchair": "no"
+      }
+    },
+    {
+      "type": "node",
+      "id": 10199163121,
+      "lat": 22.2871797,
+      "lon": 114.1422529,
+      "tags": {
+        "addr:city": "Hong Kong",
+        "addr:district": "Sai Ying Pun",
+        "addr:housenumber": "40",
+        "addr:street": "正街 Centre Street",
+        "amenity": "restaurant",
+        "cuisine": "chinese",
+        "name": "華記潮洲滷水車仔麵"
+      }
+    },
+    {
+      "type": "node",
+      "id": 10199163122,
+      "lat": 22.2857063,
+      "lon": 114.1421108,
+      "tags": {
+        "addr:city": "Hong Kong",
+        "addr:district": "Sai Ying Pun",
+        "addr:housenumber": "65",
+        "addr:street": "第三街 Third Street",
+        "name": "關興記 Kwan Hing Kee",
+        "name:en": "Kwan Hing Kee",
+        "name:zh": "關興記",
+        "shop": "grocery"
+      }
+    },
+    {
+      "type": "node",
+      "id": 10199163123,
+      "lat": 22.2848879,
+      "lon": 114.1421114,
+      "tags": {
+        "addr:city": "Hong Kong",
+        "addr:district": "Sai Ying Pun",
+        "addr:housenumber": "62",
+        "addr:street": "正街 Centre Street",
+        "amenity": "restaurant",
+        "cuisine": "chinese",
+        "name": "川之源"
+      }
+    },
+    {
+      "type": "node",
+      "id": 10199163135,
+      "lat": 22.2871493,
+      "lon": 114.1373041,
+      "tags": {
+        "amenity": "restaurant",
+        "cuisine": "mediterranean",
+        "name": "Aziza Egyptian & Mediterranean Cuisine"
+      }
+    },
+    {
+      "type": "node",
+      "id": 10743865077,
+      "lat": 22.2861735,
+      "lon": 114.1397907,
+      "tags": {
+        "addr:housenumber": "120-126",
+        "addr:street": "第二街 Second Street",
+        "contact:facebook": "https://www.facebook.com/wahyeetangcakeshop",
+        "contact:instagram": "https://www.instagram.com/wahyeetang1984/",
+        "level": "0",
+        "name": "華爾登餅店 Wah Yee Tang Cake Shop",
+        "name:en": "Wah Yee Tang Cake Shop",
+        "name:zh": "華爾登餅店",
+        "shop": "bakery",
+        "wikidata": "Q117202122",
+        "wikimedia_commons": "Category:Wah Yee Tang Cake Shop"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11090962226,
+      "lat": 22.2875555,
+      "lon": 114.1424035,
+      "tags": {
+        "addr:street": "正街 Centre Street",
+        "amenity": "restaurant",
+        "name": "鳴人燒臘飯店"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11090962227,
+      "lat": 22.2876123,
+      "lon": 114.1424063,
+      "tags": {
+        "addr:street": "正街 Centre Street",
+        "amenity": "restaurant",
+        "name": "大池記美食 Dachiji Gourmet Food",
+        "name:en": "Dachiji Gourmet Food",
+        "name:zh": "大池記美食"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11090962228,
+      "lat": 22.2880672,
+      "lon": 114.1420878,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "restaurant",
+        "name": "Pier",
+        "name:en": "Pier"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11090962229,
+      "lat": 22.2873585,
+      "lon": 114.1423969,
+      "tags": {
+        "addr:housenumber": "13-15",
+        "addr:street": "正街 Centre Street",
+        "name": "屈臣氏 Watsons",
+        "name:en": "Watsons",
+        "name:zh": "屈臣氏",
+        "shop": "chemist"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11090962230,
+      "lat": 22.2877934,
+      "lon": 114.1422438,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "錢大媽",
+        "shop": "butcher"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11090962231,
+      "lat": 22.2867928,
+      "lon": 114.1433731,
+      "tags": {
+        "amenity": "restaurant",
+        "name": "大頭蝦餐廳 King Prawn Restaurant",
+        "name:en": "King Prawn Restaurant",
+        "name:zh": "大頭蝦餐廳"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11090962232,
+      "lat": 22.2867961,
+      "lon": 114.1432719,
+      "tags": {
+        "amenity": "bank",
+        "name": "中國工商銀行（亞洲） ICBC (Asia)",
+        "name:en": "ICBC (Asia)",
+        "name:zh": "中國工商銀行（亞洲）"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11090962234,
+      "lat": 22.2867945,
+      "lon": 114.1433284,
+      "tags": {
+        "brand": "7-Eleven",
+        "brand:wikidata": "Q259340",
+        "name": "7-Eleven",
+        "shop": "convenience"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11090962235,
+      "lat": 22.2875224,
+      "lon": 114.142402,
+      "tags": {
+        "addr:street": "正街 Centre Street",
+        "name": "金雅餅店 Kam Ngar Cakeshop",
+        "name:en": "Kam Ngar Cakeshop",
+        "name:zh": "金雅餅店",
+        "shop": "bakery"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11090962236,
+      "lat": 22.2880651,
+      "lon": 114.1421256,
+      "tags": {
+        "addr:housenumber": "213",
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "restaurant",
+        "cuisine": "noodle",
+        "name": "楊恩記麵家",
+        "name:zh": "楊恩記麵家",
+        "name:zh-Hans": "杨恩记面家",
+        "name:zh-Hant": "楊恩記麵家",
+        "opening_hours": "Mo-Su 10:00-23:00"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11090962237,
+      "lat": 22.2880681,
+      "lon": 114.1420361,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "新成中西藥行 San Shing Hong Medicine",
+        "name:en": "San Shing Hong Medicine",
+        "name:zh": "新成中西藥行",
+        "name:zh-Hans": "新成中西药行",
+        "name:zh-Hant": "新成中西藥行",
+        "shop": "chemist"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11090962238,
+      "lat": 22.2877975,
+      "lon": 114.1421486,
+      "tags": {
+        "addr:housenumber": "232",
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "name": "OK便利店 Circle K",
+        "name:en": "Circle K",
+        "name:zh": "OK便利店",
+        "shop": "convenience"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11090962239,
+      "lat": 22.2876458,
+      "lon": 114.1424072,
+      "tags": {
+        "addr:street": "正街 Centre Street",
+        "amenity": "restaurant",
+        "name": "銘師傅潮州粉麵"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11090962242,
+      "lat": 22.2877954,
+      "lon": 114.1421979,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "fast_food",
+        "name": "包點鉅人"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11090962243,
+      "lat": 22.2867768,
+      "lon": 114.1429461,
+      "tags": {
+        "amenity": "restaurant",
+        "name": "金豐粥店"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11301791969,
+      "lat": 22.286992,
+      "lon": 114.143107,
+      "tags": {
+        "amenity": "restaurant"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11308676174,
+      "lat": 22.2845102,
+      "lon": 114.1311617,
+      "tags": {
+        "amenity": "cafe",
+        "cafe": "board_game",
+        "contact:instagram": "wheatandwood",
+        "name": "Wheat And Wood"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11365662270,
+      "lat": 22.2868199,
+      "lon": 114.1427203,
+      "tags": {
+        "amenity": "cafe",
+        "name:en": "Meng Gok roast goose"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11499831369,
+      "lat": 22.2858945,
+      "lon": 114.1356172,
+      "tags": {
+        "amenity": "restaurant",
+        "name": "佳記美食"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11723423273,
+      "lat": 22.2853336,
+      "lon": 114.133019,
+      "tags": {
+        "amenity": "restaurant",
+        "name:zh": "海港酒家-西環西寶城店"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11780295838,
+      "lat": 22.2848781,
+      "lon": 114.1413007,
+      "tags": {
+        "addr:housenumber": "51-53",
+        "addr:street": "般咸道 Bonham Road",
+        "amenity": "fast_food",
+        "brand": "麥當勞 McDonald's",
+        "brand:en": "McDonald's",
+        "brand:wikidata": "Q38076",
+        "brand:zh": "麥當勞",
+        "brand:zh-Hans": "麦当劳",
+        "brand:zh-Hant": "麥當勞",
+        "cuisine": "burger",
+        "name": "麥當勞 McDonald's",
+        "name:en": "McDonald's",
+        "name:zh": "麥當勞",
+        "name:zh-Hans": "麦当劳",
+        "name:zh-Hant": "麥當勞",
+        "phone": "+852 2546 1671",
+        "takeaway": "yes",
+        "wheelchair": "no"
+      }
+    },
+    {
+      "type": "node",
+      "id": 11834299020,
+      "lat": 22.2847795,
+      "lon": 114.1410423,
+      "tags": {
+        "addr:housenumber": "59-61",
+        "addr:street": "般咸道 Bonham Road",
+        "addr:unit": "Shop A",
+        "branch": "Bonham Raod",
+        "level": "0",
+        "name": "大生生活超市 DS Groceries",
+        "name:en": "DS Groceries",
+        "name:zh": "大生生活超市",
+        "opening_hours": "Mo-Su 09:30-21:00",
+        "phone": "+852 28826808",
+        "shop": "supermarket",
+        "wheelchair": "limited"
+      }
+    },
+    {
+      "type": "node",
+      "id": 12424531508,
+      "lat": 22.2861869,
+      "lon": 114.133916,
+      "tags": {
+        "addr:street": "日富里 Yat Fu Lane",
+        "amenity": "restaurant",
+        "name": "楚撚記大排檔",
+        "name:en": "ChorLand Cookfood Stall",
+        "opening_hours": "Mo-Su 17:30-01:30"
+      }
+    },
+    {
+      "type": "node",
+      "id": 12430254421,
+      "lat": 22.2856679,
+      "lon": 114.1435837,
+      "tags": {
+        "amenity": "restaurant",
+        "cuisine": "mexican",
+        "name": "El Macho",
+        "name:en": "El Macho"
+      }
+    },
+    {
+      "type": "node",
+      "id": 12430254422,
+      "lat": 22.2856681,
+      "lon": 114.1435502,
+      "tags": {
+        "name": "友生車房 Yau Sang Garage",
+        "name:en": "Yau Sang Garage",
+        "name:zh": "友生車房",
+        "shop": "car_repair"
+      }
+    },
+    {
+      "type": "node",
+      "id": 12430254424,
+      "lat": 22.2855543,
+      "lon": 114.1433242,
+      "tags": {
+        "name": "華光文具印製公司 Wah Kwong Stationary Printing Company",
+        "name:en": "Wah Kwong Stationary Printing Company",
+        "name:zh": "華光文具印製公司",
+        "shop": "stationery"
+      }
+    },
+    {
+      "type": "node",
+      "id": 12430254426,
+      "lat": 22.2855576,
+      "lon": 114.1432346,
+      "tags": {
+        "name": "世紀汽車服務 Century Auto Service",
+        "name:en": "Century Auto Service",
+        "name:zh": "世紀汽車服務",
+        "shop": "car_repair"
+      }
+    },
+    {
+      "type": "node",
+      "id": 12430254427,
+      "lat": 22.285682,
+      "lon": 114.1431927,
+      "tags": {
+        "name": "英華車房 British Repair & Auto Service",
+        "name:en": "British Repair & Auto Service",
+        "name:zh": "英華車房",
+        "operator": "民興汽車公司 Man Hing Motor Company",
+        "operator:en": "Man Hing Motor Company",
+        "operator:zh": "民興汽車公司",
+        "shop": "car_repair"
+      }
+    },
+    {
+      "type": "node",
+      "id": 12430254428,
+      "lat": 22.2856852,
+      "lon": 114.1431115,
+      "tags": {
+        "name": "大乘輪呔 Mahayana Tyre",
+        "name:en": "Mahayana Tyre",
+        "name:zh": "大乘輪呔",
+        "shop": "tyres"
+      }
+    },
+    {
+      "type": "node",
+      "id": 12433738090,
+      "lat": 22.2870086,
+      "lon": 114.1388155,
+      "tags": {
+        "amenity": "restaurant",
+        "cuisine": "chinese",
+        "name": "北方餃子源",
+        "name:en": "Northern Dumpling Yuan"
+      }
+    },
+    {
+      "type": "node",
+      "id": 12433738095,
+      "lat": 22.2876128,
+      "lon": 114.1388923,
+      "tags": {
+        "amenity": "restaurant",
+        "cuisine": "steak_house",
+        "name": "Feather and Bone"
+      }
+    },
+    {
+      "type": "node",
+      "id": 12477975180,
+      "lat": 22.2841326,
+      "lon": 114.1442748,
+      "tags": {
+        "shop": "doors"
+      }
+    },
+    {
+      "type": "node",
+      "id": 12484286014,
+      "lat": 22.2851015,
+      "lon": 114.1420602,
+      "tags": {
+        "addr:city": "Hong Kong",
+        "addr:district": "Sai Ying Pun",
+        "addr:housenumber": "46C",
+        "addr:street": "高街 High Street",
+        "amenity": "restaurant",
+        "cuisine": "korean",
+        "name": "Yeon Nam Dong",
+        "opening_hours": "G/F, 46C High St, Sai Ying Pun, 홍콩",
+        "phone": "+85261759330",
+        "website": "https://book.bistrochat.com/yeonnamdong-korean"
+      }
+    },
+    {
+      "type": "node",
+      "id": 12505636255,
+      "lat": 22.2878047,
+      "lon": 114.142005,
+      "tags": {
+        "addr:housenumber": "234-242A",
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "addr:unit": "Shops A-C",
+        "branch": "Sai Ying Pun",
+        "level": "0",
+        "name": "大生生活超市 DS Groceries",
+        "name:en": "DS Groceries",
+        "name:zh": "大生生活超市",
+        "opening_hours": "Mo-Su 08:30-21:30",
+        "phone": "+852 36190332",
+        "shop": "supermarket"
+      }
+    },
+    {
+      "type": "node",
+      "id": 12566653793,
+      "lat": 22.2844551,
+      "lon": 114.1428696,
+      "tags": {
+        "addr:housenumber": "15",
+        "addr:street": "般咸道 Bonham Road",
+        "brand": "OK便利店 Circle K",
+        "brand:en": "Circle K",
+        "brand:wikidata": "Q3268010",
+        "brand:zh": "OK便利店",
+        "brand:zh-Hans": "OK便利店",
+        "brand:zh-Hant": "OK便利店",
+        "name": "OK便利店 Circle K",
+        "name:en": "Circle K",
+        "name:zh": "OK便利店",
+        "name:zh-Hans": "OK便利店",
+        "name:zh-Hant": "OK便利店",
+        "shop": "convenience"
+      }
+    },
+    {
+      "type": "node",
+      "id": 12579188979,
+      "lat": 22.285606,
+      "lon": 114.1421494,
+      "tags": {
+        "brand": "7-Eleven",
+        "brand:wikidata": "Q259340",
+        "name": "7-Eleven",
+        "shop": "convenience"
+      }
+    },
+    {
+      "type": "node",
+      "id": 12580569822,
+      "lat": 22.2868854,
+      "lon": 114.1408534,
+      "tags": {
+        "amenity": "doctors",
+        "healthcare": "doctor",
+        "name": "許晏冬醫生 Dr. Chuh An Tung, Antonio",
+        "name:en": "Dr. Chuh An Tung, Antonio",
+        "name:zh": "許晏冬醫生"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13076932513,
+      "lat": 22.2855755,
+      "lon": 114.1367337,
+      "tags": {
+        "brand": "佳宝食品超級市場 Kai Bo Food Supermarket",
+        "brand:en": "Kai Bo Food Supermarket",
+        "brand:wikidata": "Q10886987",
+        "brand:zh": "佳宝食品超級市場",
+        "name": "佳宝食品超級市場 Kai Bo Food Supermarket",
+        "name:en": "Kai Bo Food Supermarket",
+        "name:zh": "佳宝食品超級市場",
+        "shop": "supermarket"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13076932575,
+      "lat": 22.2858543,
+      "lon": 114.1352421,
+      "tags": {
+        "amenity": "restaurant",
+        "cuisine": "chinese",
+        "name": "山道冰室",
+        "name:en": "Mountain Road Cafe"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13098129515,
+      "lat": 22.2865896,
+      "lon": 114.1325087,
+      "tags": {
+        "amenity": "clinic",
+        "healthcare": "clinic",
+        "name": "誠益中醫診所 Shing Yick Chinese Medicine Clinic",
+        "name:en": "Shing Yick Chinese Medicine Clinic",
+        "name:zh": "誠益中醫診所"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13172372890,
+      "lat": 22.2859733,
+      "lon": 114.1324485,
+      "tags": {
+        "amenity": "post_office",
+        "brand": "菜鸟驿站",
+        "brand:en": "CAI NIAO",
+        "brand:wikidata": "Q16947973",
+        "brand:zh": "菜鸟驿站",
+        "name": "菜鸟驿站",
+        "name:en": "CAI NIAO",
+        "name:zh": "菜鸟驿站"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13646785924,
+      "lat": 22.2829307,
+      "lon": 114.1303317,
+      "tags": {
+        "amenity": "cafe",
+        "name": "Summer Ice"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13646785925,
+      "lat": 22.2829642,
+      "lon": 114.1303022,
+      "tags": {
+        "amenity": "bar",
+        "name": "Quench K-Town"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13646785926,
+      "lat": 22.2829879,
+      "lon": 114.1302817,
+      "tags": {
+        "name": "Ocean Salon",
+        "shop": "hairdresser"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13646785927,
+      "lat": 22.2830288,
+      "lon": 114.1302455,
+      "tags": {
+        "name": "La Pur",
+        "shop": "hairdresser"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13646785928,
+      "lat": 22.2830918,
+      "lon": 114.1303621,
+      "tags": {
+        "amenity": "restaurant",
+        "name": "海南"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13646785929,
+      "lat": 22.2831267,
+      "lon": 114.1303205,
+      "tags": {
+        "operator": "星星洗衣店",
+        "shop": "laundry"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13646785930,
+      "lat": 22.2831552,
+      "lon": 114.1302974,
+      "tags": {
+        "name": "堅尼地脆",
+        "shop": "bakery"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13646785931,
+      "lat": 22.2832386,
+      "lon": 114.1302396,
+      "tags": {
+        "name": "明輝電訊",
+        "shop": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13748968482,
+      "lat": 22.2863865,
+      "lon": 114.1368188,
+      "tags": {
+        "layer": "0",
+        "level:ref": "GF",
+        "name": "Daiso",
+        "shop": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13754954962,
+      "lat": 22.286503,
+      "lon": 114.1449472,
+      "tags": {
+        "addr:floor": "1",
+        "addr:housenumber": "134",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "addr:street:en": "Queen's Road West",
+        "addr:street:wikidata": "Q13121995",
+        "addr:street:zh": "皇后大道西",
+        "amenity": "clinic",
+        "contact:phone": "+852 28598203",
+        "healthcare": "clinic",
+        "healthcare:speciality": "general",
+        "level": "1",
+        "name": "西營盤賽馬會家庭醫學診所  Sai Ying Pun Jockey Club Family Medicine Clinic",
+        "name:en": "Sai Ying Pun Jockey Club Family Medicine Clinic",
+        "name:zh": "西營盤賽馬會家庭醫學診所",
+        "opening_hours": "Mo-Fr 09:00-13:00,14:00-17:00,18:00-22:00; Sa 09:00-13:00; Su,PH off",
+        "opening_hours:reception": "Mo-Fr 08:45-12:30,13:45-16:30,17:45-21:30; Sa 08:45-12:30; Su,PH off",
+        "phone": "+852 28598203"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13754954963,
+      "lat": 22.2864507,
+      "lon": 114.1450058,
+      "tags": {
+        "addr:floor": "2",
+        "addr:housenumber": "134",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "addr:street:en": "Queen's Road West",
+        "addr:street:wikidata": "Q13121995",
+        "addr:street:zh": "皇后大道西",
+        "amenity": "clinic",
+        "contact:fax": "+852 25464731",
+        "contact:phone": "+852 28598227",
+        "fax": "+852 25464731",
+        "healthcare": "clinic",
+        "healthcare:speciality": "pulmonology",
+        "level": "2",
+        "name": "西營盤胸肺科診所 Sai Ying Pun Chest Clinic",
+        "name:en": "Sai Ying Pun Chest Cinic",
+        "name:zh": "西營盤胸肺科診所",
+        "note": "Service Hours for Patients to take Anti-TB Drugs: Mo-Fr 08:00-13:00,14:00-17:00,17:30-19:30; Sa 08:00-13:00",
+        "opening_hours": "Mo 08:30-12:30,13:45-17:15; We,Fr 08:30-12:30,13:45-17:00; PH off",
+        "phone": "+852 28598227"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13754954964,
+      "lat": 22.2864061,
+      "lon": 114.1450519,
+      "tags": {
+        "addr:housenumber": "134",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "addr:street:en": "Queen's Road West",
+        "addr:street:wikidata": "Q13121995",
+        "addr:street:zh": "皇后大道西",
+        "amenity": "clinic",
+        "contact:phone": "+852 28598302",
+        "healthcare": "clinic",
+        "healthcare:speciality": "dermatology",
+        "level": "3",
+        "name": "西營盤皮膚科診所 Sai Ying Pun Dermatological Clinic",
+        "name:en": "Sai Ying Pun Dermatological Clinic",
+        "name:zh": "西營盤皮膚科診所",
+        "opening_hours": "Mo 14:00-17:30; Tu-Fr 08:45-13:00,14:00-17:30; Sa,Su,PH off",
+        "phone": "+852 28598302"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13754954965,
+      "lat": 22.28637,
+      "lon": 114.1450976,
+      "tags": {
+        "access": "private",
+        "addr:housenumber": "134",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "addr:street:en": "Queen's Road West",
+        "addr:street:wikidata": "Q13121995",
+        "addr:street:zh": "皇后大道西",
+        "amenity": "dentist",
+        "contact:phone": "+852 28586120",
+        "healthcare": "dentist",
+        "level": "3;8",
+        "name": "西營盤牙科診所 Sai Ying Puin Dental Clinic",
+        "name:en": "Sai Ying Pun Dental Clinic",
+        "name:zh": "西營盤牙科診所",
+        "opening_hours": "Mo 08:45-13:00,14:00-17:45; Tu-Fr 08:45-13:00,14:00-17:30; Sa,Su,PH off",
+        "phone": "+852 28586120"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13754954966,
+      "lat": 22.2863369,
+      "lon": 114.1451447,
+      "tags": {
+        "addr:floor": "4",
+        "addr:housenumber": "134",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "addr:street:en": "Queen's Road West",
+        "addr:street:wikidata": "Q13121995",
+        "addr:street:zh": "皇后大道西",
+        "amenity": "clinic",
+        "contact:fax": "+852 25591703",
+        "contact:phone": "+852 28598280",
+        "fax": "+852 25591703",
+        "healthcare": "clinic",
+        "healthcare:speciality": "gynaecology",
+        "level": "4",
+        "name": "西營盤母嬰健康院 Sai Ying Pun Maternal & Child Health Centre",
+        "name:en": "Sai Ying Pun Maternal & Child Health Centre",
+        "name:zh": "西營盤母嬰健康院",
+        "opening_hours": "Mo,We-Fr 09:00-13:00,14:00-17:30; Tu,Sa,Su,PH off",
+        "opening_hours:reception": "Mo,We-Fr 09:00-12:30,14:00-17:00; Tu,Sa,Su,PH off",
+        "phone": "+852 28598280",
+        "wikidata": "Q113371683"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13754954967,
+      "lat": 22.2863115,
+      "lon": 114.1451861,
+      "tags": {
+        "addr:floor": "5",
+        "addr:housenumber": "134",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "addr:street:en": "Queen's Road West",
+        "addr:street:wikidata": "Q13121995",
+        "addr:street:zh": "皇后大道西",
+        "contact:phone": "+852 26158585",
+        "healthcare": "vaccination_centre",
+        "healthcare:speciality": "vaccination",
+        "level": "5",
+        "name": "學童免疫注射小組西營盤辦事處 School Immunisation Team Sai Ying Pun Office",
+        "name:en": "School Immunisation Team Sai Ying Pun Office",
+        "name:zh": "學童免疫注射小組西營盤辦事處",
+        "opening_hours": "We 09:15-12:45,14:00-17:15; PH off",
+        "phone": "+852 26158585",
+        "reservation": "required"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13754954968,
+      "lat": 22.2862861,
+      "lon": 114.14526,
+      "tags": {
+        "addr:floor": "6",
+        "addr:housenumber": "134",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "addr:street:en": "Queen's Road West",
+        "addr:street:wikidata": "Q13121995",
+        "addr:street:zh": "皇后大道西",
+        "amenity": "clinic",
+        "contact:phone": "+852 28173418",
+        "healthcare": "clinic",
+        "healthcare:speciality": "geriatrics",
+        "level": "6",
+        "name": "西營盤長者健康中心 Sai Ying Pun Elderly Health Centre",
+        "name:en": "Sai Ying Pun Elderly Health Centre",
+        "name:zh": "西營盤長者健康中心",
+        "opening_hours": "Mo-Fr 08:30-13:30,14:00-17:30; Sa,Su,PH off",
+        "phone": "+852 28173418",
+        "wikidata": "Q113367765"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13754954969,
+      "lat": 22.2862604,
+      "lon": 114.1453324,
+      "tags": {
+        "addr:floor": "7",
+        "addr:housenumber": "134",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "addr:street:en": "Queen's Road West",
+        "addr:street:wikidata": "Q13121995",
+        "addr:street:zh": "皇后大道西",
+        "contact:fax": "+852 29754389",
+        "contact:phone": "+852 25475386",
+        "fax": "+852 29754389",
+        "healthcare": "laboratory",
+        "level": "7",
+        "name": "香港中央牙科技術室 Hong Kong Central Dental Laboratory",
+        "name:en": "Hong Kong Central Dental Laboratory",
+        "name:zh": "香港中央牙科技術室",
+        "opening_hours": "Mo 08:45-13:00,14:00-17; 45; Tu-Fr 08:45-13:00,14:00-17:30; Sa,Su,PH off",
+        "phone": "+852 25475386"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13865049558,
+      "lat": 22.2867757,
+      "lon": 114.1325575,
+      "tags": {
+        "amenity": "cafe",
+        "cuisine": "coffee_shop;pizza;burger;chicken;breakfast;brunch",
+        "internet_access": "yes",
+        "internet_access:fee": "no",
+        "name": "Thank God it's Friday TGIF",
+        "opening_hours": "Mo-Su 08:30-18:30",
+        "outdoor_seating": "no",
+        "phone": "+852 98753598",
+        "website": "https://www.openrice.com/zh/hongkong/r-tgif-%E8%A5%BF%E7%92%B0-%E8%A5%BF%E5%BC%8F-r721015"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13865049577,
+      "lat": 22.2860194,
+      "lon": 114.1366218,
+      "tags": {
+        "air_conditioning": "yes",
+        "name": "SOFT PET PET SALON",
+        "opening_hours": "\"By appointment\"",
+        "operator": "國際專業B級寵物美容師一對一服務 🐩ᴘʀᴏғᴇssɪᴏɴᴀʟ ɢʀᴏᴏᴍɪɴɢ & sᴘᴀ🛁",
+        "payment:alipay": "yes",
+        "payment:cash": "yes",
+        "payment:contactless": "yes",
+        "payment:credit_cards": "yes",
+        "payment:mastercard": "yes",
+        "payment:unionpay": "yes",
+        "payment:visa": "yes",
+        "payment:wechat": "yes",
+        "phone": "+852 9736 6632",
+        "shop": "pet_grooming",
+        "wheelchair": "no"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13865049578,
+      "lat": 22.2858657,
+      "lon": 114.136628,
+      "tags": {
+        "amenity": "restaurant",
+        "cuisine": "chinese",
+        "name": "兩餸飯三餸飯"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13865049581,
+      "lat": 22.2858944,
+      "lon": 114.1352505,
+      "tags": {
+        "brand": "759阿信屋 759 Store",
+        "brand:en": "759 Store",
+        "brand:wikidata": "Q10846179",
+        "brand:zh": "759阿信屋",
+        "brand:zh-Hans": "759阿信屋",
+        "brand:zh-Hant": "759阿信屋",
+        "name": "759阿信屋 759 Store",
+        "name:en": "759 Store",
+        "name:zh": "759阿信屋",
+        "name:zh-Hans": "759阿信屋",
+        "name:zh-Hant": "759阿信屋",
+        "shop": "convenience"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13946658409,
+      "lat": 22.287406,
+      "lon": 114.1391232,
+      "tags": {
+        "addr:housenumber": "308",
+        "addr:street": "德輔道西",
+        "check_date": "2026-06-17",
+        "name": "沐容莊",
+        "shop": "beauty"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13946658606,
+      "lat": 22.2873999,
+      "lon": 114.1390899,
+      "tags": {
+        "addr:housenumber": "308",
+        "addr:street": "德輔道西",
+        "amenity": "restaurant",
+        "check_date": "2026-06-17",
+        "cuisine": "chinese",
+        "name": "食神"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13946658607,
+      "lat": 22.2866591,
+      "lon": 114.1357044,
+      "tags": {
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "amenity": "restaurant",
+        "check_date": "2026-06-17",
+        "cuisine": "chinese",
+        "name": "一粥麵",
+        "name:en": "super super"
+      }
+    },
+    {
+      "type": "node",
+      "id": 13946659902,
+      "lat": 22.2867215,
+      "lon": 114.1367543,
+      "tags": {
+        "addr:housenumber": "402-404",
+        "addr:street": "德輔道西",
+        "amenity": "restaurant",
+        "check_date": "2026-06-17",
+        "cuisine": "chinese;oriental",
+        "name": "大快活",
+        "name:en": "fairwood"
+      }
+    },
+    {
+      "type": "node",
+      "id": 14075955810,
+      "lat": 22.2855793,
+      "lon": 114.140466,
+      "tags": {
+        "amenity": "restaurant",
+        "cuisine": "steak_house",
+        "name": "Smoke & Barrel"
+      }
+    },
+    {
+      "type": "node",
+      "id": 14077903767,
+      "lat": 22.286955,
+      "lon": 114.1343405,
+      "tags": {
+        "addr:city": "Shek Tong Tsui",
+        "addr:postcode": "00000",
+        "addr:province": "Hong Kong",
+        "addr:street": "德輔道西 Des Voeux 430-440號A均益大廈1期地下30B室 Road West",
+        "name": "華成文具紙業",
+        "opening_hours": "Mo-Fr 09:00-18:00",
+        "operator": "華成文具紙業",
+        "payment:cash": "yes",
+        "phone": "2819 5606",
+        "shop": "stationery"
+      }
+    },
+    {
+      "type": "node",
+      "id": 14148242301,
+      "lat": 22.2870401,
+      "lon": 114.1418176,
+      "tags": {
+        "addr:housenumber": "323",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "leisure": "fitness_centre",
+        "level": "-1",
+        "name": "Anytime Fitness - Sai Ying Pun"
+      }
+    },
+    {
+      "type": "node",
+      "id": 14380659101,
+      "lat": 22.2864093,
+      "lon": 114.1426597,
+      "tags": {
+        "addr:housenumber": "8",
+        "addr:street": "第一街",
+        "amenity": "restaurant",
+        "name": "Kome Kushi"
+      }
+    },
+    {
+      "type": "node",
+      "id": 14444488052,
+      "lat": 22.2865738,
+      "lon": 114.1392094,
+      "tags": {
+        "addr": "香港香港島西環皇后大道西406-408號號地下",
+        "amenity": "restaurant",
+        "cuisine": "chinese",
+        "name": "金興潮州飯店",
+        "name:en": "Kam Hing Chiuchow Restaurant",
+        "opening_hours": "Mo-Su 17:00-22:30",
+        "phone": "+852 2546 2553"
+      }
+    },
+    {
+      "type": "way",
+      "id": 71377872,
+      "center": {
+        "lat": 22.285987,
+        "lon": 114.1399066
+      },
+      "tags": {
+        "amenity": "post_office",
+        "building": "yes",
+        "building:levels": "11",
+        "layer": "3"
+      }
+    },
+    {
+      "type": "way",
+      "id": 112687053,
+      "center": {
+        "lat": 22.2863236,
+        "lon": 114.1368248
+      },
+      "tags": {
+        "addr:housenumber": "402-404",
+        "addr:street": "德輔道西 Des Voeux Road West",
+        "building": "retail",
+        "building:function": "podium",
+        "building:levels": "2",
+        "name": "石塘坊 The Rockpool",
+        "name:en": "The Rockpool",
+        "name:zh": "石塘坊",
+        "old_name": "創業商場 Chong Yip Shopping Centre",
+        "old_name:en": "Chong Yip Shopping Centre",
+        "old_name:zh": "創業商場",
+        "shop": "mall",
+        "wikidata": "Q10899300",
+        "wikipedia": "zh:石塘坊"
+      }
+    },
+    {
+      "type": "way",
+      "id": 219065031,
+      "center": {
+        "lat": 22.286501,
+        "lon": 114.1442896
+      },
+      "tags": {
+        "addr:housenumber": "34",
+        "addr:street": "醫院道 Hospital Road",
+        "building": "hospital",
+        "building:levels": "8",
+        "healthcare": "dentist",
+        "name": "菲臘牙科醫院 The Prince Philip Dental Hospital",
+        "name:en": "The Prince Philip Dental Hospital",
+        "name:zh": "菲臘牙科醫院",
+        "old_name:zh": "菲臘親王牙科醫院",
+        "wikidata": "Q15935833",
+        "wikimedia_commons": "Category:Prince Philip Dental Hospital, The",
+        "wikipedia": "en:Prince Philip Dental Hospital"
+      }
+    },
+    {
+      "type": "way",
+      "id": 219065033,
+      "center": {
+        "lat": 22.2857059,
+        "lon": 114.1452494
+      },
+      "tags": {
+        "addr:housename": "戴麟趾康復中心 David Trench Rehabilitation Centre",
+        "addr:housename:en": "David Trench Rehabilitation Centre",
+        "addr:housename:zh": "戴麟趾康復中心",
+        "building": "civic",
+        "building:levels": "6",
+        "healthcare": "rehabilitation",
+        "historic": "no",
+        "name": "北翼 North Wing",
+        "name:en": "North Wing",
+        "name:zh": "北翼",
+        "roof:levels": "1",
+        "roof:shape": "flat"
+      }
+    },
+    {
+      "type": "way",
+      "id": 219065136,
+      "center": {
+        "lat": 22.2855426,
+        "lon": 114.145166
+      },
+      "tags": {
+        "addr:housename": "戴麟趾康復中心 David Trench Rehabilitation Centre",
+        "addr:housename:en": "David Trench Rehabilitation Centre",
+        "addr:housename:zh": "戴麟趾康復中心",
+        "addr:housenumber": "1F",
+        "addr:street": "高街 High Street",
+        "addr:street:en": "High Street",
+        "addr:street:zh": "高街",
+        "addr:suburb": "西營盤 Sai Ying Pun",
+        "addr:suburb:en": "Sai Ying Pun",
+        "addr:suburb:zh": "西營盤",
+        "amenity": "clinic",
+        "emergency": "no",
+        "health_specialty:occupational_therapy": "yes",
+        "health_specialty:physiotherapy": "yes",
+        "health_specialty:psychiatry": "yes",
+        "healthcare": "rehabilitation",
+        "historic": "police",
+        "name": "戴麟趾康復中心 David Trench Rehabilitation Centre",
+        "name:en": "David Trench Rehabilitation Centre",
+        "name:zh": "戴麟趾康復中心",
+        "network": "港島西聯網 Hong Kong West Cluster",
+        "network:en": "Hong Kong West Cluster",
+        "network:ref": "HKWC",
+        "network:zh": "港島西聯網",
+        "operation": "public",
+        "operator": "醫院管理局 Hospital Authority",
+        "operator:en": "Hospital Authority",
+        "operator:wikidata": "Q5908350",
+        "operator:zh": "醫院管理局",
+        "ownership": "government",
+        "was:amenity": "police",
+        "was:name": "半山區警署 Upper Levels Police Station",
+        "was:name:en": "Upper Levels Police Station",
+        "was:name:zh": "半山區警署"
+      }
+    },
+    {
+      "type": "way",
+      "id": 322839597,
+      "center": {
+        "lat": 22.2859864,
+        "lon": 114.1398818
+      },
+      "tags": {
+        "addr:housenumber": "27",
+        "addr:street": "薄扶林道 Pok Fu Lam Road",
+        "amenity": "post_office",
+        "building": "yes",
+        "name": "西營盤郵政局大廈 Sai Ying Poon Post Office Building",
+        "name:en": "Sai Ying Poon Post Office Building",
+        "name:zh": "西營盤郵政局大廈"
+      }
+    },
+    {
+      "type": "way",
+      "id": 322839739,
+      "center": {
+        "lat": 22.285987,
+        "lon": 114.1398856
+      },
+      "tags": {
+        "amenity": "post_office",
+        "building": "yes",
+        "building:levels": "4",
+        "layer": "2"
+      }
+    },
+    {
+      "type": "way",
+      "id": 756201201,
+      "center": {
+        "lat": 22.2857452,
+        "lon": 114.1331874
+      },
+      "tags": {
+        "addr:city": "Sai Wan",
+        "addr:housenumber": "8",
+        "addr:street": "卑路乍街 Belcher's Street",
+        "addr:street:en": "Belcher's Street",
+        "addr:street:wikidata": "Q4882048",
+        "addr:street:zh": "卑路乍街",
+        "building:part": "retail",
+        "fixme": "area",
+        "layer": "0",
+        "name": "西寶城 The Westwood",
+        "name:en": "The Westwood",
+        "name:zh": "西寶城",
+        "shop": "mall",
+        "sorting_name:en": "Westwood"
+      }
+    },
+    {
+      "type": "way",
+      "id": 762788090,
+      "center": {
+        "lat": 22.2816448,
+        "lon": 114.1325452
+      },
+      "tags": {
+        "brand": "uSmile 昆仑好客",
+        "brand:en": "uSmile",
+        "brand:wikidata": "Q66480830",
+        "brand:zh": "昆仑好客",
+        "building": "retail",
+        "layer": "0",
+        "name": "uSmile 昆仑好客",
+        "name:en": "uSmile",
+        "name:zh": "昆仑好客",
+        "not:brand": "uSmile 崑崙好客",
+        "not:brand:zh": "崑崙好客",
+        "not:name": "uSmile 崑崙好客",
+        "shop": "convenience"
+      }
+    },
+    {
+      "type": "way",
+      "id": 763914526,
+      "center": {
+        "lat": 22.2870555,
+        "lon": 114.1413661
+      },
+      "tags": {
+        "addr:country": "HK",
+        "addr:housenumber": "335-339",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "addr:street:en": "Queen's Road West",
+        "addr:street:ref:kmb": "QU03",
+        "addr:street:wikidata": "Q13121995",
+        "addr:street:zh": "皇后大道西",
+        "addr:unit": "A",
+        "amenity": "restaurant",
+        "check_date": "2020-01",
+        "contact:email": "info@momoncurry.com.hk",
+        "contact:mobile": "+852-6279-7958",
+        "contact:phone": "+852-2555-0355",
+        "contact:website": "http://momoncurry.com.hk",
+        "contact:whatsapp": "+852-6279-7958",
+        "cuisine": "curry",
+        "delivery": "yes",
+        "delivery:deliveroo": "yes",
+        "delivery:foodpanda": "yes",
+        "designation": "小食食肆 Light Refreshment Restaurent",
+        "designation:en": "Light Refreshment Restaurent",
+        "designation:zh": "小食食肆",
+        "dinner": "18:00-23:30",
+        "fixme": "cuisine",
+        "internet_access": "wlan",
+        "internet_access:fee": "no",
+        "level": "0",
+        "lunch": "11:30-15:00",
+        "name": "Momo N Curry",
+        "name:en": "Momo N Curry",
+        "opening_hours": "Mo-Su 11:30-15:00,18:00-23:30",
+        "payment:american_express": "yes",
+        "payment:mastercard": "yes",
+        "payment:visa": "yes",
+        "takeaway": "yes"
+      }
+    },
+    {
+      "type": "way",
+      "id": 763914527,
+      "center": {
+        "lat": 22.2870577,
+        "lon": 114.1412972
+      },
+      "tags": {
+        "addr:housename": "崑保商業大廈 Kenbo Commercial Building",
+        "addr:housename:en": "Kenbo Commercial Building",
+        "addr:housename:zh": "崑保商業大廈",
+        "addr:housenumber": "335-339",
+        "addr:street": "皇后大道西 Queen's Road West",
+        "addr:street:en": "Queen's Road West",
+        "addr:street:zh": "皇后大道西",
+        "amenity": "restaurant",
+        "charge:service": "10%",
+        "check_date": "2023-11-10",
+        "contact:phone": "+852 53691712",
+        "fee:service": "yes",
+        "level": "0",
+        "name": "House of Culture",
+        "noname:zh": "yes",
+        "opening_hours": "Mo-Sa 18:00-23:00,Su off",
+        "origin:cuisine": "regional",
+        "payment:mastercard": "yes",
+        "payment:wechat": "yes",
+        "phone": "+852 53691712",
+        "reservation": "yes",
+        "takeaway": "no"
+      }
+    },
+    {
+      "type": "way",
+      "id": 1326226144,
+      "center": {
+        "lat": 22.2863256,
+        "lon": 114.1445818
+      },
+      "tags": {
+        "addr:housenumber": "30",
+        "addr:street": "醫院道 Hospital Road",
+        "amenity": "hospital",
+        "emergency": "no",
+        "healthcare": "hospital",
+        "name": "贊育醫院 Tsan Yuk Hospital",
+        "name:en": "Tsan Yuk Hospital",
+        "name:zh": "贊育醫院",
+        "operator": "醫院管理局 Hospital Authority",
+        "operator:en": "Hospital Authority",
+        "operator:short": "HA",
+        "operator:type": "public",
+        "operator:wikidata": "Q5908350",
+        "operator:zh": "醫院管理局",
+        "operator:zh-Hans": "医院管理局",
+        "operator:zh-Hant": "醫院管理局",
+        "wheelchair": "yes",
+        "wikidata": "Q7849355",
+        "wikimedia_commons": "Category:Tsan Yuk Hospital",
+        "wikipedia": "en:Tsan Yuk Hospital"
+      }
+    }
+  ]
+}
