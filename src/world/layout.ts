@@ -531,7 +531,7 @@ function carvedHeight(x: number, z: number) {
     ys += p * n.y;
     wm = Math.max(wm, w);
   }
-  if (ws > 0) h = lerp(h, ys / ws - 0.32, wm);
+  if (ws > 0) h = lerp(h, ys / ws, wm);
   return h;
 }
 
