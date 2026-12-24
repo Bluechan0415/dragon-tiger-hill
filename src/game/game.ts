@@ -711,8 +711,7 @@ export class Game {
     const { player } = this;
     const v = player.vehicle;
     const vit = state.get(Vitals);
-    const heat = state.get(HeatState);
-    if (!vit || !heat) return;
+    if (!vit) return;
     let { health } = vit;
     health -= fall;
     this.unhurt = fall > 0 ? 0 : this.unhurt + dt;
@@ -765,6 +764,9 @@ export class Game {
     const cooled = cool(heat, dt, seen);
     const storm = stormFor(cooled.points, this.director.forecast);
     state.set(HeatState, { ...cooled, storm });
+    // read this late, so that the crimes above count
+    const heat = state.get(HeatState);
+    if (!heat) return;
     const held = arrest(vit.arrest, dt, {
       distance: heat.points > 0 ? this.police.nearest : Infinity,
       speed: player.speed,
@@ -776,6 +778,8 @@ export class Game {
     state.set(Vitals, { health: Math.max(0, health), arrest: held });
     if (held >= 1) this.fall('nicked');
     else if (health <= 0 || drowned) this.fall('wiped');
+    // explosions and bullets have already been taken off the stored value
+    health -= vit.health - (state.get(Vitals)?.health ?? vit.health);
   }
 
   private fall(how: 'nicked' | 'wiped') {
@@ -1074,6 +1078,7 @@ export class Game {
       mode: this.player.mode,
       mission: this.director.mission?.id ?? null,
       step: this.director.run?.step ?? -1,
+      heat: state.get(HeatState)?.points ?? 0,
     };
   }
 }
