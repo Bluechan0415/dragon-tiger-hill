@@ -123,3 +123,13 @@ test('holding the use key at a counter takes the till, once', async ({ page, pla
   await rob();
   expect((await purse(page)).cash).toBe(first.cash);
 });
+
+test('on a short screen the key guide makes way for the use prompt', async ({ page, play }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await ready(play);
+  const guide = page.getByLabel('Keys', { exact: true });
+  await expect(guide).toBeVisible();
+  await visit(play, 'pawn');
+  await expect(page.getByText(/Hold to rob/u)).toBeVisible();
+  await expect(guide).toBeHidden();
+});

@@ -338,6 +338,7 @@ function Guide() {
     ...(weapon?.gun ? ([['R', m.pad_reload]] as const) : []),
     ...(guns > 1 || (guns === 1 && !weapon?.gun) ? ([['X', m.do_swap]] as const) : []),
   ];
+  const asking = useTrait(world, Prompt)?.text();
   // a counter's menu takes the same side of the screen
   if (useTrait(world, Counter)?.id) return null;
   const list = open ? (riding ? RIDING : [...WALKING, ...armed]) : [];
@@ -345,7 +346,8 @@ function Guide() {
   return (
     <dl
       aria-label={m.guide()}
-      className="over absolute top-1/2 right-6 -translate-y-1/2 space-y-1.5 text-base font-semibold short:grid short:grid-cols-2 short:gap-x-4 short:gap-y-1.5 short:space-y-0"
+      // a short screen has no room for the guide and a use prompt at once, so the guide gives way
+      className={`over absolute top-1/2 right-6 -translate-y-1/2 space-y-1.5 text-base font-semibold short:gap-x-4 short:gap-y-1.5 short:space-y-0 short:grid-cols-2 ${asking ? 'short:hidden' : 'short:grid'}`}
     >
       {all.map(([key, label]) => (
         <div key={key} className="flex flex-row-reverse items-center gap-3">
