@@ -14,7 +14,8 @@ type FlowEvent =
   | { type: 'PICKED' }
   | { type: 'DOWN'; how: Downfall }
   | { type: 'RESPAWN' }
-  | { type: 'ENDING' };
+  | { type: 'ENDING' }
+  | { type: 'LOST' };
 
 interface FlowContext {
   scene: string;
@@ -40,6 +41,7 @@ const flowMachine = setup({
   id: 'flow',
   context: { scene: '', line: 0, lines: 0, how: 'nicked' },
   initial: 'loading',
+  on: { LOST: '.lost' },
   states: {
     loading: { on: { READY: 'title' } },
     title: { on: { START: 'playing' } },
@@ -57,6 +59,8 @@ const flowMachine = setup({
     choice: { on: { PICKED: 'playing' } },
     down: { on: { RESPAWN: 'playing' } },
     ending: { on: { RESUME: 'playing' } },
+    /** The graphics chip has dropped everything it held. Only loading the page again brings the picture back. */
+    lost: { type: 'final' },
   },
 });
 export const flow = createActor(flowMachine);

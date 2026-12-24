@@ -39,6 +39,8 @@ export class Graphics {
   private pipeline: RenderPipeline | null = null;
   private direct: (() => void) | null = null;
   private load = FRESH;
+  /** Fires once when the graphics chip drops the game, as phones do when memory runs short. Nothing can be drawn after it. */
+  onLost: () => void = () => undefined;
   private window = { frames: 0, seconds: 0, worst: 0, busy: 0 };
   /** What the player is getting, measured afresh about once a second. */
   readonly pace = { fps: 0, ms: 0, worst: 0 };
@@ -67,6 +69,11 @@ export class Graphics {
     renderer.domElement.setAttribute('aria-label', 'Game view: Dragon Tiger Hill');
     stage.append(renderer.domElement);
     const g = new Graphics(renderer, quality);
+    const lost = renderer.onDeviceLost.bind(renderer);
+    renderer.onDeviceLost = (info) => {
+      lost(info);
+      g.onLost();
+    };
     return g;
   }
 

@@ -51,12 +51,26 @@ export function Loading() {
     </Curtain>
   );
 }
+export function Lost() {
+  return <Halt title={m.lost_title()} body={m.lost_body()} />;
+}
 export function Stopped({ reason }: { readonly reason: string }) {
+  return <Halt title={m.stopped_title()} body={m.stopped_body()} reason={reason} />;
+}
+function Halt({
+  title,
+  body,
+  reason = '',
+}: {
+  readonly title: string;
+  readonly body: string;
+  readonly reason?: string;
+}) {
   return (
     <Curtain>
       <div role="alert" className="mt-8 text-lg">
-        <p className="font-bold">{m.stopped_title()}</p>
-        <p>{m.stopped_body()}</p>
+        <p className="font-bold">{title}</p>
+        <p>{body}</p>
         {reason && <p className="mt-2 break-words opacity-80">{reason}</p>}
       </div>
       <button

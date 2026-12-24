@@ -247,6 +247,9 @@ export class Game {
       if (value === 'playing') game.input.capture();
       else game.input.release();
     });
+    gfx.onLost = () => {
+      flow.send({ type: 'LOST' });
+    };
     game.input.onLost = () => {
       flow.send({ type: 'PAUSE' });
     };

@@ -6,6 +6,8 @@ export const inOrder = <T>(items: readonly T[], step: (item: T) => Promise<void>
   items.reduce((before, item) => before.then(() => step(item)), Promise.resolve());
 
 export class Play {
+  /** Exactly what the console has to complain about by the end of the test. */
+  faults: unknown[] = [];
   constructor(readonly page: Page) {}
 
   async open(query = '?webgl&e2e') {
@@ -110,8 +112,9 @@ export const test = base.extend<{ play: Play }>({
       const url = new URL(r.url());
       if (url.protocol.startsWith('http') && url.hostname !== 'localhost') faults.push(`Outside request: ${r.url()}`);
     });
-    await use(new Play(page));
-    expect(faults).toEqual([]);
+    const play = new Play(page);
+    await use(play);
+    expect(faults).toEqual(play.faults);
   },
 });
 export { expect } from '@playwright/test';

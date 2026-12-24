@@ -122,6 +122,8 @@
   "skip_scene": "Skip scene",
   "stopped_title": "Game crashed",
   "stopped_body": "Your completed chapters are saved. If this happens again, switch Graphics to Low in the pause menu.",
+  "lost_title": "Picture lost",
+  "lost_body": "Your device took back its graphics memory, usually because another app needed it. Your completed chapters are saved, so reload to carry on. If it keeps happening, switch Graphics to Low in the pause menu.",
   "reload": "Reload",
   "nicked": "Arrested",
   "nicked_cost": "The fine cost you 10% of your cash.",

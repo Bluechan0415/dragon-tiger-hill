@@ -9,7 +9,7 @@ import { useStore } from '../state/settings';
 import { GameContext, useGame } from './context';
 import { DesktopHud, TouchHud } from './hud';
 import { PauseMenu } from './pause';
-import { Choice, Down, Ending, Loading, Scene, Stopped, Title } from './screens';
+import { Choice, Down, Ending, Loading, Lost, Scene, Stopped, Title } from './screens';
 import { TouchControls } from './touch';
 
 function TouchPlay() {
@@ -30,6 +30,7 @@ const SCREENS: Record<Phase, ComponentType> = {
   paused: PauseMenu,
   down: Down,
   ending: Ending,
+  lost: Lost,
 };
 
 const cover = (game: Game) => (el: HTMLDivElement) =>

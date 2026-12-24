@@ -142,3 +142,16 @@ test('keys and frame rate are on screen, and both can be put away', async ({ pag
   await page.getByRole('switch', { name: /幀率/u }).click();
   await expect(page.getByText(/\d+ FPS/u)).toBeHidden();
 });
+
+test('a lost graphics chip is explained instead of leaving an empty screen', async ({ page, play }) => {
+  play.faults = [expect.stringContaining('Device Lost')];
+  await play.open();
+  await play.start();
+  await page.evaluate(() => {
+    const { renderer } = window.game.gfx;
+    renderer.domElement.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+  });
+  await expect(page.getByRole('alert')).toContainText('畫面斷咗');
+  await page.getByRole('button', { name: '重新載入' }).click();
+  await expect(page.getByRole('button', { name: '開始' })).toBeVisible({ timeout: 60_000 });
+});
