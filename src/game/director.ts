@@ -258,7 +258,7 @@ export class Director {
   /** Where each chapter puts you if you have to start it again. */
   doorstep(index: number) {
     if (index === 0) return TARGETS['cafe'];
-    if (index === 2) return { x: -9, y: 11.6, z: -206 };
+    if (index === 2) return { x: -12, y: 12.3, z: -201 };
     if (index === 3) return { x: SPOTS.liftBase.x, y: 58, z: 57.4 };
     return index === 4 ? { x: -10, y: 3.6, z: -322 } : SPOTS.forecourt;
   }

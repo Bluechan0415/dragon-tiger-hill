@@ -199,3 +199,23 @@ test('people have an up-to-date map of where they can walk', async ({ page, play
   const { stamp } = await page.evaluate(() => window.collision());
   expect(stamp, 'the scenery changed: run `bun run build && bun run navigation && bun run build`').toBe(walkable.stamp);
 });
+
+test('every chapter starts on top of the ground', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  const ends = await Array.fromAsync([0, 1, 2, 3, 4], async (chapter) => {
+    const start = await page.evaluate((n) => {
+      const { player, director } = window.game;
+      const { x, y, z } = director.doorstep(n);
+      player.teleport(x, y, z);
+      return y;
+    }, chapter);
+    await play.run(1);
+    return page.evaluate((y) => {
+      const { player, nav } = window.game;
+      return { sunk: Math.abs(player.position.y - y) > 0.6, lost: !nav.stand(player.position) };
+    }, start);
+  });
+  expect(ends).toEqual([0, 1, 2, 3, 4].map(() => ({ sunk: false, lost: false })));
+});
