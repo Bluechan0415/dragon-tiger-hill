@@ -8,6 +8,7 @@ import { clock } from '../logic/daylight';
 import { signalFor } from '../logic/heat';
 import type { Text } from '../logic/mission-machine';
 import {
+  Counter,
   Camera35,
   Clock,
   HeatState,
@@ -337,6 +338,8 @@ function Guide() {
     ...(weapon?.gun ? ([['R', m.pad_reload]] as const) : []),
     ...(guns > 1 || (guns === 1 && !weapon?.gun) ? ([['X', m.do_swap]] as const) : []),
   ];
+  // a counter's menu takes the same side of the screen
+  if (useTrait(world, Counter)?.id) return null;
   const list = open ? (riding ? RIDING : [...WALKING, ...armed]) : [];
   const all = [...list, ['G', open ? m.guide_hide : m.hud_guide], ['Esc', m.hud_menu]] as const;
   return (
