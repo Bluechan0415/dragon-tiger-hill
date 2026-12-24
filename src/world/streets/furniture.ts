@@ -1,4 +1,4 @@
-/** Kerbside fittings share the street's prop batches and the walking map's colliders. */
+/** What stands at the kerb: bus shelters, litter bins, hydrants and the drains in front of them. */
 import { CylinderGeometry, LatheGeometry, Matrix4, Vector2 } from 'three/webgpu';
 
 import type { GeometryBuilder, Style } from '../../core/geometry/geometry-builder';
@@ -13,23 +13,21 @@ const green = paint('#227565', 0.45, 0.35);
 const silver = paint('#a4ada8', 0.4, 0.58);
 const cream = paint('#f0e9cc');
 const yellow = paint('#e4ae33');
-const turned = (path: number[][], segments = 8) =>
+/** Turns an outline of radii and heights on a lathe. */
+const turned = (path: number[][]) =>
   new LatheGeometry(
     path.map(([r, y]) => new Vector2(r, y)),
-    segments,
+    8,
   );
-const bin = turned(
-  [
-    [0.245, 0],
-    [0.29, 0.65],
-    [0.3, 0.68],
-    [0.3, 0.89],
-    [0.25, 0.98],
-    [0.16, 1.02],
-    [0, 1.02],
-  ],
-  8,
-);
+const bin = turned([
+  [0.245, 0],
+  [0.29, 0.65],
+  [0.3, 0.68],
+  [0.3, 0.89],
+  [0.25, 0.98],
+  [0.16, 1.02],
+  [0, 1.02],
+]);
 const hydrant = turned([
   [0.2, 0],
   [0.2, 0.09],
@@ -104,55 +102,59 @@ function grate(k: GeometryBuilder) {
   for (let i = -3; i <= 3; i++) mark(k, silver, i * 0.09, 0, 0.036, 0.036, 0.37);
 }
 
-// A shelter needs a break in both the rails and the lamp/tram posts. Check its full span, including the flag.
+/** Whether nothing solid stands within `reach` metres of a spot, up to the height of a shelter. */
 function vacant(x: number, y: number, z: number, reach: number) {
-  return (
-    !posts.some((p) => Math.hypot(p.x - x, p.z - z) < p.radius + reach) &&
-    !boxes.some(
-      (b) =>
-        b.y + b.hy > y + 0.02 &&
-        b.y - b.hy < y + 3.2 &&
-        Math.abs(b.x - x) < b.hx + b.hz + reach &&
-        Math.abs(b.z - z) < b.hx + b.hz + reach &&
-        clearance({ ...b, w: 2 * b.hx, d: 2 * b.hz }, x, z) < reach,
-    )
+  if (posts.some((p) => Math.hypot(p.x - x, p.z - z) < p.radius + reach)) return false;
+  return !boxes.some(
+    (b) =>
+      b.y + b.hy > y + 0.02 &&
+      b.y - b.hy < y + 3.2 &&
+      // most boxes are far away, so look at the exact outline only for the few that are not
+      Math.abs(b.x - x) < b.hx + b.hz + reach &&
+      Math.abs(b.z - z) < b.hx + b.hz + reach &&
+      clearance({ ...b, w: 2 * b.hx, d: 2 * b.hz }, x, z) < reach,
   );
 }
 
-/** Only on the flat streets. Keep the tram depot throat, side roads and crossing approaches clear. */
-function site(k: GeometryBuilder, r: Road, i: number, s: number, draw: (k: GeometryBuilder) => void) {
-  const [x, y, z] = beside(r, i, s * (r.hw + 0.92), KERB);
-  if (r.tram && s < 0 && inDepotMouth(x, 3)) return false;
+interface Fitting {
+  draw: (k: GeometryBuilder) => void;
+  /** Spots along the kerb that have to be free, in metres from the middle, and how free. */
+  spots: readonly number[];
+  reach: number;
+}
+const SHELTER: Fitting = { draw: shelter, spots: [-3, -2, -1, 0, 1, 2, 3], reach: 1.1 };
+const BIN: Fitting = { draw: litterBin, spots: [0], reach: 0.44 };
+const HYDRANT: Fitting = { draw: firePlug, spots: [0], reach: 0.44 };
+/** Puts something at the kerb if it blocks no junction, crossing, flyover or depot track there. */
+function site(k: GeometryBuilder, r: Road, i: number, side: number, { draw, spots, reach }: Fitting) {
+  const [x, y, z] = beside(r, i, side * (r.hw + 0.92), KERB);
+  if (r.tram && side < 0 && inDepotMouth(x, 3)) return false;
   // the forecourt of the cafe
   if (r.id === 'QRW' && Math.abs(x - 60) < 14) return false;
-  if (
-    roadsNear(x, z, 22).some((n) => n.road !== r && n.d < verge(n.road) + 8) ||
-    roadsNear(x, z, 16, true).some((n) => n.d < n.road.hw + 4 && n.y < y + 4)
-  )
-    return false;
-  if (draw === shelter) {
-    for (let a = -3; a <= 3; a++) if (!vacant(x + a * r.tx[i], y, z + a * r.tz[i], 1.1)) return false;
-  } else if (!vacant(x, y, z, 0.44)) return false;
-  const angle = Math.atan2(r.tz[i] * s, -r.tx[i] * s);
-  k.at(x, y, z, angle, () => {
+  if (roadsNear(x, z, 22).some((n) => n.road !== r && n.d < verge(n.road) + 8)) return false;
+  if (roadsNear(x, z, 16, true).some((n) => n.d < n.road.hw + 4 && n.y < y + 4)) return false;
+  if (!spots.every((a) => vacant(x + a * r.tx[i], y, z + a * r.tz[i], reach))) return false;
+  k.at(x, y, z, Math.atan2(r.tz[i] * side, -r.tx[i] * side), () => {
     draw(k);
     k.at(0, -KERB, 1.76, 0, () => grate(k));
   });
   return true;
 }
 
+/** Samples of a road, two metres apart, between two stops, and how many of them a shelter may move along to fit. */
+const STOPS = 164;
+const SHUFFLE = 36;
+/** Samples between a bin and the next hydrant. */
+const FITTINGS = 54;
+/** Furnishes the flat streets. Only the two with buses or trams get shelters. */
 export function buildFurniture(k: GeometryBuilder) {
   for (const id of ['DVR', 'QRW', 'CRW', 'THI']) {
     const r = road(id);
-    for (const s of id === 'CRW' ? [1] : [-1, 1]) {
-      if (id === 'DVR' || id === 'QRW') {
-        for (let start = 48 + s * 13; start < r.n - 45; start += 164) {
-          for (let i = start; i < start + 36; i++) if (site(k, r, i, s, shelter)) break;
-        }
-      }
-      for (let i = 21 + 6 * s; i < r.n - 12; i += 54) {
-        site(k, r, i, s, i % 4 === 3 ? litterBin : firePlug);
-      }
+    for (const side of id === 'CRW' ? [1] : [-1, 1]) {
+      if (id === 'DVR' || id === 'QRW')
+        for (let start = 48 + side * 13; start < r.n - 45; start += STOPS)
+          for (let i = start; i < start + SHUFFLE; i++) if (site(k, r, i, side, SHELTER)) break;
+      for (let i = 21 + 6 * side; i < r.n - 12; i += FITTINGS) site(k, r, i, side, i % 4 === 3 ? BIN : HYDRANT);
     }
   }
 }
