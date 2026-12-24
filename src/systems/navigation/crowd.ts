@@ -126,10 +126,10 @@ export class Crowd {
       const { x, y, z } = this.map[i];
       const [dx, dz] = [x - focus.x, z - focus.z];
       const d = Math.hypot(dx, dz) || 1;
-      const company = this.walks.filter(
-        (w) => Math.hypot(w.agent.position().x - x, w.agent.position().z - z) < 14,
-      ).length;
       if (d > FAR) return -9;
+      const company = this.walks.filter(
+        ({ person: { root } }) => Math.hypot(root.position.x - x, root.position.z - z) < 14,
+      ).length;
       return ((dx * this.ahead.x + dz * this.ahead.z) / d) * 1.2 - Math.abs(y - focus.y) / 6 - d / FAR - company * 0.5;
     };
     const some = Array.from({ length: this.r.chance(0.75) ? 24 : 1 }, () => this.r.int(0, this.map.length - 1));
@@ -156,6 +156,7 @@ export class Crowd {
     const agent = flyweight ? this.navigation.enter(from, pace) : null;
     if (!flyweight || !agent) return;
     const person = new Person(flyweight);
+    person.root.position.set(from.x, this.navigation.floor(from), from.z);
     this.scene.add(person.root);
     const w: Walk = { person, agent, at, from: at, heading: this.r.range(0, 6.28), still: 0, down: 0, scared: 0, pace };
     this.walks.push(w);
