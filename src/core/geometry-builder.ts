@@ -16,6 +16,8 @@ export const hex = (h: number | string): RGB => {
 export const STILL = 1;
 /** Layer of everything that moves and casts a shadow. It has a small shadow map of its own, drawn every frame. */
 export const MOVING = 2;
+/** Layer of thin still things, such as railings. Only the sharp shadow map near the player can show them. */
+export const FINE = 3;
 const WHITE: RGB = [1, 1, 1],
   ZERO: V4 = [0, 0, 0, 0];
 
@@ -250,8 +252,8 @@ export class Kit {
       const mesh = new Mesh(pack.build([...b.parts.values()], b.bucket), reach ? fading(material) : material);
       mesh.name = id;
       mesh.matrixAutoUpdate = false;
-      mesh.castShadow = b.size > 0 && (o.cast ? o.cast(b.bucket) : true);
-      if (mesh.castShadow) mesh.layers.enable(STILL);
+      mesh.castShadow = o.cast ? o.cast(b.bucket) : true;
+      if (mesh.castShadow) mesh.layers.enable(b.size > 0 ? STILL : FINE);
       mesh.receiveShadow = true;
       if (reach) mesh.userData['reach'] = reach;
       group.add(mesh);

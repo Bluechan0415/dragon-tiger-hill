@@ -32,7 +32,6 @@ import {
   reflect,
   saturate,
   select,
-  shadow,
   sin,
   smoothstep,
   sqrt,
@@ -47,7 +46,6 @@ import {
 import {
   BufferAttribute,
   BufferGeometry,
-  type DirectionalLight,
   DoubleSide,
   type Material,
   MeshBasicNodeMaterial,
@@ -64,6 +62,7 @@ import { U } from '../../core/shared-uniforms';
 import { foliageAtlas, noiseTexture, surfaces } from '../../core/textures';
 import { BOUNDS, SIZE, terrainY } from '../layout';
 import { glowTex, heightTex, openness, sparkTex, wetness } from '../lightmap';
+import { castShadows, type Lamps } from '../shadows';
 import { signAtlas } from '../signs';
 
 const mapUV = (xz: Nd) => vec2(xz.x.sub(BOUNDS.minX).div(SIZE.x), xz.y.sub(BOUNDS.minZ).div(SIZE.z));
@@ -180,7 +179,7 @@ export const blob = (): Material => {
   );
 };
 
-export async function createLite(sun: DirectionalLight, movers: DirectionalLight | null, size: number, soft: boolean) {
+export async function createLite(lamps: Lamps, size: number, soft: boolean) {
   /** Leaves. Multisampling fades their edges, and without it they have to be cut out. */
   const cut = (c: Nd, alpha: Nd) =>
     soft
@@ -204,8 +203,8 @@ export async function createLite(sun: DirectionalLight, movers: DirectionalLight
       texture(depthTexture, shadowCoord.xy).compare(shadowCoord.z),
     ),
   };
-  const maps = [sun, movers].filter((l) => l !== null).map((l) => shadow(l, Object.assign(l.shadow, single)));
-  const cast = maps.reduce((a, b) => a.mul(b));
+  for (const l of [lamps.sun, lamps.wide, lamps.movers]) if (l) Object.assign(l.shadow, single);
+  const cast = castShadows(lamps);
 
   // Everything built: walls, windows, shops, paving, street furniture and neon
   const city = () => {

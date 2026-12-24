@@ -33,7 +33,7 @@ Most frames of a fast screen fall between two physics steps. Vehicles, and the p
 
 After each frame `Graphics.govern` compares the time it took with 60 frames a second. `src/logic/governor.ts` then decides whether to give up sharpness, when the graphics chip is late, or how far small things are drawn, when the processor is. It remembers which steps did not hold and takes the rest back when there is time to spare.
 
-Shadows come from two maps. The large one holds everything that stands still and is redrawn every 18 metres. The small one holds people and vehicles near you and is redrawn every frame. An object says which it belongs to with a layer, `STILL` or `MOVING` in `src/core/geometry-builder.ts`.
+Shadows come from three maps, set up in `src/world/shadows.ts`. A sharp one near you and a wide one beyond it hold everything that stands still, and each is redrawn only after you have walked some way or the light has turned. The third holds people and vehicles near you and is redrawn every frame. An object says which it belongs to with a layer in `src/core/geometry-builder.ts`: `STILL`, `FINE` for railings, which only the sharp map can show, or `MOVING`.
 
 ## Patterns
 

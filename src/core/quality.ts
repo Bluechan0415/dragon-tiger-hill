@@ -6,7 +6,11 @@ export interface Quality {
   /** The phone renderer: one short shader per surface, straight to the canvas, with level of detail everywhere. */
   lite: boolean;
   dpr: number;
+  /** Size of the sharp shadow map around the player, and how far it reaches, in metres. */
   shadows: number;
+  close: number;
+  /** Size of the shadow map for everything beyond that. */
+  wide: number;
   /** Size of the second shadow map, for people and vehicles. Without it they only get a soft patch at their feet. */
   movers: number;
   msaa: number;
@@ -27,6 +31,8 @@ export const TIERS: Record<Tier, Quality> = {
     lite: true,
     dpr: 1.5,
     shadows: 1024,
+    close: 34,
+    wide: 1024,
     movers: 0,
     msaa: 0,
     bloom: false,
@@ -45,6 +51,8 @@ export const TIERS: Record<Tier, Quality> = {
     lite: true,
     dpr: 2,
     shadows: 2048,
+    close: 40,
+    wide: 2048,
     movers: 1024,
     msaa: 4,
     bloom: false,
@@ -63,6 +71,8 @@ export const TIERS: Record<Tier, Quality> = {
     lite: false,
     dpr: 1.75,
     shadows: 4096,
+    close: 55,
+    wide: 2048,
     movers: 2048,
     msaa: 4,
     bloom: true,
@@ -81,6 +91,8 @@ export const TIERS: Record<Tier, Quality> = {
     lite: false,
     dpr: 2,
     shadows: 4096,
+    close: 55,
+    wide: 2048,
     movers: 2048,
     msaa: 0,
     bloom: true,

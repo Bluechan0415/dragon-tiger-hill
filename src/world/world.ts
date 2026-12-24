@@ -47,8 +47,8 @@ export async function buildWorld(
   progress(m.load_bricks, 0.08);
   await breathe();
   const sun = new DirectionalLight(0xffffff, 3);
-  const movers = q.movers ? new DirectionalLight() : null;
-  const lite = q.lite ? await createLite(sun, movers, q.tex, q.msaa > 0) : null;
+  const lamps = { sun, wide: new DirectionalLight(), movers: q.movers ? new DirectionalLight() : null };
+  const lite = q.lite ? await createLite(lamps, q.tex, q.msaa > 0) : null;
   const { mats, noise, person } =
     lite ??
     (await createMaterials({
@@ -97,7 +97,7 @@ export async function buildWorld(
   const weather = new Weather({ rain: q.rain, splash: q.splash, debris: q.debris });
   root.add(harbour.group, weather.group);
   scene.add(root);
-  const sky = new Sky(gfx.renderer, sun, scene, noise, movers, { shadows: q.shadows, movers: q.movers, lite: q.lite });
+  const sky = new Sky(gfx.renderer, lamps, scene, noise, q);
   sky.update(new Vector3(98, 55, -40), true);
   const focus = (eye: Vector3) => {
     detail.update(eye, gfx.reach);

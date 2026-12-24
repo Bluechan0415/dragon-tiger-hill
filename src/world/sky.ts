@@ -18,7 +18,6 @@ import {
   positionWorld,
   pow,
   saturate,
-  shadow,
   smoothstep,
   step,
   texture,
@@ -40,13 +39,12 @@ import {
   type WebGPURenderer,
 } from 'three/webgpu';
 
-import { MOVING, STILL } from '../core/geometry-builder';
+import type { Quality } from '../core/quality';
 import { U } from '../core/shared-uniforms';
 import { daylight, type Rgb } from '../logic/daylight';
 import { clamp } from '../logic/math';
+import { castShadows, type Lamps, Shadows } from './shadows';
 
-/** Half the width of the square around the player in which people and vehicles cast shadows, in metres. */
-const NEARBY = 26;
 /** Where the moon stands, all night. */
 const MOON = new Vector3(0.45, 0.62, -0.42).normalize();
 /** Sun altitude, in degrees, at which the moon takes over as the light that casts shadows. */
@@ -122,17 +120,20 @@ export class Sky {
   private lastBake = { minutes: -99, storm: -9 };
   private envTarget: { texture: Texture; dispose(): void } | null = null;
   private readonly dir = new Vector3();
-  private readonly drawn = { at: new Vector3(1e6, 0, 0), dir: new Vector3() };
+  private readonly shadows: Shadows;
+  readonly sun: DirectionalLight;
 
   constructor(
     renderer: WebGPURenderer,
-    readonly sun: DirectionalLight,
+    readonly lamps: Lamps,
     private readonly scene: Scene,
     noise: Texture,
-    private readonly movers: DirectionalLight | null,
-    private readonly o: { shadows: number; movers: number; lite: boolean },
+    private readonly q: Quality,
   ) {
-    const { shadows: shadowSize, lite } = o;
+    this.sun = lamps.sun;
+    this.shadows = new Shadows(lamps, q);
+    // the desktop materials look their shadow up through the light, the phone ones ask for it themselves
+    if (!q.lite) Object.assign(this.sun.shadow, { shadowNode: castShadows(lamps) });
     const make = (full: boolean) => {
       const m = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false, fog: false });
       return Object.assign(m, { colorNode: domeColor(noise, full) });
@@ -144,26 +145,6 @@ export class Sky {
     scene.add(this.dome, this.sun, this.sun.target);
     this.probe.add(new Mesh(new SphereGeometry(50, 32, 16), make(false)));
     this.pmrem = new PMREMGenerator(renderer satisfies Renderer);
-    const s = this.sun.shadow;
-    this.sun.castShadow = shadowSize > 0;
-    s.mapSize.set(shadowSize || 512, shadowSize || 512);
-    const e = lite ? 78 : 100;
-    Object.assign(s.camera, { left: -e, right: e, top: e, bottom: -e, near: 1, far: 420 });
-    s.bias = -0.0004;
-    s.normalBias = 0.05;
-    s.radius = 2.4;
-    s.autoUpdate = false;
-    s.camera.layers.set(STILL);
-    if (movers) {
-      const near = movers.shadow;
-      near.mapSize.set(o.movers, o.movers);
-      const w = NEARBY;
-      Object.assign(near.camera, { left: -w, right: w, top: w, bottom: -w, near: 1, far: 140 });
-      Object.assign(near, { bias: -0.0012, normalBias: 0.03, radius: 1.6 });
-      near.camera.layers.set(MOVING);
-      // the desktop materials look their shadow up through the light, the phone ones ask for both maps themselves
-      if (!lite) Object.assign(s, { shadowNode: shadow(this.sun, s).mul(shadow(movers, near)) });
-    }
     const dist = positionWorld.sub(cameraPosition).length();
     const view = normalize(positionWorld.sub(cameraPosition));
     const low = exp(max(positionWorld.y, 0).mul(-0.0085)).mul(0.75).add(0.4);
@@ -208,44 +189,14 @@ export class Sky {
     this.sun.intensity = day.keyIntensity * dip;
     U.sunPower.value = this.sun.intensity;
     U.ambient.value = day.ambient;
-    this.refresh(focus);
-    if (this.movers) {
-      this.point(this.movers, focus, 70);
-      // it is no part of the scene, where it would count as one more lamp
-      this.movers.updateMatrixWorld();
-      this.movers.target.updateMatrixWorld();
-    }
-    if (this.o.lite) return;
+    this.shadows.update(focus, this.dir);
+    if (this.q.lite) return;
     if (
       force ||
       Math.abs(this.minutes - this.lastBake.minutes) > 9 ||
       Math.abs(this.storm - this.lastBake.storm) > 0.16
     )
       this.bake();
-  }
-
-  /** Aims a light at a spot, in whole texels of its shadow map, so that edges never crawl. */
-  private point(light: DirectionalLight, at: Vector3, back: number) {
-    const { camera, mapSize } = light.shadow;
-    const texel = (camera.right - camera.left) / mapSize.x;
-    const right = new Vector3(this.dir.z, 0, -this.dir.x).normalize();
-    const up = new Vector3().crossVectors(this.dir, right);
-    light.target.position.copy(at);
-    for (const axis of [right, up]) {
-      const off = at.dot(axis);
-      light.target.position.addScaledVector(axis, Math.round(off / texel) * texel - off);
-    }
-    light.position.copy(this.dir).multiplyScalar(back).add(light.target.position);
-  }
-
-  /** One shadow map holds everything that stands still, and is redrawn only when the view or the sun has moved on. */
-  private refresh(focus: Vector3) {
-    const { at, dir } = this.drawn;
-    if (at.distanceToSquared(focus) < 18 * 18 && dir.dot(this.dir) > 0.9998) return;
-    at.copy(focus);
-    dir.copy(this.dir);
-    this.point(this.sun, focus, 210);
-    this.sun.shadow.needsUpdate = true;
   }
 
   private bake() {
