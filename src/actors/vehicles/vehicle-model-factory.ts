@@ -238,12 +238,70 @@ interface BoxSpec {
   service: 'van' | 'bus' | 'minibus' | 'tram';
   roof?: string;
 }
+/** The doors are on the nearside, which is the left: at the front of a bus, and at both ends of a tram. */
+function entrances(k: GeometryBuilder, o: BoxSpec, low: number) {
+  const h = o.L / 2;
+  const x = o.W / 2;
+  const tram = o.service === 'tram';
+  const top = tram ? 2.06 : Math.min(2.28, o.H - 0.42);
+  const door = (z: number, width: number) => {
+    k.box(TRIM, x + 0.031, low, z, 0.025, top - low, width);
+    for (const s of [-1, 1]) {
+      k.box(GLASS, x + 0.05, low + 0.21, z + s * width * 0.24, 0.02, top - low - 0.34, width * 0.42);
+      k.box(CHROME, x + 0.064, low + 0.25, z + s * 0.045, 0.016, top - low - 0.51, 0.02);
+    }
+  };
+  if (o.service === 'bus') {
+    // the frame of the destination board, a second door, and the cooling unit on the roof
+    k.box(TRIM, 0, 2.11, h - 0.018, 2.2, 0.52, 0.12);
+    door(h - 0.95, 0.91);
+    door(0.45, 1.35);
+    k.box(body('#dad6ca'), 0, o.H, -1.7, 1.98, 0.16, 3.7);
+    for (let i = -3; i <= 3; i++) k.box(TRIM, 0, o.H + 0.16, -1.7 + i * 0.38, 1.52, 0.012, 0.14);
+    return;
+  }
+  k.box(TRIM, 0, o.H - 0.43, h - 0.01, o.W * 0.72, 0.34, 0.108);
+  if (tram) for (const s of [1, -1]) door(s * (h - 0.99), 1);
+  else door(1.18, 0.91);
+}
+/** The sliding side door, the split rear doors and their latch. */
+function vanPanels(k: GeometryBuilder, o: BoxSpec) {
+  const h = o.L / 2;
+  for (const z of [-1.16, 0.95]) k.box(TRIM, o.W / 2 + 0.024, 0.57, z, 0.025, 1.39, 0.026);
+  k.box(TRIM, o.W / 2 + 0.045, 1.08, 0.74, 0.038, 0.04, 0.21);
+  k.box(TRIM, 0, 0.7, -h - 0.034, 0.03, 1.34, 0.035);
+  k.box(CHROME, -0.13, 0.98, -h - 0.044, 0.2, 0.035, 0.03);
+}
+/** What only a tram has: window posts across both ends, one round headlight, a trolley pole and a bogie. */
+function tramFittings(k: GeometryBuilder, o: BoxSpec, low: number, paint: Style) {
+  const h = o.L / 2;
+  for (const s of [-1, 1]) {
+    // the board of the fleet number, below the destination
+    k.box(TRIM, 0, 2.12, s * (h + 0.023), 0.46, 0.28, 0.025);
+    for (const y of [1.29, 2.91])
+      for (const x of [-0.43, 0.43]) k.box(paint, x, y, s * (h + 0.041), 0.065, 0.86, 0.025);
+  }
+  k.box(TRIM, 0, o.H, 0.4, 0.62, 0.11, 0.78);
+  // the pole ends in a pickup at the height of the wire
+  k.box(TRIM, 0, o.H + 1.46, -2.6, 0.31, 0.055, 0.1);
+  const lamp = (s: Style, r: number, thick: number, z: number) =>
+    k.add(
+      s,
+      new CylinderGeometry(r, r, thick, 16),
+      new Matrix4().makeRotationX(Math.PI / 2).setPosition(0, 0.92, h + z),
+    );
+  lamp(CHROME, 0.16, 0.1, 0.51);
+  lamp(HEAD, 0.116, 0.015, 0.565);
+  beam(k, TRIM, [0, o.H, 0.4], [0, o.H + 1.5, -2.6], 0.06);
+  k.box(TRIM, 0, 0.12, 0, 1.5, 0.4, 3.4);
+  for (const s of [-1, 1]) k.box(paint, 0, low + 0.1, s * (h + 0.25), o.W - 0.5, 0.9, 0.5);
+}
 /** Buses, minibuses, vans and trams: rounded boxes with glazed decks. */
 function coach(o: BoxSpec): { geometry: BufferGeometry; wheels: Wheel[] } {
   const k = new GeometryBuilder(0);
   const h = o.L / 2;
   const tram = o.service === 'tram';
-  // Terminate the cream shell under the green cap at both ends.
+  // where there is a painted roof, the shell stops under it
   const upper = o.roof ? o.H - 0.24 : o.H;
   const low = tram ? 0.42 : 0.32;
   const paint = body(o.paint, 0.34, 0.05);
@@ -315,33 +373,8 @@ function coach(o: BoxSpec): { geometry: BufferGeometry; wheels: Wheel[] } {
     k.box(body(o.band, 0.4), 0, low + deckH * d + (d ? 0.32 : 0.6), 0, o.W + 0.03, 0.16, o.L - 0.24);
   }
 
-  // The nearside entrance is forward on the buses and at both ends on the tram.
-  const door = (z: number, width: number) => {
-    const x = o.W / 2;
-    const top = tram ? 2.06 : Math.min(2.28, o.H - 0.42);
-    k.box(TRIM, x + 0.031, low, z, 0.025, top - low, width);
-    for (const side of [-1, 1]) {
-      k.box(GLASS, x + 0.05, low + 0.21, z + side * width * 0.24, 0.02, top - low - 0.34, width * 0.42);
-      k.box(CHROME, x + 0.064, low + 0.25, z + side * 0.045, 0.016, top - low - 0.51, 0.02);
-    }
-  };
-  if (o.service !== 'van') {
-    if (o.service === 'bus') k.box(TRIM, 0, 2.11, h - 0.018, 2.2, 0.52, 0.12);
-    else k.box(TRIM, 0, o.H - 0.43, h - 0.01, o.W * 0.72, 0.34, 0.108);
-    door(tram ? h - 0.99 : o.service === 'minibus' ? 1.18 : h - 0.95, tram ? 1 : 0.91);
-    if (tram) door(-h + 0.99, 1);
-    if (o.service === 'bus') {
-      door(0.45, 1.35);
-      k.box(body('#dad6ca'), 0, o.H, -1.7, 1.98, 0.16, 3.7);
-      for (let i = -3; i <= 3; i++) k.box(TRIM, 0, o.H + 0.16, -1.7 + i * 0.38, 1.52, 0.012, 0.14);
-    }
-  } else {
-    // Sliding side panel, split rear doors and latch.
-    for (const z of [-1.16, 0.95]) k.box(TRIM, o.W / 2 + 0.024, 0.57, z, 0.025, 1.39, 0.026);
-    k.box(TRIM, o.W / 2 + 0.045, 1.08, 0.74, 0.038, 0.04, 0.21);
-    k.box(TRIM, 0, 0.7, -h - 0.034, 0.03, 1.34, 0.035);
-    k.box(CHROME, -0.13, 0.98, -h - 0.044, 0.2, 0.035, 0.03);
-  }
+  if (o.service === 'van') vanPanels(k, o);
+  else entrances(k, o, low);
   if (!tram) {
     for (let j = 0; j < 4; j++) k.box(TRIM, 0, 0.69 + j * 0.059, h + 0.018, 0.96 - j * 0.04, 0.035, 0.025);
     for (const side of [-1, 1]) k.box(TRIM, side * (o.W / 2 + 0.05), o.H * 0.55 + 0.28, h - 0.1, 0.39, 0.042, 0.06);
@@ -356,31 +389,7 @@ function coach(o: BoxSpec): { geometry: BufferGeometry; wheels: Wheel[] } {
     k.box(body('#f0c419', 0.4, 0, 0.35), 0, low + 0.12, -h - 0.012, 0.52, 0.13, 0.02);
   }
   k.box(TRIM, 0, low - 0.14, 0, o.W - 0.3, 0.2, o.L - 0.5);
-  if (tram) {
-    // Fleet numbers below the rollsign, separators across both window bands.
-    for (const side of [-1, 1]) {
-      k.box(TRIM, 0, 2.12, side * (h + 0.023), 0.46, 0.28, 0.025);
-      for (const y of [1.29, 2.91])
-        for (const x of [-0.43, 0.43]) k.box(paint, x, y, side * (h + 0.041), 0.065, 0.86, 0.025);
-    }
-    k.box(TRIM, 0, o.H, 0.4, 0.62, 0.11, 0.78);
-    k.box(TRIM, 0, o.H + 1.46, -2.6, 0.31, 0.055, 0.1);
-    // One round headlight, below the fleet number, and a pickup at wire height.
-    k.add(
-      CHROME,
-      new CylinderGeometry(0.16, 0.16, 0.1, 16),
-      new Matrix4().makeRotationX(Math.PI / 2).setPosition(0, 0.92, h + 0.51),
-    );
-    k.add(
-      HEAD,
-      new CylinderGeometry(0.116, 0.116, 0.015, 16),
-      new Matrix4().makeRotationX(Math.PI / 2).setPosition(0, 0.92, h + 0.565),
-    );
-    // trolley pole and bogie
-    beam(k, TRIM, [0, o.H, 0.4], [0, o.H + 1.5, -2.6], 0.06);
-    k.box(TRIM, 0, 0.12, 0, 1.5, 0.4, 3.4);
-    for (const s of [-1, 1]) k.box(paint, 0, low + 0.1, s * (h + 0.25), o.W - 0.5, 0.9, 0.5);
-  }
+  if (tram) tramFittings(k, o, low, paint);
   const wheels = o.axle.flatMap((z) =>
     [-1, 1].map((s): Wheel => ({
       x: s * (tram ? 0.53 : o.W / 2 - 0.18),
