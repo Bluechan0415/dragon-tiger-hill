@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { cover, exposure, HEADROOM, lay, OPEN } from '../../src/logic/shelter';
+import { above, cover, exposure, HEADROOM, lay, OPEN } from '../../src/logic/shelter';
 
 /** A flat square of two triangles. */
 const slab = (x0: number, x1: number, z0: number, z1: number, y: number) =>
@@ -58,5 +58,47 @@ describe('shelter', () => {
     const c = field();
     lay(c, [-9, 0, -9, 9, 0, 9, 9, 9, 9], [0, 1, 2]);
     expect(c.top.every((y) => y === OPEN)).toBe(true);
+  });
+});
+
+/** The height over one spot of a triangle that climbs `rise` metres for each metre east and for each metre south. */
+const roof = (rise: number) => {
+  const c = cover(0, 0, 8, 8, 1);
+  const [x, z] = [
+    [0, 4, 1],
+    [0, 1, 4],
+  ];
+  lay(
+    c,
+    x.flatMap((at, i) => [at, rise * (at + (z[i] ?? 0)), z[i] ?? 0]),
+    [0, 1, 2],
+  );
+  return above(c, 1.5, 1.5);
+};
+
+describe('the edges of shelter', () => {
+  it('knows nothing beyond the last cell of the map, on any side', () => {
+    const c = field();
+    lay(c, ...slab(-10, 10, -10, 10, 3));
+    expect([above(c, -10, -10), above(c, 9.9, 9.9)]).toEqual([3, 3]);
+    expect([above(c, -10.1, 0), above(c, 10, 0), above(c, 0, -10.1), above(c, 0, 10)]).toEqual(
+      Array.from({ length: 4 }, () => OPEN),
+    );
+  });
+  it('lets three quarters of the rain reach any corner of a roof', () => {
+    const c = field();
+    lay(c, ...slab(-4, 4, -4, 4, 3));
+    for (const x of [-4, 4]) for (const z of [-4, 4]) expect(exposure(c, x, 0, z)).toBe(0.75);
+  });
+  it('covers a cell when its middle is inside a triangle or on its edge', () => {
+    const c = cover(2, 3, 8, 8, 1);
+    lay(c, [2.5, 1, 3.5, 6.5, 1, 3.5, 2.5, 1, 7.5], [0, 1, 2]);
+    const covered = [...c.top.entries()].filter(([, y]) => y > OPEN).map(([at]) => [at % 8, Math.floor(at / 8)]);
+    expect(covered).toHaveLength(15);
+    expect(covered.every(([col = 0, row = 0]) => col + row <= 4)).toBe(true);
+  });
+  it('takes a steep roof for a roof, but not a face that is nearly upright', () => {
+    expect(roof(2)).toBeCloseTo(6);
+    expect(roof(3)).toBe(OPEN);
   });
 });

@@ -160,3 +160,71 @@ describe('a road that is closed before its end', () => {
     ]);
   });
 });
+
+/** `main` has junctions at its ends and middle, listed out of order. `ring` leaves x and comes back to it. */
+const town = () =>
+  buildNetwork(
+    [
+      { id: 'main', n: 51, step: 2 },
+      { id: 'again', n: 51, step: 2 },
+      { id: 'ring', n: 51, step: 2 },
+    ],
+    [
+      {
+        id: 'z',
+        x: 100,
+        z: 1,
+        stops: [
+          { road: 'main', i: 50 },
+          { road: 'again', i: 50 },
+        ],
+      },
+      {
+        id: 'x',
+        x: 0,
+        z: 2,
+        stops: [
+          { road: 'main', i: 0 },
+          { road: 'again', i: 0 },
+          { road: 'ring', i: 0 },
+          { road: 'ring', i: 50 },
+        ],
+      },
+      { id: 'y', x: 50, z: 3, stops: [{ road: 'main', i: 25 }] },
+    ],
+    () => ({ x: 0, z: 0 }),
+  );
+const stretches = (h: ReturnType<typeof town>) =>
+  h.edges().map((e) => `${h.source(e)}-${h.target(e)} ${h.getEdgeAttribute(e, 'length')}`);
+
+describe('a street with several junctions', () => {
+  it('joins each junction to the next one along, once, and never to itself', () => {
+    const h = town();
+    // `again` joins x straight to z, past y, which it does not stop at
+    expect(stretches(h).toSorted()).toEqual(['x-y 50', 'x-z 100', 'y-x 50', 'y-z 50', 'z-x 100', 'z-y 50']);
+    expect(h.getNodeAttributes('x')).toEqual({ x: 0, z: 2, open: true });
+    expect(h.order).toBe(3);
+  });
+  it('cuts a drive to the stretches it really uses', () => {
+    const h = town();
+    expect(route(h, { road: 'main', i: 30 }, { road: 'main', i: 40 })).toEqual([
+      { road: 'main', from: 30, to: 40, length: 20 },
+    ]);
+    expect(route(h, { road: 'main', i: 10 }, { road: 'main', i: 40 })).toEqual([
+      { road: 'main', from: 10, to: 25, length: 30 },
+      { road: 'main', from: 25, to: 40, length: 30 },
+    ]);
+  });
+  it('measures part of a stretch that starts part of the way along its road', () => {
+    const coast = buildNetwork([{ id: 'coast', n: 51, step: 2, ends: [9, 50] }], [], () => ({ x: 0, z: 0 }));
+    expect(route(coast, { road: 'coast', i: 19 }, { road: 'coast', i: 29 })).toEqual([
+      { road: 'coast', from: 19, to: 29, length: 20 },
+    ]);
+  });
+  it('never drives back up a one-way street, but is already there on the spot', () => {
+    expect(route(g, { road: 'oneway', i: 40 }, { road: 'oneway', i: 10 })).toEqual([]);
+    expect(route(g, { road: 'oneway', i: 10 }, { road: 'oneway', i: 10 })).toEqual([
+      { road: 'oneway', from: 10, to: 10, length: 0 },
+    ]);
+  });
+});
