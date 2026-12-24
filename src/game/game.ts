@@ -1,6 +1,7 @@
 /** Wires every system together and runs the frame loop. */
 import { Mesh, PerspectiveCamera, Quaternion, Scene, Vector3 } from 'three/webgpu';
 
+import { firearms } from '../actors/firearm';
 import { Garage } from '../actors/garage';
 import { loadCast, type Look, Person } from '../actors/people';
 import { Player } from '../actors/player';
@@ -35,7 +36,7 @@ import {
 import { Sound, STATIONS } from '../systems/audio';
 import { Blobs } from '../systems/blobs';
 import { CameraRig } from '../systems/camera';
-import { Combat, gunShapes } from '../systems/combat';
+import { Combat } from '../systems/combat';
 import { Crowd } from '../systems/crowd';
 import { Effects, GROW_LAMP, PLAIN, tigerGeometry } from '../systems/effects';
 import { Gunmen, type Shot } from '../systems/gunmen';
@@ -98,7 +99,7 @@ export class Game {
     readonly physics: Awaited<ReturnType<typeof createPhysics>>,
     readonly cast: Map<string, Look>,
     private readonly blobs: Blobs,
-    guns: ReturnType<typeof gunShapes>,
+    guns: ReturnType<typeof firearms>,
   ) {
     this.combat = new Combat({
       world: physics,
@@ -183,7 +184,7 @@ export class Game {
       return l;
     };
     const nav = await Navigation.load();
-    const guns = gunShapes();
+    const guns = firearms();
     const garage = new Garage(physics, w.mats['body'], q.lite);
     const player = new Player(physics, look('kit'), w.mats['body']);
     const effects = new Effects();

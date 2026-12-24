@@ -25,7 +25,7 @@ Use these before you write another one. All of them need a build first and write
 | Which material costs the most                                         | `bun run profile --spot campus`                                    |
 | How eight places look at once, at any hour and weather                | `bun run tour --tier medium --minutes 1200 --storm 0.5`            |
 | How one place or chapter looks                                        | `bun run shot`, see `.claude/skills/playtest`                      |
-| Whether bodies, guns and animations line up                           | `bun run poses`                                                    |
+| Whether hands hold their guns, clear of the face and aimed straight   | `bun run poses`                                                    |
 | Whether pedestrians jump, get lost or pace up and down                | `bun run crowd`                                                    |
 
 To compare with an older version, build it in a `git worktree` and pass its page with `--page`. Results so far, and what was tried, are in [performance](docs/performance.md).

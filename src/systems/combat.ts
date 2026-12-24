@@ -1,12 +1,11 @@
 /** The player's side of a gunfight: aiming, shooting, what each shot meets, and what it does there. */
 import type { World } from '@dimforge/rapier3d-compat';
-import { type BufferGeometry, type Material, type PerspectiveCamera, Vector3 } from 'three/webgpu';
+import { type Material, type PerspectiveCamera, Vector3 } from 'three/webgpu';
 
+import type { Firearm } from '../actors/firearm';
 import type { Garage } from '../actors/garage';
 import type { Player } from '../actors/player';
 import type { Vehicle } from '../actors/vehicle';
-import guns from '../assets/guns.json';
-import { unpack } from '../core/baked';
 import { castWorld } from '../core/physics';
 import {
   type Arms,
@@ -33,13 +32,6 @@ import type { Gunman, Gunmen } from './gunmen';
 import type { Input, Intent } from './input';
 import type { Guard, Police } from './police';
 
-export const gunShapes = (): ReadonlyMap<Gun, BufferGeometry> =>
-  new Map([
-    ['pistol', unpack(guns.pistol)],
-    ['smg', unpack(guns.smg)],
-    ['shotgun', unpack(guns.shotgun)],
-    ['rifle', unpack(guns.rifle)],
-  ]);
 const SOUNDS: Record<Gun, readonly Cue[]> = {
   pistol: ['pistol-1', 'pistol-2'],
   smg: ['smg-1', 'smg-2'],
@@ -59,7 +51,7 @@ export interface Field {
   sound: Sound;
   input: Input;
   material: Material;
-  guns: ReadonlyMap<Gun, BufferGeometry>;
+  guns: ReadonlyMap<Gun, Firearm>;
   crime(c: Crime): void;
   /** Tells the story that a vehicle was hit. */
   struck(v: Vehicle, amount: number): void;

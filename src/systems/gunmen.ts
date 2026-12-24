@@ -1,8 +1,9 @@
 /** Armed members of Sung's crew. They spread out, trade fire, back into cover to reload, and press in when you hide. */
 import type { World } from '@dimforge/rapier3d-compat';
 import type { CrowdAgent } from 'recast-navigation';
-import { type BufferGeometry, type Material, type Scene, Vector3 } from 'three/webgpu';
+import { type Material, type Scene, Vector3 } from 'three/webgpu';
 
+import type { Firearm } from '../actors/firearm';
 import { type Look, Person } from '../actors/people';
 import { castWorld } from '../core/physics';
 import { rng } from '../core/rng';
@@ -57,7 +58,7 @@ export class Gunmen {
     private readonly world: World,
     private readonly looks: ReadonlyMap<string, Look>,
     private readonly nav: Navigation,
-    private readonly guns: ReadonlyMap<Gun, BufferGeometry>,
+    private readonly guns: ReadonlyMap<Gun, Firearm>,
     private readonly material: Material,
   ) {}
 

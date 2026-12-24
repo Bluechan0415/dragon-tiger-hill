@@ -96,6 +96,7 @@ jobs:
         with: { name: page, path: dist }
       - run: bun run clipping
       - run: bun run crowd
+      - run: bun run poses
       - run: bun run playthrough
       - run: bun run bench --tier medium --label ci
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

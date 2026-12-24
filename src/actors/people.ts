@@ -9,7 +9,6 @@ import {
   LinearFilter,
   LinearMipmapLinearFilter,
   LoopOnce,
-  Matrix4,
   Mesh,
   NoColorSpace,
   type Material,
@@ -30,6 +29,9 @@ import { attachment } from '../core/attachment';
 import { MOVING } from '../core/geo';
 import { simplifierReady, simplify } from '../core/lod';
 import { inPlace } from '../logic/gait';
+import { type Arm, orient, reach } from './arm-solver';
+import { type Firearm, wristAt } from './firearm';
+import { clenched, FIST, type Side } from './hand';
 import { BONES, type BoneName, PARENT } from './skeleton';
 
 export type ClipName = keyof typeof motion;
@@ -221,23 +223,22 @@ function stance(clipName: 'photo' | 'rifle') {
   if (known) return known;
   const rot = new Int16Array(bytes(motion[clipName].rot));
   const pose = new Map<BoneName, Quaternion>();
-  for (const b of UPPER) {
-    const o = BONES.indexOf(b) * 4;
-    pose.set(b, new Quaternion(rot[o], rot[o + 1], rot[o + 2], rot[o + 3]).normalize());
-  }
+  const read = (b: BoneName) => new Quaternion().fromArray(rot, BONES.indexOf(b) * 4).normalize();
+  for (const b of UPPER) pose.set(b, read(b));
+  // seen from the ground and not from the hips, so the back stays straight when the legs crouch or run
+  pose.set('spine', read('hips').multiply(read('spine')));
   STANCES.set(clipName, pose);
   return pose;
 }
-/** The palm faces down when the arms rest straight out, so a gun is turned to point along the arm with its sights up. */
-const GRIP = new Matrix4()
-  .makeBasis(new Vector3(0, -1, 0), new Vector3(0, 0, 1), new Vector3(-1, 0, 0))
-  .multiply(new Matrix4().makeRotationX(-0.2));
+/** Which way the elbows point while aiming: down, and a little out. */
+const ELBOW = { L: new Vector3(0.5, -1, 0), R: new Vector3(-0.6, -1, 0) } as const;
 const tilt = new Quaternion();
 const SIDEWAYS = new Vector3(1, 0, 0);
 
 export class Person {
   readonly root = new Object3D();
   readonly bones: ReadonlyMap<BoneName, Bone>;
+  private readonly arms: Record<Side, Arm>;
   private readonly mesh: SkinnedMesh;
   private readonly mixer: AnimationMixer;
   private readonly actions = new Map<ClipName, AnimationAction>();
@@ -247,6 +248,13 @@ export class Person {
     const { rest } = look;
     const bones = BONES.map((name) => Object.assign(new Bone(), { name }));
     this.bones = new Map(BONES.map((b, i) => [b, bones[i]]));
+    const arm = (side: Side): Arm => {
+      const [upper, fore, hand] = [`arm${side}`, `fore${side}`, `hand${side}`].map(
+        (n) => bones[BONES.findIndex((b) => b === n)],
+      );
+      return { upper, fore, hand };
+    };
+    this.arms = { L: arm('L'), R: arm('R') };
     const sway = Object.assign(new Object3D(), { name: 'sway' });
     for (const [i, b] of BONES.entries()) {
       const p = PARENT[b];
@@ -311,21 +319,20 @@ export class Person {
   /** How far up or down the gun points, in radians. */
   pitch = 0;
   private gun: Mesh | null = null;
-  private long = false;
+  private held: Firearm | null = null;
 
-  /** Puts something in the right hand, or empties it. */
-  hold(geometry: BufferGeometry | null, material: Material) {
-    if (this.gun?.geometry === geometry) return;
+  /** Puts a gun in the right hand, or empties it. */
+  hold(held: Firearm | null, material: Material) {
+    if (this.held === held) return;
+    this.held = held;
+    this.shape();
     this.gun?.removeFromParent();
+    this.gun?.dispose();
     this.gun = null;
-    if (!geometry) return;
-    const gun = new Mesh(geometry, material);
-    gun.quaternion.setFromRotationMatrix(GRIP);
-    // long guns sit further back, with the stock towards the shoulder
-    geometry.computeBoundingBox();
-    this.long = (geometry.boundingBox?.max.z ?? 0) > 0.25;
-    if (this.long) gun.rotateX(-0.42);
-    gun.position.set(this.long ? 0.02 : -0.085, -0.03, 0.02);
+    if (!held) return;
+    const gun = new Mesh(held.geometry, material);
+    gun.quaternion.copy(held.grip.turn).invert();
+    gun.position.copy(held.grip.at).applyQuaternion(gun.quaternion).negate().add(FIST.R);
     gun.castShadow = true;
     gun.layers.enable(MOVING);
     this.bones.get('handR')?.add(gun);
@@ -333,22 +340,77 @@ export class Person {
   }
   /** Where the muzzle is, in world space. */
   muzzle(out: Vector3): Vector3 {
-    if (!this.gun) return out.copy(this.root.position).setY(this.root.position.y + 1.4);
+    if (!this.gun || !this.held) return out.copy(this.root.position).setY(this.root.position.y + 1.4);
     this.gun.updateWorldMatrix(true, false);
-    if (!this.gun.geometry.boundingBox) this.gun.geometry.computeBoundingBox();
-    return out.set(0, 0.05, this.gun.geometry.boundingBox?.max.z ?? 0.3).applyMatrix4(this.gun.matrixWorld);
+    return out.copy(this.held.muzzle).applyMatrix4(this.gun.matrixWorld);
   }
 
   update(dt: number) {
     this.mixer.update(dt);
     if (this.aim < 0.01) return;
-    for (const [name, pose] of stance(this.long ? 'rifle' : 'photo'))
-      this.bones.get(name)?.quaternion.slerp(pose, this.aim);
+    const hips = this.bones.get('hips')?.quaternion ?? new Quaternion();
+    for (const [name, pose] of stance(this.held?.stance ?? 'photo'))
+      this.bones
+        .get(name)
+        ?.quaternion.slerp(name === 'spine' ? tilt.copy(hips).invert().multiply(pose) : pose, this.aim);
     this.bones.get('ribs')?.quaternion.premultiply(tilt.setFromAxisAngle(SIDEWAYS, -this.pitch * this.aim));
+    if (this.held) this.shoulder(this.held);
+  }
+  /** Points the gun where the body faces, whatever the legs are doing, and closes both hands on it. */
+  private shoulder({ grip, support, ahead }: Firearm) {
+    this.root.updateWorldMatrix(true, true);
+    const facing = this.root
+      .getWorldQuaternion(new Quaternion())
+      .multiply(tilt.setFromAxisAngle(SIDEWAYS, -this.pitch));
+    const head = this.bones.get('head');
+    if (head) orient(head, facing, this.aim);
+    const palm = new Vector3().setFromMatrixPosition(this.arms.R.upper.matrixWorld);
+    palm.add(ahead.clone().applyQuaternion(facing));
+    const turn = facing.clone().multiply(grip.turn);
+    const wrist = new Vector3();
+    reach(this.arms.R, wristAt('R', palm, turn, wrist), turn, ELBOW.R.clone().applyQuaternion(facing), this.aim);
+    palm.add(support.at.clone().sub(grip.at).applyQuaternion(facing));
+    turn.copy(facing).multiply(support.turn);
+    reach(this.arms.L, wristAt('L', palm, turn, wrist), turn, ELBOW.L.clone().applyQuaternion(facing), this.aim);
+  }
+  /** Where the hands, the head and the gun are, in world space, for scripts/poses.ts to measure. */
+  survey() {
+    const { geometry } = this.mesh;
+    const [index, weight] = [geometry.getAttribute('skinIndex'), geometry.getAttribute('skinWeight')];
+    const v = new Vector3();
+    const points = (bone: BoneName) => {
+      const out: number[] = [];
+      for (let i = 0; i < index.count; i++)
+        if (BONES[index.getX(i)] === bone && weight.getX(i) > 0.8)
+          out.push(...this.mesh.getVertexPosition(i, v).applyMatrix4(this.mesh.matrixWorld).toArray());
+      return out;
+    };
+    const gun: { position: number[]; index: number[] } = { position: [], index: [] };
+    const barrel = new Vector3(0, 0, 1);
+    if (this.gun) {
+      const p = this.gun.geometry.getAttribute('position');
+      for (let i = 0; i < p.count; i++)
+        gun.position.push(...v.fromBufferAttribute(p, i).applyMatrix4(this.gun.matrixWorld).toArray());
+      gun.index.push(...(this.gun.geometry.index?.array ?? []));
+      barrel.transformDirection(this.gun.matrixWorld);
+    }
+    const wanted = new Vector3(0, Math.sin(this.pitch), Math.cos(this.pitch)).transformDirection(this.root.matrixWorld);
+    return {
+      hands: { L: points('handL'), R: points('handR') },
+      head: points('head'),
+      gun: this.gun ? gun : null,
+      aim: { barrel: barrel.toArray(), wanted: wanted.toArray() },
+    };
+  }
+  private near = true;
+  private shape() {
+    const { geometry, far, rest } = this.look;
+    this.mesh.geometry = this.near ? (this.held ? clenched(geometry, rest) : geometry) : far;
   }
   /** Picks how much detail to draw, given the distance to the camera in metres. Anyone who can shoot stays in sight. */
   seen(from: number, share: number, armed: boolean) {
-    this.mesh.geometry = from > 22 * share ? this.look.far : this.look.geometry;
+    this.near = from <= 22 * share;
+    this.shape();
     this.mesh.visible = from < 140 * (armed ? 1 : share);
   }
 

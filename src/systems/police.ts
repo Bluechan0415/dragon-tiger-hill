@@ -1,8 +1,9 @@
 /** Pursuit. Guards run you down on foot; patrol cars route over the street graph and close in by sight. */
 import type { World } from '@dimforge/rapier3d-compat';
 import type { CrowdAgent } from 'recast-navigation';
-import { type BufferGeometry, type Material, type Scene, Vector3 } from 'three/webgpu';
+import { type Material, type Scene, Vector3 } from 'three/webgpu';
 
+import type { Firearm } from '../actors/firearm';
 import type { Garage } from '../actors/garage';
 import { type Look, Person } from '../actors/people';
 import type { Player } from '../actors/player';
@@ -60,7 +61,7 @@ export class Police {
     private readonly garage: Garage,
     private readonly looks: ReadonlyMap<string, Look>,
     private readonly nav: Navigation,
-    private readonly sidearm: BufferGeometry | null,
+    private readonly sidearm: Firearm | null,
     private readonly material: Material,
   ) {}
 
