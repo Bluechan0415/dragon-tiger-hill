@@ -102,6 +102,9 @@ export async function openGame(o: Opening = {}) {
         await new Promise((done) => {
           requestAnimationFrame(done);
         });
+        // a slow machine may still be drawing the last frame, and buffers in use cost the driver a copy each: wait for it
+        const gl = Reflect.get(window.game.gfx.renderer.backend, 'gl');
+        gl?.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
         window.game.gfx.render();
         return window.game.gfx.renderer.domElement.toDataURL('image/jpeg', 0.9);
       });
