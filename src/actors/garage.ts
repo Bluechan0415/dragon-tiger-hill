@@ -10,6 +10,7 @@ import { type Controls, IDLE, Vehicle } from './vehicle';
 const WHEELS = 260;
 /** Vehicles have dissolved into the distance by here, in metres. Trams are bigger and keep to a timetable. */
 export const CAR_REACH = 230;
+export const TRAM_REACH = 420;
 /** Wheels are too small to see sooner than the rest. */
 const WHEEL_REACH = 130;
 
@@ -46,7 +47,7 @@ export class Garage {
       heading,
       simulated,
     );
-    v.mesh.userData['reach'] = kind === 'tram' ? 420 : CAR_REACH;
+    v.mesh.userData['reach'] = kind === 'tram' ? TRAM_REACH : CAR_REACH;
     this.all.push(v);
     this.group.add(v.mesh);
     return v;

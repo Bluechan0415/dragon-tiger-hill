@@ -7,7 +7,7 @@ import { clamp, damp, wrapPi } from '../logic/math';
 import { turns } from '../logic/network';
 import { groundY, openEnds, road, STEP } from '../world/layout';
 import type { Kind } from './fleet';
-import { CAR_REACH, type Garage } from './garage';
+import { CAR_REACH, type Garage, TRAM_REACH } from './garage';
 import { NET, onRoad } from './roadnet';
 import type { Vehicle } from './vehicle';
 
@@ -35,8 +35,6 @@ export class Traffic {
   readonly drivers: Driver[] = [];
   /** Fires when a tram rings its bell near the player. */
   onBell: (at: Vector3) => void = () => undefined;
-  /** Whether the player could be looking at a place. */
-  seen: (at: Vector3) => boolean = () => false;
   private readonly r = rng(7);
   private readonly edges = NET.edges().filter((e) => open(NET.getEdgeAttribute(e, 'road')) && !leadsOut(e));
   private timer = 0;
@@ -96,8 +94,8 @@ export class Traffic {
     }
   }
   /** Whether anyone would see a car come or go at a place. */
-  private seen({ x, y, z }: { x: number; y: number; z: number }) {
-    return noticed(this.camera, x, y, z, 40, CAR_REACH - 12);
+  private seen({ x, y, z }: { x: number; y: number; z: number }, far = CAR_REACH - 12) {
+    return noticed(this.camera, x, y, z, 40, far);
   }
   private spawn(focus: Vector3, near: number) {
     const edge = this.r.pick(this.edges);
@@ -185,7 +183,7 @@ export class Traffic {
     if (!player && Math.abs(focus.y - d.car.position.y) < 3) avoid(focus.x, focus.z, 0.6);
     const left = this.runway(d);
     v = Math.min(v, Math.max(0, left * 0.9));
-    if (left < 2 && !this.seen(d.car.position)) {
+    if (left < 2 && !this.seen(d.car.position, d.tram ? TRAM_REACH : undefined)) {
       if (d.tram) this.turnTram(d);
       else {
         this.garage.remove(d.car);

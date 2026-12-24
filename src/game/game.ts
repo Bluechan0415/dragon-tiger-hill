@@ -263,11 +263,6 @@ export class Game {
       const d = at.distanceTo(this.player.position);
       if (d < 110) this.sound.dingDing(1 - d / 120);
     };
-    this.traffic.seen = (at) => {
-      const d = at.distanceTo(this.camera.position);
-      const way = at.clone().sub(this.camera.position).normalize();
-      return d < 60 || (d < 420 && way.dot(this.camera.getWorldDirection(new Vector3())) > 0.3);
-    };
     this.crowd.onBump = () => {
       this.crime('bump');
       this.thump();
@@ -527,7 +522,7 @@ export class Game {
       this.accumulator -= FIXED;
     }
     const part = this.accumulator / FIXED;
-    this.garage.sync(dt, this.camera.position, this.gfx.reach, part);
+    this.garage.sync(dt, this.camera.position, U.reach.value, part);
     if (step) this.player.settle(part);
   }
 
@@ -1071,7 +1066,7 @@ export class Game {
     this.effects.hue.lerp(inside ? GROW_LAMP : PLAIN, 1 - Math.exp(-3.7 * dt));
     this.effects.light(this.player.position, this.camera.position, this.player.vehicle === null);
     for (const e of this.extras) if (e.root.position.distanceToSquared(this.camera.position) < 8000) e.update(dt);
-    if (phase() === 'title' || phase() === 'loading') this.garage.sync(0, this.camera.position, this.gfx.reach);
+    if (phase() === 'title' || phase() === 'loading') this.garage.sync(0, this.camera.position, U.reach.value);
   }
 
   /** Level of detail for people, and contact shadows for everyone and everything that moves. */
