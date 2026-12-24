@@ -131,6 +131,7 @@ export class Game {
       gunmen,
       police,
       crowd,
+      cars: vehicleRegistry,
       effects,
       audio,
       input,
@@ -294,10 +295,10 @@ export class Game {
       this.crime('bump');
       this.thump();
     };
-    this.crowd.onWound = ({ person, dead }) => {
+    this.crowd.onWound = ({ person, dead }, bleeds) => {
       this.audio.scream();
       const { x, y, z } = person.root.position;
-      this.gore.spray(new Vector3(x, y + 1.1, z), new Vector3(), 8);
+      if (bleeds) this.gore.spray(new Vector3(x, y + 1.1, z), new Vector3(), 8);
       if (dead >= 0) this.combat.bled(person);
     };
     this.crowd.onKill = (w) => {
@@ -689,7 +690,7 @@ export class Game {
     this.effects.shot(s.from, s.to);
     this.combat.quiet = 0;
     this.audio.cue(
-      s.gun === 'shotgun' ? 'shotgun-1' : `${s.gun}-${Math.random() < 0.5 ? 1 : 2}`,
+      s.gun === 'shotgun' || s.gun === 'grenade' ? 'shotgun-1' : `${s.gun}-${Math.random() < 0.5 ? 1 : 2}`,
       clamp(1 - d / 90) * 0.75,
     );
     this.crowd.scare(s.from.x, s.from.y, s.from.z, 55);
@@ -702,7 +703,7 @@ export class Game {
       v.health = Math.max(0, v.health - 5);
       this.audio.cue('metal-1', 0.6);
       this.harm(3);
-    } else this.harm({ pistol: 9, smg: 6, shotgun: 17, rifle: 12 }[s.gun]);
+    } else this.harm({ pistol: 9, smg: 6, shotgun: 17, rifle: 12, grenade: 0 }[s.gun]);
   }
   /** The player's vehicle has knocked somebody over, which costs it a little speed. */
   private thump() {
@@ -804,6 +805,7 @@ export class Game {
       g.looted = true;
       const had = this.combat.arms.loaded[g.gun] !== undefined;
       this.combat.give(g.gun, Math.round(GUNS[g.gun].magazine * 1.5));
+      if (g.boss) this.combat.give('grenade', 2);
       this.audio.cue('rack', 0.7);
       const { save, record } = useStore.getState();
       record({ cash: save.cash + (g.boss ? 2000 : 80) });

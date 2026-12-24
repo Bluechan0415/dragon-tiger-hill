@@ -6,6 +6,7 @@ import { useTrait } from 'koota/react';
 import {
   Aperture,
   ArrowUp,
+  Bomb,
   Camera,
   CircleStop,
   Crosshair,
@@ -196,12 +197,14 @@ const JUMPABLE = 32;
 function Strip() {
   const ride = useTrait(world, Ride);
   const photo = useTrait(world, Camera35)?.active;
+  const grenades = useTrait(world, Weapon)?.grenades;
   return (
     <div className="flex gap-2 portrait:gap-1">
       <PadKey name="map" label={m.pad_pause()} tag="" icon={Pause} />
       {photo && <PadKey name="photo" label={m.pad_lower()} tag="" icon={X} />}
       {!photo && <FullscreenKey />}
       {!photo && !ride?.kind && <PadKey name="photo" label={m.pad_camera()} icon={Camera} />}
+      {!photo && !ride?.kind && !!grenades && <PadKey name="grenade" label={m.pad_grenade()} tag="" icon={Bomb} />}
       {ride?.kind && <PadKey name="radio" label={m.pad_radio()} tag={m.tag_radio()} icon={Radio} />}
       {ride?.kind && ride.speed < STUCK && (
         <PadKey name="recover" label={m.pad_recover()} tag={m.tag_recover()} icon={RotateCcw} />

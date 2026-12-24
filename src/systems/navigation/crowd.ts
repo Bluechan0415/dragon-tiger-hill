@@ -100,7 +100,7 @@ export class Crowd {
   /** Fires when the player's vehicle runs somebody down hard enough to kill them. */
   onKill: (w: Walk) => void = () => undefined;
   /** Fires whenever somebody is hurt. */
-  onWound: (w: Walk) => void = () => undefined;
+  onWound: (w: Walk, bleeds: boolean) => void = () => undefined;
   private readonly map: readonly Way[];
   private readonly r = rng(3);
   private timer = 0;
@@ -175,7 +175,7 @@ export class Crowd {
     w.person.dispose();
   }
   /** Shot, blown up or run down. @returns whether that killed them */
-  wound(w: Walk, amount: number): boolean {
+  wound(w: Walk, amount: number, bleeds = true): boolean {
     if (w.dead >= 0) return false;
     w.health -= amount;
     const { x, y, z } = w.person.root.position;
@@ -184,8 +184,8 @@ export class Crowd {
       w.person.play('fallA', 1.2, 0.05);
       this.navigation.leave(w.agent);
     }
-    this.onWound(w);
-    this.scare(x, y, z, 40);
+    this.onWound(w, bleeds);
+    if (w.scared <= 0 || w.dead === 0) this.scare(x, y, z, 40);
     return w.dead === 0;
   }
   /** Sets off for the next place along. */

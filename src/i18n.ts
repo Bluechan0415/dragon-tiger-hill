@@ -25,7 +25,13 @@ useStore.subscribe(label);
 export const nameOf = (n: { readonly name: string; readonly zh: string }) => (getLocale() === 'yue-HK' ? n.zh : n.name);
 /** What a gun is called in the player's language. */
 export const gunName = (gun: Gun) =>
-  ({ pistol: m.gun_pistol, smg: m.gun_smg, shotgun: m.gun_shotgun, rifle: m.gun_rifle })[gun]();
+  ({
+    pistol: m.gun_pistol,
+    smg: m.gun_smg,
+    shotgun: m.gun_shotgun,
+    rifle: m.gun_rifle,
+    grenade: m.gun_grenade,
+  })[gun]();
 export const money = (n: number) =>
   new Intl.NumberFormat(getLocale() === 'yue-HK' ? 'zh-HK' : 'en-HK', {
     style: 'currency',

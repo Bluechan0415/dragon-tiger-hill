@@ -291,6 +291,12 @@ export class Effects {
     this.burst.position.copy(at);
     this.burst.intensity = 26;
   }
+  /** Firelight, borrowed from the muzzle flash while nothing brighter wants it. */
+  blaze(at: Vector3, power: number) {
+    if (this.burst.intensity > power) return;
+    this.burst.position.copy(at).y += 1.2;
+    this.burst.intensity = power;
+  }
   puff(at: Vector3, size: number) {
     const p = this.puffPool[this.next];
     this.next = (this.next + 1) % PUFFS;

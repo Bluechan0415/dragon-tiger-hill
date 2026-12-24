@@ -318,6 +318,7 @@ const KEYS: readonly (readonly [Text, Text, Text])[] = [
   [m.do_aim, m.key_aim, m.gp_lt],
   [m.do_reload, keys('R'), m.gp_b],
   [m.do_swap, m.key_swap, m.gp_up],
+  [m.do_grenade, keys('B'), m.gp_dright],
   [m.do_camera, keys('C'), m.gp_lb],
   [m.do_horn, keys('H'), m.gp_r3],
   [m.do_radio, keys('R'), m.gp_b],

@@ -94,3 +94,33 @@ test('a limb that comes off leaves the body and flies on its own', async ({ page
   expect(got.scale).toBeLessThan(0.01);
   expect(got.pieces).toBeGreaterThanOrEqual(2);
 });
+
+test('a grenade blows up where it lands, and the fire it leaves burns people', async ({ page, play }) => {
+  await ready(play);
+  const got = await page.evaluate(() => {
+    const { game } = window;
+    const { combat, gunmen, player } = game;
+    gunmen.onShot = () => undefined;
+    combat.give('grenade', 1);
+    const { x, y, z } = player.position;
+    gunmen.post({ x: x + 9, y, z }, 1, 0.5, ['pistol'], false);
+    const g = gunmen.standing.at(0);
+    if (!g) throw new Error('no gunman');
+    const at = g.person.root.position.clone();
+    combat.fire.throw(at.clone().setY(at.y + 1), at.clone().set(0, 0, 0));
+    for (let i = 0; i < 75; i++) game.tick(1 / 30);
+    const killed = g.down >= 0;
+    const fire = combat.fire.patches.length;
+    const before = game.stats().health;
+    const [patch] = combat.fire.patches;
+    player.teleport(patch.p.x, patch.p.y + 0.1, patch.p.z);
+    for (let i = 0; i < 45; i++) game.tick(1 / 30);
+    const burnt = before - game.stats().health;
+    for (let i = 0; i < 300; i++) game.tick(1 / 30);
+    return { killed, fire, burnt, left: combat.fire.patches.length };
+  });
+  expect(got.killed).toBe(true);
+  expect(got.fire).toBe(1);
+  expect(got.burnt).toBeGreaterThan(10);
+  expect(got.left).toBe(0);
+});

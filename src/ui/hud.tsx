@@ -161,6 +161,7 @@ export const NAMES: Record<string, Text> = {
   smg: m.gun_smg,
   shotgun: m.gun_shotgun,
   rifle: m.gun_rifle,
+  grenade: m.gun_grenade,
 };
 /** What is in your hand and how many rounds are left. */
 function Ammunition() {

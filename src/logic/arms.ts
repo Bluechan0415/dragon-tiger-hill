@@ -6,11 +6,13 @@ export const GUNS = {
   smg: { damage: 16, pellets: 1, interval: 0.085, magazine: 30, reload: 1.8, spread: 0.03, range: 70, auto: true },
   shotgun: { damage: 17, pellets: 8, interval: 0.8, magazine: 6, reload: 2.2, spread: 0.06, range: 34, auto: false },
   rifle: { damage: 30, pellets: 1, interval: 0.12, magazine: 24, reload: 2, spread: 0.014, range: 130, auto: true },
+  // thrown, not fired: the blast does the damage
+  grenade: { damage: 0, pellets: 0, interval: 1, magazine: 1, reload: 0.6, spread: 0, range: 30, auto: false },
 } as const;
 export type Gun = keyof typeof GUNS;
-export const ORDER = ['pistol', 'smg', 'shotgun', 'rifle'] as const satisfies readonly Gun[];
+export const ORDER = ['pistol', 'smg', 'shotgun', 'rifle', 'grenade'] as const satisfies readonly Gun[];
 /** Rounds you can carry outside the magazine. */
-const POCKETS: Record<Gun, number> = { pistol: 96, smg: 180, shotgun: 36, rifle: 144 };
+const POCKETS: Record<Gun, number> = { pistol: 96, smg: 180, shotgun: 36, rifle: 144, grenade: 8 };
 
 export interface Arms {
   held: Gun | null;
@@ -176,11 +178,19 @@ export const KICK = { reach: 2.4, pain: 55, seconds: 5 };
 /** Rounds left for a gun, loaded or not. */
 export const rounds = (a: Arms, gun: Gun) => (a.loaded[gun] ?? 0) + (a.spare[gun] ?? 0);
 /** Whether there is nothing left to shoot with. Someone who never had a gun is not out of bullets. */
-export const dry = (a: Arms) => Object.keys(a.loaded).length > 0 && ORDER.every((g) => rounds(a, g) === 0);
+export const dry = (a: Arms) =>
+  Object.keys(a.loaded).some((g) => g !== 'grenade') && ORDER.every((g) => g === 'grenade' || rounds(a, g) === 0);
+/** Takes one grenade out of the pocket to throw without drawing it, or null if there is none or the hand is busy. */
+export function lob(a: Arms): Arms | null {
+  if (a.wait > 0 || rounds(a, 'grenade') <= 0) return null;
+  const from = a.spare.grenade ? 'spare' : 'loaded';
+  return { ...a, wait: GUNS.grenade.interval, [from]: { ...a[from], grenade: (a[from].grenade ?? 0) - 1 } };
+}
 /** Draws the next gun that has rounds when the one in your hand has none at all. */
 export function fallBack(a: Arms): Arms {
   if (!a.held || rounds(a, a.held) > 0) return a;
   const at = ORDER.indexOf(a.held);
-  const next = [...ORDER.slice(at), ...ORDER.slice(0, at)].find((g) => rounds(a, g) > 0);
+  // never a grenade: nobody should find one in their hand without asking for it
+  const next = [...ORDER.slice(at), ...ORDER.slice(0, at)].find((g) => g !== 'grenade' && rounds(a, g) > 0);
   return next ? { ...a, held: next, reloading: 0, wait: 0.25 } : a;
 }

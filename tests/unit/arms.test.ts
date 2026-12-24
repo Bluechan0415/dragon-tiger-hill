@@ -7,6 +7,7 @@ import {
   dry,
   fallBack,
   GUNS,
+  lob,
   lean,
   ORDER,
   pull,
@@ -257,5 +258,17 @@ describe('running out', () => {
     expect(fallBack(both)).toBe(both);
     expect(fallBack(spent)).toBe(spent);
     expect(fallBack(UNARMED)).toBe(UNARMED);
+  });
+});
+
+describe('grenades', () => {
+  it('are thrown from the pocket without being drawn, and never drawn by themselves', () => {
+    const armed = take(take(UNARMED, 'pistol', 0), 'grenade', 2);
+    const after = lob(armed);
+    expect(after && rounds(after, 'grenade')).toBe(1);
+    expect(after?.held).toBe('pistol');
+    expect(lob(UNARMED)).toBeNull();
+    expect(fallBack(armed).held).toBe('pistol');
+    expect(dry(armed)).toBe(true);
   });
 });
