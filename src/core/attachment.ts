@@ -1,11 +1,12 @@
-/** Reads a file that the build tucked into the page (see vite.attachments.ts). */
+/** Reads a file that the build tucked into the page, or left beside it on a web host (see vite.attachments.ts). */
 const MIME: Record<string, string> = { mp3: 'audio/mpeg', webp: 'image/webp' };
 
 export async function attachment(path: string): Promise<Blob> {
   const holder = document.getElementById(path);
   if (!holder) throw new Error(`No attachment ${path}`);
   const type = MIME[path.slice(path.lastIndexOf('.') + 1)] ?? 'application/octet-stream';
-  const reply = await fetch(`data:${type};base64,${holder.textContent}`);
+  const reply = await fetch(holder.getAttribute('src') ?? `data:${type};base64,${holder.textContent}`);
+  if (!reply.ok) throw new Error(`Could not download ${path}: ${reply.status}`);
   return reply.blob();
 }
 /** Decodes a picture to raw pixels at the size asked for. */
