@@ -4,6 +4,8 @@
 const KNOCK = 5;
 /** How far beyond the bumper people notice a vehicle at most. Whoever drives fast enough arrives before they are clear. */
 const NOTICE = 4.5;
+/** A vehicle faster than this, in m/s, kills whoever it hits. */
+export const DEADLY = 9;
 
 /**
  * `along` and `across` say how far the person is in front of and beside the middle of the vehicle, `speed` is negative in

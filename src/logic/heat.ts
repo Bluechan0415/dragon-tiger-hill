@@ -18,7 +18,17 @@ const FORCE = [
   { foot: 4, cars: 4 },
 ] as const;
 
-export const CRIMES = { bump: 9, joyride: 9, shove: 7, wreck: 12, ram: 14, gunfire: 11, officer: 24 } as const;
+export const CRIMES = {
+  bump: 9,
+  joyride: 9,
+  shove: 7,
+  wreck: 12,
+  ram: 14,
+  gunfire: 11,
+  officer: 24,
+  assault: 18,
+  murder: 30,
+} as const;
 export type Crime = keyof typeof CRIMES;
 
 /** From this many notches up, officers draw their guns. */

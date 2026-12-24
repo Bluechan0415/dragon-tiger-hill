@@ -16,7 +16,7 @@ import { Graphics } from '../core/rendering/renderer';
 import { U } from '../core/rendering/shared-uniforms';
 import { blank, gunName, m, nameOf } from '../i18n';
 import { dry, type Gun, GUNS, KICK, ORDER, steady, UNARMED } from '../logic/arms';
-import { meet } from '../logic/collision';
+import { DEADLY, meet } from '../logic/collision';
 import { clearance } from '../logic/footprint';
 import { arrest, cool, type Crime, forceFor, GRAB, heatLevel, offend, stormFor } from '../logic/heat';
 import { clamp, damp } from '../logic/math';
@@ -131,8 +131,8 @@ export class Game {
       material: world.mats['body'],
       guns,
       crime: (c) => {
-        // nobody calls the police on a fight the police already know about
-        if (this.director.step?.kind !== 'clear') this.crime(c);
+        // nobody calls the police on a fight the police already know about, but a death is always news
+        if (this.director.step?.kind !== 'clear' || c === 'murder' || c === 'assault') this.crime(c);
       },
       struck: (v, amount) => {
         if (this.director.quarry?.car === v) this.director.signal({ type: 'hit', amount });
@@ -286,6 +286,13 @@ export class Game {
     this.crowd.onBump = () => {
       this.crime('bump');
       this.thump();
+    };
+    this.crowd.onKill = () => {
+      this.crime('murder');
+      this.thump();
+    };
+    this.crowd.onScream = () => {
+      this.audio.scream();
     };
     for (const [index, p] of TIGERS.entries()) {
       const mesh = tigerMesh(body);
@@ -702,8 +709,10 @@ export class Game {
     const guards = met(police.guards.filter((g) => g.down <= 0));
     const crew = met(gunmen.standing);
     for (const g of guards) {
-      police.wound(g, 100);
-      this.crime('officer');
+      const fast = v !== null && Math.abs(v.speed) > DEADLY;
+      if (fast) police.wound(g, Infinity);
+      else police.knock(g);
+      this.crime(fast ? 'murder' : 'officer');
       this.thump();
     }
     for (const g of crew) {
@@ -838,7 +847,7 @@ export class Game {
       if (!c.simulated || c.health > 0 || c.burnt || this.director.quarry?.car === c) continue;
       c.burnt = true;
       if (c === v) player.leave(() => false);
-      this.combat.explode(c.position.clone().setY(c.position.y + 0.8));
+      this.combat.explode(c.position.clone().setY(c.position.y + 0.8), c);
     }
     for (const c of this.vehicleRegistry.all)
       if (c.simulated && c.health < 42 && Math.random() < dt * (c.health < 15 ? 16 : 7))
@@ -1013,7 +1022,8 @@ export class Game {
     const [fx, fz] = [Math.sin(player.heading), Math.cos(player.heading)];
     const hit = this.crowd.walks.find((w) => {
       const at = w.person.root.position;
-      return w.down <= 0 && Math.abs(at.y - p.y) < 1.5 && Math.hypot(at.x - p.x - fx, at.z - p.z - fz) < 1.3;
+      const near = Math.abs(at.y - p.y) < 1.5 && Math.hypot(at.x - p.x - fx, at.z - p.z - fz) < 1.3;
+      return w.dead < 0 && w.down <= 0 && near;
     });
     if (hit) {
       hit.down = 4.6;

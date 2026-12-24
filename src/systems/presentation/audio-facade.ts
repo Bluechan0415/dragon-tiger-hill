@@ -182,6 +182,13 @@ export class AudioFacade {
     envelope: { attack: 0.001, decay: 0.03, sustain: 0 },
     volume: -22,
   }).connect(this.effects);
+  private readonly throat = new Tone.MonoSynth({
+    oscillator: { type: 'sawtooth' },
+    envelope: { attack: 0.03, decay: 0.3, sustain: 0.3, release: 0.25 },
+    filter: { type: 'bandpass', Q: 3 },
+    filterEnvelope: { attack: 0.05, decay: 0.3, baseFrequency: 1100, octaves: 1 },
+    volume: -16,
+  }).connect(this.effects);
   private readonly due = new Map<string, number>();
   private ready = false;
   private driving = false;
@@ -317,6 +324,14 @@ export class AudioFacade {
     if (at === null) return;
     this.thud.triggerAttackRelease('G1', '8n', at, clamp(power));
     this.crunch.triggerAttackRelease('8n', at, clamp(power));
+  }
+  /** A short shriek from the street. */
+  scream() {
+    const at = this.slot('scream', 1.2);
+    if (at === null) return;
+    const pitch = 520 + Math.random() * 380;
+    this.throat.triggerAttackRelease(pitch, 0.45, at);
+    this.throat.frequency.exponentialRampTo(pitch * 1.5, 0.2, at + 0.05);
   }
   dingDing(near: number) {
     const at = this.slot('bell', 0.6);

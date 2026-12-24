@@ -29,8 +29,10 @@ export interface Guard {
   agent: CrowdAgent;
   heading: number;
   sees: boolean;
-  /** Seconds until they get back up, if they have been knocked down. */
+  /** Seconds until they get back up, if they have been knocked down. The dead never do. */
   down: number;
+  /** Seconds since dying, or -1 while alive. */
+  dead: number;
   health: number;
   /** Seconds until the next shot. */
   wait: number;
@@ -100,6 +102,7 @@ export class Police {
       heading: a + Math.PI,
       sees: false,
       down: 0,
+      dead: -1,
       health: 100,
       wait: 1.5,
       seen: 0,
@@ -128,7 +131,7 @@ export class Police {
       this.timer = 0.4;
       // nobody new turns up once they have lost you, and officers on foot only come for people on foot
       const fresh = this.lost < 4;
-      if (fresh && this.guards.length < force.foot && player.mode === 'foot') this.addGuard(player.position);
+      if (fresh && this.living < force.foot && player.mode === 'foot') this.addGuard(player.position);
       if (fresh && this.units.length < force.cars) this.addUnit(player.position);
     }
     this.nearest = Infinity;
@@ -146,6 +149,11 @@ export class Police {
   private stepGuard(g: Guard, dt: number, player: Player, force: Force) {
     const active = force.foot > 0;
     const { root } = g.person;
+    if (g.dead >= 0) {
+      g.dead += dt;
+      g.person.update(dt);
+      return false;
+    }
     if (g.down > 0) {
       g.down -= dt;
       if (g.down < 1.6) g.person.play('rise', 1, 0.1);
@@ -202,13 +210,22 @@ export class Police {
     if (shot) this.onShot(shot);
     else g.blocked = 1.5;
   }
-  /** @returns whether the officer went down. They get up again: nobody in uniform is killed in this game. */
+  private get living() {
+    return this.guards.filter((g) => g.dead < 0).length;
+  }
+  /** @returns whether this killed the officer */
   wound(g: Guard, amount: number): boolean {
-    if (g.down > 0) return false;
+    if (g.dead >= 0) return false;
     g.health -= amount;
     if (g.health > 0) return false;
-    this.fell(g, 11);
+    this.fell(g, Infinity);
+    g.dead = 0;
+    this.navigation.leave(g.agent);
     return true;
+  }
+  /** Knocks an officer over for a while. They get up again. */
+  knock(g: Guard) {
+    if (g.dead < 0) this.fell(g, KICK.seconds);
   }
   /** Knocks down every officer in reach, so that one kick is always enough to get free. @returns the closest */
   kick(from: Vector3): Guard | null {
@@ -298,8 +315,9 @@ export class Police {
     for (let i = this.guards.length - 1; i >= 0; i--) {
       const g = this.guards[i];
       const d = g.person.root.position.distanceTo(p);
-      if (d > 85 || (this.guards.length > force.foot && d > 30)) {
-        this.navigation.leave(g.agent);
+      const gone = g.dead < 0 ? this.living > force.foot && d > 30 : g.dead > 40 && d > 30;
+      if (d > 85 || gone) {
+        if (g.dead < 0) this.navigation.leave(g.agent);
         g.person.dispose();
         this.guards.splice(i, 1);
       }
@@ -320,7 +338,7 @@ export class Police {
   }
   clear() {
     for (const g of this.guards) {
-      this.navigation.leave(g.agent);
+      if (g.dead < 0) this.navigation.leave(g.agent);
       g.person.dispose();
     }
     for (const u of this.units) this.vehicleRegistry.remove(u.car);

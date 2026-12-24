@@ -24,7 +24,7 @@ import type { Crime } from '../../logic/heat';
 import { damp } from '../../logic/math';
 import { Weapon, world as state } from '../../state/observable-traits';
 import type { InputAdapter, Intent } from '../input/input-adapter';
-import type { Crowd } from '../navigation/crowd';
+import type { Crowd, Walk } from '../navigation/crowd';
 import type { Cue, AudioFacade } from '../presentation/audio-facade';
 import type { CameraRig } from '../presentation/camera';
 import type { Effects } from '../presentation/effects';
@@ -56,7 +56,7 @@ export interface Field {
   struck(v: Vehicle, amount: number): void;
   hurt(amount: number): void;
 }
-type Foe = { kind: 'gunman'; who: Gunman } | { kind: 'guard'; who: Guard };
+type Foe = { kind: 'gunman'; who: Gunman } | { kind: 'guard'; who: Guard } | { kind: 'bystander'; who: Walk };
 type Meeting =
   | (Foe & { distance: number; head: boolean })
   | { kind: 'car'; who: Vehicle; distance: number }
@@ -73,6 +73,8 @@ export class Combat {
   /** Seconds since anyone last fired. */
   quiet = 99;
   private target: Foe | null = null;
+  /** Vehicles the player has put holes in, whose blast is the player's doing. */
+  private readonly holed = new WeakSet<Vehicle>();
   private raised = 0;
   private noise = 0;
 
@@ -93,6 +95,7 @@ export class Combat {
     return [
       ...this.f.gunmen.standing.map((who): Foe => ({ kind: 'gunman', who })),
       ...this.f.police.guards.filter((g) => g.down <= 0).map((who): Foe => ({ kind: 'guard', who })),
+      ...this.f.crowd.walks.filter((w) => w.dead < 0 && w.down <= 0).map((who): Foe => ({ kind: 'bystander', who })),
     ];
   }
   private body(foe: Foe) {
@@ -109,8 +112,8 @@ export class Combat {
     let best: Foe | null = null;
     let top = 0.8;
     for (const foe of this.foes()) {
-      // officers are only picked out once they are after you, so nobody shoots one by accident
-      if (foe.kind === 'guard' && !foe.who.sees) continue;
+      // officers are only picked out once they are after you, and bystanders never: nobody shoots one by accident
+      if (foe.kind === 'bystander' || (foe.kind === 'guard' && !foe.who.sees)) continue;
       const to = this.chest(foe).sub(from);
       const d = to.length();
       if (d > range) continue;
@@ -190,7 +193,8 @@ export class Combat {
     const slack = this.aiming ? SLACK.aiming : SLACK.hip;
     const best = this.foes()
       // officers only count once they are after you, so nobody shoots one by accident
-      .filter((foe) => (foe.kind === 'gunman' || foe.who.sees) && this.chest(foe).distanceTo(from) < wall)
+      .filter((foe) => foe.kind === 'gunman' || (foe.kind === 'guard' && foe.who.sees))
+      .filter((foe) => this.chest(foe).distanceTo(from) < wall)
       .flatMap((foe) => lean(line, this.body(foe), slack) ?? [])
       .toSorted((a, b) => a.off - b.off)
       .at(0);
@@ -251,6 +255,7 @@ export class Combat {
     if (met.kind === 'car') {
       effects.puff(at, 0.22);
       audio.cue(Math.random() < 0.5 ? 'metal-1' : 'metal-2', 0.5);
+      this.holed.add(met.who);
       met.who.health = Math.max(0, met.who.health - damage(gun, met.distance, false) * 0.24);
       this.f.struck(met.who, damage(gun, met.distance, false) * 0.3);
       return;
@@ -262,11 +267,18 @@ export class Combat {
       if (gunmen.wound(met.who, pain)) this.sight.down = 0.6;
       return;
     }
-    if (police.wound(met.who, pain)) this.sight.down = 0.6;
-    this.f.crime('officer');
+    if (met.kind === 'bystander') {
+      const killed = this.f.crowd.wound(met.who, pain);
+      if (killed) this.sight.down = 0.6;
+      this.f.crime(killed ? 'murder' : 'assault');
+      return;
+    }
+    const killed = police.wound(met.who, pain);
+    if (killed) this.sight.down = 0.6;
+    this.f.crime(killed ? 'murder' : 'officer');
   }
-  /** Blast damage around a burning vehicle. */
-  explode(at: Vector3) {
+  /** Blast damage around a burning vehicle. `car` is the one that went up. */
+  explode(at: Vector3, car: Vehicle | null = null) {
     const { gunmen, police, player, effects, audio, rig, crowd } = this.f;
     const d = player.position.distanceTo(at);
     audio.cue('blast', 1 - Math.min(0.95, d / 140));
@@ -279,7 +291,12 @@ export class Combat {
       );
     const force = (p: Vector3) => Math.max(0, 1 - p.distanceTo(at) / 8.5) * 150;
     for (const g of gunmen.standing) gunmen.wound(g, force(g.person.root.position));
-    for (const g of police.guards) police.wound(g, force(g.person.root.position));
+    const mine = car === null || this.holed.has(car) || player.vehicle === car;
+    for (const g of police.guards) if (police.wound(g, force(g.person.root.position)) && mine) this.f.crime('murder');
+    for (const w of crowd.walks) {
+      const pain = force(w.person.root.position);
+      if (pain > 0 && crowd.wound(w, pain) && mine) this.f.crime('murder');
+    }
     if (!player.vehicle) this.f.hurt(force(player.position) * 0.6);
   }
 

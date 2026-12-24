@@ -9,7 +9,7 @@ import { CROWD, type CharacterFlyweight, Person, PERSON_REACH } from '../../acto
 import type { Vehicle } from '../../actors/vehicles/vehicle';
 import { noticed } from '../../core/rendering/detail';
 import { rng } from '../../core/rng';
-import { meet } from '../../logic/collision';
+import { DEADLY, meet } from '../../logic/collision';
 import { damp, wrapPi } from '../../logic/math';
 import { stroll, type Way, ways } from '../../logic/stroll';
 import { KERB, ROADS, roadsNear } from '../../world/layout';
@@ -72,7 +72,7 @@ const pavements = (): Spot[][] =>
     ),
   );
 
-interface Walk {
+export interface Walk {
   person: Person;
   agent: CrowdAgent;
   at: number;
@@ -83,6 +83,9 @@ interface Walk {
   down: number;
   scared: number;
   pace: number;
+  health: number;
+  /** Seconds since dying, or -1 while alive. The dead have left the walking crowd. */
+  dead: number;
 }
 const NEAR = 42;
 /** People appear up to here, far beyond where they are drawn, so that a street ahead is busy before it comes into view. */
@@ -94,6 +97,10 @@ export class Crowd {
   readonly walks: Walk[] = [];
   /** Fires when the player's vehicle knocks someone over. */
   onBump: () => void = () => undefined;
+  /** Fires when the player's vehicle runs somebody down hard enough to kill them. */
+  onKill: () => void = () => undefined;
+  /** Fires when somebody sees something that makes them scream. */
+  onScream: () => void = () => undefined;
   private readonly map: readonly Way[];
   private readonly r = rng(3);
   private timer = 0;
@@ -150,20 +157,36 @@ export class Crowd {
     const from = this.navigation.wander({ x, y, z }, 1.6);
     const pace = this.r.range(1.05, 1.55);
     // two people in the same spot are shoved apart in a single frame, which looks like a jump
-    if (!from || this.walks.some((w) => Math.hypot(w.agent.position().x - from.x, w.agent.position().z - from.z) < 1))
+    if (!from) return;
+    if (this.walks.some(({ person: { root } }) => Math.hypot(root.position.x - from.x, root.position.z - from.z) < 1))
       return;
     const agent = flyweight ? this.navigation.enter(from, pace) : null;
     if (!flyweight || !agent) return;
     const person = new Person(flyweight);
     person.root.position.set(from.x, this.navigation.floor(from), from.z);
-    const w: Walk = { person, agent, at, from: at, heading: this.r.range(0, 6.28), still: 0, down: 0, scared: 0, pace };
+    const heading = this.r.range(0, 6.28);
+    const w: Walk = { person, agent, at, from: at, heading, still: 0, down: 0, scared: 0, pace, health: 60, dead: -1 };
     this.walks.push(w);
     this.go(w);
   }
   private remove(i: number) {
     const [w] = this.walks.splice(i, 1);
-    this.navigation.leave(w.agent);
+    if (w.dead < 0) this.navigation.leave(w.agent);
     w.person.dispose();
+  }
+  /** Shot, blown up or run down. @returns whether that killed them */
+  wound(w: Walk, amount: number): boolean {
+    if (w.dead >= 0) return false;
+    w.health -= amount;
+    const { x, y, z } = w.person.root.position;
+    if (w.health <= 0) {
+      w.dead = 0;
+      w.person.play('fallA', 1.2, 0.05);
+      this.navigation.leave(w.agent);
+    }
+    this.onScream();
+    this.scare(x, y, z, 40);
+    return w.dead === 0;
   }
   /** Sets off for the next place along. */
   private go(w: Walk) {
@@ -176,6 +199,7 @@ export class Crowd {
   /** Everyone within earshot of a gunshot or crash runs the other way. */
   scare(x: number, y: number, z: number, radius: number) {
     for (const w of this.walks) {
+      if (w.dead >= 0) continue;
       const p = w.agent.position();
       const d = Math.hypot(p.x - x, p.z - z);
       if (d > radius || Math.abs(p.y - y) > 12) continue;
@@ -203,6 +227,10 @@ export class Crowd {
     const threats = Array.from(cars).filter((c) => Math.abs(c.speed) > 0.3 && (c.simulated || c === driven));
     for (let i = this.walks.length - 1; i >= 0; i--) {
       const w = this.walks[i];
+      if (w.dead >= 0) {
+        this.rot(w, dt, player, i);
+        continue;
+      }
       const p = w.agent.position();
       const d = Math.hypot(p.x - player.x, p.z - player.z);
       if (
@@ -219,6 +247,15 @@ export class Crowd {
       }
       this.step(w, dt, p, threats, driven, storm, i);
     }
+  }
+
+  /** The dead lie where they fell until nobody is looking. */
+  private rot(w: Walk, dt: number, player: Vector3, i: number) {
+    w.dead += dt;
+    const { x, y, z } = w.person.root.position;
+    const d = Math.hypot(x - player.x, z - player.z);
+    if (d > FAR + 25 || (w.dead > 30 && d > 25 && !this.noticed(x, y, z))) this.remove(i);
+    else if (d < PERSON_REACH + 5) w.person.update(dt);
   }
 
   private step(
@@ -238,6 +275,11 @@ export class Crowd {
       const along = dx * c.forward.x + dz * c.forward.z;
       const across = dx * c.forward.z - dz * c.forward.x;
       const met = w.down <= 0 ? meet(along, across, c.speed, c.model.half) : null;
+      if (met === 'hit' && Math.abs(c.speed) > DEADLY) {
+        this.wound(w, Infinity);
+        if (c === driven) this.onKill();
+        return;
+      }
       if (met === 'hit') {
         w.down = 4.6;
         w.person.play('fallA', 1.2, 0.05);
