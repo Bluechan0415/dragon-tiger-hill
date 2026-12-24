@@ -290,6 +290,8 @@ describe('recoil', () => {
   });
   it('throws the view up, less when aiming', () => {
     const hip = recoil('rifle', { aiming: false, kick: 0.5 }, 1);
+    expect(hip.up).toBeCloseTo(GUNS.rifle.climb * 1.5);
+    expect(recoil('rifle', { aiming: false, kick: 0.5 }, -0.5).side).toBeCloseTo(GUNS.rifle.climb * 1.5 * -0.3);
     expect(hip.up).toBeGreaterThan(recoil('rifle', { aiming: true, kick: 0.5 }, 1).up);
     expect(hip.side).toBeGreaterThan(0);
   });
