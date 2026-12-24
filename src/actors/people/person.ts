@@ -26,10 +26,10 @@ import {
 
 import motion from '../../assets/people/motion.json';
 import { attachment } from '../../core/attachment';
-import { bytes } from '../../core/baked';
-import { fading } from '../../core/detail';
-import { MOVING } from '../../core/geometry-builder';
-import { simplifierReady, simplify } from '../../core/lod';
+import { bytes } from '../../core/geometry/baked';
+import { MOVING } from '../../core/geometry/geometry-builder';
+import { simplifierReady, simplify } from '../../core/geometry/lod';
+import { fading } from '../../core/rendering/detail';
 import { inPlace } from '../../logic/gait';
 import { type Arm, orient, reach } from './arm-solver';
 import { type Firearm, wristAt } from './firearm-factory';

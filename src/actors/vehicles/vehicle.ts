@@ -9,7 +9,7 @@ import {
 } from '@dimforge/rapier3d-compat';
 import { Box3, type BufferGeometry, type Material, Matrix4, Mesh, Quaternion, Ray, Vector3 } from 'three/webgpu';
 
-import { MOVING } from '../../core/geometry-builder';
+import { MOVING } from '../../core/geometry/geometry-builder';
 import { EVERYTHING, GROUP, groups } from '../../core/physics';
 import { lean, steerLimit } from '../../logic/gait';
 import { clamp, damp, lerp } from '../../logic/math';

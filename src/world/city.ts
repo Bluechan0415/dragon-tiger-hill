@@ -1,8 +1,8 @@
 /** Procedural Western District: tong lau with shops and neon, slab blocks, pencil towers, harbourfront offices. */
 import { CylinderGeometry, Matrix4 } from 'three/webgpu';
 
-import type { RGB, Style } from '../core/geometry-builder';
-import { hex, Kit } from '../core/geometry-builder';
+import type { RGB, Style } from '../core/geometry/geometry-builder';
+import { hex, Kit } from '../core/geometry/geometry-builder';
 import type { Rng } from '../core/rng';
 import { rng, clamp } from '../core/rng';
 import { railing, solid } from './colliders';

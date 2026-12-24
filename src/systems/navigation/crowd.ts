@@ -7,7 +7,7 @@ import { type PerspectiveCamera, type Scene, Vector3 } from 'three/webgpu';
 
 import { CROWD, type Look, Person, PERSON_REACH } from '../../actors/people/person';
 import type { Vehicle } from '../../actors/vehicles/vehicle';
-import { noticed } from '../../core/detail';
+import { noticed } from '../../core/rendering/detail';
 import { rng } from '../../core/rng';
 import { meet } from '../../logic/collision';
 import { damp, wrapPi } from '../../logic/math';

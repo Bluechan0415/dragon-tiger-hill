@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildFleet, type Kind, KINDS } from '../../src/actors/vehicles/vehicle-model-factory';
 import { Garage } from '../../src/actors/vehicles/vehicle-registry';
-import { simplifierReady } from '../../src/core/lod';
+import { simplifierReady } from '../../src/core/geometry/lod';
 import { REACH } from '../../src/logic/governor';
 
 const triangles = (g: BufferGeometry) => (g.index?.count ?? 0) / 3;

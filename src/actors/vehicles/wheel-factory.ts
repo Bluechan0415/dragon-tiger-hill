@@ -18,7 +18,7 @@ import {
   Vector2,
 } from 'three/webgpu';
 
-import { hex, Kit, MOVING, type RGB, type Style } from '../../core/geometry-builder';
+import { hex, Kit, MOVING, type RGB, type Style } from '../../core/geometry/geometry-builder';
 import { lerp } from '../../logic/math';
 
 type Finish = readonly [colour: RGB, rough: number, metal: number];

@@ -24,9 +24,9 @@ import {
 } from 'three/webgpu';
 
 import type { Vehicle } from '../../actors/vehicles/vehicle';
-import { hex, Kit, type Style, type V3 } from '../../core/geometry-builder';
-import { U } from '../../core/shared-uniforms';
-import { softenLamps } from '../../core/soft-lamps';
+import { hex, Kit, type Style, type V3 } from '../../core/geometry/geometry-builder';
+import { U } from '../../core/rendering/shared-uniforms';
+import { softenLamps } from '../../core/rendering/soft-lamps';
 import { tracer } from '../../logic/arms';
 
 const glow = (color: [number, number, number], power: number) =>

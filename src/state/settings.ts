@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-import type { Tier } from '../core/quality';
+import type { Tier } from '../core/rendering/quality';
 import { FRESH, parseSave, type Save } from '../logic/save';
 import { baseLocale, type Locale, locales } from '../paraglide/runtime';
 

@@ -21,9 +21,9 @@ import {
   ClampToEdgeWrapping,
 } from 'three/webgpu';
 
-import { context2d } from '../core/canvas';
-import type { Geo } from '../core/geometry-builder';
-import { U } from '../core/shared-uniforms';
+import type { Geo } from '../core/geometry/geometry-builder';
+import { context2d } from '../core/rendering/canvas';
+import { U } from '../core/rendering/shared-uniforms';
 import { cover, HEADROOM, lay } from '../logic/shelter';
 import type { Footprint } from './city';
 import { BOUNDS, HEIGHTS, HNX, HNZ, SIZE } from './layout';

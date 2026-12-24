@@ -15,7 +15,7 @@ import {
 } from 'three/tsl';
 import { type Material, Mesh, type Object3D, type PerspectiveCamera, Vector3 } from 'three/webgpu';
 
-import { clamp } from '../logic/math';
+import { clamp } from '../../logic/math';
 import { U } from './shared-uniforms';
 
 /** Size classes: railings and window ledges, then street furniture and awnings, then buildings and ground. */

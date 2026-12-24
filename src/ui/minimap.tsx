@@ -1,6 +1,6 @@
 /** Rotating street map, painted once from the survey and then re-projected every few frames. */
 import { onRoad } from '../actors/vehicles/road-network';
-import { context2d } from '../core/canvas';
+import { context2d } from '../core/rendering/canvas';
 import type { Game } from '../game/game';
 import { m, nameOf } from '../i18n';
 import { FOOTPRINTS } from '../world/city';

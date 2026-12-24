@@ -1,10 +1,10 @@
 /** Assembles every static part of the world. */
 import { DirectionalLight, Group, type Material, Mesh, type Scene, type Texture, Vector3 } from 'three/webgpu';
 
-import { Detail } from '../core/detail';
-import { Kit } from '../core/geometry-builder';
-import type { Quality } from '../core/quality';
-import type { Graphics } from '../core/renderer';
+import { Kit } from '../core/geometry/geometry-builder';
+import { Detail } from '../core/rendering/detail';
+import type { Quality } from '../core/rendering/quality';
+import type { Graphics } from '../core/rendering/renderer';
 import { m } from '../i18n';
 import type { Text } from '../logic/mission-machine';
 import { buildCampus } from './campus';

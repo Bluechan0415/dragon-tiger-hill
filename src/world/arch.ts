@@ -10,7 +10,7 @@ import {
   Vector2,
 } from 'three/webgpu';
 
-import { hex, type Kit, type RGB, type Style } from '../core/geometry-builder';
+import { hex, type Kit, type RGB, type Style } from '../core/geometry/geometry-builder';
 import { fac } from './city';
 import { railing, solid } from './colliders';
 

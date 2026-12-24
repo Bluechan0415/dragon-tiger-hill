@@ -27,9 +27,9 @@ import {
 } from 'three/webgpu';
 
 import trees from '../assets/trees.json';
-import { bytes } from '../core/baked';
-import { dissolving } from '../core/detail';
-import { Geo, hex, type RGB, STILL, type V4 } from '../core/geometry-builder';
+import { bytes } from '../core/geometry/baked';
+import { Geo, hex, type RGB, STILL, type V4 } from '../core/geometry/geometry-builder';
+import { dissolving } from '../core/rendering/detail';
 import { rng } from '../core/rng';
 import { FOOTPRINTS, isFree } from './city';
 import { BOUNDS, groundY, PADS, road, roadsNear, terrainY, verge } from './layout';

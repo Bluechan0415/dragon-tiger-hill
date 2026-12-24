@@ -2,7 +2,7 @@
 import type { Material } from 'three/webgpu';
 import { BufferAttribute, BufferGeometry, Color, Group, Matrix4, Mesh, Vector3 } from 'three/webgpu';
 
-import { CELL, fading, type Size, sizeOf } from './detail';
+import { CELL, fading, type Size, sizeOf } from '../rendering/detail';
 
 export type V3 = [number, number, number];
 export type RGB = [number, number, number];

@@ -2,7 +2,7 @@
 import { type BufferGeometry, type Quaternion, Vector3 } from 'three/webgpu';
 
 import guns from '../../assets/guns.json';
-import { unpack } from '../../core/baked';
+import { unpack } from '../../core/geometry/baked';
 import type { Gun } from '../../logic/arms';
 import { FIST, type Side, turned } from './hand';
 

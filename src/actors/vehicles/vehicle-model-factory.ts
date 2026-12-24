@@ -13,9 +13,9 @@ import {
 } from 'three/webgpu';
 
 import carAsset from '../../assets/car.json';
-import { unpack } from '../../core/baked';
-import { hex, Kit, type RGB, type Style, type V3 } from '../../core/geometry-builder';
-import { simplify } from '../../core/lod';
+import { unpack } from '../../core/geometry/baked';
+import { hex, Kit, type RGB, type Style, type V3 } from '../../core/geometry/geometry-builder';
+import { simplify } from '../../core/geometry/lod';
 import type { WheelDesign } from './wheel-factory';
 
 export const KINDS = ['taxi', 'sedan', 'coupe', 'patrol', 'van', 'minibus', 'bus', 'tram', 'scooter'] as const;

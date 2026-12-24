@@ -30,7 +30,7 @@ import {
   WebGPURenderer,
 } from 'three/webgpu';
 
-import { balance, FRESH, REACH, SHARP } from '../logic/governor';
+import { balance, FRESH, REACH, SHARP } from '../../logic/governor';
 import { gradeAll } from './grade';
 import type { Quality } from './quality';
 import { U } from './shared-uniforms';

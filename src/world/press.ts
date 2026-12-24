@@ -4,7 +4,7 @@
  * The terrain is a grid with a point every 3.25 metres, far coarser than a kerb, so carving by formula always leaves a
  * few triangles poking out. This looks at the finished paving instead and lowers exactly the grid points at fault.
  */
-import type { Geo } from '../core/geometry-builder';
+import type { Geo } from '../core/geometry/geometry-builder';
 import { corners, HEIGHTS, terrainY } from './layout';
 
 /** How far below each kind of paving the soil has to stay, in metres. */

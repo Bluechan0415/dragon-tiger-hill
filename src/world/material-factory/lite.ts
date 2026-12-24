@@ -53,13 +53,13 @@ import {
   type Texture,
 } from 'three/webgpu';
 
-import { presence, speckle } from '../../core/detail';
-import { dress } from '../../core/dress';
-import { type Packer, type Part, plain } from '../../core/geometry-builder';
-import { grade } from '../../core/grade';
-import { PANES, paneTexture } from '../../core/panes';
-import { U } from '../../core/shared-uniforms';
-import { foliageAtlas, noiseTexture, surfaces } from '../../core/textures';
+import { type Packer, type Part, plain } from '../../core/geometry/geometry-builder';
+import { presence, speckle } from '../../core/rendering/detail';
+import { dress } from '../../core/rendering/dress';
+import { grade } from '../../core/rendering/grade';
+import { PANES, paneTexture } from '../../core/rendering/panes';
+import { U } from '../../core/rendering/shared-uniforms';
+import { foliageAtlas, noiseTexture, surfaces } from '../../core/rendering/textures';
 import { BOUNDS, SIZE, terrainY } from '../layout';
 import { glowTex, heightTex, openness, sparkTex, wetness } from '../lightmap';
 import { castShadows, type Lamps } from '../shadows';

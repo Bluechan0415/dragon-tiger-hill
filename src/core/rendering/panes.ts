@@ -13,8 +13,8 @@ import {
   UnsignedByteType,
 } from 'three/webgpu';
 
+import { rng } from '../rng';
 import { context2d } from './canvas';
-import { rng } from './rng';
 import type { Surfaces } from './textures';
 
 /** The drawings are laid out on a 256 grid, whatever size they are painted at. */

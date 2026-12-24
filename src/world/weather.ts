@@ -36,7 +36,7 @@ import {
   PlaneGeometry,
 } from 'three/webgpu';
 
-import { U } from '../core/shared-uniforms';
+import { U } from '../core/rendering/shared-uniforms';
 import { damp } from '../logic/math';
 import { HEADROOM } from '../logic/shelter';
 import { BOUNDS, SIZE } from './layout';

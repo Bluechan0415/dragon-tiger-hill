@@ -5,7 +5,7 @@
  */
 import { ExtrudeGeometry, Shape, Vector2 } from 'three/webgpu';
 
-import { hex, type Kit } from '../core/geometry-builder';
+import { hex, type Kit } from '../core/geometry/geometry-builder';
 import {
   arcade,
   balustrade,

@@ -1,4 +1,4 @@
-import { guessTier } from '../logic/hardware';
+import { guessTier } from '../../logic/hardware';
 
 /** Graphics tiers. `auto` picks one from the device and the frame-rate governor adjusts resolution from there. */
 export type Tier = 'low' | 'medium' | 'high' | 'ultra';

@@ -13,9 +13,9 @@ import {
   UnsignedByteType,
 } from 'three/webgpu';
 
-import { pixels } from './attachment';
+import { pixels } from '../attachment';
+import { clamp, lerp, rng } from '../rng';
 import { context2d } from './canvas';
-import { clamp, lerp, rng } from './rng';
 
 function data(size: number, px: Uint8Array<ArrayBuffer>, srgb: boolean) {
   const t = new DataTexture(px, size, size, RGBAFormat, UnsignedByteType);

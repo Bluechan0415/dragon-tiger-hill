@@ -34,10 +34,10 @@ import {
   type Texture,
 } from 'three/webgpu';
 
-import { Geo, hex, Kit, type Packer, type Style } from '../core/geometry-builder';
+import { Geo, hex, Kit, type Packer, type Style } from '../core/geometry/geometry-builder';
+import { U } from '../core/rendering/shared-uniforms';
+import { canvas } from '../core/rendering/textures';
 import { rng } from '../core/rng';
-import { U } from '../core/shared-uniforms';
-import { canvas } from '../core/textures';
 import { fac } from './city';
 import { BOUNDS, SEA_Y, terrainY } from './layout';
 import { skyGradient } from './sky';

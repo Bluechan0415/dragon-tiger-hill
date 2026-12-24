@@ -8,9 +8,9 @@
 import { cross, mix, positionWorld, shadow, smoothstep, uniform } from 'three/tsl';
 import { type DirectionalLight, Vector3 } from 'three/webgpu';
 
-import { FINE, MOVING, STILL } from '../core/geometry-builder';
-import type { Quality } from '../core/quality';
-import { U } from '../core/shared-uniforms';
+import { FINE, MOVING, STILL } from '../core/geometry/geometry-builder';
+import type { Quality } from '../core/rendering/quality';
+import { U } from '../core/rendering/shared-uniforms';
 
 export interface Lamps {
   sun: DirectionalLight;

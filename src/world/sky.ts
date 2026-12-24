@@ -39,8 +39,8 @@ import {
   type WebGPURenderer,
 } from 'three/webgpu';
 
-import type { Quality } from '../core/quality';
-import { U } from '../core/shared-uniforms';
+import type { Quality } from '../core/rendering/quality';
+import { U } from '../core/rendering/shared-uniforms';
 import { daylight, type Rgb } from '../logic/daylight';
 import { clamp } from '../logic/math';
 import { castShadows, type Lamps, Shadows } from './shadows';

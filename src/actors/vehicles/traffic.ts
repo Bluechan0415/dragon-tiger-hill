@@ -1,7 +1,7 @@
 /** Ambient traffic. Keeps left, queues, yields at junctions, and turns into real wreckage when you hit it. */
 import type { PerspectiveCamera, Vector3 } from 'three/webgpu';
 
-import { noticed } from '../../core/detail';
+import { noticed } from '../../core/rendering/detail';
 import { rng } from '../../core/rng';
 import { clamp, damp, wrapPi } from '../../logic/math';
 import { turns } from '../../logic/network';
