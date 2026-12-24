@@ -221,3 +221,43 @@ test('an arrest takes a while, says what to press, and one kick ends it', async 
   expect(free.t).toBeLessThan(0.2);
   expect(await held(9, false)).toMatchObject({ phase: 'down' });
 });
+
+test('a kick on the flyover does not reach the people in the street below', async ({ page, play }) => {
+  await ready(play);
+  const down = await page.evaluate(() => {
+    const { game } = window;
+    const { player, crowd } = game;
+    const act = player.act.bind(player);
+    const read = game.input.read.bind(game.input);
+    const kickedAt = (below: number) => {
+      player.teleport(-204, 33.2, -140, 0);
+      for (let i = 0; i < 60; i++) game.tick(1 / 60);
+      const [walk] = crowd.walks;
+      const perform = walk.person.play.bind(walk.person);
+      let hit = false;
+      walk.person.play = (...how) => {
+        hit ||= how[0] === 'fallA';
+        return perform(...how);
+      };
+      // the crowd moves by itself, so somebody is put in front of the foot in the very moment of the kick
+      player.act = (...how) => {
+        const { x, y, z } = player.position;
+        walk.down = 0;
+        walk.person.root.position.set(x + Math.sin(player.heading), y - below, z + Math.cos(player.heading));
+        act(...how);
+      };
+      game.input.read = (riding) => {
+        const i = read(riding);
+        i.pressed.kick = true;
+        return i;
+      };
+      game.tick(1 / 60);
+      game.input.read = read;
+      player.act = act;
+      walk.person.play = perform;
+      return hit;
+    };
+    return [kickedAt(0), kickedAt(6)];
+  });
+  expect(down).toEqual([true, false]);
+});

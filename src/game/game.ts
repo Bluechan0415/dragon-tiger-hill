@@ -1008,7 +1008,7 @@ export class Game {
     const [fx, fz] = [Math.sin(player.heading), Math.cos(player.heading)];
     const hit = this.crowd.walks.find((w) => {
       const at = w.person.root.position;
-      return w.down <= 0 && Math.hypot(at.x - p.x - fx, at.z - p.z - fz) < 1.3;
+      return w.down <= 0 && Math.abs(at.y - p.y) < 1.5 && Math.hypot(at.x - p.x - fx, at.z - p.z - fz) < 1.3;
     });
     if (hit) {
       hit.down = 4.6;
