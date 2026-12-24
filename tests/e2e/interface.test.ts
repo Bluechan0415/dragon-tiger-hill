@@ -222,3 +222,36 @@ test('the problem report can be copied by hand where the browser refuses', async
   await expect(box).toBeFocused();
   await expect(box).toHaveValue(/^Dragon Tiger Hill \d/u);
 });
+
+test('the camera says which key takes the photo and what to aim at', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  await play.chapter(3);
+  await page.evaluate(() => {
+    const { director, player, gunmen } = window.game;
+    director.signal({ type: 'use', place: 'lift' });
+    window.game.tick(1 / 30);
+    for (const g of gunmen.standing) gunmen.wound(g, 999);
+    director.signal({ type: 'felled', left: 0 });
+    if (director.target) player.teleport(director.target.x + 5, director.target.y + 0.3, director.target.z);
+  });
+  await play.skipScenes();
+  await play.run(1);
+  expect(await page.evaluate(() => window.game.director.step?.kind)).toBe('photo');
+  await expect(page.getByText('C攞相機出嚟，對準啲大麻')).toBeVisible();
+  await page.keyboard.down('c');
+  await play.run(0.1);
+  await page.keyboard.up('c');
+  await play.run(0.3);
+  await expect(page.getByText('對準啲大麻', { exact: true })).toBeVisible();
+  await expect(page.getByText('Space 影相')).toBeVisible();
+  await expect(page.getByText('C 收起相機')).toBeVisible();
+  await play.draw('camera');
+  // putting it away asks for it again
+  await page.keyboard.down('c');
+  await play.run(0.1);
+  await page.keyboard.up('c');
+  await play.run(0.1);
+  await expect(page.getByText('C攞相機出嚟，對準啲大麻')).toBeVisible();
+});

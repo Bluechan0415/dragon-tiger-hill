@@ -1046,7 +1046,9 @@ export class Game {
     }
     if (intent.pressed.photo && this.player.mode === 'foot') {
       if (!photo) this.rig.level();
-      state.set(Camera35, { active: !photo, hint: photo ? blank : m.photo_hint });
+      const wanted = this.director.step?.kind === 'photo';
+      const lowered = wanted ? m.photo_raise : blank;
+      state.set(Camera35, { active: !photo, hint: photo ? lowered : wanted ? m.photo_farm : m.photo_hint });
     }
     if (photo && (intent.pressed.jump || intent.pressed.enter)) this.shoot();
   }

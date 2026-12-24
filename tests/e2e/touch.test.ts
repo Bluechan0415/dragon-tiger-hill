@@ -84,3 +84,15 @@ test('a mouse that slides off the fire key and lets go stops firing', async ({ p
   const { loaded } = await play.run(0.1);
   expect((await play.run(1)).loaded).toBe(loaded);
 });
+
+test('the camera on a phone points to its photo button', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  await page.getByRole('button', { name: '相機' }).dispatchEvent('pointerdown');
+  await play.run(0.3);
+  await expect(page.getByText('對準地標', { exact: true })).toBeVisible();
+  await expect(page.getByText('再撳右下角影相')).toBeVisible();
+  await expect(page.getByText('Space')).toBeHidden();
+  await play.draw('camera');
+});

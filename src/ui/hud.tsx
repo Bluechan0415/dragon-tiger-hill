@@ -22,6 +22,7 @@ import {
 } from '../state/observable-traits';
 import { useStore } from '../state/settings';
 import { useGame } from './context';
+import { isTouch } from './fullscreen';
 import { Key } from './key';
 import { Minimap } from './minimap';
 import { SignalMark } from './signal';
@@ -240,14 +241,36 @@ function KeyPrompt() {
 export function PhotoHint() {
   const lens = useTrait(world, Camera35);
   if (!lens || lens.active || !lens.hint()) return null;
-  return <p className="over text-center text-lg font-bold">{lens.hint()}</p>;
+  return (
+    <p className="over flex items-center justify-center gap-3 text-center text-lg font-bold">
+      <Key>C</Key>
+      {lens.hint()}
+    </p>
+  );
 }
+const SHUTTER: readonly (readonly [string, Text])[] = [
+  ['Space', m.pad_shutter],
+  ['C', m.pad_lower],
+];
 export function Viewfinder() {
   const lens = useTrait(world, Camera35);
   if (!lens?.active) return null;
   return (
     <div className="absolute inset-[9%] border-2 border-enamel pointer-coarse:inset-x-36">
-      <p className="over absolute inset-x-0 bottom-3 text-center text-lg font-bold">{lens.hint()}</p>
+      <div className="over absolute inset-x-0 bottom-12 text-center text-lg font-bold pointer-coarse:bottom-3">
+        <p>{lens.hint()}</p>
+        {isTouch ? (
+          <p>{m.photo_tap()}</p>
+        ) : (
+          <p className="mt-1 flex items-center justify-center gap-3">
+            {SHUTTER.map(([key, label]) => (
+              <span key={key}>
+                <Key>{key}</Key> {label()}
+              </span>
+            ))}
+          </p>
+        )}
+      </div>
       <span className="absolute top-1/2 left-1/2 h-8 w-px -translate-1/2 bg-enamel" />
       <span className="absolute top-1/2 left-1/2 h-px w-8 -translate-1/2 bg-enamel" />
     </div>
