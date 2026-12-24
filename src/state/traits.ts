@@ -19,7 +19,8 @@ export const Objective = trait({
 });
 /** The gun in hand. An empty name means bare hands. */
 export const Weapon = trait({ gun: '', owned: false, loaded: 0, spare: 0, reloading: false });
-export const Prompt = trait({ text: () => blank });
+/** What a button would do here. It is the one for getting in and using things, unless `kick` says otherwise. */
+export const Prompt = trait({ text: () => blank, kick: false });
 export const Camera35 = trait({ active: false, hint: () => blank });
 export const Notice = trait({ title: () => blank, body: () => blank, tone: 'info', seconds: 0 });
 export const Boot = trait({ label: () => m.load_signal as Text, amount: 0 });

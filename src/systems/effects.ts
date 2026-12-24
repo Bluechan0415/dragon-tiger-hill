@@ -26,6 +26,7 @@ import {
 import type { Vehicle } from '../actors/vehicle';
 import { hex, Kit, type Style, type V3 } from '../core/geometry-builder';
 import { U } from '../core/shared-uniforms';
+import { tracer } from '../logic/arms';
 
 const glow = (color: [number, number, number], power: number) =>
   Object.assign(
@@ -146,10 +147,12 @@ export class Effects {
   private readonly streaks = Array.from({ length: TRACERS }, () => ({
     a: new Vector3(),
     b: new Vector3(),
-    left: 0,
+    age: 99,
+    life: 0,
     wide: 1,
   }));
   private streak = 0;
+  private fired = 0;
   /** One real light, shared by whichever gun fired last. */
   private readonly burst = new PointLight(0xffc878, 0, 14, 1.6);
   private readonly m = new Matrix4();
@@ -186,7 +189,7 @@ export class Effects {
           fog: false,
         }),
         {
-          colorNode: vec3(4.5, 2.7, 1.1),
+          colorNode: vec3(3.6, 2.3, 1.1),
           opacityNode: smoothstep(0.5, 0.1, uv().y.sub(0.5).abs()).mul(smoothstep(0, 0.35, uv().x)),
         },
       ),
@@ -255,20 +258,22 @@ export class Effects {
     U.lanternCol.value.g += flash * 0.62;
     U.lanternCol.value.b += flash * 0.26;
   }
-  /** The streak of a shot, and the flash where it left the barrel. */
+  /** The flash of a shot where it left the barrel and, on every third round, a tracer flying to where it lands. */
   shot(from: Vector3, to: Vector3) {
-    this.line(from, to, 0.028, 0.07);
+    this.fired += 1;
+    if (this.fired % 3 === 0) this.line(from, to, 0.022, Infinity);
     const ahead = new Vector3().subVectors(to, from).setLength(0.34).add(from);
     this.line(from, ahead, 0.24, 0.05);
     this.burst.position.copy(from);
     this.burst.intensity = 26;
   }
-  private line(a: Vector3, b: Vector3, wide: number, left: number) {
+  /** A streak that stands still for `life` seconds, or flies if that has no end. */
+  private line(a: Vector3, b: Vector3, wide: number, life: number) {
     const s = this.streaks[this.streak];
     this.streak = (this.streak + 1) % TRACERS;
     s.a.copy(a);
     s.b.copy(b);
-    Object.assign(s, { wide, left });
+    Object.assign(s, { wide, life, age: 0 });
   }
   puff(at: Vector3, size: number) {
     const p = this.puffs[this.next];
@@ -288,20 +293,20 @@ export class Effects {
     this.burst.intensity = Math.max(0, this.burst.intensity - dt * 420);
     this.kindle(ride);
     for (const [i, s] of this.streaks.entries()) {
-      s.left -= dt;
-      if (s.left <= 0) {
+      s.age += dt;
+      const span = s.a.distanceTo(s.b);
+      const lit = s.life === Infinity ? tracer(s.age, span) : s.age < s.life ? { tail: 0, head: span } : null;
+      if (!lit) {
         this.tracers.setMatrixAt(i, this.m.makeScale(0, 0, 0));
         continue;
       }
       // a ribbon along the shot, turned to face the camera
-      const along = new Vector3().subVectors(s.b, s.a);
-      const length = along.length();
-      const x = along.divideScalar(length || 1);
+      const x = new Vector3().subVectors(s.b, s.a).divideScalar(span || 1);
       const view = new Vector3(0, 0, 1).applyQuaternion(facing);
       const y = new Vector3().crossVectors(view, x).normalize();
       this.m
-        .makeBasis(x.clone().multiplyScalar(length), y.multiplyScalar(s.wide), view)
-        .setPosition(s.a.clone().add(s.b).multiplyScalar(0.5));
+        .makeBasis(x.clone().multiplyScalar(lit.head - lit.tail), y.multiplyScalar(s.wide), view)
+        .setPosition(s.a.clone().addScaledVector(x, (lit.head + lit.tail) / 2));
       this.tracers.setMatrixAt(i, this.m);
     }
     this.tracers.instanceMatrix.needsUpdate = true;

@@ -89,6 +89,8 @@ export class CameraRig {
   update(dt: number, look: { x: number; y: number }, f: Framing, shakeOn: boolean) {
     const moved = Math.abs(look.x) + Math.abs(look.y) > 0.0004;
     this.idle = moved ? 0 : this.idle + dt;
+    // smoothing makes a sweeping view pleasant and a sight impossible to hold still
+    this.controls.smoothTime = f.side ? 0.025 : 0.09;
     if (moved) void this.controls.rotate(-look.x, -look.y, true);
     // after a moment without input the camera swings back behind a moving vehicle
     if (f.behind !== null && this.idle > 0.9 && f.speed > 3) {

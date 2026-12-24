@@ -1,17 +1,16 @@
 /** The player's side of a gunfight: aiming, shooting, what each shot meets, and what it does there. */
-import type { World } from '@dimforge/rapier3d-compat';
 import { type Material, type PerspectiveCamera, Vector3 } from 'three/webgpu';
 
 import type { Firearm } from '../actors/firearm';
-import type { Garage } from '../actors/garage';
 import type { Player } from '../actors/player';
 import type { Vehicle } from '../actors/vehicle';
-import { castWorld } from '../core/physics';
 import {
   type Arms,
   damage,
   type Gun,
+  fallBack,
   GUNS,
+  lean,
   pull,
   reload,
   settle,
@@ -25,6 +24,7 @@ import type { Crime } from '../logic/heat';
 import { damp } from '../logic/math';
 import { Weapon, world as state } from '../state/traits';
 import type { Cue, Sound } from './audio';
+import type { Ballistics } from './ballistics';
 import type { CameraRig } from './camera';
 import type { Crowd } from './crowd';
 import type { Effects } from './effects';
@@ -39,10 +39,9 @@ const SOUNDS: Record<Gun, readonly Cue[]> = {
   rifle: ['rifle-1', 'rifle-2'],
 };
 export interface Field {
-  world: World;
+  ballistics: Ballistics;
   camera: PerspectiveCamera;
   rig: CameraRig;
-  garage: Garage;
   player: Player;
   gunmen: Gunmen;
   police: Police;
@@ -62,6 +61,9 @@ type Meeting =
   | (Foe & { distance: number; head: boolean })
   | { kind: 'car'; who: Vehicle; distance: number }
   | { kind: 'wall'; distance: number };
+
+/** How far off, in radians, the sights may be and still count, with and without aiming. */
+const SLACK = { aiming: 0.04, hip: 0.022 };
 
 export class Combat {
   arms: Arms = UNARMED;
@@ -93,6 +95,10 @@ export class Combat {
       ...this.f.police.guards.filter((g) => g.down <= 0).map((who): Foe => ({ kind: 'guard', who })),
     ];
   }
+  private body(foe: Foe) {
+    const { x, y, z } = foe.who.person.root.position;
+    return { x, y, z, height: foe.kind === 'gunman' && foe.who.low ? 1.2 : 1.8, radius: 0.36 };
+  }
   private chest(foe: Foe) {
     const { x, y, z } = foe.who.person.root.position;
     return new Vector3(x, y + (foe.kind === 'gunman' && foe.who.low ? 0.85 : 1.25), z);
@@ -110,7 +116,7 @@ export class Combat {
       if (d > range) continue;
       to.divideScalar(d);
       const score = to.dot(view) - d * 0.0016 + (foe.who === this.target?.who ? 0.05 : 0);
-      if (score > top && castWorld(this.f.world, from, to, d - 0.5) === null) {
+      if (score > top && this.f.ballistics.obstacle(from, to, d - 0.5, this.f.player.vehicle) === null) {
         top = score;
         best = foe;
       }
@@ -131,6 +137,7 @@ export class Combat {
       sound.cue('empty', 0.7);
     }
     if ((!riding && intent.pressed.radio) || (this.arms.held && !this.arms.loaded[this.arms.held])) this.refill();
+    this.arms = fallBack(this.arms);
     const gun = busy || player.mode === 'glide' ? null : this.arms.held;
     const shape = gun ? (this.f.guns.get(gun) ?? null) : null;
     player.person.hold(riding ? null : shape, this.f.material);
@@ -162,7 +169,7 @@ export class Combat {
     }
     player.person.aim = damp(player.person.aim, this.raised > 0 && !riding ? 1 : 0, 12, dt);
     if (firing) this.trigger(gun, shoulder, at, intent.pressed.fire);
-    this.frame(at, camera);
+    this.frame(gun, at, camera);
     this.report();
   }
   private refill() {
@@ -170,16 +177,25 @@ export class Combat {
     if (next !== this.arms) this.f.sound.cue('reload', 0.8);
     this.arms = next;
   }
-  /** What the middle of the view is pointing at. */
+  private onTarget = false;
+  /** What the middle of the view is pointing at. Sights that are only just beside someone count as on them. */
   private gaze() {
-    const { camera, player, world } = this.f;
+    const { camera, player, ballistics } = this.f;
     const dir = camera.getWorldDirection(new Vector3());
     // start level with the player, so nothing between them and the camera gets in the way
     const skip = camera.position.distanceTo(player.position.clone().setY(player.position.y + 1.4)) * 0.92;
     const from = camera.position.clone().addScaledVector(dir, skip);
-    const met = this.meet(from, dir, 160);
-    const wall = castWorld(world, from, dir, 160) ?? 160;
-    return from.addScaledVector(dir, Math.min(wall, met?.distance ?? 160));
+    const wall = ballistics.obstacle(from, dir, 160, player.vehicle)?.distance ?? 160;
+    const line = { x: from.x, y: from.y, z: from.z, dx: dir.x, dy: dir.y, dz: dir.z };
+    const slack = this.aiming ? SLACK.aiming : SLACK.hip;
+    const best = this.foes()
+      // officers only count once they are after you, so nobody shoots one by accident
+      .filter((foe) => (foe.kind === 'gunman' || foe.who.sees) && this.chest(foe).distanceTo(from) < wall)
+      .flatMap((foe) => lean(line, this.body(foe), slack) ?? [])
+      .toSorted((a, b) => a.off - b.off)
+      .at(0);
+    this.onTarget = best !== undefined;
+    return best ? new Vector3(best.x, best.y, best.z) : from.addScaledVector(dir, wall);
   }
   private trigger(gun: Gun, from: Vector3, at: Vector3, fresh: boolean) {
     const { arms, result } = pull(this.arms, fresh);
@@ -213,23 +229,15 @@ export class Combat {
 
   /** The first thing along a line: a person, a vehicle or the scenery. */
   private meet(from: Vector3, dir: Vector3, range: number): Meeting | null {
-    const wall = castWorld(this.f.world, from, dir, range);
-    let best: Meeting | null = wall === null ? null : { kind: 'wall', distance: wall };
+    const solid = this.f.ballistics.obstacle(from, dir, range, this.f.player.vehicle);
+    let best: Meeting | null = null;
+    if (solid)
+      best = solid.car ? { kind: 'car', who: solid.car, distance: solid.distance } : { ...solid, kind: 'wall' };
     const near = () => best?.distance ?? range;
     const line = { x: from.x, y: from.y, z: from.z, dx: dir.x, dy: dir.y, dz: dir.z };
     for (const foe of this.foes()) {
-      const { x, y, z } = foe.who.person.root.position;
-      const hit = strike(
-        line,
-        { x, y, z, height: foe.kind === 'gunman' && foe.who.low ? 1.2 : 1.8, radius: 0.36 },
-        near(),
-      );
+      const hit = strike(line, this.body(foe), near());
       if (hit) best = { ...foe, ...hit };
-    }
-    for (const v of this.f.garage.all) {
-      if (v === this.f.player.vehicle || v.position.distanceTo(from) > near() + 7) continue;
-      const d = v.pierce(from, dir);
-      if (d !== null && d < near()) best = { kind: 'car', who: v, distance: d };
     }
     return best;
   }
@@ -246,13 +254,14 @@ export class Combat {
       this.f.struck(met.who, damage(gun, met.distance, false) * 0.3);
       return;
     }
-    this.sight.hit = 0.16;
+    this.sight.hit = 0.22;
+    sound.cue('hit', 0.3, 1.7);
     const pain = damage(gun, met.distance, met.head);
     if (met.kind === 'gunman') {
-      if (gunmen.wound(met.who, pain)) this.sight.down = 0.4;
+      if (gunmen.wound(met.who, pain)) this.sight.down = 0.6;
       return;
     }
-    if (police.wound(met.who, pain)) this.sight.down = 0.4;
+    if (police.wound(met.who, pain)) this.sight.down = 0.6;
     this.f.crime('officer');
   }
   /** Blast damage around a burning vehicle. */
@@ -273,18 +282,15 @@ export class Combat {
     if (!player.vehicle) this.f.hurt(force(player.position) * 0.6);
   }
 
-  private frame(at: Vector3, camera: PerspectiveCamera) {
+  private frame(gun: Gun, at: Vector3, camera: PerspectiveCamera) {
     const p = at.clone().project(camera);
     const { sight } = this;
     sight.shown = p.z < 1;
     [sight.x, sight.y] = this.target ? [p.x, p.y] : [0, 0];
-    sight.wide = this.arms.kick;
-    if (this.target) sight.foe = true;
-    else {
-      const dir = camera.getWorldDirection(new Vector3());
-      const met = this.meet(camera.position.clone().addScaledVector(dir, 3), dir, 90);
-      sight.foe = met?.kind === 'gunman' || (met?.kind === 'guard' && met.who.sees);
-    }
+    // as wide on screen as the shots really scatter
+    const cone = spread(gun, { aiming: this.aiming, speed: this.f.player.speed, kick: this.arms.kick });
+    sight.wide = cone / Math.tan((camera.fov * Math.PI) / 360);
+    sight.foe = this.target !== null || (this.f.input.precise && this.onTarget);
   }
   private report() {
     const { held, loaded, spare, reloading } = this.arms;

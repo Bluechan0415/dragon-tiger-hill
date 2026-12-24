@@ -1,14 +1,13 @@
 /** Armed members of Sung's crew. They spread out, trade fire, back into cover to reload, and press in when you hide. */
-import type { World } from '@dimforge/rapier3d-compat';
 import type { CrowdAgent } from 'recast-navigation';
 import { type Material, type Scene, Vector3 } from 'three/webgpu';
 
 import type { Firearm } from '../actors/firearm';
 import { type Look, Person } from '../actors/people';
-import { castWorld } from '../core/physics';
 import { rng } from '../core/rng';
-import { type Gun, GUNS, threat } from '../logic/arms';
+import { type Gun, GUNS, KICK } from '../logic/arms';
 import { damp, wrapPi } from '../logic/math';
+import type { Ballistics, Mark, Shot } from './ballistics';
 import type { Navigation, Spot } from './navigation';
 
 export interface Gunman {
@@ -34,17 +33,6 @@ export interface Gunman {
   /** Crouching behind something, which makes a smaller target. */
   low: boolean;
 }
-export interface Mark {
-  position: Vector3;
-  speed: number;
-  alive: boolean;
-}
-export interface Shot {
-  from: Vector3;
-  to: Vector3;
-  hit: boolean;
-  gun: Gun;
-}
 const THUGS = ['p2', 'p4', 'p6', 'p8'];
 const EYES = 1.55;
 
@@ -55,7 +43,7 @@ export class Gunmen {
 
   constructor(
     private readonly scene: Scene,
-    private readonly world: World,
+    private readonly ballistics: Ballistics,
     private readonly looks: ReadonlyMap<string, Look>,
     private readonly nav: Navigation,
     private readonly guns: ReadonlyMap<Gun, Firearm>,
@@ -105,12 +93,24 @@ export class Gunmen {
     if (g.down >= 0) return false;
     g.health -= amount;
     g.think = Math.min(g.think, 0.2);
+    // being hit spoils their aim
+    if (!g.boss) g.wait = Math.max(g.wait, 0.35);
     if (g.health > 0) return false;
     g.down = 0;
     g.person.aim = 0;
     g.person.play(this.r.chance(0.5) ? 'fallA' : 'fallB', 1, 0.08);
     this.nav.leave(g.agent);
     return true;
+  }
+  /** Kicks whoever is closest, if anyone is in reach. @returns who that was */
+  kick(from: Vector3): Gunman | null {
+    const away = (g: Gunman) => g.person.root.position.distanceTo(from);
+    const g = this.standing.toSorted((a, b) => away(a) - away(b)).at(0);
+    if (!g || away(g) > KICK.reach) return null;
+    this.wound(g, KICK.pain);
+    g.seen = 0;
+    g.wait = 1.2;
+    return g;
   }
   clear() {
     for (const g of this.list) {
@@ -121,12 +121,9 @@ export class Gunmen {
   }
 
   private sees(g: Gunman, mark: Mark) {
-    const { x, y, z } = g.person.root.position;
-    const eye = { x, y: y + EYES, z };
-    const [dx, dy, dz] = [mark.position.x - x, mark.position.y + 1.1 - eye.y, mark.position.z - z];
-    const d = Math.hypot(dx, dy, dz);
-    if (d > 75) return false;
-    return d < 1 || castWorld(this.world, eye, { x: dx / d, y: dy / d, z: dz / d }, d - 0.4) === null;
+    const eye = g.person.root.position.clone();
+    eye.y += EYES;
+    return eye.distanceTo(mark.position) < 75 && this.ballistics.showing(eye, mark).length > 0;
   }
   /** Tries a handful of nearby spots and keeps the one that suits the plan best. */
   private reposition(g: Gunman, mark: Mark) {
@@ -136,19 +133,13 @@ export class Gunmen {
     for (let i = 0; i < 7; i++) {
       const q = this.nav.wander(p, g.plan === 'press' ? 11 : 8);
       if (!q) continue;
-      const [dx, dy, dz] = [mark.position.x - q.x, mark.position.y + 1.1 - (q.y + 1.2), mark.position.z - q.z];
-      const d = Math.hypot(dx, dy, dz) || 1;
-      const open = castWorld(
-        this.world,
-        { x: q.x, y: q.y + 1.2, z: q.z },
-        { x: dx / d, y: dy / d, z: dz / d },
-        d - 0.4,
-      );
+      const d = mark.position.distanceTo(q);
+      const open = this.ballistics.showing(new Vector3(q.x, q.y + 1.2, q.z), mark).length > 1;
       const range = -Math.abs(d - (g.gun === 'shotgun' ? 8 : 15)) * 0.08;
       const crowded = this.standing.some(
         (o) => o !== g && Math.hypot(o.agent.position().x - q.x, o.agent.position().z - q.z) < 2.4,
       );
-      const score = range + (open === null ? 1 : 0) * (g.plan === 'hide' ? -2 : 1.6) - (crowded ? 1.5 : 0);
+      const score = range + (open ? 1 : 0) * (g.plan === 'hide' ? -2 : 1.6) - (crowded ? 1.5 : 0);
       if (score > top) {
         top = score;
         best = q;
@@ -177,7 +168,7 @@ export class Gunmen {
     const { root } = g.person;
     root.position.set(p.x, root.position.y ? damp(root.position.y, p.y, 14, dt) : p.y, p.z);
     const sees = mark.alive && this.sees(g, mark);
-    g.seen = sees ? g.seen + dt : Math.max(0, g.seen - dt * 0.5);
+    g.seen = sees ? g.seen + dt : Math.max(0, g.seen - dt);
     g.think -= dt;
     if (g.think <= 0) {
       const hurt = g.health < g.most * 0.45;
@@ -206,19 +197,14 @@ export class Gunmen {
     g.wait -= dt;
     if (!sees || g.low || g.seen < 0.45 || g.wait > 0 || distance > GUNS[g.gun].range) return;
     if (g.burst <= 0) g.burst = g.gun === 'pistol' ? this.r.int(1, 3) : g.gun === 'shotgun' ? 1 : this.r.int(3, 6);
-    g.burst -= 1;
-    g.wait = g.burst > 0 ? Math.max(GUNS[g.gun].interval, 0.13) : this.r.range(0.8, 1.9);
     const skill = (g.boss ? 0.65 : 0.43) / (GUNS[g.gun].auto ? 1.7 : 1);
-    const hit = this.r.chance(threat({ distance, speed: mark.speed, seconds: g.seen, skill }));
-    const from = g.person.muzzle(new Vector3());
-    const to = new Vector3(mark.position.x, mark.position.y + 1.1, mark.position.z);
-    if (!hit) {
-      // a miss still has to go somewhere, so it carries on past your shoulder to whatever is behind
-      to.x += this.r.range(0.4, 1.3) * (this.r.chance(0.5) ? 1 : -1);
-      to.y += this.r.range(-0.7, 0.9);
-      const dir = to.clone().sub(from).normalize();
-      to.copy(from).addScaledVector(dir, castWorld(this.world, from, dir, 80) ?? 80);
+    const shot = this.ballistics.fire(g.person, mark, { gun: g.gun, seconds: g.seen, skill }, this.r);
+    if (!shot) {
+      g.wait = 0.25;
+      return;
     }
-    this.onShot({ from, to, hit, gun: g.gun });
+    g.burst -= 1;
+    g.wait = g.burst > 0 ? Math.max(GUNS[g.gun].interval, 0.13) : this.r.range(1.2, 2.6);
+    this.onShot(shot);
   }
 }

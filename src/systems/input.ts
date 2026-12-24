@@ -187,12 +187,15 @@ export class Input {
     document.exitPointerLock();
   }
 
-  read(riding: boolean): Intent {
+  read(riding: boolean, dt = 1 / 60): Intent {
     const [a, b] = [this.keyboard.snapshot(), this.gamepad.snapshot()];
     const move = [a.vectors.move, b.vectors.move, touch].reduce((m, v) =>
       Math.hypot(v.x, v.y) > Math.hypot(m.x, m.y) ? v : m,
     );
-    if (Math.hypot(b.vectors.look.x, b.vectors.look.y) > 0.3) this.precise = false;
+    if (Math.hypot(b.vectors.look.x, b.vectors.look.y) > 0.3 || b.actions.aim.held || b.actions.fire.held)
+      this.precise = false;
+    // a stick turns the view by time, a mouse by distance
+    const turn = dt * 60;
     // on foot the triggers aim and shoot; in a car they are the pedals, so the right bumper shoots instead
     const shoot = riding ? b.actions.sprint : b.actions.fire;
     const { fire, aim, clicked } = this.mouse;
@@ -202,8 +205,8 @@ export class Input {
     const intent: Intent = {
       x: move.x,
       y: move.y,
-      lookX: this.mouseX * 0.0024 + b.vectors.look.x * 0.045 + touch.lookX,
-      lookY: this.mouseY * 0.0024 + b.vectors.look.y * 0.03 + touch.lookY,
+      lookX: this.mouseX * 0.0024 + b.vectors.look.x * 0.045 * turn + touch.lookX,
+      lookY: this.mouseY * 0.0024 + b.vectors.look.y * 0.03 * turn + touch.lookY,
       gas: b.analogs.gas - b.analogs.brake,
       held: each(
         (n) =>

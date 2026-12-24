@@ -57,8 +57,12 @@ export function stormFor(points: number, forecast: number): number {
   const [lo, hi] = [THRESHOLDS[i], i === next ? 100 : THRESHOLDS[next]];
   return Math.max(forecast, lerp(STORM[i], STORM[next], clamp((points - lo) / (hi - lo)) * 0.5));
 }
-/** The arrest meter: fills while an officer is on top of you and you are not moving. Getting you out of a car takes longer. */
+/** Metres from which an officer can take hold of you. */
+export const GRAB = 1.9;
+/** Seconds of being held that make an arrest. Getting you out of a car takes longer. */
+const HELD = { foot: 4.5, riding: 7 };
+/** The arrest meter: fills while an officer has hold of you and you are not moving, and empties fast once you break away. */
 export function arrest(meter: number, dt: number, how: { distance: number; speed: number; riding: boolean }): number {
-  const caught = how.distance < 2.4 && how.speed < 3;
-  return clamp(meter + (caught ? dt / (how.riding ? 5.6 : 2.8) : -dt / 1.1));
+  const caught = how.distance < GRAB && how.speed < 2.2;
+  return clamp(meter + (caught ? dt / (how.riding ? HELD.riding : HELD.foot) : -dt / 1.1));
 }

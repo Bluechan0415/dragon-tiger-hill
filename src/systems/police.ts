@@ -11,11 +11,11 @@ import { directions, NET, onRoad } from '../actors/roadnet';
 import type { Controls, Vehicle } from '../actors/vehicle';
 import { castWorld } from '../core/physics';
 import { rng } from '../core/rng';
-import { threat } from '../logic/arms';
+import { KICK } from '../logic/arms';
 import { clamp, damp, wrapPi } from '../logic/math';
 import type { Stretch } from '../logic/network';
 import { STEP } from '../world/layout';
-import type { Shot } from './gunmen';
+import type { Ballistics, Shot } from './ballistics';
 import type { Navigation } from './navigation';
 
 export interface Force {
@@ -35,6 +35,8 @@ export interface Guard {
   /** Seconds until the next shot. */
   wait: number;
   seen: number;
+  /** Seconds left of giving up on a blocked shot and coming closer instead. */
+  blocked: number;
   replan: number;
 }
 interface Unit {
@@ -49,7 +51,7 @@ interface Unit {
 export class Police {
   readonly guards: Guard[] = [];
   readonly units: Unit[] = [];
-  /** Closest officer on foot or parked alongside, metres. */
+  /** Closest officer who could take hold of you, metres: on foot, or parked alongside while you are riding. */
   nearest = Infinity;
   onShot: (s: Shot) => void = () => undefined;
   private readonly r = rng(999);
@@ -59,6 +61,7 @@ export class Police {
     private readonly scene: Scene,
     private readonly world: World,
     private readonly garage: Garage,
+    private readonly ballistics: Ballistics,
     private readonly looks: ReadonlyMap<string, Look>,
     private readonly nav: Navigation,
     private readonly sidearm: Firearm | null,
@@ -74,7 +77,7 @@ export class Police {
     const [dx, dy, dz] = [p.x - x, p.y + 1 - y, p.z - z];
     const d = Math.hypot(dx, dy, dz);
     if (d > range) return false;
-    if (d < 3) return true;
+    if (d < 0.8) return true;
     const hit = castWorld(this.world, { x, y, z }, { x: dx / d, y: dy / d, z: dz / d }, d - 0.8);
     return hit === null;
   }
@@ -100,6 +103,7 @@ export class Police {
       health: 100,
       wait: 1.5,
       seen: 0,
+      blocked: 0,
       replan: 0,
     });
   }
@@ -156,7 +160,8 @@ export class Police {
     const d = Math.hypot(dx, dz);
     g.sees = active && this.sight(at.x, at.y + 1.6, at.z, p, 48);
     g.seen = g.sees ? g.seen + dt : 0;
-    const shooting = force.armed && g.sees && d > 3.5 && d < 34;
+    g.blocked -= dt;
+    const shooting = force.armed && g.sees && d > 3.5 && d < 34 && g.blocked <= 0;
     g.replan -= dt;
     if (g.replan < 0) {
       g.replan = 0.35;
@@ -186,29 +191,42 @@ export class Police {
     g.wait -= dt;
     if (shooting && g.seen > 0.9 && g.wait < 0) {
       g.wait = this.r.range(0.9, 1.9);
-      this.shoot(g, player, d);
+      this.shoot(g, player);
     }
-    if (active && Math.abs(at.y - p.y) < 2.4) this.nearest = Math.min(this.nearest, d);
+    if (g.sees && Math.abs(at.y - p.y) < 2.4) this.nearest = Math.min(this.nearest, d);
     return g.sees;
   }
-  private shoot(g: Guard, player: Player, distance: number) {
-    const p = player.position;
-    const hit = this.r.chance(threat({ distance, speed: player.speed, seconds: g.seen, skill: 0.42 }));
-    const from = g.person.muzzle(new Vector3());
-    const off = hit ? 0 : this.r.range(0.5, 1.4) * (this.r.chance(0.5) ? 1 : -1);
-    const to = new Vector3(p.x + off, p.y + 1.1 + Math.abs(off) * 0.4, p.z - off);
-    this.onShot({ from, to, hit, gun: 'pistol' });
+  private shoot(g: Guard, { position, speed, vehicle }: Player) {
+    const mark = { position, speed, vehicle, alive: true };
+    const shot = this.ballistics.fire(g.person, mark, { gun: 'pistol', seconds: g.seen, skill: 0.42 }, this.r);
+    if (shot) this.onShot(shot);
+    else g.blocked = 1.5;
   }
   /** @returns whether the officer went down. They get up again: nobody in uniform is killed in this game. */
   wound(g: Guard, amount: number): boolean {
     if (g.down > 0) return false;
     g.health -= amount;
     if (g.health > 0) return false;
-    g.down = 11;
+    this.fell(g, 11);
+    return true;
+  }
+  /** Knocks down every officer in reach, so that one kick is always enough to get free. @returns the closest */
+  kick(from: Vector3): Guard | null {
+    // measured like `nearest`, so whoever can grab you can be kicked, on stairs too
+    const away = ({ person: { root } }: Guard) =>
+      Math.abs(root.position.y - from.y) < 2.4
+        ? Math.hypot(root.position.x - from.x, root.position.z - from.z)
+        : Infinity;
+    const near = this.guards.filter((g) => g.down <= 0 && away(g) < KICK.reach).toSorted((a, b) => away(a) - away(b));
+    for (const g of near) this.fell(g, KICK.seconds);
+    return near.at(0) ?? null;
+  }
+  private fell(g: Guard, seconds: number) {
+    g.down = seconds;
+    g.seen = 0;
     g.person.aim = 0;
     g.agent.resetMoveTarget();
     g.person.play('fallB', 1, 0.08);
-    return true;
   }
 
   private stepUnit(u: Unit, dt: number, player: Player, active: boolean, inputs: Map<Vehicle, Controls>) {
@@ -254,7 +272,8 @@ export class Police {
       steer: u.reverse > 0 ? -steer : steer,
       handbrake: Math.abs(aim) > 1.1 && car.speed > 9,
     });
-    if (active && Math.abs(car.position.y - p.y) < 3) this.nearest = Math.min(this.nearest, Math.max(0, d - 2.6));
+    if (active && player.vehicle && Math.abs(car.position.y - p.y) < 3)
+      this.nearest = Math.min(this.nearest, Math.max(0, d - 2.6));
     return u.sees;
   }
   private ahead(at: Vector3, path: readonly Stretch[]): [number, number] | null {

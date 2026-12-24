@@ -8,6 +8,7 @@ import {
   COOL_DELAY,
   CRIMES,
   forceFor,
+  GRAB,
   heatLevel,
   offend,
   SIGNALS,
@@ -84,11 +85,16 @@ describe('storm', () => {
 
 describe('arrest', () => {
   it('fills only when an officer is close and you are slow', () => {
-    const still = { distance: 2, speed: 0, riding: false };
-    expect(arrest(0.2, 0.28, still)).toBeCloseTo(0.3);
-    expect(arrest(0.5, 0.11, { ...still, distance: 2.4 })).toBeCloseTo(0.4);
-    expect(arrest(0.5, 0.11, { ...still, speed: 3 })).toBeCloseTo(0.4);
-    expect(arrest(0.2, 0.56, { ...still, riding: true })).toBeCloseTo(0.3);
+    const still = { distance: 1.5, speed: 0, riding: false };
+    expect(arrest(0.2, 0.45, still)).toBeCloseTo(0.3);
+    expect(arrest(0.5, 0.11, { ...still, distance: GRAB })).toBeCloseTo(0.4);
+    expect(arrest(0.5, 0.11, { ...still, speed: 2.2 })).toBeCloseTo(0.4);
+    expect(arrest(0.2, 0.7, { ...still, riding: true })).toBeCloseTo(0.3);
+  });
+  it('gives you more than four seconds to break away, and lets go of someone walking off', () => {
+    const held = { distance: 1, speed: 0, riding: false };
+    expect(arrest(0, 4, held)).toBeLessThan(1);
+    expect(arrest(0.9, 1, { ...held, speed: 2.5 })).toBe(0);
   });
   it('stays between empty and full', () => {
     expect(arrest(0.9, 5, { distance: 0, speed: 0, riding: false })).toBe(1);

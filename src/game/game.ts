@@ -13,10 +13,10 @@ import { detectTier, type Quality, type Tier, TIERS } from '../core/quality';
 import { Graphics } from '../core/renderer';
 import { U } from '../core/shared-uniforms';
 import { blank, gunName, m, nameOf } from '../i18n';
-import { type Gun, GUNS, ORDER, UNARMED } from '../logic/arms';
+import { dry, type Gun, GUNS, KICK, ORDER, steady, UNARMED } from '../logic/arms';
 import { meet } from '../logic/collision';
 import { clearance } from '../logic/footprint';
-import { arrest, cool, type Crime, forceFor, heatLevel, offend, stormFor } from '../logic/heat';
+import { arrest, cool, type Crime, forceFor, GRAB, heatLevel, offend, stormFor } from '../logic/heat';
 import { clamp, damp } from '../logic/math';
 import type { Text } from '../logic/mission-machine';
 import type { Stretch } from '../logic/network';
@@ -28,6 +28,7 @@ import {
   Clock,
   fadeNotice,
   HeatState,
+  Notice,
   notify,
   Prompt,
   Ride,
@@ -36,12 +37,13 @@ import {
   world as state,
 } from '../state/traits';
 import { Sound, STATIONS } from '../systems/audio';
+import { Ballistics, type Shot } from '../systems/ballistics';
 import { Blobs } from '../systems/blob-pool';
 import { CameraRig } from '../systems/camera';
 import { Combat } from '../systems/combat';
 import { Crowd } from '../systems/crowd';
 import { Effects, GROW_LAMP, PLAIN, tigerGeometry } from '../systems/effects';
-import { Gunmen, type Shot } from '../systems/gunmen';
+import { Gunmen } from '../systems/gunmen';
 import { Input, type Intent } from '../systems/input';
 import { Navigation } from '../systems/navigation';
 import { Police } from '../systems/police';
@@ -106,13 +108,13 @@ export class Game {
     readonly physics: Awaited<ReturnType<typeof createPhysics>>,
     readonly cast: Map<string, Look>,
     private readonly blobs: Blobs,
+    ballistics: Ballistics,
     guns: ReturnType<typeof firearms>,
   ) {
     this.combat = new Combat({
-      world: physics,
+      ballistics,
       camera,
       rig,
-      garage,
       player,
       gunmen,
       police,
@@ -199,6 +201,7 @@ export class Game {
     const blobs = new Blobs(w.mats['blob']);
     scene.add(blobs.mesh);
     const camera = new PerspectiveCamera(60, 1, 0.3, 5200);
+    const ballistics = new Ballistics(physics, garage);
     const game = new Game(
       scene,
       camera,
@@ -207,8 +210,8 @@ export class Game {
       garage,
       new Traffic(garage, q.cars),
       new Crowd(scene, cast, nav, camera, q.people),
-      new Police(scene, physics, garage, cast, nav, guns.get('pistol') ?? null, w.mats['body']),
-      new Gunmen(scene, physics, cast, nav, guns, w.mats['body']),
+      new Police(scene, physics, garage, ballistics, cast, nav, guns.get('pistol') ?? null, w.mats['body']),
+      new Gunmen(scene, ballistics, cast, nav, guns, w.mats['body']),
       nav,
       player,
       new CameraRig(camera, physics),
@@ -218,6 +221,7 @@ export class Game {
       physics,
       cast,
       blobs,
+      ballistics,
       guns,
     );
     game.populate(w.mats['body'], look);
@@ -367,7 +371,7 @@ export class Game {
     this.talking = mode === 'scene';
     this.time += dt;
     U.t.value = this.time;
-    const intent = this.input.read(this.player.vehicle !== null);
+    const intent = this.input.read(this.player.vehicle !== null, dt);
     if (mode === 'playing') this.play(dt, intent);
     else if (mode === 'title' || mode === 'loading') this.attract(dt);
     else if (mode === 'scene' || mode === 'choice' || mode === 'ending') this.converse(dt);
@@ -524,9 +528,10 @@ export class Game {
       return;
     }
     if (intent.pressed.guide) useStore.getState().set({ guide: !settings.guide });
+    const pace = settings.sensitivity * steady(this.combat.aiming, this.combat.sight.foe);
     const look = {
-      x: intent.lookX * settings.sensitivity,
-      y: intent.lookY * settings.sensitivity * (settings.invert ? -1 : 1),
+      x: intent.lookX * pace,
+      y: intent.lookY * pace * (settings.invert ? -1 : 1),
     };
     const v = player.vehicle;
     // AI drivers wrote their inputs last frame; only drop entries whose driver has gone
@@ -554,10 +559,14 @@ export class Game {
     const photo = state.get(Camera35)?.active ?? false;
     this.combat.update(dt, intent, photo);
     player.animate(dt, photo);
-    this.gunmen.update(dt, { position: player.position, speed: player.speed, alive: true }, this.camera.position);
+    this.gunmen.update(
+      dt,
+      { position: player.position, speed: player.speed, alive: true, vehicle: v },
+      this.camera.position,
+    );
     this.footsteps(dt);
     this.unwedge(dt, intent);
-    this.loot();
+    this.loot(intent.pressed.fire);
     this.score();
     this.traffic.update(dt, player.position, v, U.storm.value);
     this.crowd.update(dt, player.position, this.garage.all, v, U.storm.value);
@@ -630,7 +639,10 @@ export class Game {
       clamp(1 - d / 90) * 0.75,
     );
     this.crowd.scare(s.from.x, s.from.y, s.from.z, 55);
-    if (!s.hit) return;
+    if (!s.hit) {
+      if (s.from.distanceTo(s.to) < GUNS[s.gun].range - 1) this.effects.puff(s.to, 0.28);
+      return;
+    }
     const v = this.player.vehicle;
     if (v) {
       v.health = Math.max(0, v.health - 5);
@@ -718,7 +730,7 @@ export class Game {
   }
   private stride: 'step-1' | 'step-2' | 'step-3' = 'step-1';
   /** Walk over someone you have beaten to take their ammunition and cash. */
-  private loot() {
+  private loot(trying: boolean) {
     const p = this.player.position;
     for (const g of this.gunmen.list) {
       if (g.down < 0.6 || g.looted || this.player.vehicle || g.person.root.position.distanceTo(p) > 1.9) continue;
@@ -729,9 +741,20 @@ export class Game {
       const { save, record } = useStore.getState();
       record({ cash: save.cash + (g.boss ? 2000 : 80) });
       if (!had) notify(() => m.picked_up({ gun: gunName(g.gun) }), blank, 'good');
+      else notify(() => m.picked_rounds({ count: Math.round(GUNS[g.gun].magazine * 1.5) }), blank, 'good');
       this.keepGuns();
     }
+    const out = dry(this.combat.arms);
+    const left = this.gunmen.list.find((g) => g.down >= 0 && !g.looted);
+    if (out && (!this.spent || (trying && !state.get(Notice)?.seconds)))
+      notify(m.ammo_out, left ? m.ammo_loot : this.gunmen.standing.length ? m.ammo_kick : m.ammo_later, 'bad');
+    this.spent = out;
+    if (this.director.step?.kind !== 'clear') return;
+    if (out && left) this.effects.hover(left.person.root.position, 0.9);
+    else this.effects.mark(null, 0);
   }
+  /** Whether you were out of bullets a moment ago. */
+  private spent = false;
   private keepGuns() {
     const own: Gun[] = ORDER.filter((x) => this.combat.arms.loaded[x] !== undefined);
     useStore.getState().record({ guns: own });
@@ -885,7 +908,9 @@ export class Game {
       state.set(Prompt, { text: blank });
       return;
     }
-    if (director.offer(p)) {
+    if (intent.pressed.kick) this.kick();
+    const held = this.police.nearest < GRAB;
+    if (!held && director.offer(p)) {
       if (intent.pressed.enter)
         this.fade(() => {
           const to = LIFTS[0].to;
@@ -919,19 +944,38 @@ export class Game {
           player.teleport(next.at.x, next.at.y + 0.3, next.at.z);
         });
     }
-    state.set(Prompt, { text: prompt });
-    if (intent.pressed.kick && player.grounded && player.busy <= 0) {
-      player.act('kick', 0.75);
-      const [fx, fz] = [Math.sin(player.heading), Math.cos(player.heading)];
-      const hit = this.crowd.walks.find((w) => {
-        const at = w.person.root.position;
-        return w.down <= 0 && Math.hypot(at.x - p.x - fx, at.z - p.z - fz) < 1.3;
-      });
-      if (hit) {
-        hit.down = 4.6;
-        hit.person.play('fallA', 1.2, 0.08);
-        this.crime('shove');
-      }
+    const unarmed = dry(this.combat.arms);
+    if (held) state.set(Prompt, { text: m.kick_free, kick: true });
+    else if (unarmed && this.gunmen.standing.some((g) => g.person.root.position.distanceTo(p) < KICK.reach))
+      state.set(Prompt, { text: m.kick_him, kick: true });
+    else state.set(Prompt, { text: prompt, kick: false });
+  }
+  /** Kicks an officer, one of the crew or a bystander, in that order. It always works on an officer close enough to grab you. */
+  private kick() {
+    const { player, police, gunmen } = this;
+    const p = player.position;
+    if (police.nearest > KICK.reach && (!player.grounded || player.busy > 0)) return;
+    player.act('kick', 0.75);
+    const officer = police.kick(p);
+    const foe = officer ?? gunmen.kick(p);
+    if (foe) {
+      const at = foe.person.root.position;
+      player.heading = Math.atan2(at.x - p.x, at.z - p.z);
+      this.sound.cue('hit', 0.7);
+      if (!officer) return;
+      state.set(Vitals, { arrest: 0 });
+      this.crime('shove');
+      return;
+    }
+    const [fx, fz] = [Math.sin(player.heading), Math.cos(player.heading)];
+    const hit = this.crowd.walks.find((w) => {
+      const at = w.person.root.position;
+      return w.down <= 0 && Math.hypot(at.x - p.x - fx, at.z - p.z - fz) < 1.3;
+    });
+    if (hit) {
+      hit.down = 4.6;
+      hit.person.play('fallA', 1.2, 0.08);
+      this.crime('shove');
     }
   }
   private board(car: Vehicle) {

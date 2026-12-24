@@ -364,7 +364,7 @@ export class Director {
     if (step?.kind !== 'use') return false;
     const t = TARGETS[step.at];
     if (Math.hypot(p.x - t.x, p.z - t.z) > 6) return false;
-    world.set(Prompt, { text: step.prompt });
+    world.set(Prompt, { text: step.prompt, kick: false });
     return true;
   }
 }

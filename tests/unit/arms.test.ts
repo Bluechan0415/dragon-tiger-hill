@@ -4,16 +4,23 @@ import { describe, expect, it } from 'vitest';
 import {
   type Arms,
   damage,
+  dry,
+  fallBack,
   GUNS,
+  lean,
   ORDER,
   pull,
   reload,
+  rounds,
   settle,
   spread,
+  steady,
+  stray,
   strike,
   swap,
   take,
   threat,
+  tracer,
   UNARMED,
 } from '../../src/logic/arms';
 
@@ -53,8 +60,8 @@ describe('reloading', () => {
   it('needs a gun, room in the magazine and rounds to put there', () => {
     expect(reload(UNARMED)).toBe(UNARMED);
     expect(reload(pistol)).toBe(pistol);
-    const dry: Arms = { ...low, spare: { pistol: 0 } };
-    expect(reload(dry)).toBe(dry);
+    const bare: Arms = { ...low, spare: { pistol: 0 } };
+    expect(reload(bare)).toBe(bare);
     const busy: Arms = { ...low, reloading: 0.5 };
     expect(reload(busy)).toBe(busy);
     expect(reload(low).reloading).toBe(GUNS.pistol.reload);
@@ -120,10 +127,10 @@ describe('the trigger', () => {
 describe('where shots go', () => {
   it('spread tightens when aiming and opens up when moving or firing fast', () => {
     const still = { aiming: true, speed: 0, kick: 0 };
-    expect(spread('pistol', still)).toBeCloseTo(0.0066);
-    expect(spread('pistol', { ...still, aiming: false })).toBeCloseTo(0.018);
-    expect(spread('pistol', { ...still, speed: 5 })).toBeCloseTo(0.0066 * 1.8);
-    expect(spread('pistol', { ...still, kick: 0.5 })).toBeCloseTo(0.0066 * 1.7);
+    expect(spread('pistol', still)).toBeCloseTo(0.0048);
+    expect(spread('pistol', { ...still, aiming: false })).toBeCloseTo(0.0144);
+    expect(spread('pistol', { ...still, speed: 5 })).toBeCloseTo(0.0048 * 1.5);
+    expect(spread('pistol', { ...still, kick: 0.5 })).toBeCloseTo(0.0048 * 1.7);
   });
   it('damage holds to half the range, then fades to under a third', () => {
     expect(damage('pistol', 45, false)).toBe(34);
@@ -131,14 +138,69 @@ describe('where shots go', () => {
     expect(damage('pistol', 500, false)).toBeCloseTo(34 * 0.3);
     expect(damage('rifle', 10, true)).toBeCloseTo(72);
   });
-  it('gunmen miss more when you are far off, moving or newly seen', () => {
-    const easy = { distance: 6, speed: 0, seconds: 3, skill: 0.5 };
+  it('gunmen miss more when you are far off, moving, newly seen or behind cover', () => {
+    const easy = { distance: 6, speed: 0, seconds: 3, skill: 0.5, exposed: 1 };
     expect(threat(easy)).toBeCloseTo((1.05 - 6 / 46) * 0.5);
     expect(threat({ ...easy, distance: 30 })).toBeLessThan(threat(easy) * 0.5);
-    expect(threat({ ...easy, speed: 6 })).toBeCloseTo(threat(easy) / 2.02);
-    expect(threat({ ...easy, seconds: 0.8 })).toBeCloseTo(threat(easy) / 2);
+    expect(threat({ ...easy, speed: 6 })).toBeCloseTo(threat(easy) / 2.8);
+    expect(threat({ ...easy, seconds: 1.9 })).toBeCloseTo(threat(easy) / 2);
+    expect(threat({ ...easy, exposed: 1 / 3 })).toBeCloseTo(threat(easy) / 3);
     expect(threat({ ...easy, distance: 60 })).toBe(0);
-    expect(threat({ ...easy, distance: 0, skill: 9 })).toBe(0.85);
+    expect(threat({ ...easy, distance: 0, skill: 9 })).toBe(0.6);
+  });
+  it('gunmen never hit with the shots they fire before they have settled', () => {
+    expect(threat({ distance: 2, speed: 0, seconds: 0.9, skill: 1, exposed: 1 })).toBe(0);
+  });
+  it('a miss passes beside you from whatever side it is fired', async () => {
+    const angle = fc.double({ min: 0, max: 6.28, noNaN: true });
+    const side = fc.double({ min: 0.5, max: 1.5, noNaN: true });
+    await fc.assert(
+      fc.property(angle, fc.double({ min: 2, max: 60, noNaN: true }), side, fc.boolean(), (a, far, off, left) => {
+        const from = { x: Math.sin(a) * far, y: 1.4, z: Math.cos(a) * far };
+        const past = stray(from, { x: 0, y: 1.1, z: 0 }, left ? -off : off, 0.2);
+        const [dx, dy, dz] = [past.x - from.x, past.y - from.y, past.z - from.z];
+        const long = Math.hypot(dx, dy, dz);
+        const line = { ...from, dx: dx / long, dy: dy / long, dz: dz / long };
+        const near = (dx * -from.x + dz * -from.z) / Math.hypot(dx, dz);
+        return (
+          strike(line, { x: 0, y: 0, z: 0, height: 1.8, radius: 0.36 }, 99) === null &&
+          Math.sqrt(Math.max(0, far * far - near * near)) < 1.6
+        );
+      }),
+    );
+    expect(stray({ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 9 }, 0.5, 0.2)).toEqual({ x: 0.5, y: 1.2, z: 9 });
+    expect(stray({ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 0 }, 0.5, 0)).toEqual({ x: 0, y: 1, z: 0 });
+  });
+});
+
+describe('tracers', () => {
+  it('are short, fly, and end where the shot lands', () => {
+    expect(tracer(0.01, 30)).toEqual({ tail: 0, head: 2.6 });
+    const flying = tracer(0.05, 30);
+    expect(flying?.head).toBeCloseTo(13);
+    expect(flying?.tail).toBeCloseTo(9.8);
+    expect(tracer(0.12, 30)?.head).toBe(30);
+    expect(tracer(0.13, 30)).toBeNull();
+  });
+});
+
+describe('help with aiming', () => {
+  const man = { x: 0, y: 10, z: 20, height: 2, radius: 0.4 };
+  it('bends a near miss onto the person, at the height you point at', () => {
+    expect(lean({ ...level(11), x: 0.9 }, man, 0.04)).toEqual({ x: 0, y: 11, z: 20, off: 0.9 });
+    expect(lean({ ...level(11.8), x: 0.2 }, man, 0.04)?.y).toBe(11.8);
+    expect(lean(level(12.5), man, 0.04)?.y).toBeCloseTo(11.9);
+  });
+  it('leaves anything wider, higher, lower or behind you alone', () => {
+    expect(lean({ ...level(11), x: 1.3 }, man, 0.04)).toBeNull();
+    expect(lean(level(12.8), man, 0.04)).toBeNull();
+    expect(lean(level(9.4), man, 0.04)).toBeNull();
+    expect(lean({ ...level(11), z: 30 }, man, 0.04)).toBeNull();
+    expect(lean({ x: 0, y: 0, z: 20, dx: 0, dy: 1, dz: 0 }, man, 0.04)).toBeNull();
+  });
+  it('slows the view while aiming, and more on a target', () => {
+    expect([steady(false, false), steady(false, true), steady(true, false)]).toEqual([1, 1, 0.65]);
+    expect(steady(true, true)).toBeCloseTo(0.455);
   });
 });
 
@@ -168,5 +230,32 @@ describe('hitting someone', () => {
   });
   it('never reports a distance below zero from inside the body', () => {
     expect(strike({ ...level(11), z: 9.8 }, man, 50)?.distance).toBe(0);
+  });
+});
+
+describe('running out', () => {
+  const spent: Arms = { ...both, loaded: { pistol: 0, smg: 0 }, spare: { pistol: 0, smg: 0 } };
+  it('counts loaded and spare rounds', () => {
+    expect([rounds(both, 'pistol'), rounds(both, 'smg'), rounds(both, 'rifle')]).toEqual([30, 40, 0]);
+  });
+  it('is only dry when a gun is owned and none has a round', () => {
+    expect([dry(spent), dry(UNARMED), dry(both)]).toEqual([true, false, false]);
+    expect(dry({ ...spent, spare: { pistol: 1 } })).toBe(false);
+  });
+  it('draws the next gun with rounds, going round, and only when it has to', () => {
+    const all = take(take(both, 'shotgun', 9), 'rifle', 9);
+    const without = (gun: 'pistol' | 'shotgun' | 'rifle'): Arms => ({
+      ...all,
+      held: gun,
+      reloading: 1,
+      loaded: { ...all.loaded, [gun]: 0 },
+      spare: { ...all.spare, [gun]: 0 },
+    });
+    expect(fallBack(without('shotgun'))).toMatchObject({ held: 'rifle', reloading: 0, wait: 0.25 });
+    expect(fallBack(without('rifle')).held).toBe('pistol');
+    expect(fallBack(without('pistol')).held).toBe('smg');
+    expect(fallBack(both)).toBe(both);
+    expect(fallBack(spent)).toBe(spent);
+    expect(fallBack(UNARMED)).toBe(UNARMED);
   });
 });

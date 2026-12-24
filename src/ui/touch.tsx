@@ -136,15 +136,17 @@ function DrivingKeys() {
   );
 }
 function ActionPlate() {
-  const text = useTrait(world, Prompt)?.text();
+  const prompt = useTrait(world, Prompt);
+  const text = prompt?.text();
   if (!text) return null;
+  const button = prompt?.kick ? 'kick' : 'enter';
   return (
     <button
       type="button"
-      className="arrow absolute bottom-64 left-1/2 -translate-x-1/2 text-lg"
-      onPointerDown={press('enter')}
-      onPointerUp={lift('enter')}
-      onPointerCancel={lift('enter')}
+      className="arrow absolute bottom-64 short:bottom-28 left-1/2 -translate-x-1/2 text-lg"
+      onPointerDown={press(button)}
+      onPointerUp={lift(button)}
+      onPointerCancel={lift(button)}
     >
       {text}
     </button>

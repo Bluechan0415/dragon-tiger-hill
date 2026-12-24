@@ -84,7 +84,7 @@ export function pull(a: Arms, fresh: boolean): { arms: Arms; result: Trigger } {
 }
 /** Half-angle of the cone a shot may land in, in radians. */
 export function spread(gun: Gun, how: { aiming: boolean; speed: number; kick: number }): number {
-  return GUNS[gun].spread * (how.aiming ? 0.55 : 1.5) * (1 + how.speed * 0.16) * (1 + how.kick * 1.4);
+  return GUNS[gun].spread * (how.aiming ? 0.4 : 1.2) * (1 + how.speed * 0.1) * (1 + how.kick * 1.4);
 }
 /** What a hit does, falling away over the last half of the gun's reach. Headshots count for more than double. */
 export function damage(gun: Gun, distance: number, head: boolean): number {
@@ -92,24 +92,49 @@ export function damage(gun: Gun, distance: number, head: boolean): number {
   const fade = clamp((distance - range * 0.5) / (range * 0.5));
   return full * (1 - fade * 0.7) * (head ? 2.4 : 1);
 }
-/** Chance that a gunman's shot finds you. Moving, distance and having only just seen you all spoil the aim. */
-export function threat(how: { distance: number; speed: number; seconds: number; skill: number }): number {
+/** Seconds someone needs to get you in their sights. Whatever they fire before that goes wide. */
+const SETTLE = 0.9;
+/**
+ * Chance that a gunman's shot finds you. Moving, distance, having only just seen you and how little of you shows from
+ * behind cover all spoil the aim. `exposed` runs from 0 to 1.
+ */
+export function threat(how: {
+  distance: number;
+  speed: number;
+  seconds: number;
+  skill: number;
+  exposed: number;
+}): number {
   const near = clamp(1.05 - how.distance / 46);
-  const still = 1 / (1 + how.speed * 0.17);
-  return clamp(near * still * clamp(how.seconds / 1.6) * how.skill, 0, 0.85);
+  const still = 1 / (1 + how.speed * 0.3);
+  return clamp(near * still * clamp((how.seconds - SETTLE) / 2) * how.exposed * how.skill, 0, 0.6);
+}
+/** A point beside `to` for a shot that misses: `side` metres across the line of fire and `up` metres above it. */
+export function stray(from: Point, to: Point, side: number, up: number): Point {
+  const [dx, dz] = [to.x - from.x, to.z - from.z];
+  const flat = Math.hypot(dx, dz) || 1;
+  return { x: to.x + (dz / flat) * side, y: to.y + up, z: to.z - (dx / flat) * side };
 }
 
-export interface Capsule {
+/** Metres a second, slower than a real round so that the eye can follow it, and metres that glow at once. */
+const TRACER = { speed: 260, glow: 3.2 };
+/** The lit part of a tracer, as distances from the muzzle, or null once it has landed `length` metres away. */
+export function tracer(age: number, length: number): { tail: number; head: number } | null {
+  const head = age * TRACER.speed;
+  const tail = Math.max(0, head - TRACER.glow);
+  return tail >= length ? null : { tail, head: Math.min(head, length) };
+}
+
+interface Point {
   x: number;
   y: number;
   z: number;
+}
+export interface Capsule extends Point {
   height: number;
   radius: number;
 }
-interface Line {
-  x: number;
-  y: number;
-  z: number;
+interface Line extends Point {
   dx: number;
   dy: number;
   dz: number;
@@ -127,4 +152,35 @@ export function strike(l: Line, c: Capsule, reach: number): { distance: number; 
   const y = l.y + l.dy * along;
   if (distance > reach || y < c.y || y > c.y + c.height) return null;
   return { distance: Math.max(0, distance), head: y > c.y + c.height * 0.86 };
+}
+/**
+ * Where to aim at someone the sights are on or only just beside, or null when they are further off than `slack` radians.
+ * It keeps the height you point at, so a head is still up to you. `off` is how many metres the sights are from them.
+ */
+export function lean(l: Line, c: Capsule, slack: number): (Point & { off: number }) | null {
+  const flat = l.dx * l.dx + l.dz * l.dz;
+  if (flat < 1e-9) return null;
+  const [ox, oz] = [c.x - l.x, c.z - l.z];
+  const along = (ox * l.dx + oz * l.dz) / flat;
+  const off = Math.hypot(ox - l.dx * along, oz - l.dz * along);
+  const pointed = l.y + l.dy * along;
+  const y = clamp(pointed, c.y + c.height * 0.15, c.y + c.height * 0.95);
+  if (along < 0 || off > c.radius + along * slack || Math.abs(pointed - y) > along * slack) return null;
+  return { x: c.x, y, z: c.z, off };
+}
+/** How fast the view turns with a gun up, compared with normal: slower while aiming, and slower still on a target. */
+export const steady = (aiming: boolean, onTarget: boolean) => (aiming ? 0.65 : 1) * (aiming && onTarget ? 0.7 : 1);
+
+/** A kick needs no bullets: how far it reaches in metres, what it does to an armed man, and how long an officer stays down. */
+export const KICK = { reach: 2.4, pain: 55, seconds: 5 };
+/** Rounds left for a gun, loaded or not. */
+export const rounds = (a: Arms, gun: Gun) => (a.loaded[gun] ?? 0) + (a.spare[gun] ?? 0);
+/** Whether there is nothing left to shoot with. Someone who never had a gun is not out of bullets. */
+export const dry = (a: Arms) => Object.keys(a.loaded).length > 0 && ORDER.every((g) => rounds(a, g) === 0);
+/** Draws the next gun that has rounds when the one in your hand has none at all. */
+export function fallBack(a: Arms): Arms {
+  if (!a.held || rounds(a, a.held) > 0) return a;
+  const at = ORDER.indexOf(a.held);
+  const next = [...ORDER.slice(at), ...ORDER.slice(0, at)].find((g) => rounds(a, g) > 0);
+  return next ? { ...a, held: next, reloading: 0, wait: 0.25 } : a;
 }

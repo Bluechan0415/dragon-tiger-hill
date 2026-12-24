@@ -68,7 +68,6 @@ function Wallet() {
 
 function Trouble() {
   const signal = signalFor(useTrait(world, HeatState)?.points ?? 0);
-  const arrest = useTrait(world, Vitals)?.arrest ?? 0;
   if (signal === 0) return null;
   return (
     <div className="flex flex-col items-end gap-1.5">
@@ -79,9 +78,26 @@ function Trouble() {
         <SignalMark signal={signal} size={32} />
         <span className="font-display text-3xl leading-none">{signal}</span>
       </output>
-      {arrest > 0.05 && (
-        <progress aria-label={m.arrest()} max={1} value={arrest} className="meter w-28 [--fill:#ff6b57]" />
-      )}
+    </div>
+  );
+}
+
+/** An officer has hold of you: what is happening, how long is left, and above the prompt that says what to press. */
+function Arrest() {
+  const arrest = useTrait(world, Vitals)?.arrest ?? 0;
+  const riding = useTrait(world, Ride)?.kind;
+  if (arrest <= 0.02) return null;
+  return (
+    <div className="over absolute inset-x-0 bottom-44 flex flex-col items-center gap-1.5">
+      <p role="alert" className="font-display text-2xl text-[#ff9a86] md:text-3xl">
+        {riding ? m.arrest_riding() : m.arrest_held()}
+      </p>
+      <progress
+        aria-label={m.arrest()}
+        max={1}
+        value={arrest}
+        className="meter h-3 w-64 border-2 border-soot [--fill:#ff6b57]"
+      />
     </div>
   );
 }
@@ -156,6 +172,7 @@ function Ammunition() {
         <span className={w.loaded <= 3 ? 'text-[#ff9a86]' : undefined}>{w.loaded}</span>
         <span className="ml-1.5 font-sans text-lg font-bold">{w.spare}</span>
       </p>
+      {w.loaded + w.spare === 0 && <p className="mt-1 text-base font-bold text-[#ff9a86]">{m.ammo_out()}</p>}
     </div>
   );
 }
@@ -167,7 +184,7 @@ const track = (game: Game) => (el: HTMLDivElement) => {
     const s = game.combat.sight;
     el.style.opacity = s.shown ? '1' : '0';
     el.style.transform = `translate(${(s.x * innerWidth) / 2}px, ${(-s.y * innerHeight) / 2}px)`;
-    el.style.setProperty('--gap', `${5 + s.wide * 13}px`);
+    el.style.setProperty('--gap', `${4 + (s.wide * innerHeight) / 2}px`);
     el.style.color = s.foe ? '#ff6b57' : '#f3f3ee';
     if (mark instanceof HTMLElement) {
       mark.style.opacity = s.hit > 0 || s.down > 0 ? '1' : '0';
@@ -185,7 +202,7 @@ function Crosshair() {
       <i />
       <i />
       <i />
-      <span data-hit="" className="absolute -translate-1/2 font-sans text-2xl leading-none font-black opacity-0">
+      <span data-hit="" className="absolute -translate-1/2 font-sans text-4xl leading-none font-black opacity-0">
         ×
       </span>
     </div>
@@ -208,11 +225,12 @@ function Announcement() {
 }
 
 function KeyPrompt() {
-  const text = useTrait(world, Prompt)?.text();
+  const prompt = useTrait(world, Prompt);
+  const text = prompt?.text();
   if (!text) return null;
   return (
     <p className="plate absolute bottom-28 left-1/2 flex -translate-x-1/2 items-center gap-3 px-3 py-1.5 text-lg font-bold">
-      <kbd className="rounded-[2px] bg-soot px-2.5 font-sans font-bold text-enamel">E</kbd>
+      <kbd className="rounded-[2px] bg-soot px-2.5 font-sans font-bold text-enamel">{prompt?.kick ? 'Q' : 'E'}</kbd>
       {text}
     </p>
   );
@@ -312,6 +330,7 @@ export function DesktopHud() {
       </div>
       <Crosshair />
       <Announcement />
+      <Arrest />
       <KeyPrompt />
       <Viewfinder />
       <Guide />
@@ -338,6 +357,7 @@ export function TouchHud() {
         </div>
       </div>
       <Announcement />
+      <Arrest />
       <Viewfinder />
     </div>
   );
