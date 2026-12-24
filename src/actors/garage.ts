@@ -91,8 +91,10 @@ export class Garage {
     let slot = 0;
     for (const v of this.all) {
       v.sync(dt, part);
-      const from = v.position.distanceTo(eye) / share;
-      v.mesh.geometry = from > 40 ? v.model.far : v.model.geometry;
+      const away = v.position.distanceTo(eye);
+      const from = away / share;
+      // never nearer on a slow machine: the shape of a car is easy to see, and the processor gains nothing
+      v.mesh.geometry = away > 40 ? v.model.far : v.model.geometry;
       v.mesh.visible = from < 420;
       if (from > 130) continue;
       if (slot + 4 <= WHEELS) slot = v.writeWheels(this.wheels, slot);

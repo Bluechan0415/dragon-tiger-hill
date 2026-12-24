@@ -1,9 +1,12 @@
+import { init, World } from '@dimforge/rapier3d-compat';
 import { MeshBVH } from 'three-mesh-bvh';
-import { type BufferGeometry, Triangle, Vector3 } from 'three/webgpu';
+import { type BufferGeometry, MeshBasicNodeMaterial, Triangle, Vector3 } from 'three/webgpu';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { buildFleet, type Kind, KINDS } from '../../src/actors/fleet';
+import { Garage } from '../../src/actors/garage';
 import { simplifierReady } from '../../src/core/lod';
+import { REACH } from '../../src/logic/governor';
 
 const triangles = (g: BufferGeometry) => (g.index?.count ?? 0) / 3;
 const corners = (g: BufferGeometry, name: 'position' | 'normal', t: number) =>
@@ -40,10 +43,12 @@ function damage(full: BufferGeometry, light: BufferGeometry) {
 
 let near: ReturnType<typeof buildFleet>;
 let phone: ReturnType<typeof buildFleet>;
+let garage: Garage;
 beforeAll(async () => {
-  await simplifierReady;
+  await Promise.all([init(), simplifierReady]);
   near = buildFleet(false);
   phone = buildFleet(true);
+  garage = new Garage(new World({ x: 0, y: 0, z: 0 }), new MeshBasicNodeMaterial(), false);
 }, 60_000);
 
 describe('a car with fewer triangles', () => {
@@ -55,5 +60,13 @@ describe('a car with fewer triangles', () => {
       expect(bend).toBeLessThan(8);
       expect(triangles(light)).toBeLessThanOrEqual(16_000);
     }
+  });
+
+  it.each(REACH)('is not swapped in nearer when only %f of the viewing distance is left', (share) => {
+    const car = garage.spawn('coupe', 0, 0, 0, 0, false);
+    garage.sync(0, new Vector3(0, 0, 39), share);
+    expect(car.mesh.geometry === car.model.geometry).toBe(true);
+    garage.sync(0, new Vector3(0, 0, 41), share);
+    expect(car.mesh.geometry === car.model.far).toBe(true);
   });
 });
