@@ -205,6 +205,15 @@ export class Crowd {
     if (w.scared <= 0 || w.dead === 0) this.scare(x, y, z, 40);
     return w.dead === 0;
   }
+  /** Where anyone else on a stroll goes next: onto the nearest pavement first, and then along it. */
+  round(p: Spot, beat: readonly [number, number] | null): { beat: [number, number]; to: Spot } {
+    const away = (i: number) => Math.hypot(this.map[i].x - p.x, (this.map[i].y - p.y) * 4, this.map[i].z - p.z);
+    const [from, at] = beat ?? [0, 0];
+    const next = beat
+      ? stroll(this.map, at, from, this.r())
+      : this.map.reduce((best, _, i) => (away(i) < away(best) ? i : best), 0);
+    return { beat: [beat ? at : next, next], to: this.map[next] };
+  }
   /** Sets off for the next place along. */
   private go(w: Walk) {
     const to = stroll(this.map, w.at, w.from, this.r());

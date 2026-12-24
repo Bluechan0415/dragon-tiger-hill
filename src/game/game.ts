@@ -189,6 +189,10 @@ export class Game {
     };
     gunmen.onShot = answer;
     police.onShot = answer;
+    police.round = (at, beat) => this.crowd.round(at, beat);
+    police.onShoved = () => {
+      this.crime('shove');
+    };
     this.director = new Director({
       vehicleRegistry: this.vehicleRegistry,
       player: this.player,

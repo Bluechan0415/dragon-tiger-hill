@@ -1,4 +1,5 @@
 /** Everyone can be hurt: bystanders die, officers stay down, and it is paid for in trouble. */
+import { roadsNear, ROADS } from '../../src/world/layout';
 import { expect, type Play, test } from './play';
 
 const ready = async (play: Play) => {
@@ -149,4 +150,55 @@ test('a car that goes up is left charred, short of a wheel, on a burnt patch of 
   expect(got.lost).toBeGreaterThanOrEqual(0);
   expect(got.over).toBe(true);
   expect(got.drawn).toBeGreaterThanOrEqual(3);
+});
+
+test('once the search is over an officer walks off the road, and a patrol car does not stop dead', async ({
+  page,
+  play,
+}) => {
+  await ready(play);
+  // a stretch of road with a pavement beside it
+  const road = ROADS.find((r) => r.walk > 1.8 && !r.elevated && r.n > 60);
+  if (!road) throw new Error('No road with a pavement');
+  const at = { x: road.x[30], y: road.y[30], z: road.z[30], side: road.hw + 2 };
+  const aside = { x: at.x - road.tz[30] * at.side, z: at.z + road.tx[30] * at.side };
+  const got = await page.evaluate(
+    ([start, stand]) => {
+      const { game } = window;
+      const { police, player } = game;
+      player.teleport(stand.x, start.y + 0.3, stand.z, 0);
+      for (let i = 0; i < 30; i++) game.tick(1 / 30);
+      for (let i = 0; i < 200 && !police.guards.length; i++) police['addGuard'](player.position);
+      const [g] = police.guards;
+      g.agent.teleport(start);
+      for (let i = 0; i < 240; i++) {
+        // stay close enough that nobody is taken off the map
+        if (police.guards.includes(g)) {
+          const q = g.agent.position();
+          player.teleport(q.x + 8, q.y + 0.3, q.z, 0);
+        }
+        game.tick(1 / 30);
+      }
+      const q = g.agent.position();
+      return { x: q.x, y: q.y, z: q.z, heat: game.stats().heat };
+    },
+    [at, aside] as const,
+  );
+  const driven = await page.evaluate(
+    ([start, heading]) => {
+      const { game } = window;
+      const { police, player } = game;
+      for (let i = 0; i < 400 && !police.units.length; i++) police['addUnit'](player.position);
+      const [{ car }] = police.units;
+      car.place(start.x, start.y + 0.3, start.z, heading);
+      player.teleport(start.x - Math.sin(heading) * 12, start.y + 0.3, start.z - Math.cos(heading) * 12, 0);
+      for (let i = 0; i < 150; i++) game.tick(1 / 30);
+      return Math.hypot(car.position.x - start.x, car.position.z - start.z);
+    },
+    [at, Math.atan2(road.tx[30], road.tz[30])] as const,
+  );
+  expect(driven).toBeGreaterThan(8);
+  expect(got.heat).toBe(0);
+  expect(Math.hypot(got.x - at.x, got.z - at.z)).toBeGreaterThan(3);
+  expect(roadsNear(got.x, got.z, 12).filter((n) => n.d < n.road.hw - 0.3 && Math.abs(n.y - got.y) < 4)).toEqual([]);
 });

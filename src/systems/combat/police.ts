@@ -40,6 +40,11 @@ export interface Guard {
   /** Seconds left of giving up on a blocked shot and coming closer instead. */
   blocked: number;
   replan: number;
+  /** Their round once the search is over, or null while there is somebody to look for. */
+  beat: { beat: [number, number]; to: { x: number; y: number; z: number } } | null;
+  /** Seconds left of standing clear of you, and how long you have kept shoving. */
+  aside: number;
+  shoved: number;
 }
 interface Unit {
   car: Vehicle;
@@ -56,6 +61,13 @@ export class Police {
   /** Closest officer who could take hold of you, metres: on foot, or parked alongside while you are riding. */
   nearest = Infinity;
   onShot: (s: Shot) => void = () => undefined;
+  /** Where an officer with nobody to look for goes next. */
+  round: (at: Vector3, beat: [number, number] | null) => NonNullable<Guard['beat']> = (at) => ({
+    beat: [0, 0],
+    to: at,
+  });
+  /** Fires when you will not stop walking into an officer. */
+  onShoved: () => void = () => undefined;
   private readonly r = rng(999);
   private timer = 0;
 
@@ -108,6 +120,9 @@ export class Police {
       seen: 0,
       blocked: 0,
       replan: 0,
+      beat: null,
+      aside: 0,
+      shoved: 0,
     });
   }
   private addUnit(p: Vector3) {
@@ -170,11 +185,14 @@ export class Police {
     g.seen = g.sees ? g.seen + dt : 0;
     g.blocked -= dt;
     const shooting = force.armed && g.sees && d > 3.5 && d < 34 && g.blocked <= 0;
+    if (!active) this.giveWay(g, dt, d < 1 ? [dx / (d || 1), dz / (d || 1)] : null);
     g.replan -= dt;
     if (g.replan < 0) {
       g.replan = 0.35;
       const close = shooting && d < 13;
-      if (active && !close) {
+      if (!active) this.patrol(g);
+      else if (!close) {
+        g.beat = null;
         if (g.sees) g.agent.requestMoveTarget(p);
         else {
           // spread out and search around the last place you were seen
@@ -182,13 +200,14 @@ export class Police {
           const spot = this.navigation.wander(this.known, this.lost < 3 ? 2 : 16);
           if (spot) g.agent.requestMoveTarget(spot);
         }
-      } else if (!active || close) g.agent.resetMoveTarget();
-      g.agent.maxSpeed = shooting ? 3 : 5.9;
+      } else g.agent.resetMoveTarget();
+      g.agent.maxSpeed = active ? (shooting ? 3 : 5.9) : 1.4;
     }
     const v = g.agent.velocity();
     const speed = Math.hypot(v.x, v.z);
-    const face =
-      g.sees && (shooting || speed < 0.4) ? Math.atan2(dx, dz) : speed > 0.3 ? Math.atan2(v.x, v.z) : g.heading;
+    // somebody who has just been bumped into looks to see who it was
+    const watching = (g.sees && (shooting || speed < 0.4)) || (!active && g.aside > 0);
+    const face = watching ? Math.atan2(dx, dz) : speed > 0.3 ? Math.atan2(v.x, v.z) : g.heading;
     g.heading += wrapPi(face - g.heading) * Math.min(1, dt * 7);
     root.rotation.y = g.heading;
     g.person.hold(force.armed ? this.sidearm : null, this.material);
@@ -203,6 +222,30 @@ export class Police {
     }
     if (g.sees && Math.abs(at.y - p.y) < 2.4) this.nearest = Math.min(this.nearest, d);
     return g.sees;
+  }
+  /** Walks the pavements. */
+  private patrol(g: Guard) {
+    if (g.aside > 0) return;
+    const at = g.agent.position();
+    if (g.beat && Math.hypot(at.x - g.beat.to.x, at.z - g.beat.to.z) > 1.2) return;
+    g.beat = this.round(g.person.root.position, g.beat?.beat ?? null);
+    g.agent.requestMoveTarget(g.beat.to);
+  }
+  /** Steps out of your way. `toward` points at you while you are up against them. */
+  private giveWay(g: Guard, dt: number, toward: [number, number] | null) {
+    g.aside -= dt;
+    g.shoved = toward ? g.shoved + dt : Math.max(0, g.shoved - dt);
+    if (g.shoved > 3) {
+      g.shoved = 0;
+      this.onShoved();
+    }
+    if (!toward || g.aside > 0.5) return;
+    const [x, z] = toward;
+    const at = g.agent.position();
+    const to = this.navigation.stand({ x: at.x - x * 1.2 + z, y: at.y, z: at.z - z * 1.2 - x });
+    if (to) g.agent.requestMoveTarget(to);
+    g.aside = 2;
+    g.beat = null;
   }
   private shoot(g: Guard, { position, speed, vehicle }: Player) {
     const mark = { position, speed, vehicle, alive: true };
@@ -255,13 +298,21 @@ export class Police {
     if (u.replan < 0) {
       u.replan = this.lost < 5 ? 2.2 : 9;
       const stray = this.lost < 5 ? 0 : 90;
-      const goal = u.sees
-        ? p
-        : {
-            x: this.known.x + this.r.range(-stray, stray),
-            y: this.known.y,
-            z: this.known.z + this.r.range(-stray, stray),
-          };
+      // with nobody left to look for, they drive off the way they are from you
+      const far = 200 / (d || 1);
+      const goal = !active
+        ? {
+            x: car.position.x + (car.position.x - p.x) * far,
+            y: car.position.y,
+            z: car.position.z + (car.position.z - p.z) * far,
+          }
+        : u.sees
+          ? p
+          : {
+              x: this.known.x + this.r.range(-stray, stray),
+              y: this.known.y,
+              z: this.known.z + this.r.range(-stray, stray),
+            };
       u.path = directions(car.position, goal);
     }
     const [fx, fz] = u.sees
@@ -276,8 +327,11 @@ export class Police {
     const aim = wrapPi(Math.atan2(tx - car.position.x, tz - car.position.z) - car.heading);
     const steer = clamp(aim * 1.7, -1, 1);
     const fast = Math.abs(aim) > 0.7 ? 7 : u.sees && d < 14 ? Math.max(4, player.speed + 3) : 20;
-    let throttle = active ? clamp((fast - car.speed) * 0.35, -1, 1) : 0;
-    u.stuck = active && Math.abs(car.speed) < 0.8 && d > 7 ? u.stuck + dt : 0;
+    // and wait rather than drive into you
+    const blocked =
+      !active && d < 9 && (p.x - car.position.x) * car.forward.x + (p.z - car.position.z) * car.forward.z > 0;
+    let throttle = clamp(((active ? fast : blocked ? 0 : 8) - car.speed) * 0.35, -1, 1);
+    u.stuck = !blocked && Math.abs(car.speed) < 0.8 && d > 7 ? u.stuck + dt : 0;
     if (u.stuck > 1.6) {
       u.reverse = 1.3;
       u.stuck = 0;
