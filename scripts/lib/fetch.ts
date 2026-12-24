@@ -12,6 +12,11 @@ const cacheName = (url: string) => {
   return name.length > 120 ? `${name.slice(0, 100)}_${Bun.hash(url).toString(36)}` : name;
 };
 
+const CLIENT = 'asset-downloader/1.0';
+/** Wikimedia serves only scripts that say how to reach their owner: https://foundation.wikimedia.org/wiki/Policy:User-Agent_policy */
+const clientFor = (host: string) =>
+  /(?:^|\.)wikimedia\.org$/u.test(host) ? `${CLIENT} (https://github.com/eric15342335/dragon-tiger-hill)` : CLIENT;
+
 /** Servers that asked for a longer break than is worth waiting for, and when they may be asked again. */
 const resting = new Map<string, number>();
 
@@ -24,7 +29,7 @@ export const ask = (url: string, method: 'GET' | 'HEAD' = 'GET'): Promise<Respon
       if (rest > 0) throw new AbortError(`${host} wants no requests for ${rest} s, so run this again later`);
       const res = await fetch(url, {
         method,
-        headers: { 'User-Agent': 'asset-downloader/1.0' },
+        headers: { 'User-Agent': clientFor(host) },
         signal: AbortSignal.timeout(120_000),
       });
       if (res.ok) return res;
