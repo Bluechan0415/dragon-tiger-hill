@@ -1,7 +1,7 @@
 /** The problem report: what this device is, how the game is doing and what happened lately, as text for a chat. */
 import { chipName, detectTier } from '../core/rendering/quality';
 import { U } from '../core/rendering/shared-uniforms';
-import { brief, fit, stamp, trace, traced } from '../core/trace';
+import { brief, fit, scrub, stamp, trace, traced } from '../core/trace';
 import { signalFor } from '../logic/heat';
 import { flow, phase } from '../state/flow-machine';
 import { HeatState, Ride, world as state } from '../state/observable-traits';
@@ -87,7 +87,7 @@ function colours({ gfx, camera }: Game): string {
     const eye = camera.position.toArray().map(Math.round).join(',');
     return `${hex.join(' ')} calls ${drawCalls} tris ${triangles} eye ${eye}`;
   } catch (fault) {
-    return brief(fault);
+    return scrub(brief(fault));
   }
 }
 

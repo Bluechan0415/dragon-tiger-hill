@@ -16,19 +16,28 @@ const NEAR = 6;
 const SOON = 2;
 const LONGEST = 220;
 
-/** Leaves out whatever could say who or where the player is: addresses, folders and e-mail. Files keep their last part. */
+/** The kinds of files a fault can name. The end of any other address may be a name or a secret. */
+const FILE = /\.(?:bin|css|html|js|json|mjs|mp3|svg|ts|tsx|txt|wasm|webp|woff2)\b/iu;
+
+/** Leaves out whatever could say who or where the player is: addresses, folders and e-mail. Only the names of files stay. */
 export const scrub = (text: string) =>
   text
     .replaceAll(/\bdata:[^\s)]+/giu, 'data:')
     .replaceAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gu, '<mail>')
-    // a web address or a path on a disk, up to the name of the file: its query goes, its line number stays
-    .replaceAll(
-      /(?:\b[a-z][a-z-]*:\/{2,3}|\b[a-z]:[\\/]|(?<![\w.])\/(?=[\w.-]+\/))[^\s?#()]*(?:[?#][^\s():]*)?/giu,
-      (path) => {
-        const parts = path.replace(/[?#].*$/u, '').split(/[\\/]/u);
-        return parts.length > 3 || !path.includes('://') ? (parts.at(-1) ?? '') : '';
-      },
-    )
+    // a path on a Windows disk, whose names may have spaces in them
+    .replaceAll(/\b[a-z]:(?:[\\/]+[^\\/:*?"<>|\n]*)+/giu, (path) => {
+      const last = path.split(/[\\/]/u).at(-1) ?? '';
+      return FILE.test(last) ? last : '';
+    })
+    // a web address or a path, up to the name of the file: its query goes, its line number stays
+    .replaceAll(/(?:\b[a-z][a-z-]*:\/{2,3}|(?<![\w.])\/(?=[\w.-]+\/))[^\s?#()]*(?:[?#][^\s():]*)?/giu, (path) => {
+      const last =
+        path
+          .replace(/[?#].*$/u, '')
+          .split('/')
+          .at(-1) ?? '';
+      return FILE.test(last) ? last : '';
+    })
     // chat apps turn some characters into something else
     .replaceAll(/[^ -~]+/gu, ' ')
     .replaceAll(/\s{2,}/gu, ' ')
