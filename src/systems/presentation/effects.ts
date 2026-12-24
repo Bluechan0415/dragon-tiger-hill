@@ -136,7 +136,7 @@ export class Effects {
   readonly hue = PLAIN.clone();
   private readonly subject = new Vector3();
   private readonly smoke: InstancedMesh;
-  private readonly puffs: Puff[] = Array.from({ length: PUFFS }, () => ({
+  private readonly puffPool: Puff[] = Array.from({ length: PUFFS }, () => ({
     p: new Vector3(),
     v: new Vector3(),
     age: 9,
@@ -145,7 +145,7 @@ export class Effects {
   }));
   private next = 0;
   private readonly tracers: InstancedMesh;
-  private readonly streaks = Array.from({ length: TRACERS }, () => ({
+  private readonly streakPool = Array.from({ length: TRACERS }, () => ({
     a: new Vector3(),
     b: new Vector3(),
     age: 99,
@@ -271,21 +271,21 @@ export class Effects {
   }
   /** A streak that stands still for `life` seconds, or flies if that has no end. */
   private line(a: Vector3, b: Vector3, wide: number, life: number) {
-    const s = this.streaks[this.streak];
+    const s = this.streakPool[this.streak];
     this.streak = (this.streak + 1) % TRACERS;
     s.a.copy(a);
     s.b.copy(b);
     Object.assign(s, { wide, life, age: 0 });
   }
   puff(at: Vector3, size: number) {
-    const p = this.puffs[this.next];
+    const p = this.puffPool[this.next];
     this.next = (this.next + 1) % PUFFS;
     p.p.copy(at);
     p.v.set((Math.random() - 0.5) * 0.8, 0.9 + Math.random() * 0.7, (Math.random() - 0.5) * 0.8);
     Object.assign(p, { age: 0, life: 0.8 + Math.random() * 0.7, size });
   }
   update(dt: number, ride: Vehicle | null, facing: Quaternion) {
-    for (const [i, p] of this.puffs.entries()) {
+    for (const [i, p] of this.puffPool.entries()) {
       p.age += dt;
       p.p.addScaledVector(p.v, dt);
       const k = p.age < p.life ? p.size * (0.5 + p.age * 1.7) * Math.min(1, (p.life - p.age) * 3) : 0;
@@ -294,7 +294,7 @@ export class Effects {
     this.smoke.instanceMatrix.needsUpdate = true;
     this.burst.intensity = Math.max(0, this.burst.intensity - dt * 420);
     this.kindle(ride);
-    for (const [i, s] of this.streaks.entries()) {
+    for (const [i, s] of this.streakPool.entries()) {
       s.age += dt;
       const span = s.a.distanceTo(s.b);
       const lit = s.life === Infinity ? tracer(s.age, span) : s.age < s.life ? { tail: 0, head: span } : null;
