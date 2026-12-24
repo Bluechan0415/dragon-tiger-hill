@@ -26,7 +26,7 @@ import { context2d } from '../../core/rendering/canvas';
 import { U } from '../../core/rendering/shared-uniforms';
 import { cover, HEADROOM, lay } from '../../logic/shelter';
 import type { Footprint } from '../buildings/city';
-import { BOUNDS, HEIGHTS, HNX, HNZ, SIZE } from '../layout';
+import { BOUNDS, HEIGHTS, HNX, HNZ, SEA_Y, SIZE } from '../layout';
 
 const G = 1024,
   S = 2048;
@@ -139,7 +139,7 @@ export function commitLights(houses: readonly Footprint[]) {
   sparkTex.needsUpdate = true;
 }
 
-const mapUV = (xz: Nd) => vec2(xz.x.sub(BOUNDS.minX).div(SIZE.x), xz.y.sub(BOUNDS.minZ).div(SIZE.z));
+export const mapUV = (xz: Nd) => vec2(xz.x.sub(BOUNDS.minX).div(SIZE.x), xz.y.sub(BOUNDS.minZ).div(SIZE.z));
 /**
  * Share of the sky's light that reaches a surface between buildings. Looked up per vertex, a little way out along the
  * normal, and fading with height above the ground.
@@ -166,6 +166,9 @@ export function commitRoofs(town: Iterable<[material: string, geometry: Geo]>) {
 }
 /** 1 where rain can fall, 0 under a roof. Read in the vertex stage. */
 export const exposed = (xz: Nd, y: Nd) => select(texture(roofTex, mapUV(xz)).level(0).r.lessThan(y), 1, 0);
+/** Where a falling drop stops: the highest of the roofs, the paving, the hillside and the sea. Read in the vertex stage. */
+export const landing = (xz: Nd) =>
+  max(texture(roofTex, mapUV(xz)).level(0).r, texture(heightTex, mapUV(xz)).level(0).r, SEA_Y);
 /** How wet a surface is: walls count as outside if the air in front of them is. */
 export const wetness = (normal: Nd) =>
   U.wet.mul(varying(exposed(positionWorld.xz.add(normal.xz.mul(0.8)), positionWorld.y.add(HEADROOM))));

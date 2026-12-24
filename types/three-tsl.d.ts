@@ -90,8 +90,11 @@ export const cameraPosition: Nd,
   positionLocal: Nd,
   positionWorld: Nd,
   screenCoordinate: Nd,
+  screenSize: Nd,
   screenUV: Nd,
   time: Nd;
+export const cameraProjectionMatrix: { element(column: number): Nd },
+  cameraWorldMatrix: { element(column: number): Nd };
 export function uv(): Nd;
 export function attribute(name: string, type: string): Nd;
 export function texture(map: Texture, uv?: Nd): Nd;
@@ -102,6 +105,8 @@ export function fog(color: Nd, factor: Nd): Nd;
 export function Loop(count: number, body: (v: { i: Nd }) => void): void;
 export function Fn<A extends unknown[]>(body: (args: A) => Nd): (...args: A) => Nd;
 export function shadow(light: DirectionalLight, map: LightShadow): Nd;
+/** Runs the body only where the condition holds. Only works inside `Fn`. */
+export function If(when: Nd, body: () => void): void;
 /** Skips the pixel being drawn. Only works inside `Fn`. */
 export function Discard(when: Nd): void;
 export function varying(node: Nd): Nd;

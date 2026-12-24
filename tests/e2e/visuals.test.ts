@@ -127,6 +127,39 @@ for (const tier of TIERS) {
     expect(street.heard).toBeGreaterThan(0.5);
     expect(await rain([98, 55.3, -19, 0])).toEqual({ pixels: 0, heard: 0 });
   });
+
+  test(`drops burst on the paving, not in the air above it, ${tier}`, async ({ page, play }) => {
+    await roam(page, play, tier);
+    const burst = await page.evaluate(async () => {
+      const { game } = window;
+      game.player.teleport(98, 55.3, -40, 0);
+      game.rig.snap(game.player.position, 0);
+      game.director.forecast = 0.9;
+      for (let i = 0; i < 90; i++) {
+        game.world.sky.storm = 0.9;
+        game.tick(1 / 30);
+      }
+      // a level look from just above the tallest splash: anything over the horizon is floating
+      const [x, z] = [98, -36];
+      const y = game.navigation.floor({ x, y: 55.5, z }) + 0.16;
+      game.camera.position.set(x, y, z);
+      game.camera.lookAt(x + 1, y, z);
+      game.camera.updateMatrixWorld();
+      const { children } = game.world.weather.group;
+      for (const [i, c] of children.entries()) c.visible = i === 1;
+      const wet = await window.snap();
+      children[1].visible = false;
+      const dry = await window.snap();
+      const changed = [...wet.keys()].filter((i) => Math.abs(wet[i] - dry[i]) > 8);
+      const horizon = 480 * 4 * 135;
+      return {
+        above: changed.filter((i) => i < horizon - 480 * 4 * 3).length,
+        below: changed.filter((i) => i >= horizon).length,
+      };
+    });
+    expect(burst.below).toBeGreaterThan(50);
+    expect(burst.above).toBe(0);
+  });
 }
 
 for (const tier of TIERS) {
