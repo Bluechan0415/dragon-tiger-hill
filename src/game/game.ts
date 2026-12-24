@@ -45,7 +45,7 @@ import { Police } from '../systems/combat/police';
 import { InputAdapter, type Intent } from '../systems/input/input-adapter';
 import { Crowd } from '../systems/navigation/crowd';
 import { NavigationFacade, type Spot } from '../systems/navigation/navigation-facade';
-import { Sound, STATIONS } from '../systems/presentation/audio-facade';
+import { AudioFacade, STATIONS } from '../systems/presentation/audio-facade';
 import { CameraRig } from '../systems/presentation/camera';
 import { ContactShadowPool } from '../systems/presentation/contact-shadow-pool';
 import { Effects, GROW_LAMP, PLAIN, tigerGeometry } from '../systems/presentation/effects';
@@ -106,7 +106,7 @@ export class Game {
     readonly player: Player,
     readonly rig: CameraRig,
     readonly effects: Effects,
-    readonly sound: Sound,
+    readonly audio: AudioFacade,
     readonly input: InputAdapter,
     readonly physics: Awaited<ReturnType<typeof createPhysics>>,
     readonly cast: Map<string, CharacterFlyweight>,
@@ -123,7 +123,7 @@ export class Game {
       police,
       crowd,
       effects,
-      sound,
+      audio,
       input,
       material: world.mats['body'],
       guns,
@@ -228,7 +228,7 @@ export class Game {
       player,
       new CameraRig(camera, physics),
       effects,
-      new Sound(),
+      new AudioFacade(),
       new InputAdapter(gfx.renderer.domElement),
       physics,
       cast,
@@ -266,11 +266,11 @@ export class Game {
 
   private populate(body: Parameters<typeof tigerMesh>[0], flyweight: (n: string) => CharacterFlyweight) {
     this.world.weather.onThunder = (p) => {
-      this.sound.thunder(p);
+      this.audio.thunder(p);
     };
     this.traffic.onBell = (at) => {
       const d = at.distanceTo(this.player.position);
-      if (d < 110) this.sound.dingDing(1 - d / 120);
+      if (d < 110) this.audio.dingDing(1 - d / 120);
     };
     this.crowd.onBump = () => {
       this.crime('bump');
@@ -327,11 +327,11 @@ export class Game {
 
   /** Begins (or continues) play from the title screen. */
   async begin() {
-    await this.sound.start();
+    await this.audio.start();
     // a double click asks twice
     if (phase() !== 'title') return;
     const { settings, save } = useStore.getState();
-    this.sound.levels(settings.music, settings.effects);
+    this.audio.levels(settings.music, settings.effects);
     state.set(Vitals, { health: 100, arrest: 0, cash: save.cash });
     this.combat.arms = UNARMED;
     for (const t of this.tigers) t.mesh.visible = !save.tigers.includes(t.index);
@@ -403,7 +403,7 @@ export class Game {
       0,
     );
     const ear = this.player.position;
-    this.sound.update({
+    this.audio.update({
       rpm,
       load: v ? Math.abs(this.inputs.get(v)?.throttle ?? 0) : 0,
       riding: v !== null,
@@ -496,7 +496,7 @@ export class Game {
   }
   private converse(dt: number) {
     this.player.person.aim = 0;
-    this.sound.score(phase() === 'ending' ? 'title' : 'stealth');
+    this.audio.score(phase() === 'ending' ? 'title' : 'stealth');
     const p = this.player.position;
     this.inputs.clear();
     if (this.player.vehicle) this.inputs.set(this.player.vehicle, { throttle: 0, steer: 0, handbrake: true });
@@ -639,7 +639,7 @@ export class Game {
     if (!vit) return;
     state.set(Vitals, { health: Math.max(0, vit.health - amount) });
     this.unhurt = 0;
-    this.sound.cue('hit', clamp(0.4 + amount / 30));
+    this.audio.cue('hit', clamp(0.4 + amount / 30));
     this.rig.jolt(clamp(amount / 40));
   }
   /** Seconds since the last wound. */
@@ -649,7 +649,7 @@ export class Game {
     const d = this.player.position.distanceTo(s.from);
     this.effects.shot(s.from, s.to);
     this.combat.quiet = 0;
-    this.sound.cue(
+    this.audio.cue(
       s.gun === 'shotgun' ? 'shotgun-1' : `${s.gun}-${Math.random() < 0.5 ? 1 : 2}`,
       clamp(1 - d / 90) * 0.75,
     );
@@ -661,13 +661,13 @@ export class Game {
     const v = this.player.vehicle;
     if (v) {
       v.health = Math.max(0, v.health - 5);
-      this.sound.cue('metal-1', 0.6);
+      this.audio.cue('metal-1', 0.6);
       this.harm(3);
     } else this.harm({ pistol: 9, smg: 6, shotgun: 17, rifle: 12 }[s.gun]);
   }
   /** The player's vehicle has knocked somebody over, which costs it a little speed. */
   private thump() {
-    this.sound.crash(0.4);
+    this.audio.crash(0.4);
     const v = this.player.vehicle;
     if (!v) return;
     // less than what counts as a crash
@@ -740,7 +740,7 @@ export class Game {
     this.paced += player.speed * dt;
     if (this.paced < (player.speed > 5 ? 1.5 : 0.82)) return;
     this.paced = 0;
-    this.sound.cue(this.stride, 0.28 + player.speed * 0.03);
+    this.audio.cue(this.stride, 0.28 + player.speed * 0.03);
     this.stride = this.stride === 'step-1' ? 'step-2' : this.stride === 'step-2' ? 'step-3' : 'step-1';
   }
   private stride: 'step-1' | 'step-2' | 'step-3' = 'step-1';
@@ -752,7 +752,7 @@ export class Game {
       g.looted = true;
       const had = this.combat.arms.loaded[g.gun] !== undefined;
       this.combat.give(g.gun, Math.round(GUNS[g.gun].magazine * 1.5));
-      this.sound.cue('rack', 0.7);
+      this.audio.cue('rack', 0.7);
       const { save, record } = useStore.getState();
       record({ cash: save.cash + (g.boss ? 2000 : 80) });
       if (!had) notify(() => m.picked_up({ gun: gunName(g.gun) }), blank, 'good');
@@ -779,10 +779,10 @@ export class Game {
     const step = this.director.step?.kind;
     const level = heatLevel(state.get(HeatState)?.points ?? 0);
     const fight = this.combat.quiet < 9 && (this.gunmen.standing.length > 0 || level >= 3);
-    if (fight) this.sound.score('fight');
-    else if (step === 'chase' || level >= 3) this.sound.score('chase');
-    else if (step === 'clear' || step === 'cool') this.sound.score('stealth');
-    else this.sound.score('walk');
+    if (fight) this.audio.score('fight');
+    else if (step === 'chase' || level >= 3) this.audio.score('chase');
+    else if (step === 'clear' || step === 'cool') this.audio.score('stealth');
+    else this.audio.score('walk');
   }
 
   /** Rising air over the campus edge and in the flight rings, so a good line keeps you up. */
@@ -804,14 +804,14 @@ export class Game {
     this.unhurt = fall > 0 ? 0 : this.unhurt + dt;
     if (fall > 0) {
       this.rig.jolt(0.6);
-      this.sound.crash(0.5);
+      this.audio.crash(0.5);
     }
     for (const c of this.vehicleRegistry.all) {
       if (c.impact < 2.4 || !c.simulated) continue;
       c.health = Math.max(0, c.health - (c.impact - 2) * 1.7);
       if (c !== v) continue;
       this.rig.jolt(c.impact / 13);
-      this.sound.crash(c.impact / 14);
+      this.audio.crash(c.impact / 14);
       health -= Math.max(0, c.impact - 9) * 1.9;
       const q = this.director.quarry?.car;
       if (q && q.position.distanceTo(c.position) < c.model.half[2] + q.model.half[2] + 1.2)
@@ -912,11 +912,11 @@ export class Game {
         );
         v.occupied = false;
       }
-      if (intent.pressed.horn) this.sound.honk(v.model.mass > 2400);
+      if (intent.pressed.horn) this.audio.honk(v.model.mass > 2400);
       if (intent.pressed.radio) {
-        this.sound.tune(this.sound.station + 1);
-        const s = STATIONS[this.sound.station];
-        const { onAir } = this.sound;
+        this.audio.tune(this.audio.station + 1);
+        const s = STATIONS[this.audio.station];
+        const { onAir } = this.audio;
         notify(
           () => nameOf(s),
           () => (onAir ? nameOf(onAir) : blank()),
@@ -979,7 +979,7 @@ export class Game {
     if (foe) {
       const at = foe.person.root.position;
       player.heading = Math.atan2(at.x - p.x, at.z - p.z);
-      this.sound.cue('hit', 0.7);
+      this.audio.cue('hit', 0.7);
       if (!officer) return;
       state.set(Vitals, { arrest: 0 });
       this.crime('shove');
@@ -1032,7 +1032,7 @@ export class Game {
   }
   private shoot() {
     U.flash.value = 1.4;
-    this.sound.crash(0.05);
+    this.audio.crash(0.05);
     const { save, record } = useStore.getState();
     const view = this.camera.getWorldDirection(new Vector3());
     const framed = (x: number, y: number, z: number, max: number) => {
@@ -1124,9 +1124,9 @@ export class Game {
             kind: v.kind,
             speed: Math.round(Math.abs(v.speed) * 3.6),
             health: Math.round(v.health),
-            tuned: this.sound.station,
+            tuned: this.audio.station,
           }
-        : { name: '', zh: '', kind: '', speed: 0, health: 100, tuned: this.sound.station },
+        : { name: '', zh: '', kind: '', speed: 0, health: 100, tuned: this.audio.station },
     );
     const place = placeAt(p.x, p.z);
     const near = roadsNear(p.x, p.z, 14)[0];
@@ -1152,7 +1152,7 @@ export class Game {
       JUNCTIONS.some((j) => Math.hypot(j.x - p.x, j.z - p.z) < j.r + 7 && Math.abs(j.y - p.y) < 4)
     ) {
       this.tock = 0.42;
-      this.sound.crossing();
+      this.audio.crossing();
     }
     this.lift = heatLevel(state.get(HeatState)?.points ?? 0);
     // nobody should get out or under the ground, but whoever does is put back once, on a street and not on the same spot

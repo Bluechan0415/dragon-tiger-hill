@@ -99,8 +99,8 @@ for (const tier of TIERS) {
       page.evaluate(async ([x, y, z, heading]) => {
         const { game } = window;
         let heard = 0;
-        const update = game.sound.update.bind(game.sound);
-        game.sound.update = (s) => {
+        const update = game.audio.update.bind(game.audio);
+        game.audio.update = (s) => {
           heard = s.rain;
           update(s);
         };

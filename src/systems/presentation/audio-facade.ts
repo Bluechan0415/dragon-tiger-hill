@@ -117,7 +117,7 @@ class Player {
   }
 }
 
-export class Sound {
+export class AudioFacade {
   station = 0;
   private song = 0;
   private mood: Mood = 'title';

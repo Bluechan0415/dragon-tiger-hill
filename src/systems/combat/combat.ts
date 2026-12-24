@@ -25,7 +25,7 @@ import { damp } from '../../logic/math';
 import { Weapon, world as state } from '../../state/observable-traits';
 import type { InputAdapter, Intent } from '../input/input-adapter';
 import type { Crowd } from '../navigation/crowd';
-import type { Cue, Sound } from '../presentation/audio-facade';
+import type { Cue, AudioFacade } from '../presentation/audio-facade';
 import type { CameraRig } from '../presentation/camera';
 import type { Effects } from '../presentation/effects';
 import type { Ballistics } from './ballistics';
@@ -47,7 +47,7 @@ export interface Field {
   police: Police;
   crowd: Crowd;
   effects: Effects;
-  sound: Sound;
+  audio: AudioFacade;
   input: InputAdapter;
   material: Material;
   guns: ReadonlyMap<Gun, Firearm>;
@@ -125,16 +125,16 @@ export class Combat {
   }
 
   update(dt: number, intent: Intent, busy: boolean) {
-    const { player, input, camera, sound } = this.f;
+    const { player, input, camera, audio } = this.f;
     this.quiet += dt;
     this.noise -= dt;
     const before = this.arms.reloading;
     this.arms = settle(this.arms, dt);
-    if (before > 0 && this.arms.reloading === 0) sound.cue('rack', 0.6);
+    if (before > 0 && this.arms.reloading === 0) audio.cue('rack', 0.6);
     const riding = player.vehicle !== null;
     if (intent.pressed.swap || (!riding && intent.pressed.horn)) {
       this.arms = swap(this.arms);
-      sound.cue('empty', 0.7);
+      audio.cue('empty', 0.7);
     }
     if ((!riding && intent.pressed.radio) || (this.arms.held && !this.arms.loaded[this.arms.held])) this.refill();
     this.arms = fallBack(this.arms);
@@ -174,7 +174,7 @@ export class Combat {
   }
   private refill() {
     const next = reload(this.arms);
-    if (next !== this.arms) this.f.sound.cue('reload', 0.8);
+    if (next !== this.arms) this.f.audio.cue('reload', 0.8);
     this.arms = next;
   }
   private onTarget = false;
@@ -200,12 +200,12 @@ export class Combat {
   private trigger(gun: Gun, from: Vector3, at: Vector3, fresh: boolean) {
     const { arms, result } = pull(this.arms, fresh);
     this.arms = arms;
-    if (result === 'empty') this.f.sound.cue('empty', 0.8);
+    if (result === 'empty') this.f.audio.cue('empty', 0.8);
     if (result !== 'fire') return;
-    const { player, sound, effects, rig, crowd } = this.f;
+    const { player, audio, effects, rig, crowd } = this.f;
     this.quiet = 0;
     const [a, b] = SOUNDS[gun];
-    sound.cue(b && Math.random() < 0.5 ? b : a);
+    audio.cue(b && Math.random() < 0.5 ? b : a);
     rig.jolt(gun === 'shotgun' ? 0.5 : 0.16);
     const muzzle = player.vehicle ? from.clone() : player.person.muzzle(new Vector3());
     const cone = spread(gun, { aiming: this.aiming, speed: player.vehicle ? 3 : player.speed, kick: arms.kick });
@@ -242,20 +242,20 @@ export class Combat {
     return best;
   }
   private land(gun: Gun, met: Meeting, at: Vector3) {
-    const { effects, sound, gunmen, police } = this.f;
+    const { effects, audio, gunmen, police } = this.f;
     if (met.kind === 'wall') {
       effects.puff(at, 0.28);
       return;
     }
     if (met.kind === 'car') {
       effects.puff(at, 0.22);
-      sound.cue(Math.random() < 0.5 ? 'metal-1' : 'metal-2', 0.5);
+      audio.cue(Math.random() < 0.5 ? 'metal-1' : 'metal-2', 0.5);
       met.who.health = Math.max(0, met.who.health - damage(gun, met.distance, false) * 0.24);
       this.f.struck(met.who, damage(gun, met.distance, false) * 0.3);
       return;
     }
     this.sight.hit = 0.22;
-    sound.cue('hit', 0.3, 1.7);
+    audio.cue('hit', 0.3, 1.7);
     const pain = damage(gun, met.distance, met.head);
     if (met.kind === 'gunman') {
       if (gunmen.wound(met.who, pain)) this.sight.down = 0.6;
@@ -266,9 +266,9 @@ export class Combat {
   }
   /** Blast damage around a burning vehicle. */
   explode(at: Vector3) {
-    const { gunmen, police, player, effects, sound, rig, crowd } = this.f;
+    const { gunmen, police, player, effects, audio, rig, crowd } = this.f;
     const d = player.position.distanceTo(at);
-    sound.cue('blast', 1 - Math.min(0.95, d / 140));
+    audio.cue('blast', 1 - Math.min(0.95, d / 140));
     rig.jolt(Math.max(0, 1 - d / 40));
     crowd.scare(at.x, at.y, at.z, 70);
     for (let i = 0; i < 16; i++)

@@ -23,7 +23,7 @@ function Dial({
   readonly max: number;
   readonly children: string;
 }) {
-  const { sound } = useGame();
+  const { audio } = useGame();
   const value = useStore((s) => s.settings[name]);
   const set = useStore((s) => s.set);
   return (
@@ -37,7 +37,7 @@ function Dial({
         onValueChange={([v]) => {
           set({ [name]: v });
           const { music, effects } = useStore.getState().settings;
-          sound.levels(music, effects);
+          audio.levels(music, effects);
         }}
       >
         <Slider.Track className="relative h-1.5 grow bg-soot/25">
