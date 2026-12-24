@@ -1,7 +1,15 @@
 /** Owns every vehicle in the world, their shared wheels, and the moment ambient traffic becomes physical. */
 import type { World } from '@dimforge/rapier3d-compat';
 import { positionLocal, sin, vec3 } from 'three/tsl';
-import { Group, type Material, MeshBasicNodeMaterial, Vector3 } from 'three/webgpu';
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Group,
+  type Material,
+  Mesh,
+  MeshBasicNodeMaterial,
+  Vector3,
+} from 'three/webgpu';
 
 import { fading } from '../../core/rendering/detail';
 import { nextPlate, PLATE_COUNT } from './registration';
@@ -45,6 +53,13 @@ export class VehicleRegistry {
   ) {
     this.models = createVehicleModels(lite);
     this.wheelPool = new WheelInstancePool(this.group, material, WHEEL_REACH);
+    // never seen: it is there so that the burnt material is compiled while loading, not when the first car blows up
+    const primer = new Mesh(
+      new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(9), 3)),
+      this.charred,
+    );
+    primer.visible = false;
+    this.group.add(primer);
   }
 
   spawn(kind: Kind, x: number, y: number, z: number, heading: number, simulated: boolean): Vehicle {

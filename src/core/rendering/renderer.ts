@@ -21,6 +21,7 @@ import {
   ACESFilmicToneMapping,
   InstancedMesh,
   LinearSRGBColorSpace,
+  Mesh,
   NoToneMapping,
   PCFShadowMap,
   type PerspectiveCamera,
@@ -150,12 +151,15 @@ export class Graphics {
     scene.traverse((o) => {
       const { visible, frustumCulled } = o;
       const count = o instanceof InstancedMesh ? o.count : 0;
+      const range = o instanceof Mesh && !(o instanceof InstancedMesh) ? o.geometry.drawRange.count : -1;
       undo.push(() => {
         Object.assign(o, { visible, frustumCulled });
         if (o instanceof InstancedMesh) o.count = count;
+        if (range === 0 && o instanceof Mesh) o.geometry.setDrawRange(0, 0);
       });
       Object.assign(o, { visible: true, frustumCulled: false });
       if (o instanceof InstancedMesh) o.count = Math.max(1, count);
+      if (range === 0 && o instanceof Mesh) o.geometry.setDrawRange(0, 6);
     });
     this.renderer.setSize(64, 36, false);
     if (this.direct) await this.renderer.compileAsync(scene, camera);

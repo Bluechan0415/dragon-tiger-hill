@@ -145,6 +145,7 @@ function buildClip(name: ClipName): AnimationClip {
   return new AnimationClip(name, c.duration, [...tracks, new VectorKeyframeTrack('sway.position', times, hip)]);
 }
 const clips = new Map<ClipName, AnimationClip>();
+const isClip = (k: string): k is ClipName => k in motion;
 const clip = (name: ClipName) => {
   const known = clips.get(name);
   if (known) return known;
@@ -217,6 +218,8 @@ export async function loadCharacterFlyweights(
       rest: body.rest,
       female: WOMEN.has(name),
     };
+    // Pre-bake clenched hands at load time so first weapon draw or handlebar grip never hitches a frame.
+    clenched(geometry, body.rest);
     // the men in the crowd double as Sung's crew, dressed in black
     return CROWD.includes(name) && !flyweight.female
       ? [
@@ -225,6 +228,10 @@ export async function loadCharacterFlyweights(
         ]
       : [[name, flyweight]];
   });
+  // Pre-decode all animation clips and upper-body stances at boot so first-use clip playback never hitches.
+  for (const name of Object.keys(motion)) if (isClip(name)) clip(name);
+  stance('photo');
+  stance('rifle');
   return { cast: new Map(flyweights.flat()), clothe: (layer) => material(map, normal, false, layer) };
 }
 
