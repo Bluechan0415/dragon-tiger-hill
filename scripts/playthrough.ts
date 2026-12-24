@@ -75,7 +75,7 @@ const bot = await game.page.evaluateHandle(() => {
     state.plan -= 1 / 30;
     if (state.plan < 0) {
       state.plan = 0.7;
-      state.corners = g.nav.path(p, to).slice(1);
+      state.corners = g.navigation.path(p, to).slice(1);
     }
     while (state.corners.length > 1 && Math.hypot(state.corners[0].x - p.x, state.corners[0].z - p.z) < 0.7)
       state.corners.shift();

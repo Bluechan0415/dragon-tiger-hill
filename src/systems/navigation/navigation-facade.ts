@@ -13,7 +13,7 @@ export interface Spot {
 const REACH = { x: 2.5, y: 3, z: 2.5 };
 const DOWN = { x: 0, y: -1, z: 0 };
 
-export class Navigation {
+export class NavigationFacade {
   private readonly crowd: Crowd;
   private readonly query: NavMeshQuery;
 
@@ -24,9 +24,9 @@ export class Navigation {
     this.query = new NavMeshQuery(mesh);
     this.crowd = new Crowd(mesh, { maxAgents: 160, maxAgentRadius: 0.6 });
   }
-  static async load(world: PhysicsWorld): Promise<Navigation> {
+  static async load(world: PhysicsWorld): Promise<NavigationFacade> {
     const [data] = await Promise.all([attachment('navigation/mesh.bin').then((b) => b.arrayBuffer()), init()]);
-    return new Navigation(importNavMesh(new Uint8Array(data)).navMesh, world);
+    return new NavigationFacade(importNavMesh(new Uint8Array(data)).navMesh, world);
   }
 
   /** The closest place to stand, or null if there is none within a couple of metres. */

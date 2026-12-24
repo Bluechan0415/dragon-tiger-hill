@@ -13,7 +13,7 @@ import { meet } from '../../logic/collision';
 import { damp, wrapPi } from '../../logic/math';
 import { stroll, type Way, ways } from '../../logic/stroll';
 import { KERB, ROADS, roadsNear } from '../../world/layout';
-import type { Navigation, Spot } from './navigation-facade';
+import type { NavigationFacade, Spot } from './navigation-facade';
 
 /** Places on campus worth walking to. Streets are added from the road survey. */
 const CAMPUS: readonly Spot[] = [
@@ -107,12 +107,12 @@ export class Crowd {
   constructor(
     private readonly scene: Scene,
     private readonly flyweights: ReadonlyMap<string, CharacterFlyweight>,
-    private readonly nav: Navigation,
+    private readonly navigation: NavigationFacade,
     private readonly camera: PerspectiveCamera,
     private readonly max: number,
   ) {
-    const placed = (list: readonly Spot[]) => list.flatMap((p) => nav.stand(p) ?? []);
-    this.map = ways([placed(CAMPUS), ...pavements().map(placed)], (a, b) => nav.reaches(a, b));
+    const placed = (list: readonly Spot[]) => list.flatMap((p) => navigation.stand(p) ?? []);
+    this.map = ways([placed(CAMPUS), ...pavements().map(placed)], (a, b) => navigation.reaches(a, b));
   }
 
   /** Whether a place is on screen and close enough for someone popping up there to be noticed. */
@@ -148,12 +148,12 @@ export class Crowd {
     )
       return;
     const flyweight = this.flyweights.get(this.r.pick(CROWD));
-    const from = this.nav.wander({ x, y, z }, 1.6);
+    const from = this.navigation.wander({ x, y, z }, 1.6);
     const pace = this.r.range(1.05, 1.55);
     // two people in the same spot are shoved apart in a single frame, which looks like a jump
     if (!from || this.walks.some((w) => Math.hypot(w.agent.position().x - from.x, w.agent.position().z - from.z) < 1))
       return;
-    const agent = flyweight ? this.nav.enter(from, pace) : null;
+    const agent = flyweight ? this.navigation.enter(from, pace) : null;
     if (!flyweight || !agent) return;
     const person = new Person(flyweight);
     this.scene.add(person.root);
@@ -163,7 +163,7 @@ export class Crowd {
   }
   private remove(i: number) {
     const [w] = this.walks.splice(i, 1);
-    this.nav.leave(w.agent);
+    this.navigation.leave(w.agent);
     w.person.dispose();
   }
   /** Sets off for the next place along. */
@@ -172,7 +172,7 @@ export class Crowd {
     w.from = w.at;
     w.at = to;
     const way = this.map[to];
-    w.agent.requestMoveTarget(this.nav.wander(way, 1.4) ?? way);
+    w.agent.requestMoveTarget(this.navigation.wander(way, 1.4) ?? way);
   }
   /** Everyone within earshot of a gunshot or crash runs the other way. */
   scare(x: number, y: number, z: number, radius: number) {
@@ -184,7 +184,8 @@ export class Crowd {
       w.still = 0;
       const k = 26 / Math.max(d, 1);
       const away =
-        this.nav.wander({ x: p.x + (p.x - x) * k, y: p.y, z: p.z + (p.z - z) * k }, 5) ?? this.nav.wander(p, 22);
+        this.navigation.wander({ x: p.x + (p.x - x) * k, y: p.y, z: p.z + (p.z - z) * k }, 5) ??
+        this.navigation.wander(p, 22);
       if (away) w.agent.requestMoveTarget(away);
     }
   }
@@ -198,8 +199,8 @@ export class Crowd {
       this.timer = 0.08;
       for (let i = 0; i < 10 && this.walks.length < this.max * (1 - storm * 0.7); i++) this.spawn(player);
     }
-    this.shadow = this.nav.shadow(this.shadow, player);
-    this.nav.update(dt);
+    this.shadow = this.navigation.shadow(this.shadow, player);
+    this.navigation.update(dt);
     const threats = Array.from(cars).filter((c) => Math.abs(c.speed) > 0.3 && (c.simulated || c === driven));
     for (let i = this.walks.length - 1; i >= 0; i--) {
       const w = this.walks[i];
@@ -244,7 +245,10 @@ export class Crowd {
         w.scared = 2.4;
         w.still = 0;
         const side = Math.sign(across) || 1;
-        const safe = this.nav.wander({ x: p.x + c.forward.z * side * 6, y: p.y, z: p.z - c.forward.x * side * 6 }, 2);
+        const safe = this.navigation.wander(
+          { x: p.x + c.forward.z * side * 6, y: p.y, z: p.z - c.forward.x * side * 6 },
+          2,
+        );
         if (safe) w.agent.requestMoveTarget(safe);
       }
     }
@@ -267,7 +271,7 @@ export class Crowd {
     const speed = Math.hypot(v.x, v.z);
     if (speed > 0.25) w.heading += wrapPi(Math.atan2(v.x, v.z) - w.heading) * Math.min(1, dt * 6);
     const { root } = w.person;
-    const floor = this.nav.floor(p);
+    const floor = this.navigation.floor(p);
     root.position.set(p.x, damp(root.position.y || floor, floor, 14, dt), p.z);
     root.rotation.y = w.heading;
     if (w.down > 0 && w.down < 1.6) w.person.play('rise', 1, 0.1);

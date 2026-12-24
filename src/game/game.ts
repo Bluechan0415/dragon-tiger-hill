@@ -44,7 +44,7 @@ import { Gunmen } from '../systems/combat/gunmen';
 import { Police } from '../systems/combat/police';
 import { Input, type Intent } from '../systems/input/input-adapter';
 import { Crowd } from '../systems/navigation/crowd';
-import { Navigation, type Spot } from '../systems/navigation/navigation-facade';
+import { NavigationFacade, type Spot } from '../systems/navigation/navigation-facade';
 import { Sound, STATIONS } from '../systems/presentation/audio-facade';
 import { CameraRig } from '../systems/presentation/camera';
 import { ContactShadowPool } from '../systems/presentation/contact-shadow-pool';
@@ -102,7 +102,7 @@ export class Game {
     readonly crowd: Crowd,
     readonly police: Police,
     readonly gunmen: Gunmen,
-    readonly nav: Navigation,
+    readonly navigation: NavigationFacade,
     readonly player: Player,
     readonly rig: CameraRig,
     readonly effects: Effects,
@@ -195,7 +195,7 @@ export class Game {
       if (!l) throw new Error(`No look ${n}`);
       return l;
     };
-    const nav = await Navigation.load(physics);
+    const navigation = await NavigationFacade.load(physics);
     const guns = createFirearms();
     const vehicleRegistry = new VehicleRegistry(physics, fading(w.mats['body']), q.lite);
     const player = new Player(physics, flyweight('kit'), w.mats['body']);
@@ -212,10 +212,19 @@ export class Game {
       w,
       vehicleRegistry,
       new Traffic(vehicleRegistry, camera, q.cars),
-      new Crowd(scene, cast, nav, camera, q.people),
-      new Police(scene, physics, vehicleRegistry, ballistics, cast, nav, guns.get('pistol') ?? null, w.mats['body']),
-      new Gunmen(scene, ballistics, cast, nav, guns, w.mats['body']),
-      nav,
+      new Crowd(scene, cast, navigation, camera, q.people),
+      new Police(
+        scene,
+        physics,
+        vehicleRegistry,
+        ballistics,
+        cast,
+        navigation,
+        guns.get('pistol') ?? null,
+        w.mats['body'],
+      ),
+      new Gunmen(scene, ballistics, cast, navigation, guns, w.mats['body']),
+      navigation,
       player,
       new CameraRig(camera, physics),
       effects,
@@ -282,7 +291,7 @@ export class Game {
       ['dot', 203.4, 162.4, 386.5, 2.2, 'look'],
     ] as const) {
       const p = new Person(flyweight(name));
-      p.root.position.set(x, this.nav.floor({ x, y, z }), z);
+      p.root.position.set(x, this.navigation.floor({ x, y, z }), z);
       p.root.rotation.y = ry;
       p.play(clip);
       this.scene.add(p.root);
@@ -716,9 +725,9 @@ export class Game {
       this.trodden.copy(player.position);
       this.struggle = 0;
     }
-    if (!intent.pressed.recover && (this.struggle < 2.5 || this.nav.stand(player.position))) return;
+    if (!intent.pressed.recover && (this.struggle < 2.5 || this.navigation.stand(player.position))) return;
     this.struggle = 0;
-    const out = this.nav.rescue(player.position);
+    const out = this.navigation.rescue(player.position);
     if (out)
       this.fade(() => {
         player.teleport(out.x, out.y + 0.2, out.z);
@@ -1075,7 +1084,7 @@ export class Game {
   private appear() {
     const eye = this.camera.position;
     const { player, vehicleRegistry, crowd, police, contactShadowPool } = this;
-    const floor = (p: Spot) => this.nav.floor(p);
+    const floor = (p: Spot) => this.navigation.floor(p);
     const armed = [...police.guards, ...this.gunmen.list].map((g) => g.person);
     const people = [...this.extras, ...crowd.walks.map((w) => w.person), ...armed];
     for (const [i, p] of people.entries()) {

@@ -28,7 +28,7 @@ const report = await game.page.evaluate(() => {
       const step = Math.hypot(x - seen.last.x, y - seen.last.y, z - seen.last.z);
       longest = Math.max(longest, step);
       if (step > 0.25) jumps += 1;
-      if (frame % 60 === 0 && !g.nav.stand({ x, y, z })) lost += 1;
+      if (frame % 60 === 0 && !g.navigation.stand({ x, y, z })) lost += 1;
       seen.walked += step;
       seen.ticks += 1;
       seen.places.add(`${Math.round(x / 3)},${Math.round(z / 3)}`);

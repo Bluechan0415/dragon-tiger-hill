@@ -196,8 +196,8 @@ test('every chapter starts on top of the ground', async ({ page, play }) => {
     }, chapter);
     await play.run(1);
     return page.evaluate((y) => {
-      const { player, nav } = window.game;
-      return { sunk: Math.abs(player.position.y - y) > 0.6, lost: !nav.stand(player.position) };
+      const { player, navigation } = window.game;
+      return { sunk: Math.abs(player.position.y - y) > 0.6, lost: !navigation.stand(player.position) };
     }, start);
   });
   expect(ends).toEqual([0, 1, 2, 3, 4].map(() => ({ sunk: false, lost: false })));

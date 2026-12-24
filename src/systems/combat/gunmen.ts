@@ -7,7 +7,7 @@ import { type CharacterFlyweight, Person } from '../../actors/people/person';
 import { rng } from '../../core/rng';
 import { type Gun, GUNS, KICK } from '../../logic/arms';
 import { damp, wrapPi } from '../../logic/math';
-import type { Navigation, Spot } from '../navigation/navigation-facade';
+import type { NavigationFacade, Spot } from '../navigation/navigation-facade';
 import type { Ballistics, Mark, Shot } from './ballistics';
 
 export interface Gunman {
@@ -45,7 +45,7 @@ export class Gunmen {
     private readonly scene: Scene,
     private readonly ballistics: Ballistics,
     private readonly flyweights: ReadonlyMap<string, CharacterFlyweight>,
-    private readonly nav: Navigation,
+    private readonly navigation: NavigationFacade,
     private readonly guns: ReadonlyMap<Gun, Firearm>,
     private readonly material: Material,
   ) {}
@@ -59,8 +59,8 @@ export class Gunmen {
     for (let i = 0; i < count; i++) {
       const lead = boss && i === 0;
       const flyweight = this.flyweights.get(lead ? 'sung' : THUGS[i % THUGS.length]);
-      const spot = this.nav.wander(at, radius) ?? this.nav.rescue(at);
-      const agent = flyweight && spot ? this.nav.enter(spot, 3.4, 0.36) : null;
+      const spot = this.navigation.wander(at, radius) ?? this.navigation.rescue(at);
+      const agent = flyweight && spot ? this.navigation.enter(spot, 3.4, 0.36) : null;
       if (!flyweight || !agent) continue;
       const person = new Person(
         lead ? flyweight : (this.flyweights.get(`${THUGS[i % THUGS.length]}-crew`) ?? flyweight),
@@ -68,7 +68,7 @@ export class Gunmen {
       const gun = lead ? 'rifle' : armed[i % armed.length];
       person.hold(this.guns.get(gun) ?? null, this.material);
       const { x, y, z } = agent.position();
-      person.root.position.set(x, this.nav.floor({ x, y, z }), z);
+      person.root.position.set(x, this.navigation.floor({ x, y, z }), z);
       this.scene.add(person.root);
       const health = lead ? 420 : 100;
       this.list.push({
@@ -101,7 +101,7 @@ export class Gunmen {
     g.down = 0;
     g.person.aim = 0;
     g.person.play(this.r.chance(0.5) ? 'fallA' : 'fallB', 1, 0.08);
-    this.nav.leave(g.agent);
+    this.navigation.leave(g.agent);
     return true;
   }
   /** Kicks whoever is closest, if anyone is in reach. @returns who that was */
@@ -116,7 +116,7 @@ export class Gunmen {
   }
   clear() {
     for (const g of this.list) {
-      if (g.down < 0) this.nav.leave(g.agent);
+      if (g.down < 0) this.navigation.leave(g.agent);
       g.person.dispose();
     }
     this.list.length = 0;
@@ -133,7 +133,7 @@ export class Gunmen {
     let best: Spot | null = null;
     let top = -Infinity;
     for (let i = 0; i < 7; i++) {
-      const q = this.nav.wander(p, g.plan === 'press' ? 11 : 8);
+      const q = this.navigation.wander(p, g.plan === 'press' ? 11 : 8);
       if (!q) continue;
       const d = mark.position.distanceTo(q);
       const open = this.ballistics.showing(new Vector3(q.x, q.y + 1.2, q.z), mark).length > 1;
@@ -168,7 +168,7 @@ export class Gunmen {
   private step(g: Gunman, dt: number, mark: Mark) {
     const p = g.agent.position();
     const { root } = g.person;
-    root.position.set(p.x, damp(root.position.y, this.nav.floor(p), 14, dt), p.z);
+    root.position.set(p.x, damp(root.position.y, this.navigation.floor(p), 14, dt), p.z);
     const sees = mark.alive && this.sees(g, mark);
     g.seen = sees ? g.seen + dt : Math.max(0, g.seen - dt);
     g.think -= dt;

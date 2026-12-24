@@ -216,7 +216,7 @@ test('people stand on the ground, also on steep streets', async ({ page, play })
       for (let i = 0; i < 120; i++) game.tick(1 / 30);
       for (const w of game.crowd.walks) {
         const p = w.person.root.position;
-        const above = p.y - game.nav.floor(p);
+        const above = p.y - game.navigation.floor(p);
         people += 1;
         if (Math.abs(above) > 0.12) found.push(`${above.toFixed(2)} m at ${p.x.toFixed()}, ${p.z.toFixed()}`);
       }

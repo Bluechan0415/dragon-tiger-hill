@@ -15,7 +15,7 @@ import { KICK } from '../../logic/arms';
 import { clamp, damp, wrapPi } from '../../logic/math';
 import type { Stretch } from '../../logic/network';
 import { STEP } from '../../world/layout';
-import type { Navigation } from '../navigation/navigation-facade';
+import type { NavigationFacade } from '../navigation/navigation-facade';
 import type { Ballistics, Shot } from './ballistics';
 
 export interface Force {
@@ -63,7 +63,7 @@ export class Police {
     private readonly vehicleRegistry: VehicleRegistry,
     private readonly ballistics: Ballistics,
     private readonly flyweights: ReadonlyMap<string, CharacterFlyweight>,
-    private readonly nav: Navigation,
+    private readonly navigation: NavigationFacade,
     private readonly sidearm: Firearm | null,
     private readonly material: Material,
   ) {}
@@ -86,13 +86,13 @@ export class Police {
     const a = this.r.range(0, 6.28);
     const d = this.r.range(24, 40);
     const near = { x: p.x + Math.sin(a) * d, y: p.y, z: p.z + Math.cos(a) * d };
-    const at = this.nav.stand(near);
+    const at = this.navigation.stand(near);
     const flyweight = this.flyweights.get(this.r.pick(['guard1', 'guard2']));
-    if (!flyweight || !at || !this.nav.reaches(at, p)) return;
-    const agent = this.nav.enter(at, 5.9, 0.36);
+    if (!flyweight || !at || !this.navigation.reaches(at, p)) return;
+    const agent = this.navigation.enter(at, 5.9, 0.36);
     if (!agent) return;
     const person = new Person(flyweight);
-    person.root.position.set(at.x, this.nav.floor(at), at.z);
+    person.root.position.set(at.x, this.navigation.floor(at), at.z);
     this.scene.add(person.root);
     this.guards.push({
       person,
@@ -155,7 +155,7 @@ export class Police {
     }
     const p = player.position;
     const at = g.agent.position();
-    root.position.set(at.x, damp(root.position.y, this.nav.floor(at), 14, dt), at.z);
+    root.position.set(at.x, damp(root.position.y, this.navigation.floor(at), 14, dt), at.z);
     const [dx, dz] = [p.x - at.x, p.z - at.z];
     const d = Math.hypot(dx, dz);
     g.sees = active && this.sight(at.x, at.y + 1.6, at.z, p, 48);
@@ -171,7 +171,7 @@ export class Police {
         else {
           // spread out and search around the last place you were seen
           g.replan = this.r.range(1.2, 2.6);
-          const spot = this.nav.wander(this.known, this.lost < 3 ? 2 : 16);
+          const spot = this.navigation.wander(this.known, this.lost < 3 ? 2 : 16);
           if (spot) g.agent.requestMoveTarget(spot);
         }
       } else if (!active || close) g.agent.resetMoveTarget();
@@ -299,7 +299,7 @@ export class Police {
       const g = this.guards[i];
       const d = g.person.root.position.distanceTo(p);
       if (d > 85 || (this.guards.length > force.foot && d > 30)) {
-        this.nav.leave(g.agent);
+        this.navigation.leave(g.agent);
         g.person.dispose();
         this.guards.splice(i, 1);
       }
@@ -320,7 +320,7 @@ export class Police {
   }
   clear() {
     for (const g of this.guards) {
-      this.nav.leave(g.agent);
+      this.navigation.leave(g.agent);
       g.person.dispose();
     }
     for (const u of this.units) this.vehicleRegistry.remove(u.car);

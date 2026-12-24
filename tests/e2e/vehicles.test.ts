@@ -226,7 +226,7 @@ test("a rider's feet stay off the road in the hardest turn", async ({ page, play
       for (const name of ['toeL', 'toeR'] as const) {
         const toe = game.player.person.bones.get(name);
         const at = toe?.getWorldPosition(scooter.position.clone());
-        if (at) least = Math.min(least, at.y - game.nav.floor({ x: at.x, y: at.y + 0.3, z: at.z }));
+        if (at) least = Math.min(least, at.y - game.navigation.floor({ x: at.x, y: at.y + 0.3, z: at.z }));
       }
     }
     return { least, most };

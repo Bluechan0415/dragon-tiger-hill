@@ -147,8 +147,8 @@ test('a crew that finds no room is not counted as beaten', async ({ page, play }
   await play.skipScenes();
   const { before, after } = await page.evaluate(() => {
     const { game, flow } = window;
-    const enter = game.nav.enter.bind(game.nav);
-    game.nav.enter = () => null;
+    const enter = game.navigation.enter.bind(game.navigation);
+    game.navigation.enter = () => null;
     game.director.start(4);
     const run = (n: number) => {
       for (let i = 0; i < n; i++) {
@@ -158,7 +158,7 @@ test('a crew that finds no room is not counted as beaten', async ({ page, play }
       return { step: game.director.run?.step, crew: game.gunmen.standing.length };
     };
     const none = run(30);
-    game.nav.enter = enter;
+    game.navigation.enter = enter;
     return { before: none, after: run(10) };
   });
   expect(before).toEqual({ step: 0, crew: 0 });
