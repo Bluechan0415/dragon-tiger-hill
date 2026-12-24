@@ -67,3 +67,20 @@ test('a tap shorter than a frame fires, and an empty hand can still swap', async
   await play.run(0.1);
   await expect(fire).toBeVisible();
 });
+
+test('a mouse that slides off the fire key and lets go stops firing', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  await page.evaluate(() => {
+    window.game.combat.give('smg', 90);
+  });
+  await play.run(0.3);
+  await page.getByRole('button', { name: '開槍' }).hover();
+  await page.mouse.down();
+  await play.run(0.3);
+  await page.mouse.move(420, 200);
+  await page.mouse.up();
+  const { loaded } = await play.run(0.1);
+  expect((await play.run(1)).loaded).toBe(loaded);
+});

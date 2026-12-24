@@ -149,7 +149,10 @@ export class InputAdapter {
     });
     const lift = (e: PointerEvent) => {
       if (e.pointerId === this.drag) this.drag = null;
-      if (e.pointerType === 'mouse') this.mouse.fire = this.mouse.aim = false;
+      if (e.pointerType !== 'mouse') return;
+      this.mouse.fire = this.mouse.aim = false;
+      // unlike a finger, a mouse can slide off a key on the screen, which then never hears it lift
+      touch.held.clear();
     };
     window.addEventListener('pointerup', lift);
     window.addEventListener('pointercancel', lift);
