@@ -1,14 +1,16 @@
 /** Carriageways, kerbs, retaining walls, the flyover, lamps, crossings — all swept from the survey. */
 import { CylinderGeometry, Matrix4 } from 'three/webgpu';
 
-import type { Kit, Style, V3, V4 } from '../core/geometry/geometry-builder';
-import { hex } from '../core/geometry/geometry-builder';
-import { rng } from '../core/rng';
-import { banks } from '../logic/banks';
-import { clearance } from '../logic/footprint';
-import { FOOTPRINTS, type Footprint } from './city';
-import { barrier, railing, solid, triFan, triQuad } from './colliders';
-import type { Road } from './layout';
+import type { Kit, Style, V3, V4 } from '../../core/geometry/geometry-builder';
+import { hex } from '../../core/geometry/geometry-builder';
+import { rng } from '../../core/rng';
+import { banks } from '../../logic/banks';
+import { clearance } from '../../logic/footprint';
+import { addLight } from '../atmosphere/lightmap';
+import { FOOTPRINTS, type Footprint } from '../buildings/city';
+import { signUV } from '../buildings/signs';
+import { barrier, railing, solid, triFan, triQuad } from '../colliders';
+import type { Road } from '../layout';
 import {
   EDGE,
   groundY,
@@ -22,9 +24,7 @@ import {
   roadsNear,
   terrainY,
   verge,
-} from './layout';
-import { addLight } from './lightmap';
-import { signUV } from './signs';
+} from '../layout';
 
 const at = (r: Road, i: number, o: number, y = 0): V3 => [r.x[i] - r.tz[i] * o, r.y[i] + y, r.z[i] + r.tx[i] * o];
 const other = (r: Road, x: number, z: number, pad: number, higherOnly = false, walks = false) =>

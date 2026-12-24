@@ -35,7 +35,7 @@ const missing = zod.strictObject({
 const place = missing.extend({
   /** `from` is a spot to stand and look at the place, for `--shots`. */
   game: zod.strictObject({ x: zod.number(), z: zod.number(), from: zod.tuple([zod.number(), zod.number()]) }),
-  /** File and symbol that build it, as `src/world/campus.ts#battery`. */
+  /** File and symbol that build it, as `src/world/buildings/campus.ts#battery`. */
   source: zod.string().regex(/^src\/.+\.ts#\w+$/),
 });
 const control = zod.strictObject({

@@ -4,8 +4,8 @@
  */
 import { m } from '../i18n';
 import type { Mission, Text } from '../logic/mission-machine';
-import { SPOTS } from '../world/campus';
-import { CAFE } from '../world/city';
+import { SPOTS } from '../world/buildings/campus';
+import { CAFE } from '../world/buildings/city';
 
 export interface Line {
   who: keyof typeof CAST;

@@ -47,9 +47,9 @@ import { dress } from '../../core/rendering/dress';
 import { U } from '../../core/rendering/shared-uniforms';
 import type { Surf } from '../../core/rendering/textures';
 import { foliageAtlas, noiseTexture, surfaces } from '../../core/rendering/textures';
+import { glowTex, heightTex, openness, sparkTex, wetness } from '../atmosphere/lightmap';
+import { signAtlas } from '../buildings/signs';
 import { BOUNDS, SIZE } from '../layout';
-import { glowTex, heightTex, openness, sparkTex, wetness } from '../lightmap';
-import { signAtlas } from '../signs';
 
 export interface MatOptions {
   reflectSamples: number;

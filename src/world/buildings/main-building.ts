@@ -5,7 +5,9 @@
  */
 import { ExtrudeGeometry, Shape, Vector2 } from 'three/webgpu';
 
-import { hex, type Kit } from '../core/geometry/geometry-builder';
+import { hex, type Kit } from '../../core/geometry/geometry-builder';
+import { addLight } from '../atmosphere/lightmap';
+import { solid } from '../colliders';
 import {
   arcade,
   balustrade,
@@ -21,8 +23,6 @@ import {
   STONE,
   turret,
 } from './arch';
-import { solid } from './colliders';
-import { addLight } from './lightmap';
 import { signUV } from './signs';
 
 const G = 5.6;

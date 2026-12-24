@@ -21,12 +21,12 @@ import {
   ClampToEdgeWrapping,
 } from 'three/webgpu';
 
-import type { Geo } from '../core/geometry/geometry-builder';
-import { context2d } from '../core/rendering/canvas';
-import { U } from '../core/rendering/shared-uniforms';
-import { cover, HEADROOM, lay } from '../logic/shelter';
-import type { Footprint } from './city';
-import { BOUNDS, HEIGHTS, HNX, HNZ, SIZE } from './layout';
+import type { Geo } from '../../core/geometry/geometry-builder';
+import { context2d } from '../../core/rendering/canvas';
+import { U } from '../../core/rendering/shared-uniforms';
+import { cover, HEADROOM, lay } from '../../logic/shelter';
+import type { Footprint } from '../buildings/city';
+import { BOUNDS, HEIGHTS, HNX, HNZ, SIZE } from '../layout';
 
 const G = 1024,
   S = 2048;

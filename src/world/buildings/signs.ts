@@ -1,5 +1,5 @@
 /** Every shop sign, street plate and road legend in the game, painted onto one atlas. All businesses are invented. */
-import { canvas } from '../core/rendering/textures';
+import { canvas } from '../../core/rendering/textures';
 
 export interface SignDef {
   zh: string;

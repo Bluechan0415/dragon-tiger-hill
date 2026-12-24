@@ -26,13 +26,13 @@ import {
   Vector3,
 } from 'three/webgpu';
 
-import trees from '../assets/trees.json';
-import { bytes } from '../core/geometry/baked';
-import { Geo, hex, type RGB, STILL, type V4 } from '../core/geometry/geometry-builder';
-import { dissolving } from '../core/rendering/detail';
-import { rng } from '../core/rng';
-import { FOOTPRINTS, isFree } from './city';
-import { BOUNDS, groundY, PADS, road, roadsNear, terrainY, verge } from './layout';
+import trees from '../../assets/trees.json';
+import { bytes } from '../../core/geometry/baked';
+import { Geo, hex, type RGB, STILL, type V4 } from '../../core/geometry/geometry-builder';
+import { dissolving } from '../../core/rendering/detail';
+import { rng } from '../../core/rng';
+import { FOOTPRINTS, isFree } from '../buildings/city';
+import { BOUNDS, groundY, PADS, road, roadsNear, terrainY, verge } from '../layout';
 
 type Part = (typeof trees)['banyan']['wood'];
 type Species = 'banyan' | 'street' | 'forest' | 'shrub' | 'palm';

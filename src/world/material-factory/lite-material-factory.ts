@@ -60,10 +60,10 @@ import { grade } from '../../core/rendering/grade';
 import { PANES, paneTexture } from '../../core/rendering/panes';
 import { U } from '../../core/rendering/shared-uniforms';
 import { foliageAtlas, noiseTexture, surfaces } from '../../core/rendering/textures';
+import { glowTex, heightTex, openness, sparkTex, wetness } from '../atmosphere/lightmap';
+import { castShadows, type Lamps } from '../atmosphere/shadows';
+import { signAtlas } from '../buildings/signs';
 import { BOUNDS, SIZE, terrainY } from '../layout';
-import { glowTex, heightTex, openness, sparkTex, wetness } from '../lightmap';
-import { castShadows, type Lamps } from '../shadows';
-import { signAtlas } from '../signs';
 
 const mapUV = (xz: Nd) => vec2(xz.x.sub(BOUNDS.minX).div(SIZE.x), xz.y.sub(BOUNDS.minZ).div(SIZE.z));
 /** Sky colour in a direction, with the powers unrolled into multiplications. */

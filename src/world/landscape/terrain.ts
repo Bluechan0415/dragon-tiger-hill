@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, Group, type Material, Mesh } from 'three/webgpu';
 
-import { BOUNDS, HEIGHTS, HNX, HNZ, SIZE } from './layout';
+import { BOUNDS, HEIGHTS, HNX, HNZ, SIZE } from '../layout';
 
 const px = (i: number) => BOUNDS.minX + (i / (HNX - 1)) * SIZE.x;
 const pz = (j: number) => BOUNDS.minZ + (j / (HNZ - 1)) * SIZE.z;

@@ -3,7 +3,7 @@ import { onRoad } from '../actors/vehicles/road-network';
 import { context2d } from '../core/rendering/canvas';
 import type { Game } from '../game/game';
 import { m, nameOf } from '../i18n';
-import { FOOTPRINTS } from '../world/city';
+import { FOOTPRINTS } from '../world/buildings/city';
 import { BOUNDS, PADS, PLACES, ROADS, SIZE } from '../world/layout';
 import { useGame } from './context';
 

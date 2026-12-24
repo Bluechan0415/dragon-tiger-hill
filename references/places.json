@@ -326,7 +326,7 @@
         "z": 3,
         "from": [60, -40]
       },
-      "source": "src/world/main-building.ts#mainBuilding"
+      "source": "src/world/buildings/main-building.ts#mainBuilding"
     },
     {
       "id": "loke-yew-hall",
@@ -377,7 +377,7 @@
         "z": 10,
         "from": [98, -20]
       },
-      "source": "src/world/main-building.ts#mainBuilding"
+      "source": "src/world/buildings/main-building.ts#mainBuilding"
     },
     {
       "id": "courtyards",
@@ -428,7 +428,7 @@
         "z": 6,
         "from": [78.7, 14]
       },
-      "source": "src/world/main-building.ts#courtyard"
+      "source": "src/world/buildings/main-building.ts#courtyard"
     },
     {
       "id": "hung-hing-ying",
@@ -479,7 +479,7 @@
         "z": 6,
         "from": [156, 6]
       },
-      "source": "src/world/campus.ts#hungHingYing"
+      "source": "src/world/buildings/campus.ts#hungHingYing"
     },
     {
       "id": "fung-ping-shan",
@@ -530,7 +530,7 @@
         "z": -57,
         "from": [228, -86]
       },
-      "source": "src/world/campus.ts#museum"
+      "source": "src/world/buildings/campus.ts#museum"
     },
     {
       "id": "main-library",
@@ -569,7 +569,7 @@
         "z": 0,
         "from": [30, 45]
       },
-      "source": "src/world/campus.ts#modernBlocks"
+      "source": "src/world/buildings/campus.ts#modernBlocks"
     },
     {
       "id": "sun-yat-sen-steps",
@@ -608,7 +608,7 @@
         "z": 66,
         "from": [8, 44]
       },
-      "source": "src/world/campus.ts#streetAndPond"
+      "source": "src/world/buildings/campus.ts#streetAndPond"
     },
     {
       "id": "lily-pond",
@@ -647,7 +647,7 @@
         "z": 100,
         "from": [-2, 86]
       },
-      "source": "src/world/campus.ts#streetAndPond"
+      "source": "src/world/buildings/campus.ts#streetAndPond"
     },
     {
       "id": "university-street",
@@ -686,7 +686,7 @@
         "z": 41,
         "from": [10, 41]
       },
-      "source": "src/world/campus.ts#streetAndPond"
+      "source": "src/world/buildings/campus.ts#streetAndPond"
     },
     {
       "id": "haking-wong",
@@ -777,7 +777,7 @@
         "z": 98,
         "from": [-213, 45]
       },
-      "source": "src/world/campus.ts#centennial"
+      "source": "src/world/buildings/campus.ts#centennial"
     },
     {
       "id": "hku-station",
@@ -840,7 +840,7 @@
         "z": -26,
         "from": [-62, -10]
       },
-      "source": "src/world/campus.ts#station"
+      "source": "src/world/buildings/campus.ts#station"
     },
     {
       "id": "sai-ying-pun-station",
@@ -868,7 +868,7 @@
         "z": -176,
         "from": [312, -191]
       },
-      "source": "src/world/campus.ts#buildCampus"
+      "source": "src/world/buildings/campus.ts#buildCampus"
     },
     {
       "id": "east-gate",
@@ -1691,7 +1691,7 @@
         "z": -334,
         "from": [-30, -327]
       },
-      "source": "src/world/campus.ts#pier"
+      "source": "src/world/buildings/campus.ts#pier"
     },
     {
       "id": "victoria-harbour",
@@ -1730,7 +1730,7 @@
         "z": -520,
         "from": [0, -326]
       },
-      "source": "src/world/harbour.ts#Harbour"
+      "source": "src/world/landscape/harbour.ts#Harbour"
     },
     {
       "id": "shek-tong-tsui",
@@ -1769,7 +1769,7 @@
         "z": -220,
         "from": [-300, -191]
       },
-      "source": "src/world/city.ts#buildCity"
+      "source": "src/world/buildings/city.ts#buildCity"
     },
     {
       "id": "sai-ying-pun",
@@ -1820,7 +1820,7 @@
         "z": -200,
         "from": [170, -191]
       },
-      "source": "src/world/city.ts#buildCity"
+      "source": "src/world/buildings/city.ts#buildCity"
     },
     {
       "id": "pinewood-battery",
@@ -1905,7 +1905,7 @@
         "z": 370,
         "from": [186, 350]
       },
-      "source": "src/world/campus.ts#battery"
+      "source": "src/world/buildings/campus.ts#battery"
     },
     {
       "id": "boundary-stone",
@@ -1933,7 +1933,7 @@
         "z": 384,
         "from": [199, 377]
       },
-      "source": "src/world/campus.ts#battery"
+      "source": "src/world/buildings/campus.ts#battery"
     },
     {
       "id": "lung-fu-shan",
