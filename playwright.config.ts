@@ -54,6 +54,8 @@ export default defineConfig({
       use: {
         ...devices['Desktop Firefox'],
         viewport: { width: 960, height: 540 },
+        // headless Firefox on Linux has no WebGL (Mozilla bug 1375585), so CI gives it a window on a virtual screen
+        headless: !(process.platform === 'linux' && process.env['CI']),
         launchOptions: {
           firefoxUserPrefs: {
             'webgl.force-enabled': true,

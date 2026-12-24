@@ -88,7 +88,8 @@ jobs:
         with: { browser: 'true' }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: page, path: dist }
-      - run: bun run test:e2e --shard "$PART/8"
+      # Firefox opens a window here, as headless it cannot draw with WebGL on Linux
+      - run: xvfb-run -a bun run test:e2e --shard "$PART/8"
         env: { PART: '${{ matrix.part }}', COVERAGE: '1' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: 'v8-${{ matrix.part }}', path: reports/v8, if-no-files-found: ignore }
