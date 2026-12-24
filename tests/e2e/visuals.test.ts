@@ -315,3 +315,28 @@ for (const tier of TIERS) {
     expect(wet).toBeLessThan(fair / 3);
   });
 }
+
+test('lamps on a wet night do not burn the walls out, high', async ({ page, play }) => {
+  await roam(page, play, 'high');
+  const shares = await page.evaluate(async () => {
+    const { game } = window;
+    /** Share of the picture that is all but white, at a spot on a stormy evening. */
+    const bright = async (x: number, y: number, z: number, heading: number) => {
+      game.world.sky.minutes = 20 * 60;
+      game.director.forecast = 0.7;
+      game.world.sky.storm = 0.7;
+      game.player.teleport(x, y, z, heading);
+      game.rig.snap(game.player.position, heading);
+      for (let i = 0; i < 60; i++) game.tick(1 / 30);
+      const data = await window.snap();
+      let white = 0;
+      for (let i = 0; i < data.length; i += 4)
+        if (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2] > 225) white += 4;
+      return white / data.length;
+    };
+    // the Main Building entrance, and the white wall beside Bonham Road
+    return [await bright(98, 55.3, -40, 0), await bright(120, 48, -48, 1.57)];
+  });
+  expect(shares[0]).toBeLessThan(0.04);
+  expect(shares[1]).toBeLessThan(0.025);
+});

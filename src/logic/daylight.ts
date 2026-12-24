@@ -109,7 +109,8 @@ export function daylight(altitude: number, storm: number): Daylight {
     keyIntensity: lerp(a.keyIntensity, b.keyIntensity, t) * lerp(1, 0.08, cover),
     ambient: lerp(a.ambient, b.ambient, t) * lerp(1, 0.72, cloud),
     night: Math.max(night, cloud * 0.72),
-    exposure: lerp(a.exposure, b.exposure, t) * lerp(1, 1.1, cloud),
+    // a dark day is opened up a little; lamps at night are not, or they burn out
+    exposure: lerp(a.exposure, b.exposure, t) * lerp(1, 1.1, cloud * (1 - night)),
   };
 }
 

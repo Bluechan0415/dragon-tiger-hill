@@ -71,11 +71,20 @@ const cityGlow = Fn(([wp, n, floorBias]: [Nd, Nd, Num]) => {
   const q = mapUV(wp.xz.add(n.xz.mul(2.2)));
   const g = texture(heightTex, mapUV(wp.xz)).r;
   const h = max(wp.y.sub(g), 0).mul(floorBias);
-  return texture(glowTex, q)
+  const pool = texture(glowTex, q)
     .rgb.mul(exp(h.negate().div(9)))
     .mul(mix(1.0, 0.7, n.y.max(0)))
     .mul(U.night)
-    .mul(6);
+    .mul(6)
+    .toVar();
+  // where many lamps overlap the pools add up to more than a white wall can show, so they level off below 2
+  const over = max(max(pool.r, max(pool.g, pool.b)).sub(1), 0).toVar();
+  return pool.mul(
+    over
+      .mul(2)
+      .add(1)
+      .div(over.add(1).mul(over.add(1))),
+  );
 });
 
 /** Wet-street neon: march the reflected ray through plausible lamp heights and read the emitter map. */
