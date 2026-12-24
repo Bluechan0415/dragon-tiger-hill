@@ -3,10 +3,6 @@ import { expect, type Play, test } from './play';
 
 /** The forecourt: open, level ground with nobody's story in the way. */
 const ready = async (play: Play) => {
-  // these tests write to the input directly, so the browser has no reason to take hold of the real mouse
-  await play.page.addInitScript(() => {
-    Element.prototype.requestPointerLock = () => Promise.reject(new Error('This test leaves the mouse alone'));
-  });
   await play.open();
   await play.start();
   await play.skipScenes();

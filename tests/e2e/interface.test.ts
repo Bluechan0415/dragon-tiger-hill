@@ -1,7 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 
-import { expect, type Play, test } from './play';
+import { expect, inOrder, type Play, test } from './play';
 
 const audit = async (page: Page) => {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag22aa']).analyze();
@@ -14,9 +14,6 @@ const press = async (page: Page, play: Play, key: string) => {
   await page.keyboard.up(key);
   await play.run(0.1);
 };
-/** One page can only show one tab at a time, so these steps run strictly one after another. */
-const inOrder = <T>(items: readonly T[], step: (item: T) => Promise<void>) =>
-  items.reduce((before, item) => before.then(() => step(item)), Promise.resolve());
 
 test('title, dialogue and pause menu are accessible, in Cantonese', async ({ page, play }) => {
   await play.open();

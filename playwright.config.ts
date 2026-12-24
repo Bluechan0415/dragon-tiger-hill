@@ -42,7 +42,7 @@ export default defineConfig({
     },
     {
       name: 'phone',
-      testMatch: /touch/u,
+      testMatch: /touch|accessibility/u,
       use: { ...devices['Pixel 7 landscape'], viewport: { width: 844, height: 390 } },
     },
   ],

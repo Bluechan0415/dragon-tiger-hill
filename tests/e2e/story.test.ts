@@ -89,24 +89,7 @@ test('the finale offers its choice and reaches an ending', async ({ page, play }
   await play.open();
   await play.start();
   await play.skipScenes();
-  await play.chapter(4);
-  await page.evaluate(() => {
-    const { director } = window.game;
-    director.signal({ type: 'felled', left: 0 });
-    director.signal({ type: 'entered', vehicle: 'coupe' });
-  });
-  await play.skipScenes();
-  await page.evaluate(() => {
-    const { director, player } = window.game;
-    if (director.target) player.teleport(director.target.x + 3, director.target.y + 0.3, director.target.z + 3);
-  });
-  await play.run(0.3);
-  await play.skipScenes();
-  await page.evaluate(() => {
-    for (const g of window.game.gunmen.standing) window.game.gunmen.wound(g, 999);
-  });
-  await play.run(2);
-  await play.skipScenes();
+  await play.reachChoice();
   await page.getByRole('button', { name: '交畀何督察' }).click();
   await play.skipScenes();
   await expect(page.getByRole('heading', { name: '控方證人' })).toBeVisible();

@@ -4,10 +4,6 @@ import type { Page } from '@playwright/test';
 import { expect, type Play, test } from './play';
 
 async function begin(play: Play) {
-  // on Windows even a headless browser traps the real cursor, and losing it to another test pauses the game
-  await play.page.addInitScript(() => {
-    Element.prototype.requestPointerLock = () => Promise.reject(new Error('These tests leave the mouse alone'));
-  });
   await play.open();
   await play.start();
   await play.skipScenes();

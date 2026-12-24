@@ -1,6 +1,10 @@
 /** Steps the game by hand, so tests run at the same speed on any machine. */
 import { expect, type Page, test as base } from '@playwright/test';
 
+/** One page can only show one screen at a time, so these steps run strictly one after another. */
+export const inOrder = <T>(items: readonly T[], step: (item: T) => Promise<void>) =>
+  items.reduce((before, item) => before.then(() => step(item)), Promise.resolve());
+
 export class Play {
   constructor(readonly page: Page) {}
 
@@ -36,10 +40,37 @@ export class Play {
       }
     });
   }
+  /** Chooses the language before the page opens. */
+  speak(locale: 'yue-HK' | 'en-HK') {
+    return this.page.addInitScript((l) => {
+      localStorage.setItem('dragon-tiger-hill', JSON.stringify({ state: { settings: { locale: l } }, version: 0 }));
+    }, locale);
+  }
   async chapter(index: number) {
     await this.page.evaluate((i) => {
       window.game.director.start(i);
     }, index);
+    await this.skipScenes();
+  }
+  /** Rushes through the last chapter to the question at the end of it. */
+  async reachChoice() {
+    await this.chapter(4);
+    await this.page.evaluate(() => {
+      const { director } = window.game;
+      director.signal({ type: 'felled', left: 0 });
+      director.signal({ type: 'entered', vehicle: 'coupe' });
+    });
+    await this.skipScenes();
+    await this.page.evaluate(() => {
+      const { director, player } = window.game;
+      if (director.target) player.teleport(director.target.x + 3, director.target.y + 0.3, director.target.z + 3);
+    });
+    await this.run(0.3);
+    await this.skipScenes();
+    await this.page.evaluate(() => {
+      for (const g of window.game.gunmen.standing) window.game.gunmen.wound(g, 999);
+    });
+    await this.run(2);
     await this.skipScenes();
   }
 }
