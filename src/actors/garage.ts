@@ -58,6 +58,7 @@ export class Garage {
 
   /** Physics-step update: `inputs` holds whoever is actively driving. */
   step(dt: number, wet: number, inputs: ReadonlyMap<Vehicle, Controls>) {
+    for (const v of this.all) v.remember();
     for (const v of this.all) if (v.simulated) v.drive(inputs.get(v) ?? IDLE, wet, dt);
     // anything about to be struck by a simulated vehicle leaves its rails first, so impacts carry real mass
     for (const a of inputs.keys())
@@ -82,11 +83,14 @@ export class Garage {
     );
   }
 
-  /** `share` is how much of the usual viewing distance is left when the machine cannot keep up. */
-  sync(dt: number, eye: Vector3, share = 1) {
+  /**
+   * `share` is how much of the usual viewing distance is left when the machine cannot keep up, and `part` how far to show
+   * everything between the last two physics steps.
+   */
+  sync(dt: number, eye: Vector3, share = 1, part = 1) {
     let slot = 0;
     for (const v of this.all) {
-      v.sync(dt);
+      v.sync(dt, part);
       const from = v.position.distanceTo(eye) / share;
       v.mesh.geometry = from > 40 ? v.model.far : v.model.geometry;
       v.mesh.visible = from < 420;

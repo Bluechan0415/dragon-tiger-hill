@@ -80,6 +80,8 @@ export class Player {
 
   teleport(x: number, y: number, z: number, heading = this.heading) {
     this.position.set(x, y + 0.05, z);
+    this.from.copy(this.position);
+    this.to.copy(this.position);
     this.velocity.set(0, 0, 0);
     this.heading = heading;
     this.mode = 'foot';
@@ -141,7 +143,8 @@ export class Player {
     const m = this.kcc.computedMovement();
     const p = this.body.translation();
     this.body.setTranslation({ x: p.x + m.x, y: p.y + m.y, z: p.z + m.z });
-    this.position.set(p.x + m.x, p.y + m.y - HALF - RADIUS - 0.03, p.z + m.z);
+    this.from.copy(this.to);
+    this.to.set(p.x + m.x, p.y + m.y - HALF - RADIUS - 0.03, p.z + m.z);
     const was = this.grounded;
     this.grounded = this.kcc.computedGrounded() && this.velocity.y <= 0.5;
     this.air = this.grounded ? 0 : this.air + dt;
@@ -158,6 +161,13 @@ export class Player {
     }
     return 0;
   }
+
+  /** Shows the body part of the way between the last two physics steps, so it moves on every frame of a fast screen. */
+  settle(part: number) {
+    if (!this.vehicle) this.position.lerpVectors(this.from, this.to, part);
+  }
+  private readonly from = new Vector3();
+  private readonly to = new Vector3();
 
   private fly(dt: number, intent: Intent, yaw: number, w: Weather) {
     const steer = intent.x;

@@ -110,6 +110,7 @@ export class Vehicle {
       true,
     );
     if (simulated) this.attachWheels();
+    this.remember();
     this.sync();
   }
 
@@ -204,6 +205,7 @@ export class Vehicle {
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     this.lastSpeed = 0;
+    this.remember();
     this.sync();
   }
 
@@ -215,11 +217,19 @@ export class Vehicle {
     this.speed = speed;
   }
 
-  /** Reads the physics state back into the scene. */
-  sync(dt = 0) {
-    const [p, q] = [this.body.translation(), this.body.rotation()];
-    this.position.set(p.x, p.y, p.z);
-    this.rotation.set(q.x, q.y, q.z, q.w);
+  /** Notes where it stands. Call before every physics step. */
+  remember() {
+    this.before.position.copy(this.body.translation());
+    this.before.rotation.copy(this.body.rotation());
+    this.rotation.copy(this.before.rotation);
+    this.forward.set(0, 0, 1).applyQuaternion(this.rotation);
+  }
+  private readonly before = { position: new Vector3(), rotation: new Quaternion() };
+
+  /** Reads the physics state back into the scene. `part` is how far to show it between the last two physics steps. */
+  sync(dt = 0, part = 1) {
+    this.position.lerpVectors(this.before.position, this.position.copy(this.body.translation()), part);
+    this.rotation.copy(this.before.rotation).slerp(flat.copy(this.body.rotation()), part);
     this.forward.set(0, 0, 1).applyQuaternion(this.rotation);
     this.mesh.position.copy(this.position);
     this.mesh.quaternion.copy(this.rotation);

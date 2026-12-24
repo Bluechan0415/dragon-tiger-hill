@@ -322,7 +322,7 @@ export class Game {
   }
 
   /** Runs `draw` on the game clock, at most `hz` times a second, until the returned function is called. */
-  onDisplay(draw: () => void, hz = 60) {
+  onDisplay(draw: () => void, hz = Infinity) {
     const display = { draw, every: 1 / hz, wait: 0 };
     this.displays.add(display);
     return () => {
@@ -499,7 +499,9 @@ export class Game {
       this.physics.step();
       this.accumulator -= FIXED;
     }
-    this.garage.sync(dt, this.camera.position, this.gfx.reach);
+    const part = this.accumulator / FIXED;
+    this.garage.sync(dt, this.camera.position, this.gfx.reach, part);
+    if (step) this.player.settle(part);
   }
 
   private play(dt: number, intent: Intent) {
@@ -951,7 +953,7 @@ export class Game {
     const farm = SPOTS.farm;
     const inside =
       this.player.position.y > 100 && Math.hypot(this.player.position.x - farm.x, this.player.position.z - farm.z) < 26;
-    this.effects.hue.lerp(inside ? GROW_LAMP : PLAIN, 0.06);
+    this.effects.hue.lerp(inside ? GROW_LAMP : PLAIN, 1 - Math.exp(-3.7 * dt));
     this.effects.light(this.player.position, this.camera.position, this.player.vehicle === null);
     for (const e of this.extras) if (e.root.position.distanceToSquared(this.camera.position) < 8000) e.update(dt);
     if (phase() === 'title' || phase() === 'loading') this.garage.sync(0, this.camera.position, this.gfx.reach);

@@ -160,7 +160,7 @@ function Ammunition() {
   );
 }
 
-/** The sights. Moved straight from the game clock, because React has no business re-rendering sixty times a second. */
+/** The sights. Moved straight from the game clock, because React has no business re-rendering on every frame. */
 const track = (game: Game) => (el: HTMLDivElement) => {
   const mark = el.querySelector('[data-hit]');
   return game.onDisplay(() => {
