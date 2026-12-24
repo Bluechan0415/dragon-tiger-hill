@@ -263,9 +263,12 @@ for (const kind of ['scooter', 'taxi'] as const)
     await play.open();
     await play.start();
     await play.skipScenes();
-    const metres = await page.evaluate((k) => {
-      const { game } = window;
-      const v = game.vehicleRegistry.spawn(k, 0, 12.5, -187, Math.PI / 2, true);
+    const { metres, knock } = await page.evaluate((k) => {
+      const { game, streets } = window;
+      game.traffic.update = () => undefined;
+      for (const c of game.vehicleRegistry.all.toReversed()) game.vehicleRegistry.remove(c);
+      const at = streets.onRoad('CRW', 60, 3);
+      const v = game.vehicleRegistry.spawn(k, at.x, at.y + 0.3, at.z, Math.PI / 2, true);
       game.player.board(v);
       const read = game.input.read.bind(game.input);
       let jump = false;
@@ -276,9 +279,15 @@ for (const kind of ['scooter', 'taxi'] as const)
       for (let i = 0; i < 600 && v.speed < 14; i++) game.tick(1 / 60);
       const from = v.position.clone();
       jump = true;
-      for (let i = 0; i < 600 && Math.abs(v.speed) > 0.5; i++) game.tick(1 / 60);
-      return v.position.distanceTo(from);
+      let most = 0;
+      for (let i = 0; i < 600 && Math.abs(v.speed) > 0.5; i++) {
+        game.tick(1 / 60);
+        most = Math.max(most, v.impact);
+      }
+      return { metres: v.position.distanceTo(from), knock: most };
     }, kind);
+    // the brakes did it, not something in the way
+    expect(knock).toBeLessThan(1.5);
     expect(metres).toBeGreaterThan(5);
     expect(metres).toBeLessThan(25);
   });
