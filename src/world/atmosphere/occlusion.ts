@@ -1,44 +1,43 @@
-import type { Cover } from '../../logic/shelter';
+/** What the town keeps the light from: how much sky a spot sees, and how far a lamp shines before it meets a wall. */
+import { above, type Cover } from '../../logic/shelter';
 
-const circle = (n: number) =>
+/** Evenly spaced directions around a spot, as steps of one metre in x and z. */
+const compass = (n: number) =>
   Array.from({ length: n }, (_, i) => {
-    const a = (2 * Math.PI * i) / n;
-    return [Math.cos(a), Math.sin(a)] as const;
+    const angle = (2 * Math.PI * i) / n;
+    return [Math.cos(angle), Math.sin(angle)] as const;
   });
-const skyline = circle(12);
-const distances = [1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 8, 10, 13, 16, 21, 27, 34, 55];
-const rays = circle(112);
+const HORIZON = compass(12);
+const RAYS = compass(112);
+/** How far out to look for the skyline, in metres. Something close by hides more sky than the same thing far away. */
+const REACHES = [1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 8, 10, 13, 16, 21, 27, 34, 55];
 
-function top(c: Cover, x: number, z: number) {
-  const i = Math.floor((x - c.minX) / c.cell),
-    j = Math.floor((z - c.minZ) / c.cell);
-  return i < 0 || i >= c.wide || j < 0 || j >= c.deep ? -Infinity : c.top[j * c.wide + i];
-}
-
-/** Fraction of diffuse light lost to the skyline, integrating sin²(elevation) around the horizon.
- * Sample the drawn town including station roofs, covered walkways and the flyovers. */
+/**
+ * Share of the light of the sky that the skyline takes away, which is sin² of its elevation, averaged around the horizon.
+ * The cover is the town as drawn, so station roofs, covered walkways and flyovers count too.
+ */
 export function skyMask(c: Cover, x: number, y: number, z: number) {
   let sum = 0;
-  for (const [u, v] of skyline) {
-    let steepest = 0;
-    for (const d of distances) steepest = Math.max(steepest, (top(c, x + u * d, z + v * d) - y - 1) / d);
-    sum += (steepest * steepest) / (1 + steepest * steepest);
+  for (const [dx, dz] of HORIZON) {
+    let slope = 0;
+    for (const d of REACHES) slope = Math.max(slope, (above(c, x + dx * d, z + dz * d) - y - 1) / d);
+    sum += slope ** 2 / (1 + slope ** 2);
   }
-  return sum / skyline.length;
+  return sum / HORIZON.length;
 }
 
-/** Trace the lamp pool out to the first obstruction in each direction.
- * Under a deck, don't mistake the deck overhead for a wall all around the lamp. */
+/** The edge of a lamp's pool of light, traced out to the first obstruction in each direction, relative to the lamp. */
 export function lampOutline(c: Cover, x: number, y: number, z: number, radius: number) {
-  const ceiling = top(c, x, z);
-  return rays.map(([u, v]) => {
-    let d = c.cell * 2;
-    for (; d < radius; d += c.cell) {
-      const h = top(c, x + u * d, z + v * d);
-      if (ceiling > y + 1 && h > y && h <= ceiling + 0.5) continue;
-      if (h > y) break;
+  const ceiling = above(c, x, z);
+  // a lamp below a deck has that deck on all sides, and it is not a wall
+  const underDeck = ceiling > y + 1;
+  return RAYS.map(([dx, dz]) => {
+    let reach = c.cell * 2;
+    for (; reach < radius; reach += c.cell) {
+      const top = above(c, x + dx * reach, z + dz * reach);
+      if (top > y && !(underDeck && top <= ceiling + 0.5)) break;
     }
-    const length = Math.min(radius, d);
-    return [u * length, v * length] as const;
+    reach = Math.min(radius, reach);
+    return [dx * reach, dz * reach] as const;
   });
 }

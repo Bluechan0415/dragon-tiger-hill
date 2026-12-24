@@ -46,8 +46,10 @@ export function lay(c: Cover, p: ArrayLike<number>, index: ArrayLike<number>) {
   }
 }
 
-const above = (c: Cover, x: number, z: number) => {
-  const [col, row] = [Math.floor((x - c.minX) / c.cell), Math.floor((z - c.minZ) / c.cell)];
+/** Height of whatever is on top of a spot. The skyline asks this millions of times, so it makes no arrays. */
+export const above = (c: Cover, x: number, z: number) => {
+  const col = Math.floor((x - c.minX) / c.cell);
+  const row = Math.floor((z - c.minZ) / c.cell);
   return col < 0 || row < 0 || col >= c.wide || row >= c.deep ? OPEN : c.top[row * c.wide + col];
 };
 /** How much rain reaches a spot, from 0 under a roof to 1 in the open, and something between at the edge of one. */
