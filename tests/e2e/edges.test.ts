@@ -280,3 +280,64 @@ test('the umbrella needs a long drop, and keeps coming down against a road closu
   expect(seen.out).toBeGreaterThan(462);
   expect(seen.dropped).toBeGreaterThan(2.5);
 });
+
+test('Space takes you over a pavement railing, however you come at it', async ({ page, play }) => {
+  await begin(play);
+  const failed = await page.evaluate(() => {
+    const { game, streets } = window;
+    const { player } = game;
+    game.traffic.update = () => undefined;
+    let glided = false;
+    const ticks = (n: number) => {
+      for (let i = 0; i < n; i++) {
+        game.tick(1 / 30);
+        glided ||= player.mode === 'glide';
+      }
+    };
+    // the keys themselves, through the game's own listeners, then time passes
+    const hold = (code: string, down: boolean, n = 0) => {
+      window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true }));
+      ticks(n);
+    };
+    const press = () => {
+      hold('Space', true, 1);
+      hold('Space', false);
+    };
+    const out: string[] = [];
+    for (const [road, edgeAt] of [
+      ['QRW', 5.8],
+      ['CRW', 8.3],
+    ] as const)
+      for (const side of [1, -1])
+        for (const [how, back, keys, presses] of [
+          ['without Space', 0.9, ['KeyW'], 0],
+          ['standing against it', 0.5, [], 1],
+          ['pressed twice', 0.5, [], 2],
+          ['walking', 0.9, ['KeyW'], 2],
+          ['running', 2.2, ['KeyW', 'ShiftLeft'], 2],
+          ['after a hop from too far off', 2, ['KeyW'], 2],
+        ] as const) {
+          // from the carriageway towards the pavement, or the other way about
+          const [mid, edge] = [streets.onRoad(road, 70, 0), streets.onRoad(road, 70, side * edgeAt)];
+          const heading = Math.atan2(edge.x - mid.x, edge.z - mid.z) + (side > 0 ? 0 : Math.PI);
+          const [dx, dz] = [Math.sin(heading), Math.cos(heading)];
+          player.teleport(edge.x - dx * back, edge.y + 0.4, edge.z - dz * back, heading);
+          game.rig.snap(player.position, heading);
+          ticks(20);
+          glided = false;
+          for (const key of keys) hold(key, true);
+          if (keys.length > 0) ticks(2);
+          if (presses > 0) press();
+          ticks(7);
+          if (presses > 1) press();
+          ticks(30);
+          for (const key of keys) hold(key, false);
+          const over = (player.position.x - edge.x) * dx + (player.position.z - edge.z) * dz;
+          // without Space the rail has to stop you, or nothing here is being tested
+          if ((presses ? over < 0.2 : over > 0) || glided)
+            out.push(`${road} ${side} ${how}: ${over.toFixed(2)} m, glided ${glided}`);
+        }
+    return out;
+  });
+  expect(failed).toEqual([]);
+});

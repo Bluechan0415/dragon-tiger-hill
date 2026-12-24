@@ -10,10 +10,17 @@ const SOLID = GROUP.world | GROUP.prop;
 const DOWN = { x: 0, y: -1, z: 0 };
 
 /** Where the feet come down on the far side, or null if this is nothing to vault. */
-export function landing(world: World, feet: Vector3, heading: number, half: number, radius: number): Vector3 | null {
+export function landing(
+  world: World,
+  feet: Vector3,
+  heading: number,
+  half: number,
+  radius: number,
+  reach: number,
+): Vector3 | null {
   const way = new Vector3(Math.sin(heading), 0, Math.cos(heading));
   const knee = { x: feet.x, y: feet.y + 0.5, z: feet.z };
-  const met = world.castRayAndGetNormal(new Ray(knee, way), 1.1, true, undefined, groups(EVERYTHING, SOLID));
+  const met = world.castRayAndGetNormal(new Ray(knee, way), reach, true, undefined, groups(EVERYTHING, SOLID));
   // a wall or a rail stands upright, unlike a slope, and is not round like a post
   if (!met || Math.abs(met.normal.y) > 0.3) return null;
   const { type } = met.collider.shape;

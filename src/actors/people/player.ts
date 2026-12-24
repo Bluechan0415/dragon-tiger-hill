@@ -144,14 +144,8 @@ export class Player {
       this.velocity.z = damp(this.velocity.z, vz, grip, dt);
       if (amount > 0.05 && this.turned <= 0) this.heading += wrapPi(aim - this.heading) * Math.min(1, dt * 11);
       this.velocity.y = this.grounded ? -2 : this.velocity.y - 19 * dt;
+      if (intent.pressed.jump && this.busy <= 0 && this.climb(amount > 0.05 ? aim : this.heading)) return 0;
       if (this.grounded && intent.pressed.jump && this.busy <= 0) {
-        const to = landing(this.world, this.to, amount > 0.05 ? aim : this.heading, HALF, RADIUS);
-        if (to) {
-          this.heading = Math.atan2(to.x - this.to.x, to.z - this.to.z);
-          this.vaulting = { from: this.to.clone(), to, done: 0 };
-          this.vault(dt);
-          return 0;
-        }
         this.velocity.y = 7.1;
         this.grounded = false;
         this.air = 0.05;
@@ -200,6 +194,23 @@ export class Player {
   private high() {
     const feet = { x: this.to.x, y: this.to.y + 0.2, z: this.to.z };
     return castWorld(this.world, feet, { x: 0, y: -1, z: 0 }, DROP, GROUP.world | GROUP.prop) === null;
+  }
+  /** Starts over a railing or low wall ahead: from the ground, or from a hop that has not cleared it. */
+  private climb(heading: number) {
+    const { x, y, z } = this.to;
+    const under = this.grounded
+      ? 0.2
+      : castWorld(this.world, { x, y: y + 0.2, z }, { x: 0, y: -1, z: 0 }, DROP, GROUP.world | GROUP.prop);
+    if (under === null) return false;
+    // a runner jumps from further off
+    const reach = Math.max(1.1, Math.hypot(this.velocity.x, this.velocity.z) * 0.35);
+    const feet = new Vector3(x, y + 0.2 - under, z);
+    const to = landing(this.world, feet, heading, HALF, RADIUS, reach);
+    if (!to) return false;
+    this.heading = Math.atan2(to.x - x, to.z - z);
+    this.vaulting = { from: this.to.clone(), to, done: 0 };
+    this.vault(0);
+    return true;
   }
   /** Carries the body over, past whatever is in between. */
   private vault(dt: number) {
