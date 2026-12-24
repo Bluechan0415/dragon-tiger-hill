@@ -306,14 +306,14 @@ export class Game {
   /** Begins (or continues) play from the title screen. */
   async begin() {
     await this.sound.start();
-    const { settings, save } = useStore.getState();
     // a double click asks twice
     if (phase() !== 'title') return;
+    const { settings, save } = useStore.getState();
     this.sound.levels(settings.music, settings.effects);
     state.set(Vitals, { health: 100, arrest: 0, cash: save.cash });
     this.combat.arms = UNARMED;
-    for (const gun of save.guns) this.combat.give(gun, GUNS[gun].magazine * 4);
     for (const t of this.tigers) t.mesh.visible = !save.tigers.includes(t.index);
+    for (const gun of save.guns) this.combat.give(gun, GUNS[gun].magazine * 4);
     const start = Math.min(save.chapter, 5);
     if (start >= 1 && start < 5) {
       const at = this.director.doorstep(start);
@@ -493,11 +493,11 @@ export class Game {
     );
   }
 
-  private simulate(dt: number, step?: (h: number) => void) {
-    this.accumulator = Math.min(this.accumulator + dt, FIXED * 6);
   /** A press of jump that no physics step has seen yet. On a fast screen most frames have none. */
   private leap = false;
 
+  private simulate(dt: number, step?: (h: number) => void) {
+    this.accumulator = Math.min(this.accumulator + dt, FIXED * 6);
     while (this.accumulator >= FIXED) {
       step?.(FIXED);
       this.garage.step(FIXED, U.wet.value, this.inputs);
@@ -764,27 +764,27 @@ export class Game {
           .setY(v.position.y + 0.25),
         0.9,
       );
+    // read this late, so that the crimes above count
+    const heat = state.get(HeatState);
+    if (!heat) return;
     const force = forceFor(heat.points);
     const seen = this.police.update(dt, player, force, this.inputs);
     const cooled = cool(heat, dt, seen);
     const storm = stormFor(cooled.points, this.director.forecast);
     state.set(HeatState, { ...cooled, storm });
-    // read this late, so that the crimes above count
-    const heat = state.get(HeatState);
-    if (!heat) return;
     const held = arrest(vit.arrest, dt, {
       distance: heat.points > 0 ? this.police.nearest : Infinity,
       speed: player.speed,
       riding: v !== null,
     });
     const drowned = player.position.y < -1.2;
+    // explosions and bullets have already been taken off the stored value
+    health -= vit.health - (state.get(Vitals)?.health ?? vit.health);
     if (health < 100 && this.unhurt > 5) health = Math.min(100, health + dt * 9);
     U.hurt.value = damp(U.hurt.value, clamp((60 - health) / 60) + held * 0.4, 5, dt);
     state.set(Vitals, { health: Math.max(0, health), arrest: held });
     if (held >= 1) this.fall('nicked');
     else if (health <= 0 || drowned) this.fall('wiped');
-    // explosions and bullets have already been taken off the stored value
-    health -= vit.health - (state.get(Vitals)?.health ?? vit.health);
   }
 
   private fall(how: 'nicked' | 'wiped') {
@@ -812,9 +812,9 @@ export class Game {
   }
 
   private interact(intent: Intent) {
-    const { player, director } = this;
     // on the way somewhere already, perhaps back to a checkpoint
     if (this.afterFade) return;
+    const { player, director } = this;
     const p = player.position;
     let prompt = blank;
     if (player.vehicle) {
@@ -1078,6 +1078,7 @@ export class Game {
       loaded: this.combat.arms.held ? (this.combat.arms.loaded[this.combat.arms.held] ?? 0) : 0,
       health: state.get(Vitals)?.health ?? 0,
       level: this.lift,
+      heat: state.get(HeatState)?.points ?? 0,
       x: this.player.position.x,
       y: this.player.position.y,
       z: this.player.position.z,
@@ -1085,7 +1086,6 @@ export class Game {
       mode: this.player.mode,
       mission: this.director.mission?.id ?? null,
       step: this.director.run?.step ?? -1,
-      heat: state.get(HeatState)?.points ?? 0,
     };
   }
 }
