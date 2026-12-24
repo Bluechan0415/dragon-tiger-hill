@@ -113,12 +113,12 @@ test('a scooter gets back onto a pavement, and keeps both tyres on a hill', asyn
   await play.skipScenes();
   const { across, worst } = await page.evaluate(() => {
     const { game } = window;
-    const { garage, nav, player } = game;
-    const scooter = garage.spawn('scooter', -36, 11.6, -207.5, Math.PI / 2, true);
+    const { vehicleRegistry, navigation, player } = game;
+    const scooter = vehicleRegistry.spawn('scooter', -36, 11.6, -207.5, Math.PI / 2, true);
     player.board(scooter);
-    const step = garage.step.bind(garage);
+    const step = vehicleRegistry.step.bind(vehicleRegistry);
     const hands = { throttle: 0, steer: 0, handbrake: true };
-    garage.step = (dt, wet) => {
+    vehicleRegistry.step = (dt, wet) => {
       step(dt, wet, new Map([[scooter, hands]]));
     };
     const run = (frames: number) => {
@@ -139,7 +139,7 @@ test('a scooter gets back onto a pavement, and keeps both tyres on a hill', asyn
       for (const w of scooter.model.wheels) {
         const sole = scooter.position.clone().set(w.x, scooter.sole, w.z);
         sole.applyQuaternion(scooter.rotation).add(scooter.position);
-        most = Math.max(most, Math.abs(sole.y - nav.floor(sole)));
+        most = Math.max(most, Math.abs(sole.y - navigation.floor(sole)));
       }
     }
     return { across: x, worst: most };
