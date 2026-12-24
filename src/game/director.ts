@@ -74,7 +74,7 @@ export class Director {
   target: { x: number; y: number; z: number } | null = null;
   quarry: Runner | null = null;
   /** How you stand with the van: whether you are against it, how fast you were closing, and seconds since. */
-  private readonly contact = { touching: false, closing: 0, since: 9 };
+  private readonly contact = { touching: false, closing: 0, since: 9, held: 0 };
   props = new Map<string, Vehicle>();
   private queue: string[] = [];
   private spoken = -1;
@@ -371,6 +371,9 @@ export class Director {
       this.quarry.update(dt, inputs, away);
       this.target = v.position;
       this.s.effects.hover(v.position, 3.4);
+      // boxed in, or stood over until the driver gives up: nobody need get hurt
+      this.contact.held = Math.abs(v.speed) < 1.2 && away < 6 ? this.contact.held + dt : 0;
+      if (this.contact.held > 4) this.signal({ type: 'hit', amount: 100 });
       if (away > 260) this.signal({ type: 'fail', reason: 'van' });
       else if (v.position.y < -2) this.signal({ type: 'hit', amount: 100 });
     }

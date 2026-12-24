@@ -245,3 +245,33 @@ test('a few solid rams stop the van, and bring no trouble', async ({ play }) => 
   });
   expect(got).toEqual({ stopped: true, heat: 0 });
 });
+
+test('the van can be taken without a scratch, by holding it still', async ({ play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  await play.chapter(1);
+  await play.page.evaluate(() => {
+    window.game.director.signal({ type: 'entered', vehicle: 'any' });
+  });
+  await play.skipScenes();
+  const got = await play.page.evaluate(() => {
+    const { game } = window;
+    const { director, player } = game;
+    const { quarry } = director;
+    if (!quarry) return null;
+    const van = quarry.car;
+    const drive = quarry.update.bind(quarry);
+    quarry.update = (dt, inputs, gap) => {
+      drive(dt, inputs, gap);
+      inputs.set(van, { throttle: 0, steer: 0, handbrake: true });
+    };
+    const { x, y, z } = van.position;
+    player.teleport(x + Math.cos(van.heading) * 2.5, y + 0.3, z - Math.sin(van.heading) * 2.5);
+    for (let i = 0; i < 90; i++) game.tick(1 / 30);
+    const early = director.quarry !== null;
+    for (let i = 0; i < 90; i++) game.tick(1 / 30);
+    return { early, stopped: director.quarry === null };
+  });
+  expect(got).toEqual({ early: true, stopped: true });
+});
