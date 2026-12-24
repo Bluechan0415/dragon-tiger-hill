@@ -132,7 +132,7 @@ export class Sky {
   private readonly probe = new Scene();
   private readonly pmrem: PMREMGenerator;
   private lastBake = { minutes: -99, storm: -9 };
-  private envTarget: { texture: Texture; dispose(): void } | null = null;
+  private envTarget: ReturnType<PMREMGenerator['fromScene']> | null = null;
   private readonly dir = new Vector3();
   readonly shadows: Shadows;
   readonly sun: DirectionalLight;
@@ -201,8 +201,6 @@ export class Sky {
     U.sunPower.value = this.sun.intensity;
     U.ambient.value = day.ambient;
     this.shadows.update(focus, this.dir);
-    // the sharp map has moved, and with it the place where the wide one takes over
-    if (this.sun.shadow.needsUpdate) refreshScenery();
     if (this.q.lite) return;
     if (
       force ||
@@ -214,10 +212,9 @@ export class Sky {
 
   private bake() {
     this.lastBake = { minutes: this.minutes, storm: this.storm };
-    const next = this.pmrem.fromScene(this.probe, 0.02, 1, 100);
-    this.scene.environment = next.texture;
-    this.envTarget?.dispose();
-    this.envTarget = next;
+    // into the same texture: a new one would have every material that reads the sky compiled again
+    this.envTarget = this.pmrem.fromScene(this.probe, 0.02, 1, 100, { renderTarget: this.envTarget });
+    this.scene.environment = this.envTarget.texture;
     refreshScenery();
   }
 }

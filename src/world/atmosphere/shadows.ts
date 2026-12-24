@@ -5,7 +5,7 @@
  * player or the sun has moved on, so distance costs next to nothing. The third holds people and vehicles and is drawn
  * every frame.
  */
-import { cross, float, Fn, If, mix, positionWorld, shadow, smoothstep, uniform } from 'three/tsl';
+import { cross, float, Fn, If, mix, positionWorld, renderGroup, shadow, smoothstep, uniform } from 'three/tsl';
 import { type DirectionalLight, Vector3 } from 'three/webgpu';
 
 import { FINE, MOVING, STILL } from '../../core/geometry/geometry-builder';
@@ -21,8 +21,9 @@ export interface Lamps {
 const WIDE = 260;
 const NEARBY = 26;
 
-const centre = uniform(new Vector3());
-const close = uniform(1);
+// shared by everything drawn, so that moving the sharp map needs no scenery to be worked out again
+const centre = uniform(new Vector3()).setGroup(renderGroup);
+const close = uniform(1).setGroup(renderGroup);
 
 /**
  * How much of the sun or moon reaches a spot, 0 to 1. With `soft` maps, which cost many reads each, a pixel skips the maps
