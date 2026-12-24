@@ -66,6 +66,8 @@ export interface Field {
   /** Tells the story that a vehicle was hit. */
   struck(v: Vehicle, amount: number): void;
   hurt(amount: number): void;
+  /** A grenade has left your hand. */
+  threw(): void;
 }
 type Foe = { kind: 'gunman'; who: Gunman } | { kind: 'guard'; who: Guard } | { kind: 'bystander'; who: Walk };
 type Meeting =
@@ -208,6 +210,7 @@ export class Combat {
     const { player, camera } = this.f;
     const shoulder = player.position.clone().setY(player.position.y + 1.5);
     this.fire.throw(shoulder, camera.getWorldDirection(new Vector3()));
+    this.f.threw();
     this.f.audio.cue('rack', 0.8);
     player.act('kick', 0.4);
   }
@@ -247,6 +250,7 @@ export class Combat {
     if (gun === 'grenade') {
       this.f.audio.cue('rack', 0.8);
       this.fire.throw(from, at.clone().sub(from).normalize());
+      this.f.threw();
       return;
     }
     const [a, b] = SOUNDS[gun];

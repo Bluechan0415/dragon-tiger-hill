@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { collect, completion, FRESH, parseSave } from '../../src/logic/save';
+import { collect, completion, FRESH, parseSave, restock } from '../../src/logic/save';
 
 describe('saves', () => {
   it('round-trips', () => {
@@ -17,6 +17,13 @@ describe('saves', () => {
   });
   it('fills in collections missing from older saves', () => {
     expect(parseSave('{"version":2,"cash":5,"chapter":1}')).toEqual({ ...FRESH, cash: 5, chapter: 1 });
+  });
+  it('gives back the grenades you had left, and four to a save from before they were counted', () => {
+    const old = parseSave('{"version":2,"cash":5,"chapter":1,"guns":["pistol","grenade"]}');
+    expect(restock(old, 'grenade')).toBe(4);
+    expect(restock({ ...old, grenades: 0 }, 'grenade')).toBe(0);
+    expect(restock(parseSave(JSON.stringify({ ...old, grenades: 2 })), 'grenade')).toBe(2);
+    expect(restock(old, 'pistol')).toBeGreaterThan(4);
   });
   it.each([
     null,

@@ -1,7 +1,7 @@
 /** Versioned, validated save data. A corrupt or foreign save simply starts a new game. */
 import { z } from 'zod';
 
-import { ORDER } from './arms';
+import { type Gun, GUNS, ORDER } from './arms';
 
 const schema = z.object({
   version: z.literal(2),
@@ -10,10 +10,21 @@ const schema = z.object({
   tigers: z.array(z.int().min(0)).default([]),
   photos: z.array(z.string()).default([]),
   guns: z.array(z.enum(ORDER)).default([]),
+  // saves from before the count was kept go on getting four
+  grenades: z.int().min(0).default(4),
   ending: z.enum(['court', 'harbour']).nullable().default(null),
 });
 export type Save = z.infer<typeof schema>;
-export const FRESH: Save = { version: 2, cash: 120, chapter: 0, tigers: [], photos: [], guns: [], ending: null };
+export const FRESH: Save = {
+  version: 2,
+  cash: 120,
+  chapter: 0,
+  tigers: [],
+  photos: [],
+  guns: [],
+  grenades: 4,
+  ending: null,
+};
 
 export function parseSave(text: string | null): Save {
   if (text === null) return FRESH;
@@ -24,6 +35,8 @@ export function parseSave(text: string | null): Save {
     return FRESH;
   }
 }
+/** What a gun comes with when you carry on: a fresh supply, except that grenades are only what you had left. */
+export const restock = (s: Save, gun: Gun) => (gun === 'grenade' ? s.grenades : GUNS[gun].magazine * 4);
 /** Adds an item to a collection once. */
 export const collect = <T>(list: readonly T[], item: T): T[] => (list.includes(item) ? [...list] : [...list, item]);
 /** Completion percentage shown on the pause screen. */

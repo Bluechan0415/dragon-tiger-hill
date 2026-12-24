@@ -15,13 +15,13 @@ import { detectTier, type Quality, type Tier, TIERS } from '../core/rendering/qu
 import { Graphics } from '../core/rendering/renderer';
 import { U } from '../core/rendering/shared-uniforms';
 import { blank, gunName, m, nameOf } from '../i18n';
-import { dry, type Gun, GUNS, KICK, ORDER, steady, UNARMED } from '../logic/arms';
+import { dry, type Gun, GUNS, KICK, ORDER, rounds, steady, UNARMED } from '../logic/arms';
 import { DEADLY, meet } from '../logic/collision';
 import { clearance } from '../logic/footprint';
 import { arrest, cool, type Crime, forceFor, GRAB, heatLevel, offend, stormFor } from '../logic/heat';
 import { clamp, damp } from '../logic/math';
 import type { Stretch } from '../logic/network';
-import { collect } from '../logic/save';
+import { collect, restock } from '../logic/save';
 import { exposure } from '../logic/shelter';
 import { flow, phase } from '../state/flow-machine';
 import {
@@ -148,6 +148,9 @@ export class Game {
       hurt: (amount) => {
         this.harm(amount);
       },
+      threw: () => {
+        this.keepGuns();
+      },
     });
     this.businesses = new Businesses(world.mats['body'], {
       position: player.position,
@@ -160,8 +163,8 @@ export class Game {
         record({ cash: save.cash + amount });
         state.set(Vitals, { cash: save.cash + amount });
       },
-      give: (gun, rounds) => {
-        this.combat.give(gun, rounds);
+      give: (gun, count) => {
+        this.combat.give(gun, count);
         this.keepGuns();
       },
       heal: () => {
@@ -400,7 +403,7 @@ export class Game {
     state.set(Vitals, { health: 100, arrest: 0, cash: save.cash });
     this.combat.arms = UNARMED;
     for (const t of this.tigers) t.mesh.visible = !save.tigers.includes(t.index);
-    for (const gun of save.guns) this.combat.give(gun, GUNS[gun].magazine * 4);
+    for (const gun of save.guns) this.combat.give(gun, restock(save, gun));
     const start = Math.min(save.chapter, 5);
     if (start >= 1 && start < 5) {
       const at = this.director.doorstep(start);
@@ -862,7 +865,7 @@ export class Game {
   private spent = false;
   private keepGuns() {
     const own: Gun[] = ORDER.filter((x) => this.combat.arms.loaded[x] !== undefined);
-    useStore.getState().record({ guns: own });
+    useStore.getState().record({ guns: own, grenades: rounds(this.combat.arms, 'grenade') });
   }
   /** Chooses the music. */
   private score() {
