@@ -5,11 +5,13 @@
  *   bun run bench                                             the phone tier, at a phone's own resolution
  *   bun run bench --page old.html --tier medium --label before
  *   GPU=1 bun run bench --size 1707x1067 --dpr 1.5 --tier high --webgpu
+ *   GPU=1 bun run bench --browser chromium,firefox --runs 3
  */
 import { mkdir } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 
-import { HARDWARE, openGame, SPOTS } from './lib/game';
+import { BROWSER_OPTIONS, browsers, compare, type Numbers } from './lib/compare';
+import { type BrowserName, HARDWARE, openGame, software, SPOTS } from './lib/game';
 
 const { values } = parseArgs({
   options: {
@@ -22,86 +24,119 @@ const { values } = parseArgs({
     minutes: { type: 'string' },
     storm: { type: 'string' },
     webgpu: { type: 'boolean', default: false },
+    ...BROWSER_OPTIONS,
   },
 });
-const opened = performance.now();
-const game = await openGame({
-  page: values.page,
-  tier: values.tier,
-  size: values.size,
-  dpr: Number(values.dpr),
-  touch: values.size === '844x390',
-  webgpu: values.webgpu,
-});
-const loaded = (performance.now() - opened) / 1000;
-const chip = await game.page.evaluate(async () => {
-  const { backend } = window.game.gfx.renderer;
-  const gl = Reflect.get(backend, 'gl');
-  if (gl) return String(gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL));
-  const info = Reflect.get(backend, 'device')?.adapterInfo;
-  return `WebGPU ${info?.vendor} ${info?.architecture} ${info?.description}`;
-});
-process.stdout.write(`${chip}\nReady after ${loaded.toFixed(1)} s\n`);
-const names = values.spots.split(',');
-const rows = await Array.fromAsync(names, async (name) => {
-  await game.stand(
-    SPOTS[name] ?? SPOTS['street'],
-    values.minutes ? Number(values.minutes) : undefined,
-    values.storm ? Number(values.storm) : undefined,
-  );
-  const measured = await game.page.evaluate(
-    async (count) => {
-      const { game: g } = window;
-      const { renderer } = g.gfx;
-      const gl = Reflect.get(renderer.backend, 'gl');
-      const device = Reflect.get(renderer.backend, 'device');
-      // passes are drawn once per browser frame, and both waits return only when the chip has finished
-      const draw = async () => {
-        await new Promise((done) => {
-          requestAnimationFrame(done);
-        });
+const names = browsers(values.browser);
+async function run(browser: BrowserName) {
+  const opened = performance.now();
+  const game = await openGame({
+    browser,
+    page: values.page,
+    tier: values.tier,
+    size: values.size,
+    dpr: Number(values.dpr),
+    touch: values.size === '844x390',
+    webgpu: values.webgpu,
+  });
+  const loaded = (performance.now() - opened) / 1000;
+  const { chip, loaded: stages } = game;
+  process.stdout.write(`${browser}: ${chip}\nReady after ${loaded.toFixed(1)} s\n`);
+  if (software(chip)) process.stdout.write('A software renderer: these times compare builds, not graphics.\n');
+  const spots = values.spots.split(',');
+  const rows = await Array.fromAsync(spots, async (name) => {
+    await game.stand(
+      SPOTS[name] ?? SPOTS['street'],
+      values.minutes ? Number(values.minutes) : undefined,
+      values.storm ? Number(values.storm) : undefined,
+    );
+    const measured = await game.page.evaluate(
+      async (count) => {
+        const { game: g } = window;
+        const { renderer } = g.gfx;
+        const gl = Reflect.get(renderer.backend, 'gl');
+        const device = Reflect.get(renderer.backend, 'device');
+        // passes are drawn once per browser frame, and both waits return only when the chip has finished
+        const draw = async () => {
+          await new Promise((done) => {
+            requestAnimationFrame(done);
+          });
+          const t = performance.now();
+          g.gfx.render();
+          const cpu = performance.now() - t;
+          if (gl) {
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+          } else await device.queue.onSubmittedWorkDone();
+          return { cpu, all: performance.now() - t };
+        };
+        // a real chip needs a while to leave its idle clock
+        await Array.fromAsync({ length: count }, draw);
+        renderer.info.autoReset = false;
+        renderer.info.reset();
+        await draw();
+        const { drawCalls, triangles } = renderer.info.render;
+        renderer.info.autoReset = true;
+        const runs = await Array.fromAsync({ length: count }, draw);
+        const at = (key: 'cpu' | 'all', q: number) => {
+          const sorted = runs.map((r) => r[key]).toSorted((a, b) => a - b);
+          return Number(sorted.at(Math.floor((count - 1) * q))?.toFixed(1));
+        };
         const t = performance.now();
-        g.gfx.render();
-        const cpu = performance.now() - t;
-        if (gl) {
-          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-          gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-        } else await device.queue.onSubmittedWorkDone();
-        return { cpu, all: performance.now() - t };
-      };
-      // a real chip needs a while to leave its idle clock
-      await Array.fromAsync({ length: count }, draw);
-      renderer.info.autoReset = false;
-      renderer.info.reset();
-      await draw();
-      const { drawCalls, triangles } = renderer.info.render;
-      renderer.info.autoReset = true;
-      const runs = await Array.fromAsync({ length: count }, draw);
-      const middle = (key: 'cpu' | 'all') => runs.map((r) => r[key]).toSorted((p, q) => p - q)[Math.floor(count / 2)];
-      const t = performance.now();
-      for (let i = 0; i < 60; i++) g.tick(1 / 60);
-      const tick = (performance.now() - t) / 60;
-      const { width, height } = renderer.domElement;
-      return {
-        frame: Number(middle('all').toFixed(1)),
-        submit: Number(middle('cpu').toFixed(1)),
-        tick: Number(tick.toFixed(2)),
-        drawCalls,
-        triangles,
-        pixels: `${width}x${height}`,
-        megabytes: Math.round(renderer.info.memory.total / 1e6),
-      };
-    },
-    HARDWARE ? 60 : 3,
-  );
-  process.stdout.write(
-    `${name.padEnd(10)} ${measured.pixels} frame ${measured.frame} ms, submit ${measured.submit} ms, ` +
-      `tick ${measured.tick} ms, ${measured.drawCalls} draw calls, ${measured.triangles} triangles, ` +
-      `${measured.megabytes} MB\n`,
-  );
-  return { name, ...measured };
-});
-for (const c of new Set(game.complaints)) process.stderr.write(`${c}\n`);
-await game.close();
+        for (let i = 0; i < 60; i++) g.tick(1 / 60);
+        const tick = (performance.now() - t) / 60;
+        const { width, height } = renderer.domElement;
+        return {
+          frame: at('all', 0.5),
+          average: Number((runs.reduce((sum, r) => sum + r.all, 0) / count).toFixed(1)),
+          p95: at('all', 0.95),
+          p99: at('all', 0.99),
+          longest: at('all', 1),
+          submit: at('cpu', 0.5),
+          tick: Number(tick.toFixed(2)),
+          drawCalls,
+          triangles,
+          pixels: `${width}x${height}`,
+          megabytes: Math.round(renderer.info.memory.total / 1e6),
+        };
+      },
+      HARDWARE ? 60 : 3,
+    );
+    process.stdout.write(
+      `${name.padEnd(10)} ${measured.pixels} frame ${measured.frame} ms, submit ${measured.submit} ms, ` +
+        `tick ${measured.tick} ms, ${measured.drawCalls} draw calls, ${measured.triangles} triangles, ` +
+        `${measured.megabytes} MB\n`,
+    );
+    return { name, ...measured };
+  });
+  for (const c of new Set(game.complaints)) process.stderr.write(`${c}\n`);
+  const heap = await game.page.evaluate(() => Reflect.get(performance, 'memory')?.usedJSHeapSize);
+  await game.close();
+  return { chip, loaded, stages, heap, rows };
+}
+const reports: Awaited<ReturnType<typeof run>>[] = [];
+const numbers = async (browser: BrowserName): Promise<Numbers> => {
+  const report = await run(browser);
+  reports.push(report);
+  const { stages, heap, rows } = report;
+  return {
+    'title s': stages.title,
+    'play s': stages.play,
+    // Firefox does not tell a page how much memory it uses
+    ...(heap && { 'JS heap MB': heap / 1e6 }),
+    ...Object.fromEntries(
+      rows.flatMap(({ name, ...row }) =>
+        Object.entries(row).flatMap(([k, v]) => (typeof v === 'number' ? [[`${name} ${k}`, v] as const] : [])),
+      ),
+    ),
+  };
+};
+const table = await compare(names, Number(values.runs), numbers);
+if (new Set(reports.map((r) => r.chip.replace(/,? *D3D.*$/u, ''))).size > 1)
+  process.stdout.write('The browsers drew on different chips: see CHROME_ARGS in docs/performance.md.\n');
 await mkdir('reports/bench', { recursive: true });
-await Bun.write(`reports/bench/${values.label}.json`, JSON.stringify({ chip, loaded, rows }, null, 2));
+const [only] = reports;
+await Bun.write(
+  `reports/bench/${values.label}.json`,
+  JSON.stringify(reports.length === 1 ? only : { reports, table }, null, 2),
+);
