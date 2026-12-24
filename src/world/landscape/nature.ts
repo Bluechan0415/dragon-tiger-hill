@@ -30,7 +30,7 @@ import trees from '../../assets/trees.json';
 import { bytes } from '../../core/geometry/baked';
 import { Geo, hex, type RGB, STILL, type V4 } from '../../core/geometry/geometry-builder';
 import { dissolving } from '../../core/rendering/detail';
-import { refreshScenery, settle } from '../../core/rendering/still';
+import { settle } from '../../core/rendering/still';
 import { rng } from '../../core/rng';
 import { FOOTPRINTS, isFree } from '../buildings/city';
 import { posts } from '../colliders';
@@ -328,6 +328,7 @@ export class Grove {
     far.instanceCount = all.length;
     const cards = new Mesh(far, impostor(shots.texture));
     cards.frustumCulled = false;
+    settle(cards);
     this.group.add(cards);
     // a whole tree goes at once, by the distance of its trunk, exactly as its picture comes
     const away = varying(attribute('root', 'vec2').sub(cameraPosition.xz).length());
@@ -350,7 +351,6 @@ export class Grove {
       index.finish();
       this.species.push({ near, plants: plants[kind], index, reach: NEAR[kind] });
     }
-    settle(this.group);
   }
 
   update(eye: Vector3) {
@@ -369,7 +369,6 @@ export class Grove {
         mesh.instanceMatrix.needsUpdate = true;
       }
     }
-    refreshScenery();
   }
 }
 
