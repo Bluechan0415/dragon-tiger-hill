@@ -272,7 +272,7 @@ function centennial(k: Kit) {
     );
   // glazed learning commons linking the towers, with a roof garden
   k.box(fac([0.5, 0.52, 0.5], 0.95, 0.95, 1, 2, 5, 1.94, 4.6), -213, 58, 68, 128, 5, 8, 'tb');
-  solid(k, -213, 58, 68, 60, 5, 8);
+  solid(k, -213, 58, 68, 128, 5, 8);
   k.box(CONCRETE, -213, 63, 68, 130, 0.5, 11);
   k.box({ mat: 'terrain' }, -213, 63.4, 68, 126, 0.25, 8);
   for (let x = -270; x <= -156; x += 9.5) {

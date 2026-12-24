@@ -251,6 +251,7 @@ export function modern(k: Kit, o: ModernSpec) {
   k.box({ mat: 'terrain' }, 0, o.h + 0.6, 0, o.w - 1.4, 0.45, o.d - 1.4);
   k.box(CONCRETE, o.w * 0.2, o.h + 1, 0, o.w * 0.24, 3.4, o.d * 0.4);
   solid(k, 0, base, 0, o.w, o.h + 1 - base, o.d);
+  solid(k, o.w * 0.2, o.h + 1, 0, o.w * 0.24, 3.4, o.d * 0.4);
   const s: Style = { mat: 'prop', c: o.fin ?? hex('#d9d6cd'), a: [0.75, 0, 0, 0] };
   const [cw, ch] = o.cell;
   if (o.fins === 'h') for (let y = base + ch; y < o.h; y += ch) k.box(s, 0, y - 0.1, 0, o.w + 1.5, 0.14, o.d + 1.5);
