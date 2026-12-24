@@ -1,0 +1,2729 @@
+{
+  "map": {
+    "origin": {
+      "lat": 22.283674,
+      "lon": 114.137219
+    },
+    "scale": 1.756,
+    "rotation": 7.701,
+    "rms": 90.6,
+    "points": [
+      {
+        "name": "Hill Road and Des Voeux Road West",
+        "x": -205,
+        "z": -250,
+        "lat": 22.28683,
+        "lon": 114.13543,
+        "error": 99.4
+      },
+      {
+        "name": "Hill Road and Queen's Road West",
+        "x": -208,
+        "z": -194,
+        "lat": 22.2861,
+        "lon": 114.13523,
+        "error": 92
+      },
+      {
+        "name": "Water Street and Queen's Road West",
+        "x": -20,
+        "z": -194,
+        "lat": 22.2866,
+        "lon": 114.13905,
+        "error": 101.6
+      },
+      {
+        "name": "Water Street and Des Voeux Road West",
+        "x": -20,
+        "z": -250,
+        "lat": 22.28744,
+        "lon": 114.1388,
+        "error": 79.9
+      },
+      {
+        "name": "Western Street and Queen's Road West",
+        "x": 151,
+        "z": -192,
+        "lat": 22.287,
+        "lon": 114.14072,
+        "error": 50.3
+      },
+      {
+        "name": "Western Street and Des Voeux Road West",
+        "x": 150,
+        "z": -250,
+        "lat": 22.28797,
+        "lon": 114.14082,
+        "error": 52.9
+      },
+      {
+        "name": "Western Street and Third Street",
+        "x": 154,
+        "z": -145,
+        "lat": 22.28569,
+        "lon": 114.14074,
+        "error": 34.6
+      },
+      {
+        "name": "Western Street and Bonham Road",
+        "x": 158,
+        "z": -75,
+        "lat": 22.28425,
+        "lon": 114.14069,
+        "error": 40.4
+      },
+      {
+        "name": "Centre Street and Des Voeux Road West",
+        "x": 330,
+        "z": -250,
+        "lat": 22.28788,
+        "lon": 114.14233,
+        "error": 87.6
+      },
+      {
+        "name": "Centre Street and Queen's Road West",
+        "x": 330,
+        "z": -194,
+        "lat": 22.28693,
+        "lon": 114.1423,
+        "error": 80.3
+      },
+      {
+        "name": "Centre Street and Third Street",
+        "x": 331,
+        "z": -145,
+        "lat": 22.28565,
+        "lon": 114.14223,
+        "error": 59.7
+      },
+      {
+        "name": "Centre Street and Bonham Road",
+        "x": 330,
+        "z": -92,
+        "lat": 22.28457,
+        "lon": 114.1422,
+        "error": 48.5
+      },
+      {
+        "name": "Pokfield Road and Pok Fu Lam Road",
+        "x": -338,
+        "z": 62,
+        "lat": 22.28156,
+        "lon": 114.13199,
+        "error": 123.4
+      },
+      {
+        "name": "Main Building",
+        "x": 98,
+        "z": 3,
+        "lat": 22.28405,
+        "lon": 114.137858,
+        "error": 71.5
+      },
+      {
+        "name": "Pinewood Battery",
+        "x": 190,
+        "z": 370,
+        "lat": 22.27767,
+        "lon": 114.1362,
+        "error": 198.8
+      }
+    ],
+    "references": [
+      {
+        "page": "https://www.openstreetmap.org/#map=16/22.2833/114.1372",
+        "download": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A90%5D%3B(way%5B~%22%5E(building%7Chighway%7Crailway%7Cnatural%7Chistoric%7Cleisure%7Camenity%7Cman_made%7Cbarrier%7Cwaterway%7Clanduse)%24%22~%22.%22%5D(22.274%2C114.126%2C22.292%2C114.148)%3Bnode%5B~%22%5E(railway%7Cnatural%7Chistoric%7Camenity%7Ctourism)%24%22~%22.%22%5D(22.274%2C114.126%2C22.292%2C114.148)%3Brel%5Bbuilding%5D(22.274%2C114.126%2C22.292%2C114.148)%3B)%3Bout%20geom%3B",
+        "file": "openstreetmap.json",
+        "kind": "map",
+        "author": "OpenStreetMap contributors",
+        "licence": "ODbL 1.0",
+        "use": "Roads, steps, tram, coast, buildings with floors, and names, as Overpass JSON with geometry",
+        "used": false,
+        "checked": true
+      },
+      {
+        "page": "https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637211194312_35158",
+        "download": "https://portal.csdi.gov.hk/server/services/common/landsd_rcd_1637211194312_35158/MapServer/WFSServer?service=wfs&version=2.0.0&request=GetFeature&typenames=Building&outputFormat=GEOJSON&srsName=EPSG:4326&bbox=22.274,114.126,22.292,114.148,urn:ogc:def:crs:EPSG::4326",
+        "file": "government-buildings.geojson",
+        "kind": "map",
+        "author": "Lands Department, HKSAR",
+        "licence": "Data.gov.hk terms: free reuse with attribution",
+        "use": "Every building outline with base height, top height (metres above datum) and storeys, as GeoJSON",
+        "used": false,
+        "checked": true
+      },
+      {
+        "page": "https://portal.csdi.gov.hk/geoportal/?datasetId=devb_wb_rcd_1639040388709_10687",
+        "download": "https://portal.csdi.gov.hk/server/services/common/devb_wb_rcd_1639040388709_10687/MapServer/WFSServer?service=wfs&version=2.0.0&request=GetFeature&typenames=HBG_20260824_084515&outputFormat=GEOJSON&srsName=EPSG:4326&bbox=22.274,114.126,22.292,114.148,urn:ogc:def:crs:EPSG::4326",
+        "file": "historic-buildings.geojson",
+        "kind": "map",
+        "author": "Antiquities and Monuments Office, HKSAR",
+        "licence": "Data.gov.hk terms: free reuse with attribution",
+        "use": "Outlines and grades of historic buildings. The layer name holds a date and may change",
+        "used": false,
+        "checked": true
+      },
+      {
+        "page": "https://data.gov.hk/en-data/dataset/hk-landsd-openmap-5m-grid-dtm",
+        "download": "https://www.landsd.gov.hk/landsd_psi_data/SMO/data/Whole_HK_DTM_5m.zip",
+        "kind": "terrain",
+        "author": "Lands Department, HKSAR",
+        "licence": "Data.gov.hk terms: free reuse with attribution",
+        "use": "Ground height every 5 metres for all of Hong Kong, in the HK 1980 grid",
+        "used": false,
+        "checked": true,
+        "date": "2019"
+      },
+      {
+        "page": "https://commons.wikimedia.org/wiki/File:HKU_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_map_April_2019_SSG_01.jpg",
+        "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/HKU_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_map_April_2019_SSG_01.jpg/1920px-HKU_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_map_April_2019_SSG_01.jpg",
+        "kind": "plan",
+        "author": "Tvshinty Ma Konwg",
+        "licence": "CC BY-SA 4.0",
+        "date": "2019-04-20",
+        "side": "Campus plan on a board, 2019",
+        "use": "Names and order of the campus buildings, gates and roads",
+        "used": false,
+        "checked": true
+      },
+      {
+        "page": "https://commons.wikimedia.org/wiki/File:HKU_SYP_Sai_Ying_Pun_Pok_Fu_Lam_campus_map_sign_August_2021_SS2.jpg",
+        "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/44/HKU_SYP_Sai_Ying_Pun_Pok_Fu_Lam_campus_map_sign_August_2021_SS2.jpg/1920px-HKU_SYP_Sai_Ying_Pun_Pok_Fu_Lam_campus_map_sign_August_2021_SS2.jpg",
+        "kind": "plan",
+        "author": "Him Him Leonmans",
+        "licence": "CC BY-SA 4.0",
+        "date": "2021-08-22",
+        "side": "Campus plan on a board, 2021",
+        "use": "The same in colour, with the Centennial Campus",
+        "used": false,
+        "checked": true
+      },
+      {
+        "page": "https://3d.map.gov.hk/",
+        "download": null,
+        "kind": "map",
+        "author": "Lands Department, HKSAR",
+        "licence": "Data.gov.hk terms: free reuse with attribution",
+        "use": "3D models of buildings with photographed walls. Pick tiles on the page to download",
+        "used": false,
+        "checked": false
+      },
+      {
+        "page": "https://data.gov.hk/en-data/dataset/hk-landsd-openmap-true-digital-orthophoto",
+        "download": null,
+        "kind": "aerial",
+        "author": "Lands Department, HKSAR",
+        "licence": "Data.gov.hk terms: free reuse with attribution",
+        "use": "Orthophoto of the area. Tiles are chosen on the CSDI page",
+        "used": false,
+        "checked": false
+      },
+      {
+        "page": "https://data.gov.hk/en-data/dataset/hk-landsd-openmap-development-hkms-digital-b1k",
+        "download": null,
+        "kind": "map",
+        "author": "Lands Department, HKSAR",
+        "licence": "Data.gov.hk terms: free reuse with attribution",
+        "use": "iB1000 survey map with walls, slopes and steps. Ordered on the Hong Kong Map Service",
+        "used": false,
+        "checked": false
+      },
+      {
+        "page": "https://www.hkmaps.hk/",
+        "download": null,
+        "kind": "map",
+        "author": "hkmaps.hk and the map owners",
+        "licence": "See the page",
+        "use": "Old maps laid over the present one",
+        "used": false,
+        "checked": false
+      }
+    ]
+  },
+  "places": [
+    {
+      "id": "main-building",
+      "name": "Main Building",
+      "zh": "本部大樓",
+      "lat": 22.28405,
+      "lon": 114.137858,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Main_Building_HKU_20100926_03.JPG",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Main_Building_HKU_20100926_03.JPG/1920px-Main_Building_HKU_20100926_03.JPG",
+          "kind": "photo",
+          "author": "Ka-Fai,So",
+          "licence": "CC BY-SA 3.0",
+          "date": "2010-09-26",
+          "side": "Long arcaded front from its left end",
+          "use": "Number of bays, turrets, clock tower, roof line and the paved forecourt",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:20250906_Main_Building.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/20250906_Main_Building.jpg/1920px-20250906_Main_Building.jpg",
+          "kind": "photo",
+          "author": "Yumeto",
+          "licence": "CC BY-SA 4.0",
+          "date": "2025-09-06",
+          "side": "Arcaded front and one end pavilion",
+          "use": "Recent state of the front: colours, balustrades, palms, lamps",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Main_Building_of_the_University_of_Hong_Kong_and_clock_tower.JPG",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Main_Building_of_the_University_of_Hong_Kong_and_clock_tower.JPG/1920px-Main_Building_of_the_University_of_Hong_Kong_and_clock_tower.JPG",
+          "kind": "photo",
+          "author": "Adon3465",
+          "licence": "CC BY-SA 3.0",
+          "date": "2013-01-30",
+          "side": "Arcaded front with the clock tower",
+          "use": "Proportions of columns and floors",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:The_outside_of_The_University_of_Hong_Kong_Main_Building_at_a_view_of_elevation.JPG",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/The_outside_of_The_University_of_Hong_Kong_Main_Building_at_a_view_of_elevation.JPG/1920px-The_outside_of_The_University_of_Hong_Kong_Main_Building_at_a_view_of_elevation.JPG",
+          "kind": "photo",
+          "author": "Damaskam",
+          "licence": "CC BY-SA 3.0",
+          "date": "2013-09-22",
+          "side": "Middle entrance porch, close",
+          "use": "Gable, arms, rustication and arches of the porch",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Main_Building_of_the_University_of_Hong_Kong,_1912.png",
+          "download": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Main_Building_of_the_University_of_Hong_Kong%2C_1912.png/1280px-Main_Building_of_the_University_of_Hong_Kong%2C_1912.png",
+          "kind": "photo",
+          "author": "Unknown authorUnknown author",
+          "licence": "Public domain",
+          "date": "1912",
+          "side": "Whole building from below, 1912",
+          "use": "Original massing and its place on the hillside, before trees and towers",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HKU_PFL_campus_Loke_Yew_Hall_interior_corridor_tiles_flooring_pattern_Jan-2016.JPG",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/HKU_PFL_campus_Loke_Yew_Hall_interior_corridor_tiles_flooring_pattern_Jan-2016.JPG/1920px-HKU_PFL_campus_Loke_Yew_Hall_interior_corridor_tiles_flooring_pattern_Jan-2016.JPG",
+          "kind": "photo",
+          "author": "GSCLMenyaewh",
+          "licence": "CC BY-SA 4.0",
+          "date": "2016-01-10",
+          "side": "Corridor inside",
+          "use": "Floor tile pattern and corridor width",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": 98,
+        "z": 3,
+        "from": [60, -40]
+      },
+      "source": "src/world/main-building.ts#mainBuilding"
+    },
+    {
+      "id": "loke-yew-hall",
+      "name": "Loke Yew Hall",
+      "zh": "陸佑堂",
+      "lat": 22.28404,
+      "lon": 114.13786,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Main_Building_of_The_University_of_Hong_Kong_Entrance_view_2016.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Main_Building_of_The_University_of_Hong_Kong_Entrance_view_2016.jpg/1920px-Main_Building_of_The_University_of_Hong_Kong_Entrance_view_2016.jpg",
+          "kind": "photo",
+          "author": "Wpcpey",
+          "licence": "CC BY-SA 4.0",
+          "date": "2016-04-06",
+          "side": "Entrance hall, looking in",
+          "use": "The hall is up a wide staircase, which the game does not have",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:20250906_Loke_Yew_Hall.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/20250906_Loke_Yew_Hall.jpg/1920px-20250906_Loke_Yew_Hall.jpg",
+          "kind": "photo",
+          "author": "Yumeto",
+          "licence": "CC BY-SA 4.0",
+          "date": "2025-09-06",
+          "side": "Doors at the top of the staircase",
+          "use": "Door surround, balustrades and ceiling",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HKU_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Pok_Fu_Lam_Road_%E8%96%84%E6%89%B6%E6%9E%97%E6%A0%A1%E5%9C%92_Pokfulam_compus_Loke_Yew_Hall_Main_Building_August_2022_Px3_16.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/HKU_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Pok_Fu_Lam_Road_%E8%96%84%E6%89%B6%E6%9E%97%E6%A0%A1%E5%9C%92_Pokfulam_compus_Loke_Yew_Hall_Main_Building_August_2022_Px3_16.jpg/1920px-HKU_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Pok_Fu_Lam_Road_%E8%96%84%E6%89%B6%E6%9E%97%E6%A0%A1%E5%9C%92_Pokfulam_compus_Loke_Yew_Hall_Main_Building_August_2022_Px3_16.jpg",
+          "kind": "photo",
+          "author": "Boeng Wengka Bor Shum",
+          "licence": "CC BY-SA 4.0",
+          "date": "2022-08-22",
+          "side": "Staircase seen from outside the entrance",
+          "use": "Entrance arch and the line of the stairs",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": 98,
+        "z": 10,
+        "from": [98, -20]
+      },
+      "source": "src/world/main-building.ts#mainBuilding"
+    },
+    {
+      "id": "courtyards",
+      "name": "Main Building courtyards",
+      "zh": "本部大樓庭院",
+      "lat": 22.28404,
+      "lon": 114.1377,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Coutyard_of_the_University_of_Hong_Kong_MainBuilding.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Coutyard_of_the_University_of_Hong_Kong_MainBuilding.jpg/1920px-Coutyard_of_the_University_of_Hong_Kong_MainBuilding.jpg",
+          "kind": "photo",
+          "author": "Adon3465",
+          "licence": "CC BY-SA 3.0",
+          "date": "2013-01-30",
+          "side": "Court with the round pool",
+          "use": "Colonnade, brick wall with round windows, paving",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:The_inside_of_The_University_of_Hong_Kong_Main_Building_with_a_pool.JPG",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/The_inside_of_The_University_of_Hong_Kong_Main_Building_with_a_pool.JPG/1920px-The_inside_of_The_University_of_Hong_Kong_Main_Building_with_a_pool.JPG",
+          "kind": "photo",
+          "author": "Damaskam",
+          "licence": "CC BY-SA 3.0",
+          "date": "2013-08-24",
+          "side": "Court with the round pool, along the colonnade",
+          "use": "Size and shape of the pool and its steps",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:The_garden_in_The_University_of_Hong_Kong_main_building..JPG",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/The_garden_in_The_University_of_Hong_Kong_main_building..JPG/1920px-The_garden_in_The_University_of_Hong_Kong_main_building..JPG",
+          "kind": "photo",
+          "author": "Damaskam",
+          "licence": "CC BY-SA 3.0",
+          "date": "2013-08-24",
+          "side": "Planted court",
+          "use": "A court with lawn and brick paths instead of a pool",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": 78.7,
+        "z": 6,
+        "from": [78.7, 14]
+      },
+      "source": "src/world/main-building.ts#courtyard"
+    },
+    {
+      "id": "hung-hing-ying",
+      "name": "Hung Hing Ying Building",
+      "zh": "孔慶熒樓",
+      "lat": 22.28455,
+      "lon": 114.137873,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:The_University_of_Hong_Kong_main_entrance.JPG",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/The_University_of_Hong_Kong_main_entrance.JPG/1920px-The_University_of_Hong_Kong_main_entrance.JPG",
+          "kind": "photo",
+          "author": "Damaskam",
+          "licence": "CC BY-SA 3.0",
+          "date": "2013-08-24",
+          "side": "Front, straight on",
+          "use": "Symmetry, porch with a curved roof, circular forecourt",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HKU_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Pok_Fu_Lam_Road_%E8%96%84%E6%89%B6%E6%9E%97%E6%A0%A1%E5%9C%92_Pokfulam_compus_Hung_Hing_Ying_Building_August_2022_Px3_01.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/HKU_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Pok_Fu_Lam_Road_%E8%96%84%E6%89%B6%E6%9E%97%E6%A0%A1%E5%9C%92_Pokfulam_compus_Hung_Hing_Ying_Building_August_2022_Px3_01.jpg/1920px-HKU_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Pok_Fu_Lam_Road_%E8%96%84%E6%89%B6%E6%9E%97%E6%A0%A1%E5%9C%92_Pokfulam_compus_Hung_Hing_Ying_Building_August_2022_Px3_01.jpg",
+          "kind": "photo",
+          "author": "Boeng Wengka Bor Shum",
+          "licence": "CC BY-SA 4.0",
+          "date": "2022-08-22",
+          "side": "Front, from the left",
+          "use": "Dome position and colour, balustrade",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Hung_Hing_Ying_Building_hku.JPG",
+          "download": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Hung_Hing_Ying_Building_hku.JPG/960px-Hung_Hing_Ying_Building_hku.JPG",
+          "kind": "photo",
+          "author": "Tksteven",
+          "licence": "CC BY-SA 2.5",
+          "date": "2008-01",
+          "side": "Side with the dome",
+          "use": "Shape of the dome and the second porch",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": 176,
+        "z": 6,
+        "from": [156, 6]
+      },
+      "source": "src/world/campus.ts#hungHingYing"
+    },
+    {
+      "id": "fung-ping-shan",
+      "name": "Fung Ping Shan Building (University Museum)",
+      "zh": "馮平山樓（美術博物館）",
+      "lat": 22.283687,
+      "lon": 114.139107,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HKU_FungPingShanBuilding.jpg",
+          "download": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/HKU_FungPingShanBuilding.jpg/1280px-HKU_FungPingShanBuilding.jpg",
+          "kind": "photo",
+          "author": "Chong Fat",
+          "licence": "Public domain",
+          "date": "2007-10-01",
+          "side": "Street front from Bonham Road, left",
+          "use": "Curved front, ramped steps and retaining wall",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_ML_%E8%A5%BF%E5%8D%8A%E5%B1%B1_Mid-Levels_West_%E8%88%AC%E5%92%B8%E9%81%93_Bonham_Road_8th_January_2021_SS2_22.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/HK_ML_%E8%A5%BF%E5%8D%8A%E5%B1%B1_Mid-Levels_West_%E8%88%AC%E5%92%B8%E9%81%93_Bonham_Road_8th_January_2021_SS2_22.jpg/1920px-HK_ML_%E8%A5%BF%E5%8D%8A%E5%B1%B1_Mid-Levels_West_%E8%88%AC%E5%92%B8%E9%81%93_Bonham_Road_8th_January_2021_SS2_22.jpg",
+          "kind": "photo",
+          "author": "Jimlimktageo Tungfomz",
+          "licence": "CC BY-SA 4.0",
+          "date": "2021-01-08",
+          "side": "Street front from across Bonham Road",
+          "use": "Whole front with pediment, recent",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Fung_Ping_Shan_Building_and_T.T_Tsui_Building.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/Fung_Ping_Shan_Building_and_T.T_Tsui_Building.jpg/1920px-Fung_Ping_Shan_Building_and_T.T_Tsui_Building.jpg",
+          "kind": "photo",
+          "author": "University Museum and Art Gallery (The University of Hong Kong)",
+          "licence": "CC BY-SA 3.0",
+          "date": "2014-01-07",
+          "side": "Front, straight on from below",
+          "use": "Three bays, windows, door and pilasters",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": 228,
+        "z": -57,
+        "from": [228, -86]
+      },
+      "source": "src/world/campus.ts#museum"
+    },
+    {
+      "id": "main-library",
+      "name": "Main Library",
+      "zh": "圖書館",
+      "lat": 22.283327,
+      "lon": 114.137802,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HKU_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Sun_Yat-sen_Place_%E4%B8%AD%E5%B1%B1%E5%BB%A3%E5%A0%B4_Main_Library_facade_March-2012_Ip4.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/HKU_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Sun_Yat-sen_Place_%E4%B8%AD%E5%B1%B1%E5%BB%A3%E5%A0%B4_Main_Library_facade_March-2012_Ip4.jpg/1920px-HKU_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Sun_Yat-sen_Place_%E4%B8%AD%E5%B1%B1%E5%BB%A3%E5%A0%B4_Main_Library_facade_March-2012_Ip4.jpg",
+          "kind": "photo",
+          "author": "CEdaRZ 1702",
+          "licence": "CC BY-SA 3.0",
+          "date": "2012-03-07",
+          "side": "Entrance side, from Sun Yat-sen Place",
+          "use": "White horizontal bands, number of floors, entrance",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_SYP_%E8%A5%BF%E7%92%B0_Sai_Ying_Pun_%E8%88%88%E6%BC%A2%E9%81%93_9-12_Hing_Hon_Road_FV_ML_%E5%AD%B8%E6%9E%97%E9%9B%85%E8%BB%92_Hilary_Court_Bonham_Road_38B_view_HKU_Pokfulam_campus_DSC_01.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/HK_SYP_%E8%A5%BF%E7%92%B0_Sai_Ying_Pun_%E8%88%88%E6%BC%A2%E9%81%93_9-12_Hing_Hon_Road_FV_ML_%E5%AD%B8%E6%9E%97%E9%9B%85%E8%BB%92_Hilary_Court_Bonham_Road_38B_view_HKU_Pokfulam_campus_DSC_01.jpg/1920px-HK_SYP_%E8%A5%BF%E7%92%B0_Sai_Ying_Pun_%E8%88%88%E6%BC%A2%E9%81%93_9-12_Hing_Hon_Road_FV_ML_%E5%AD%B8%E6%9E%97%E9%9B%85%E8%BB%92_Hilary_Court_Bonham_Road_38B_view_HKU_Pokfulam_campus_DSC_01.jpg",
+          "kind": "photo",
+          "author": "YSSKACH WFAMOACSH TUNGA",
+          "licence": "CC BY-SA 4.0",
+          "date": "2016-01-09",
+          "side": "Campus from a tower to the north",
+          "use": "Heights of the towers beside the library",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": 12,
+        "z": 0,
+        "from": [30, 45]
+      },
+      "source": "src/world/campus.ts#modernBlocks"
+    },
+    {
+      "id": "sun-yat-sen-steps",
+      "name": "Sun Yat-sen Steps and Place",
+      "zh": "中山階及中山廣場",
+      "lat": 22.28292,
+      "lon": 114.13814,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HKU_University_of_Hong_Kong_Pok_Fu_Lam_campus_Sun_Yat-Sen_Steps_n_footbridge_August_2021_SS2.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/HKU_University_of_Hong_Kong_Pok_Fu_Lam_campus_Sun_Yat-Sen_Steps_n_footbridge_August_2021_SS2.jpg/1920px-HKU_University_of_Hong_Kong_Pok_Fu_Lam_campus_Sun_Yat-Sen_Steps_n_footbridge_August_2021_SS2.jpg",
+          "kind": "photo",
+          "author": "HOWOHGMHA TOAH",
+          "licence": "CC BY-SA 4.0",
+          "date": "2021-08-28",
+          "side": "Steps from the Place below",
+          "use": "Width of the steps, footbridge, buildings on both sides",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HKU_campus_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Sun_Yat-Sen_Steps_%E4%B8%AD%E5%B1%B1%E9%9A%8E_Sun_Yat-sen_Place_%E4%B8%AD%E5%B1%B1%E5%BB%A3%E5%A0%B4_April_2017.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/HKU_campus_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Sun_Yat-Sen_Steps_%E4%B8%AD%E5%B1%B1%E9%9A%8E_Sun_Yat-sen_Place_%E4%B8%AD%E5%B1%B1%E5%BB%A3%E5%A0%B4_April_2017.jpg/1920px-HKU_campus_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Sun_Yat-Sen_Steps_%E4%B8%AD%E5%B1%B1%E9%9A%8E_Sun_Yat-sen_Place_%E4%B8%AD%E5%B1%B1%E5%BB%A3%E5%A0%B4_April_2017.jpg",
+          "kind": "photo",
+          "author": "Harnai Winniem",
+          "licence": "CC BY-SA 4.0",
+          "date": "2017-04-19",
+          "side": "Top of the steps",
+          "use": "Paving, lamps and planting beside Knowles Building",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": 8,
+        "z": 66,
+        "from": [8, 44]
+      },
+      "source": "src/world/campus.ts#streetAndPond"
+    },
+    {
+      "id": "lily-pond",
+      "name": "Lily Pond",
+      "zh": "荷花池",
+      "lat": 22.282807,
+      "lon": 114.138416,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_SYP_Sai_Ying_Pun_Pokfulam_Road_HKU_campus_Lotus_Pond_trees_December_2021_Px3_03.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/HK_SYP_Sai_Ying_Pun_Pokfulam_Road_HKU_campus_Lotus_Pond_trees_December_2021_Px3_03.jpg/1920px-HK_SYP_Sai_Ying_Pun_Pokfulam_Road_HKU_campus_Lotus_Pond_trees_December_2021_Px3_03.jpg",
+          "kind": "photo",
+          "author": "CHAN 20063",
+          "licence": "CC BY-SA 4.0",
+          "date": "2021-12-23",
+          "side": "Whole pond from above",
+          "use": "Outline of the pond, path and railing",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HKU_Mid-levels_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Pokfulam_Road_HKU_campus_Lotus_Pond_trees_August_2023_Px3_01.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/HKU_Mid-levels_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Pokfulam_Road_HKU_campus_Lotus_Pond_trees_August_2023_Px3_01.jpg/1920px-HKU_Mid-levels_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Pokfulam_Road_HKU_campus_Lotus_Pond_trees_August_2023_Px3_01.jpg",
+          "kind": "photo",
+          "author": "GUALAMP Yeemenal",
+          "licence": "CC BY-SA 4.0",
+          "date": "2023-08-17",
+          "side": "Pond in summer through the trees",
+          "use": "Lotus leaves and the large tree over the water",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": 22,
+        "z": 100,
+        "from": [-2, 86]
+      },
+      "source": "src/world/campus.ts#streetAndPond"
+    },
+    {
+      "id": "university-street",
+      "name": "University Street",
+      "zh": "大學街",
+      "lat": 22.2831,
+      "lon": 114.136,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HKU_The_University_Street_201412.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/HKU_The_University_Street_201412.jpg/1920px-HKU_The_University_Street_201412.jpg",
+          "kind": "photo",
+          "author": "Wing1990hk",
+          "licence": "CC BY 3.0",
+          "date": "2014-12-29",
+          "side": "Along the covered walk",
+          "use": "Brick paving, white columns, glass roof",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HKU_Centennial_Campus_View1_201412.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/HKU_Centennial_Campus_View1_201412.jpg/1920px-HKU_Centennial_Campus_View1_201412.jpg",
+          "kind": "photo",
+          "author": "Wing1990hk",
+          "licence": "CC BY 3.0",
+          "date": "2014-12-29",
+          "side": "Outside of the street from the side, above the road",
+          "use": "Terraces stepping down the slope and the blocks behind",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": -92,
+        "z": 41,
+        "from": [10, 41]
+      },
+      "source": "src/world/campus.ts#streetAndPond"
+    },
+    {
+      "id": "haking-wong",
+      "name": "Haking Wong Building and the engineering blocks",
+      "zh": "黃克競樓",
+      "lat": 22.28296,
+      "lon": 114.136491,
+      "note": "The code names the terrace only. The blocks on it are not matched to real buildings one by one.",
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_ML_%E5%8D%8A%E5%B1%B1%E5%8D%80_Mid-levels_%E5%8D%9A%E6%89%B6%E6%9E%97%E9%81%93_Pokfulam_Road_HKU_campus_MTR_exit_Tower_December_2020_SS2_06.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/HK_ML_%E5%8D%8A%E5%B1%B1%E5%8D%80_Mid-levels_%E5%8D%9A%E6%89%B6%E6%9E%97%E9%81%93_Pokfulam_Road_HKU_campus_MTR_exit_Tower_December_2020_SS2_06.jpg/1920px-HK_ML_%E5%8D%8A%E5%B1%B1%E5%8D%80_Mid-levels_%E5%8D%9A%E6%89%B6%E6%9E%97%E9%81%93_Pokfulam_Road_HKU_campus_MTR_exit_Tower_December_2020_SS2_06.jpg",
+          "kind": "photo",
+          "author": "Biegea Teuim Wang",
+          "licence": "CC BY-SA 4.0",
+          "date": "2020-12-09",
+          "side": "From Pok Fu Lam Road, dark block on the right",
+          "use": "Overhanging brown floors and the footbridge",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HKU_Centennial_Campus_View1_201412.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/HKU_Centennial_Campus_View1_201412.jpg/1920px-HKU_Centennial_Campus_View1_201412.jpg",
+          "kind": "photo",
+          "author": "Wing1990hk",
+          "licence": "CC BY 3.0",
+          "date": "2014-12-29",
+          "side": "Street side from the west",
+          "use": "Purple-brown tiled blocks in a row",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": -180,
+        "z": 24,
+        "from": [-150, 45]
+      },
+      "source": "src/world/layout.ts#PADS"
+    },
+    {
+      "id": "centennial-campus",
+      "name": "Centennial Campus",
+      "zh": "百周年校園",
+      "lat": 22.28344,
+      "lon": 114.1343,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HKU_Centennial_Campus_201412.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/HKU_Centennial_Campus_201412.jpg/1920px-HKU_Centennial_Campus_201412.jpg",
+          "kind": "photo",
+          "author": "Wing1990hk",
+          "licence": "CC BY 3.0",
+          "date": "2014-12-29",
+          "side": "Two towers from the west",
+          "use": "Curved glass and terracotta fins",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HKU_Centennial_Campus_L3_Podium_201412.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/HKU_Centennial_Campus_L3_Podium_201412.jpg/1920px-HKU_Centennial_Campus_L3_Podium_201412.jpg",
+          "kind": "photo",
+          "author": "Wing1990hk",
+          "licence": "CC BY 3.0",
+          "date": "2014-12-29",
+          "side": "Podium garden",
+          "use": "Garden level and the bridge between towers",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HKU_Centennial_Campus_View1_201412.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/HKU_Centennial_Campus_View1_201412.jpg/1920px-HKU_Centennial_Campus_View1_201412.jpg",
+          "kind": "photo",
+          "author": "Wing1990hk",
+          "licence": "CC BY 3.0",
+          "date": "2014-12-29",
+          "side": "Distant, from the east",
+          "use": "Height of the towers against the older campus",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": -213,
+        "z": 98,
+        "from": [-213, 45]
+      },
+      "source": "src/world/campus.ts#centennial"
+    },
+    {
+      "id": "hku-station",
+      "name": "HKU Station, exit A",
+      "zh": "香港大學站",
+      "lat": 22.283387,
+      "lon": 114.136732,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_Pokfulam_Road_%E9%A6%99%E6%B8%AF%E6%BD%AE%E5%95%86%E5%AD%B8%E6%A0%A1_Chiu_Sheung_School_HKU_MTR_lift_tower_bus_stop_signs_May_2016_DSC.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/HK_Pokfulam_Road_%E9%A6%99%E6%B8%AF%E6%BD%AE%E5%95%86%E5%AD%B8%E6%A0%A1_Chiu_Sheung_School_HKU_MTR_lift_tower_bus_stop_signs_May_2016_DSC.jpg/1920px-HK_Pokfulam_Road_%E9%A6%99%E6%B8%AF%E6%BD%AE%E5%95%86%E5%AD%B8%E6%A0%A1_Chiu_Sheung_School_HKU_MTR_lift_tower_bus_stop_signs_May_2016_DSC.jpg",
+          "kind": "photo",
+          "author": "Caheoi Mao Weac judo",
+          "licence": "CC BY-SA 4.0",
+          "date": "2016-05-17",
+          "side": "Lift tower from Pok Fu Lam Road",
+          "use": "The exit is a terracotta lift tower at road level with a bridge to the campus",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HKU_Exit_A1_25-07-2019.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/HKU_Exit_A1_25-07-2019.jpg/1920px-HKU_Exit_A1_25-07-2019.jpg",
+          "kind": "photo",
+          "author": "LN9267",
+          "licence": "CC BY-SA 4.0",
+          "date": "2019-07-25",
+          "side": "Entrance at road level",
+          "use": "Canopy, steps and doors",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HKU_Mid-levels_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Pok_Fu_Lam_campus_%E9%BB%83%E5%85%8B%E7%AB%B6%E5%A4%A7%E6%A8%93_Haking_Wong_Building_MTR_Station_exit_and_entrance_tower_August_2023_Px3.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/HKU_Mid-levels_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Pok_Fu_Lam_campus_%E9%BB%83%E5%85%8B%E7%AB%B6%E5%A4%A7%E6%A8%93_Haking_Wong_Building_MTR_Station_exit_and_entrance_tower_August_2023_Px3.jpg/1920px-HKU_Mid-levels_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Pok_Fu_Lam_campus_%E9%BB%83%E5%85%8B%E7%AB%B6%E5%A4%A7%E6%A8%93_Haking_Wong_Building_MTR_Station_exit_and_entrance_tower_August_2023_Px3.jpg",
+          "kind": "photo",
+          "author": "GUALAMP Yeemenal",
+          "licence": "CC BY-SA 4.0",
+          "date": "2023-08-17",
+          "side": "Top of the lift tower",
+          "use": "Bridge level and cladding",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_minibus_tour_view_Public_Light_Bus_55_HKU_west_MTR_Station_footbridge_April_2024_R12S_01.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/HK_minibus_tour_view_Public_Light_Bus_55_HKU_west_MTR_Station_footbridge_April_2024_R12S_01.jpg/1920px-HK_minibus_tour_view_Public_Light_Bus_55_HKU_west_MTR_Station_footbridge_April_2024_R12S_01.jpg",
+          "kind": "photo",
+          "author": "BASUWT 22 law AONGo",
+          "licence": "CC0",
+          "date": "2024-04-13",
+          "side": "Exit C1 on Pok Fu Lam Road",
+          "use": "The second campus exit, by the Centennial Campus, which the game does not have",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": -58,
+        "z": -26,
+        "from": [-62, -10]
+      },
+      "source": "src/world/campus.ts#station"
+    },
+    {
+      "id": "sai-ying-pun-station",
+      "name": "Sai Ying Pun Station, exit A1",
+      "zh": "西營盤站",
+      "lat": 22.287092,
+      "lon": 114.14447,
+      "note": "The sign in the game says HKU Station, because every entrance uses the same plate.",
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_SYP_%E8%A5%BF%E7%87%9F%E7%9B%A4_Sai_Ying_Pun_%E7%9A%87%E5%90%8E%E5%A4%A7%E9%81%93%E8%A5%BF_Queen%27s_Road_West_February_2022_Px3_MTR_Station_exit_01.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/HK_SYP_%E8%A5%BF%E7%87%9F%E7%9B%A4_Sai_Ying_Pun_%E7%9A%87%E5%90%8E%E5%A4%A7%E9%81%93%E8%A5%BF_Queen%27s_Road_West_February_2022_Px3_MTR_Station_exit_01.jpg/1920px-HK_SYP_%E8%A5%BF%E7%87%9F%E7%9B%A4_Sai_Ying_Pun_%E7%9A%87%E5%90%8E%E5%A4%A7%E9%81%93%E8%A5%BF_Queen%27s_Road_West_February_2022_Px3_MTR_Station_exit_01.jpg",
+          "kind": "photo",
+          "author": "LINFACHIMWANG DAI",
+          "licence": "CC BY-SA 4.0",
+          "date": "2022-02-26",
+          "side": "Exit on Queen's Road West from across the road",
+          "use": "Box-shaped entrance and its surroundings",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": 316,
+        "z": -176,
+        "from": [312, -191]
+      },
+      "source": "src/world/campus.ts#buildCampus"
+    },
+    {
+      "id": "east-gate",
+      "name": "East Gate",
+      "zh": "東閘",
+      "lat": 22.283834,
+      "lon": 114.138711,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:University_of_Hong_Kong_East_Gate_1.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/University_of_Hong_Kong_East_Gate_1.jpg/1920px-University_of_Hong_Kong_East_Gate_1.jpg",
+          "kind": "photo",
+          "author": "Minghong",
+          "licence": "CC BY-SA 3.0",
+          "date": "2007-07-29",
+          "side": "From Bonham Road",
+          "use": "Granite gate and steps between the walls",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_ML_%E8%A5%BF%E5%8D%8A%E5%B1%B1_Mid-Levels_West_%E8%88%AC%E5%92%B8%E9%81%93_Bonham_Road_8th_January_2021_SS2_22.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/HK_ML_%E8%A5%BF%E5%8D%8A%E5%B1%B1_Mid-Levels_West_%E8%88%AC%E5%92%B8%E9%81%93_Bonham_Road_8th_January_2021_SS2_22.jpg/1920px-HK_ML_%E8%A5%BF%E5%8D%8A%E5%B1%B1_Mid-Levels_West_%E8%88%AC%E5%92%B8%E9%81%93_Bonham_Road_8th_January_2021_SS2_22.jpg",
+          "kind": "photo",
+          "author": "Jimlimktageo Tungfomz",
+          "licence": "CC BY-SA 4.0",
+          "date": "2021-01-08",
+          "side": "From across the road, at the right edge",
+          "use": "Position beside the Fung Ping Shan Building",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": 200,
+        "z": -80.5,
+        "from": [216, -87]
+      },
+      "source": "src/world/layout.ts#DEFS"
+    },
+    {
+      "id": "pok-fu-lam-road",
+      "name": "Pok Fu Lam Road",
+      "zh": "薄扶林道",
+      "lat": 22.2836,
+      "lon": 114.1364,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_Pokfulam_Road_%E9%A6%99%E6%B8%AF%E6%BD%AE%E5%95%86%E5%AD%B8%E6%A0%A1_Chiu_Sheung_School_HKU_MTR_lift_tower_bus_stop_signs_May_2016_DSC.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/HK_Pokfulam_Road_%E9%A6%99%E6%B8%AF%E6%BD%AE%E5%95%86%E5%AD%B8%E6%A0%A1_Chiu_Sheung_School_HKU_MTR_lift_tower_bus_stop_signs_May_2016_DSC.jpg/1920px-HK_Pokfulam_Road_%E9%A6%99%E6%B8%AF%E6%BD%AE%E5%95%86%E5%AD%B8%E6%A0%A1_Chiu_Sheung_School_HKU_MTR_lift_tower_bus_stop_signs_May_2016_DSC.jpg",
+          "kind": "photo",
+          "author": "Caheoi Mao Weac judo",
+          "licence": "CC BY-SA 4.0",
+          "date": "2016-05-17",
+          "side": "Along the road towards the campus",
+          "use": "Lanes, stops and buildings on both sides",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_ML_%E5%8D%8A%E5%B1%B1%E5%8D%80_Mid-levels_%E5%8D%9A%E6%89%B6%E6%9E%97%E9%81%93_Pokfulam_Road_HKU_campus_MTR_exit_Tower_December_2020_SS2_06.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/HK_ML_%E5%8D%8A%E5%B1%B1%E5%8D%80_Mid-levels_%E5%8D%9A%E6%89%B6%E6%9E%97%E9%81%93_Pokfulam_Road_HKU_campus_MTR_exit_Tower_December_2020_SS2_06.jpg/1920px-HK_ML_%E5%8D%8A%E5%B1%B1%E5%8D%80_Mid-levels_%E5%8D%9A%E6%89%B6%E6%9E%97%E9%81%93_Pokfulam_Road_HKU_campus_MTR_exit_Tower_December_2020_SS2_06.jpg",
+          "kind": "photo",
+          "author": "Biegea Teuim Wang",
+          "licence": "CC BY-SA 4.0",
+          "date": "2020-12-09",
+          "side": "Under the footbridges",
+          "use": "Footbridges across the road",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_Mid-levels_Sai_Ying_Pun_Pok_Fu_Lam_Road_near_flyover_n_school_buildings_August_2026_N13P_04.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/HK_Mid-levels_Sai_Ying_Pun_Pok_Fu_Lam_Road_near_flyover_n_school_buildings_August_2026_N13P_04.jpg/1920px-HK_Mid-levels_Sai_Ying_Pun_Pok_Fu_Lam_Road_near_flyover_n_school_buildings_August_2026_N13P_04.jpg",
+          "kind": "photo",
+          "author": "BaiyuenPlennra Guumz",
+          "licence": "CC0",
+          "date": "2026-08-08",
+          "side": "Junction with Bonham Road and Hill Road",
+          "use": "St Anthony's Church at the bend",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": -60,
+        "z": -54,
+        "from": [20, -58]
+      },
+      "source": "src/world/layout.ts#DEFS"
+    },
+    {
+      "id": "bonham-road",
+      "name": "Bonham Road",
+      "zh": "般咸道",
+      "lat": 22.28457,
+      "lon": 114.1422,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Bonham_Road_west_end.JPG",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Bonham_Road_west_end.JPG/1920px-Bonham_Road_west_end.JPG",
+          "kind": "photo",
+          "author": "Exploringlife",
+          "licence": "CC BY-SA 4.0",
+          "date": "2015-01-22",
+          "side": "West end, under the flyover",
+          "use": "Granite retaining wall and road width",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_Mid-levels_Sai_Ying_Pun_Pok_Fu_Lam_Road_near_flyover_n_school_buildings_August_2026_N13P_01.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/HK_Mid-levels_Sai_Ying_Pun_Pok_Fu_Lam_Road_near_flyover_n_school_buildings_August_2026_N13P_01.jpg/1920px-HK_Mid-levels_Sai_Ying_Pun_Pok_Fu_Lam_Road_near_flyover_n_school_buildings_August_2026_N13P_01.jpg",
+          "kind": "photo",
+          "author": "BaiyuenPlennra Guumz",
+          "licence": "CC0",
+          "date": "2026-08-08",
+          "side": "Bend by St Paul's College",
+          "use": "Buildings on the harbour side",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_Mid-levels_%E8%88%AC%E5%92%B8%E9%81%93_Bonham_Road_%E8%8B%B1%E7%9A%87%E6%9B%B8%E9%99%A2_King%27s_College_brick_building_facade_December_2020_SS2_07.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/HK_Mid-levels_%E8%88%AC%E5%92%B8%E9%81%93_Bonham_Road_%E8%8B%B1%E7%9A%87%E6%9B%B8%E9%99%A2_King%27s_College_brick_building_facade_December_2020_SS2_07.jpg/1920px-HK_Mid-levels_%E8%88%AC%E5%92%B8%E9%81%93_Bonham_Road_%E8%8B%B1%E7%9A%87%E6%9B%B8%E9%99%A2_King%27s_College_brick_building_facade_December_2020_SS2_07.jpg",
+          "kind": "photo",
+          "author": "Biegea Teuim Wang",
+          "licence": "CC BY-SA 4.0",
+          "date": "2020-12-09",
+          "side": "By King's College",
+          "use": "Curve, slope and railings",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": 330,
+        "z": -92,
+        "from": [420, -97]
+      },
+      "source": "src/world/layout.ts#DEFS"
+    },
+    {
+      "id": "hill-road-flyover",
+      "name": "Hill Road Flyover",
+      "zh": "山道天橋",
+      "lat": 22.286195,
+      "lon": 114.13537,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Hill_Road,_Hong_Kong_1.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Hill_Road%2C_Hong_Kong_1.jpg/1920px-Hill_Road%2C_Hong_Kong_1.jpg",
+          "kind": "photo",
+          "author": "Minghong",
+          "licence": "CC BY-SA 4.0",
+          "date": "2008-07-10",
+          "side": "From below, along Hill Road",
+          "use": "Height, single row of piers and the curve",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_Shek_Tong_Tsui_Flyover_%E5%B1%B1%E9%81%93%E5%A4%A9%E6%A9%8B_Hill_Road_%E6%A5%AD%E6%98%8C%E5%A4%A7%E5%BB%88_Yip_Cheong_Building.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/HK_Shek_Tong_Tsui_Flyover_%E5%B1%B1%E9%81%93%E5%A4%A9%E6%A9%8B_Hill_Road_%E6%A5%AD%E6%98%8C%E5%A4%A7%E5%BB%88_Yip_Cheong_Building.jpg/1920px-HK_Shek_Tong_Tsui_Flyover_%E5%B1%B1%E9%81%93%E5%A4%A9%E6%A9%8B_Hill_Road_%E6%A5%AD%E6%98%8C%E5%A4%A7%E5%BB%88_Yip_Cheong_Building.jpg",
+          "kind": "photo",
+          "author": "Woradeslis",
+          "licence": "CC BY-SA 3.0",
+          "date": "2010-03-07",
+          "side": "From the pavement of Hill Road",
+          "use": "Shape of the piers and distance to the flats",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_Hill_Road_bridge_618.JPG",
+          "download": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/HK_Hill_Road_bridge_618.JPG/960px-HK_Hill_Road_bridge_618.JPG",
+          "kind": "photo",
+          "author": "No machine-readable author provided. Hillo STT 618 assumed (based on copyright c",
+          "licence": "CC BY 2.5",
+          "date": "2006",
+          "side": "From the steep upper end",
+          "use": "Tall piers at the top of Hill Road",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_minibus_tour_view_Public_Light_Bus_55_flyover_n_Hill_Road_April_2024_R12S_06.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/HK_minibus_tour_view_Public_Light_Bus_55_flyover_n_Hill_Road_April_2024_R12S_06.jpg/1920px-HK_minibus_tour_view_Public_Light_Bus_55_flyover_n_Hill_Road_April_2024_R12S_06.jpg",
+          "kind": "photo",
+          "author": "BASUWT 22 law AONGo",
+          "licence": "CC0",
+          "date": "2024-04-13",
+          "side": "Upper end from Pok Fu Lam Road",
+          "use": "Where the deck meets the road",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": -204,
+        "z": -140,
+        "from": [-215, -190]
+      },
+      "source": "src/world/layout.ts#DEFS"
+    },
+    {
+      "id": "hill-road",
+      "name": "Hill Road",
+      "zh": "山道",
+      "lat": 22.28645,
+      "lon": 114.13535,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_Shek_Tong_Tsui_Flyover_%E5%B1%B1%E9%81%93%E5%A4%A9%E6%A9%8B_Hill_Road_%E6%A5%AD%E6%98%8C%E5%A4%A7%E5%BB%88_Yip_Cheong_Building.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/HK_Shek_Tong_Tsui_Flyover_%E5%B1%B1%E9%81%93%E5%A4%A9%E6%A9%8B_Hill_Road_%E6%A5%AD%E6%98%8C%E5%A4%A7%E5%BB%88_Yip_Cheong_Building.jpg/1920px-HK_Shek_Tong_Tsui_Flyover_%E5%B1%B1%E9%81%93%E5%A4%A9%E6%A9%8B_Hill_Road_%E6%A5%AD%E6%98%8C%E5%A4%A7%E5%BB%88_Yip_Cheong_Building.jpg",
+          "kind": "photo",
+          "author": "Woradeslis",
+          "licence": "CC BY-SA 3.0",
+          "date": "2010-03-07",
+          "side": "Pavement and carriageway",
+          "use": "Street under the flyover",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Shek_Tong_Tsui_Municipal_Services_Building.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Shek_Tong_Tsui_Municipal_Services_Building.jpg/1920px-Shek_Tong_Tsui_Municipal_Services_Building.jpg",
+          "kind": "photo",
+          "author": "Prosperity Horizons",
+          "licence": "CC BY-SA 4.0",
+          "date": "2018-01-15",
+          "side": "Upward, municipal building",
+          "use": "Largest building on the street",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": -206,
+        "z": -222,
+        "from": [-205, -300]
+      },
+      "source": "src/world/layout.ts#DEFS"
+    },
+    {
+      "id": "water-street",
+      "name": "Water Street",
+      "zh": "水街",
+      "lat": 22.287,
+      "lon": 114.13895,
+      "note": "In reality the street goes on uphill to Pok Fu Lam Road. In the game it stops at Queen's Road West.",
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_Sai_Ying_Pun_Queen%27s_Road_West_%E6%B0%B4%E8%A1%97_Water_Street_crossway_Aug-2011.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/HK_Sai_Ying_Pun_Queen%27s_Road_West_%E6%B0%B4%E8%A1%97_Water_Street_crossway_Aug-2011.jpg/1920px-HK_Sai_Ying_Pun_Queen%27s_Road_West_%E6%B0%B4%E8%A1%97_Water_Street_crossway_Aug-2011.jpg",
+          "kind": "photo",
+          "author": "Mensai189",
+          "licence": "CC BY-SA 3.0",
+          "date": "2011-08-11",
+          "side": "Crossing with Queen's Road West",
+          "use": "Corner buildings and crossings",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_SYP_Sai_Ying_Pun_Water_Street_n_Second_Street_buildings_August_2026_N13P_03.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/HK_SYP_Sai_Ying_Pun_Water_Street_n_Second_Street_buildings_August_2026_N13P_03.jpg/1920px-HK_SYP_Sai_Ying_Pun_Water_Street_n_Second_Street_buildings_August_2026_N13P_03.jpg",
+          "kind": "photo",
+          "author": "BaiyuenPlennra Guumz",
+          "licence": "CC0",
+          "date": "2026-08-02",
+          "side": "Corner of Second Street, upper part",
+          "use": "Old and new blocks above Queen's Road West",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": -20,
+        "z": -222,
+        "from": [-20, -300]
+      },
+      "source": "src/world/layout.ts#DEFS"
+    },
+    {
+      "id": "western-street",
+      "name": "Western Street",
+      "zh": "西邊街",
+      "lat": 22.28635,
+      "lon": 114.14075,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_SYP_%E8%A5%BF%E7%92%B0_Sai_Ying_Pun_%E7%AC%AC%E4%BA%8C%E8%A1%97_Second_Street_pink_%E5%85%AC%E5%85%B1%E6%B5%B4%E5%AE%A4_public_bathroom_toilet_%E8%A5%BF%E9%82%8A%E8%A1%97_Western_Street_April_2026_N13P_01.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/HK_SYP_%E8%A5%BF%E7%92%B0_Sai_Ying_Pun_%E7%AC%AC%E4%BA%8C%E8%A1%97_Second_Street_pink_%E5%85%AC%E5%85%B1%E6%B5%B4%E5%AE%A4_public_bathroom_toilet_%E8%A5%BF%E9%82%8A%E8%A1%97_Western_Street_April_2026_N13P_01.jpg/1920px-HK_SYP_%E8%A5%BF%E7%92%B0_Sai_Ying_Pun_%E7%AC%AC%E4%BA%8C%E8%A1%97_Second_Street_pink_%E5%85%AC%E5%85%B1%E6%B5%B4%E5%AE%A4_public_bathroom_toilet_%E8%A5%BF%E9%82%8A%E8%A1%97_Western_Street_April_2026_N13P_01.jpg",
+          "kind": "photo",
+          "author": "GLWOM tSD hOAEM",
+          "licence": "CC0",
+          "date": "2026-04-04",
+          "side": "Slope by Second Street",
+          "use": "Gradient, bath house and brick hospital block",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_SYP_Sai_Ying_Pun_%E8%A5%BF%E9%82%8A%E8%A1%97_Western_Street_August_2025_N13P_05.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/HK_SYP_Sai_Ying_Pun_%E8%A5%BF%E9%82%8A%E8%A1%97_Western_Street_August_2025_N13P_05.jpg/1920px-HK_SYP_Sai_Ying_Pun_%E8%A5%BF%E9%82%8A%E8%A1%97_Western_Street_August_2025_N13P_05.jpg",
+          "kind": "photo",
+          "author": "Wandenging Biimou",
+          "licence": "CC0",
+          "date": "2025-08-09",
+          "side": "Corner with the Western Magistracy",
+          "use": "Building line on the lower part",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_SYP_Western_Street_05.JPG",
+          "download": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/HK_SYP_Western_Street_05.JPG/960px-HK_SYP_Western_Street_05.JPG",
+          "kind": "photo",
+          "author": "No machine-readable author provided. KennethTom~commonswiki assumed (based on co",
+          "licence": "Public domain",
+          "date": "2007",
+          "side": "Lower part, along the shops",
+          "use": "Signs, shops and traffic direction",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": 154,
+        "z": -165,
+        "from": [152, -192]
+      },
+      "source": "src/world/layout.ts#DEFS"
+    },
+    {
+      "id": "centre-street",
+      "name": "Centre Street",
+      "zh": "正街",
+      "lat": 22.28565,
+      "lon": 114.14223,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Centre_Street_viewed_from_south_end.JPG",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/Centre_Street_viewed_from_south_end.JPG/1920px-Centre_Street_viewed_from_south_end.JPG",
+          "kind": "photo",
+          "author": "Exploringlife",
+          "licence": "CC BY-SA 4.0",
+          "date": "2015-01-22",
+          "side": "Down from the top",
+          "use": "Steps and covered escalators, where the game has a road",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Centre_Street_Escalator_Link_Near_High_Street_201408.jpg",
+          "download": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Centre_Street_Escalator_Link_Near_High_Street_201408.jpg/1280px-Centre_Street_Escalator_Link_Near_High_Street_201408.jpg",
+          "kind": "photo",
+          "author": "Wing1990hk",
+          "licence": "CC BY 3.0",
+          "date": "2014-08-27",
+          "side": "Upper end at High Street",
+          "use": "Escalator roof and steps",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:CentreStreetBottom.JPG",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/CentreStreetBottom.JPG/1920px-CentreStreetBottom.JPG",
+          "kind": "photo",
+          "author": "Graeme Bartlett",
+          "licence": "CC BY-SA 3.0",
+          "date": "2007-01-01",
+          "side": "Up from the bottom",
+          "use": "Building heights and road width",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Centre_Street_(Hong_Kong)_01-11-2023.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Centre_Street_%28Hong_Kong%29_01-11-2023.jpg/1920px-Centre_Street_%28Hong_Kong%29_01-11-2023.jpg",
+          "kind": "photo",
+          "author": "LN9267",
+          "licence": "CC BY-SA 4.0",
+          "date": "2023-11-01",
+          "side": "From Queen's Road West",
+          "use": "Corner buildings, recent",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": 331,
+        "z": -145,
+        "from": [330, -192]
+      },
+      "source": "src/world/layout.ts#DEFS"
+    },
+    {
+      "id": "third-street",
+      "name": "Third Street",
+      "zh": "第三街",
+      "lat": 22.28567,
+      "lon": 114.14148,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_SYP_Sai_Ying_Pun_Third_Street_July_2025_R12S_11.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/HK_SYP_Sai_Ying_Pun_Third_Street_July_2025_R12S_11.jpg/1920px-HK_SYP_Sai_Ying_Pun_Third_Street_July_2025_R12S_11.jpg",
+          "kind": "photo",
+          "author": "SungDee M Taucky",
+          "licence": "CC0",
+          "date": "2025-07-09",
+          "side": "Junction, looking along the street",
+          "use": "Shops, road markings and tower blocks",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_Sai_Ying_Pun_Western_Street_n_3rd_Street.JPG",
+          "download": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/HK_Sai_Ying_Pun_Western_Street_n_3rd_Street.JPG/1280px-HK_Sai_Ying_Pun_Western_Street_n_3rd_Street.JPG",
+          "kind": "photo",
+          "author": "No machine-readable author provided. Kwanyatsw~commonswiki assumed (based on cop",
+          "licence": "CC BY-SA 2.5",
+          "date": "2007",
+          "side": "Corner with Western Street",
+          "use": "Brick wall and street signs that fix the place",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_SYP_Sai_Ying_Pun_Third_Street_July_2025_R12S_06.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/HK_SYP_Sai_Ying_Pun_Third_Street_July_2025_R12S_06.jpg/1920px-HK_SYP_Sai_Ying_Pun_Third_Street_July_2025_R12S_06.jpg",
+          "kind": "photo",
+          "author": "SungDee M Taucky",
+          "licence": "CC0",
+          "date": "2025-07-09",
+          "side": "Bend near Water Street",
+          "use": "Width and curve further west, which the game leaves out",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": 240,
+        "z": -147,
+        "from": [165, -145]
+      },
+      "source": "src/world/layout.ts#DEFS"
+    },
+    {
+      "id": "pokfield-road",
+      "name": "Pokfield Road",
+      "zh": "蒲飛路",
+      "lat": 22.2813,
+      "lon": 114.1306,
+      "note": "The real road ends at Smithfield. In the game it runs down to the harbour.",
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Pokfield_Road_2025.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Pokfield_Road_2025.jpg/1920px-Pokfield_Road_2025.jpg",
+          "kind": "photo",
+          "author": "Tombus20032000",
+          "licence": "CC BY-SA 4.0",
+          "date": "2025-09-14",
+          "side": "Bend near Pok Fu Lam Road",
+          "use": "Curve, viaduct edge and trees",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:5801_NWFB_4X_28-04-2023.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/5801_NWFB_4X_28-04-2023.jpg/1920px-5801_NWFB_4X_28-04-2023.jpg",
+          "kind": "photo",
+          "author": "LN9267",
+          "licence": "CC BY-SA 4.0",
+          "date": "2023-04-28",
+          "side": "Junction with Pok Fu Lam Road",
+          "use": "Petrol station at the corner",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": -442,
+        "z": -120,
+        "from": [-430, -188]
+      },
+      "source": "src/world/layout.ts#DEFS"
+    },
+    {
+      "id": "university-drive",
+      "name": "University Drive",
+      "zh": "大學道",
+      "lat": 22.28231,
+      "lon": 114.137085,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HKU_Mid-levels_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Pok_Fu_Lam_Road_campus_University_Drive_February_2023_Px3_02.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/HKU_Mid-levels_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Pok_Fu_Lam_Road_campus_University_Drive_February_2023_Px3_02.jpg/1920px-HKU_Mid-levels_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Pok_Fu_Lam_Road_campus_University_Drive_February_2023_Px3_02.jpg",
+          "kind": "photo",
+          "author": "Honahjs LWUEIMAHAG",
+          "licence": "CC BY-SA 4.0",
+          "date": "2023-02-18",
+          "side": "Upper bend, over the blue roofs",
+          "use": "Road width, railing and view",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_ML_%E5%8D%8A%E5%B1%B1%E5%8D%80_Mid-levels_%E5%B9%B2%E5%BE%B7%E9%81%93_Conduit_Road_Hatton_Road_Kotewall_Road_November_2020_SS2_12.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/HK_ML_%E5%8D%8A%E5%B1%B1%E5%8D%80_Mid-levels_%E5%B9%B2%E5%BE%B7%E9%81%93_Conduit_Road_Hatton_Road_Kotewall_Road_November_2020_SS2_12.jpg/1920px-HK_ML_%E5%8D%8A%E5%B1%B1%E5%8D%80_Mid-levels_%E5%B9%B2%E5%BE%B7%E9%81%93_Conduit_Road_Hatton_Road_Kotewall_Road_November_2020_SS2_12.jpg",
+          "kind": "photo",
+          "author": "Zhionghwaong Sham",
+          "licence": "CC BY-SA 4.0",
+          "date": "2020-11-14",
+          "side": "Gate of number 1 at the east end",
+          "use": "Where the drive starts from Kotewall Road",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": 60,
+        "z": 150,
+        "from": [-30, 148]
+      },
+      "source": "src/world/layout.ts#DEFS"
+    },
+    {
+      "id": "hatton-road",
+      "name": "Hatton Road",
+      "zh": "克頓道",
+      "lat": 22.279785,
+      "lon": 114.138644,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Hatton_Road,_Victoria_Peak_in_October_2022.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/Hatton_Road%2C_Victoria_Peak_in_October_2022.jpg/1920px-Hatton_Road%2C_Victoria_Peak_in_October_2022.jpg",
+          "kind": "photo",
+          "author": "姒姓賢寧",
+          "licence": "CC BY-SA 4.0",
+          "date": "2022-10-01",
+          "side": "Along the hill road",
+          "use": "Narrow paved lane in dense bamboo and trees",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Lung_Fu_Shan_Sitting-out_Area_-_Mapillary_(303525481205504).jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Lung_Fu_Shan_Sitting-out_Area_-_Mapillary_%28303525481205504%29.jpg/1920px-Lung_Fu_Shan_Sitting-out_Area_-_Mapillary_%28303525481205504%29.jpg",
+          "kind": "photo",
+          "author": "luftwright @ Mapillary",
+          "licence": "CC BY-SA 4.0",
+          "date": "2021-10-14",
+          "side": "By the sitting-out area",
+          "use": "Surface, wall and gradient",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_ML_%E5%8D%8A%E5%B1%B1%E5%8D%80_Mid-levels_%E5%B9%B2%E5%BE%B7%E9%81%93_Conduit_Road_Hatton_Road_Kotewall_Road_November_2020_SS2_05.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/HK_ML_%E5%8D%8A%E5%B1%B1%E5%8D%80_Mid-levels_%E5%B9%B2%E5%BE%B7%E9%81%93_Conduit_Road_Hatton_Road_Kotewall_Road_November_2020_SS2_05.jpg/1920px-HK_ML_%E5%8D%8A%E5%B1%B1%E5%8D%80_Mid-levels_%E5%B9%B2%E5%BE%B7%E9%81%93_Conduit_Road_Hatton_Road_Kotewall_Road_November_2020_SS2_05.jpg",
+          "kind": "photo",
+          "author": "Zhionghwaong Sham",
+          "licence": "CC BY-SA 4.0",
+          "date": "2020-11-14",
+          "side": "Start at Kotewall Road",
+          "use": "Ramp up behind a stone wall",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": 226,
+        "z": 262,
+        "from": [222, 234]
+      },
+      "source": "src/world/layout.ts#DEFS"
+    },
+    {
+      "id": "queens-road-west",
+      "name": "Queen's Road West",
+      "zh": "皇后大道西",
+      "lat": 22.2866,
+      "lon": 114.13905,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Queen%27s_Road_West_(blue_sky).jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Queen%27s_Road_West_%28blue_sky%29.jpg/1920px-Queen%27s_Road_West_%28blue_sky%29.jpg",
+          "kind": "photo",
+          "author": "Exploringlife",
+          "licence": "CC BY-SA 4.0",
+          "date": "2017-06-30",
+          "side": "Along the road",
+          "use": "Width, signs and shop fronts",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Queen%27s_Road_West_and_Centre_Street_junction_14-11-2023.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Queen%27s_Road_West_and_Centre_Street_junction_14-11-2023.jpg/1920px-Queen%27s_Road_West_and_Centre_Street_junction_14-11-2023.jpg",
+          "kind": "photo",
+          "author": "LN9267",
+          "licence": "CC BY-SA 4.0",
+          "date": "2023-11-14",
+          "side": "By Centre Street",
+          "use": "Four-lane part with tong lau, recent",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:%E7%9A%87%E5%90%8E%E5%A4%A7%E9%81%93%E8%A5%BF_-_panoramio.jpg",
+          "download": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/%E7%9A%87%E5%90%8E%E5%A4%A7%E9%81%93%E8%A5%BF_-_panoramio.jpg/1280px-%E7%9A%87%E5%90%8E%E5%A4%A7%E9%81%93%E8%A5%BF_-_panoramio.jpg",
+          "kind": "photo",
+          "author": "wanghongliu",
+          "licence": "CC BY-SA 3.0",
+          "date": "2012",
+          "side": "By a planted wall in the west",
+          "use": "The open side near St Louis School",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": -20,
+        "z": -195,
+        "from": [-90, -195]
+      },
+      "source": "src/world/layout.ts#DEFS"
+    },
+    {
+      "id": "des-voeux-road-west",
+      "name": "Des Voeux Road West",
+      "zh": "德輔道西",
+      "lat": 22.28744,
+      "lon": 114.1388,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Hing_Lung_Lane_West_at_Des_Voeux_Road_West_-_Mapillary_(152708753463356).jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Hing_Lung_Lane_West_at_Des_Voeux_Road_West_-_Mapillary_%28152708753463356%29.jpg/1920px-Hing_Lung_Lane_West_at_Des_Voeux_Road_West_-_Mapillary_%28152708753463356%29.jpg",
+          "kind": "photo",
+          "author": "raymond2828520 @ Mapillary",
+          "licence": "CC BY-SA 4.0",
+          "date": "2019-02-06",
+          "side": "Along the road towards the east",
+          "use": "Building heights, tram tracks and signs",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Hong_Kong_Plaza_(Hong_Kong).jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Hong_Kong_Plaza_%28Hong_Kong%29.jpg/1920px-Hong_Kong_Plaza_%28Hong_Kong%29.jpg",
+          "kind": "photo",
+          "author": "Mk2010",
+          "licence": "CC BY-SA 4.0",
+          "date": "2015-08-28",
+          "side": "By Hong Kong Plaza",
+          "use": "Corner with the flyover",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:KMB_Route_905_1.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/KMB_Route_905_1.jpg/1920px-KMB_Route_905_1.jpg",
+          "kind": "photo",
+          "author": "Minghong",
+          "licence": "CC BY-SA 4.0",
+          "date": "2010-04-01",
+          "side": "Pavement and bus stop",
+          "use": "Arcaded pavement and lanes",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": -20,
+        "z": -250,
+        "from": [-120, -250]
+      },
+      "source": "src/world/layout.ts#DEFS"
+    },
+    {
+      "id": "tram-line",
+      "name": "Tram line",
+      "zh": "電車路",
+      "lat": 22.28683,
+      "lon": 114.13543,
+      "note": "In reality the tracks turn off near Hill Road, to the depot and to Kennedy Town.",
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Hong_Kong_Tramways_128_15-11-2022.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Hong_Kong_Tramways_128_15-11-2022.jpg/1920px-Hong_Kong_Tramways_128_15-11-2022.jpg",
+          "kind": "photo",
+          "author": "LN9267",
+          "licence": "CC BY-SA 4.0",
+          "date": "2022-11-15",
+          "side": "Track by Water Street",
+          "use": "Track bed, overhead wires and a tram",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Des_Voeux_Road_West_Sunset.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/Des_Voeux_Road_West_Sunset.jpg/1920px-Des_Voeux_Road_West_Sunset.jpg",
+          "kind": "photo",
+          "author": "Smallpei",
+          "licence": "CC BY-SA 4.0",
+          "date": "2017-09-28",
+          "side": "Track where the lines divide for the depot",
+          "use": "Points and wires by Shek Tong Tsui",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": -205,
+        "z": -250,
+        "from": [-120, -247]
+      },
+      "source": "src/world/layout.ts#DEFS"
+    },
+    {
+      "id": "connaught-road-west",
+      "name": "Connaught Road West",
+      "zh": "干諾道西",
+      "lat": 22.28815,
+      "lon": 114.1386,
+      "note": "The elevated road (Route 4) above it is missing from the game.",
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:101_ConnaughtRdWest.jpg",
+          "download": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/101_ConnaughtRdWest.jpg/1280px-101_ConnaughtRdWest.jpg",
+          "kind": "photo",
+          "author": "Ngchikit",
+          "licence": "CC BY-SA 4.0",
+          "date": "2020-07-29",
+          "side": "Along the road from a footbridge",
+          "use": "Lanes under the elevated road and the tram tracks beside it",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Connaught_Road_West_1.jpg",
+          "download": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Connaught_Road_West_1.jpg/1280px-Connaught_Road_West_1.jpg",
+          "kind": "photo",
+          "author": "Minghong",
+          "licence": "CC BY-SA 3.0",
+          "date": "2007-09-23",
+          "side": "West end, ramp of the elevated road",
+          "use": "Shape of the ramp",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": -20,
+        "z": -312,
+        "from": [-120, -312]
+      },
+      "source": "src/world/layout.ts#DEFS"
+    },
+    {
+      "id": "cargo-pier",
+      "name": "Western District Public Cargo Working Area",
+      "zh": "西區公眾貨物裝卸區",
+      "lat": 22.28891,
+      "lon": 114.13459,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Western_District_Public_Cargo_Working_Area_Cargo_2016.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/14/Western_District_Public_Cargo_Working_Area_Cargo_2016.jpg/1920px-Western_District_Public_Cargo_Working_Area_Cargo_2016.jpg",
+          "kind": "photo",
+          "author": "Wpcpey",
+          "licence": "CC BY 3.0",
+          "date": "2016-05-16",
+          "side": "Containers, pallets and a barge",
+          "use": "Things that lie on the quay",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Western_District_Public_Cargo_Working_Area_View1_201605.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9d/Western_District_Public_Cargo_Working_Area_View1_201605.jpg/1920px-Western_District_Public_Cargo_Working_Area_View1_201605.jpg",
+          "kind": "photo",
+          "author": "Wpcpey",
+          "licence": "CC BY 3.0",
+          "date": "2016-05-16",
+          "side": "Along the open quay to the east",
+          "use": "Width of the quay and the skyline",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Western_District_Public_Cargo_Working_Area.JPG",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Western_District_Public_Cargo_Working_Area.JPG/1920px-Western_District_Public_Cargo_Working_Area.JPG",
+          "kind": "photo",
+          "author": "Dltl2010",
+          "licence": "CC BY-SA 3.0",
+          "date": "2011-12-08",
+          "side": "Gate and derrick cranes",
+          "use": "Shape of the cranes",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Western_District_Public_Cargo_Working_Area_Administration_Building_2018.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Western_District_Public_Cargo_Working_Area_Administration_Building_2018.jpg/1920px-Western_District_Public_Cargo_Working_Area_Administration_Building_2018.jpg",
+          "kind": "photo",
+          "author": "Wpcpey",
+          "licence": "CC BY-SA 4.0",
+          "date": "2018",
+          "side": "Office building from the quay",
+          "use": "The only building on the quay, missing from the game",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": 40,
+        "z": -334,
+        "from": [-30, -327]
+      },
+      "source": "src/world/campus.ts#pier"
+    },
+    {
+      "id": "victoria-harbour",
+      "name": "Victoria Harbour",
+      "zh": "維多利亞港",
+      "lat": 22.2925,
+      "lon": 114.1365,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Shek_Tong_Tsui_and_the_Belcher%27s_Hong_Kong_2019-10-22.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Shek_Tong_Tsui_and_the_Belcher%27s_Hong_Kong_2019-10-22.jpg/1920px-Shek_Tong_Tsui_and_the_Belcher%27s_Hong_Kong_2019-10-22.jpg",
+          "kind": "photo",
+          "author": "Ilkka Simomaa",
+          "licence": "CC BY 4.0",
+          "date": "2019-10-22",
+          "side": "Shore from the water",
+          "use": "Skyline of the district from the harbour, with the hill behind",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Shek_Tong_Tsui.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Shek_Tong_Tsui.jpg/1920px-Shek_Tong_Tsui.jpg",
+          "kind": "photo",
+          "author": "Exploringlife",
+          "licence": "CC BY-SA 4.0",
+          "date": "2016-02-07",
+          "side": "Shore and water from the Peak",
+          "use": "Coast line and ships",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": 0,
+        "z": -520,
+        "from": [0, -326]
+      },
+      "source": "src/world/harbour.ts#Harbour"
+    },
+    {
+      "id": "shek-tong-tsui",
+      "name": "Shek Tong Tsui",
+      "zh": "石塘咀",
+      "lat": 22.286,
+      "lon": 114.1352,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Shek_Tong_Tsui.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Shek_Tong_Tsui.jpg/1920px-Shek_Tong_Tsui.jpg",
+          "kind": "aerial",
+          "author": "Exploringlife",
+          "licence": "CC BY-SA 4.0",
+          "date": "2016-02-07",
+          "side": "From the Peak",
+          "use": "Density and heights of the whole district",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Shek_Tong_Tsui_Municipal_Services_Building_201603.jpg",
+          "download": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e9/Shek_Tong_Tsui_Municipal_Services_Building_201603.jpg/1280px-Shek_Tong_Tsui_Municipal_Services_Building_201603.jpg",
+          "kind": "photo",
+          "author": "Wpcpey",
+          "licence": "CC BY 3.0",
+          "date": "2016-03-28",
+          "side": "Municipal building",
+          "use": "Landmark at Queen's Road West",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": -230,
+        "z": -220,
+        "from": [-300, -191]
+      },
+      "source": "src/world/city.ts#buildCity"
+    },
+    {
+      "id": "sai-ying-pun",
+      "name": "Sai Ying Pun",
+      "zh": "西營盤",
+      "lat": 22.2862,
+      "lon": 114.142,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Centre_Street_View1_201408.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Centre_Street_View1_201408.jpg/1920px-Centre_Street_View1_201408.jpg",
+          "kind": "photo",
+          "author": "Wing1990hk",
+          "licence": "CC BY 3.0",
+          "date": "2014-08-27",
+          "side": "Centre Street with walk-up flats",
+          "use": "Typical tong lau fronts and awnings",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_SYP_Sai_Ying_Pun_First_Street_n_Western_Street_July_2026_N13P_03.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/HK_SYP_Sai_Ying_Pun_First_Street_n_Western_Street_July_2026_N13P_03.jpg/1920px-HK_SYP_Sai_Ying_Pun_First_Street_n_Western_Street_July_2026_N13P_03.jpg",
+          "kind": "photo",
+          "author": "HSOMIOA IWK maoowndy MMAP",
+          "licence": "CC0",
+          "date": "2026-07-18",
+          "side": "First Street cafe and motorcycles",
+          "use": "Shop fronts and kerb parking at eye level",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_Mid-levels_HKU_view_Bonham_Road_buildings_n_blue_sky_November_2026_N13P_01.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/HK_Mid-levels_HKU_view_Bonham_Road_buildings_n_blue_sky_November_2026_N13P_01.jpg/1920px-HK_Mid-levels_HKU_view_Bonham_Road_buildings_n_blue_sky_November_2026_N13P_01.jpg",
+          "kind": "photo",
+          "author": "SL pwohy 2208",
+          "licence": "CC0",
+          "date": "2026-11-09",
+          "side": "From the campus over the district",
+          "use": "Towers seen from above Bonham Road",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": 240,
+        "z": -200,
+        "from": [170, -191]
+      },
+      "source": "src/world/city.ts#buildCity"
+    },
+    {
+      "id": "pinewood-battery",
+      "name": "Pinewood Battery",
+      "zh": "松林炮台",
+      "lat": 22.27767,
+      "lon": 114.1362,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Ruins_of_Pinewood_Battery_1.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Ruins_of_Pinewood_Battery_1.jpg/1920px-Ruins_of_Pinewood_Battery_1.jpg",
+          "kind": "photo",
+          "author": "Wishds",
+          "licence": "CC BY-SA 3.0",
+          "date": "2015",
+          "side": "Lawn and steps to the gun platform",
+          "use": "Layout of the platform and steps",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Ruins_of_Pinewood_Battery_3.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Ruins_of_Pinewood_Battery_3.jpg/1920px-Ruins_of_Pinewood_Battery_3.jpg",
+          "kind": "photo",
+          "author": "Wishds",
+          "licence": "CC BY-SA 3.0",
+          "date": "2015",
+          "side": "Store with a concrete roof",
+          "use": "Brick and concrete store beside the platform",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Pinewood_Battery_2.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Pinewood_Battery_2.jpg/1920px-Pinewood_Battery_2.jpg",
+          "kind": "photo",
+          "author": "Clément Bucco-Lechat",
+          "licence": "CC BY-SA 3.0",
+          "date": "2012-09-11",
+          "side": "Row of doorways",
+          "use": "Long yellow building with a flat roof",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Lung_Fu_Shan_Pinewood_Battery_5.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Lung_Fu_Shan_Pinewood_Battery_5.jpg/1920px-Lung_Fu_Shan_Pinewood_Battery_5.jpg",
+          "kind": "photo",
+          "author": "Minghong",
+          "licence": "CC BY-SA 3.0",
+          "date": "2007-07-29",
+          "side": "Two levels, from above",
+          "use": "How the levels fit together",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Ruins_of_Pinewood_Battery_2.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Ruins_of_Pinewood_Battery_2.jpg/1920px-Ruins_of_Pinewood_Battery_2.jpg",
+          "kind": "photo",
+          "author": "Wishds",
+          "licence": "CC BY-SA 3.0",
+          "date": "2015",
+          "side": "Curved approach road",
+          "use": "Wall and building along the approach",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://gwulo.com/node/2346",
+          "download": null,
+          "kind": "text",
+          "author": "Gwulo and contributors",
+          "licence": "Not free, link only",
+          "use": "History and layout of the site",
+          "used": false,
+          "checked": false
+        }
+      ],
+      "game": {
+        "x": 190,
+        "z": 370,
+        "from": [186, 350]
+      },
+      "source": "src/world/campus.ts#battery"
+    },
+    {
+      "id": "boundary-stone",
+      "name": "City Boundary stone, 1903",
+      "zh": "維多利亞城界碑",
+      "lat": 22.2790906,
+      "lon": 114.1373925,
+      "note": "The two empty sockets and the plinth in the game are part of the story.",
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:City_Boundary_1903_-_Hatton_Road.jpg",
+          "download": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/City_Boundary_1903_-_Hatton_Road.jpg/1280px-City_Boundary_1903_-_Hatton_Road.jpg",
+          "kind": "photo",
+          "author": "Minghong",
+          "licence": "CC BY-SA 3.0",
+          "date": "2007-07-29",
+          "side": "Inscribed face",
+          "use": "Shape and letters. The real stone stands by the edge of Hatton Road, without a plinth",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": 206,
+        "z": 384,
+        "from": [199, 377]
+      },
+      "source": "src/world/campus.ts#battery"
+    },
+    {
+      "id": "lung-fu-shan",
+      "name": "Lung Fu Shan",
+      "zh": "龍虎山",
+      "lat": 22.2798261,
+      "lon": 114.1350977,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Lung_Fu_Shan_2.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Lung_Fu_Shan_2.jpg/1920px-Lung_Fu_Shan_2.jpg",
+          "kind": "photo",
+          "author": "Minghong",
+          "licence": "CC BY-SA 3.0",
+          "date": "2007-07-29",
+          "side": "Summit from the path",
+          "use": "Outline and planting of the hill",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Lung_Fu_Shan_4.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Lung_Fu_Shan_4.jpg/1920px-Lung_Fu_Shan_4.jpg",
+          "kind": "photo",
+          "author": "Minghong",
+          "licence": "CC BY-SA 4.0",
+          "date": "2009-07-01",
+          "side": "Ridge with the harbour behind",
+          "use": "How steep the sides are",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Lung_Fu_Shan_3.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Lung_Fu_Shan_3.jpg/1920px-Lung_Fu_Shan_3.jpg",
+          "kind": "photo",
+          "author": "Minghong",
+          "licence": "CC BY-SA 4.0",
+          "date": "2007-07-29",
+          "side": "Pavilion",
+          "use": "A pavilion on the hill that the game does not have",
+          "used": false,
+          "checked": true
+        }
+      ],
+      "game": {
+        "x": 90,
+        "z": 270,
+        "from": [20, 268]
+      },
+      "source": "src/world/layout.ts#baseHeight"
+    }
+  ],
+  "missing": [
+    {
+      "id": "belcher-bay",
+      "name": "Belcher Bay and its park",
+      "zh": "卑路乍灣公園",
+      "lat": 22.28461,
+      "lon": 114.1298,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Belcher_Bay_Park_Central_Lawn_201412.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Belcher_Bay_Park_Central_Lawn_201412.jpg/1920px-Belcher_Bay_Park_Central_Lawn_201412.jpg",
+          "kind": "photo",
+          "author": "Wing1990hk",
+          "licence": "CC BY 3.0",
+          "date": "2014-12-29",
+          "side": "Central lawn",
+          "use": "Palms, lawn and pavilion",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Belcher_Bay_1.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Belcher_Bay_1.jpg/1920px-Belcher_Bay_1.jpg",
+          "kind": "photo",
+          "author": "Minghong",
+          "licence": "CC BY-SA 4.0",
+          "date": "2008-01-20",
+          "side": "Panorama from the shore",
+          "use": "View over the water",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "tang-chi-ngong",
+      "name": "Tang Chi Ngong Building",
+      "zh": "鄧志昂樓",
+      "lat": 22.283572,
+      "lon": 114.139962,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8%E9%84%A7%E5%BF%97%E6%98%82%E6%A8%93.JPG",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8%E9%84%A7%E5%BF%97%E6%98%82%E6%A8%93.JPG/1920px-%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8%E9%84%A7%E5%BF%97%E6%98%82%E6%A8%93.JPG",
+          "kind": "photo",
+          "author": "Chingleung",
+          "licence": "Public domain",
+          "side": "Entrance front",
+          "use": "Granite front, balcony and door",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HKU_Tang_Chi_Ngong_Building_balconies_a.jpg",
+          "download": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/HKU_Tang_Chi_Ngong_Building_balconies_a.jpg/1280px-HKU_Tang_Chi_Ngong_Building_balconies_a.jpg",
+          "kind": "photo",
+          "author": "Wonnova",
+          "licence": "CC BY-SA 3.0",
+          "date": "2009-08-08",
+          "side": "Corner with balconies",
+          "use": "Side windows and frieze",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_ML_%E8%A5%BF%E5%8D%8A%E5%B1%B1_Mid-Levels_West_%E8%88%AC%E5%92%B8%E9%81%93_Bonham_Road_8th_January_2021_SS2_HKU_gate_01.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/HK_ML_%E8%A5%BF%E5%8D%8A%E5%B1%B1_Mid-Levels_West_%E8%88%AC%E5%92%B8%E9%81%93_Bonham_Road_8th_January_2021_SS2_HKU_gate_01.jpg/1920px-HK_ML_%E8%A5%BF%E5%8D%8A%E5%B1%B1_Mid-Levels_West_%E8%88%AC%E5%92%B8%E9%81%93_Bonham_Road_8th_January_2021_SS2_HKU_gate_01.jpg",
+          "kind": "photo",
+          "author": "Jimlimktageo Tungfomz",
+          "licence": "CC BY-SA 4.0",
+          "date": "2021-01-08",
+          "side": "Gate on Bonham Road",
+          "use": "Chinese gate with a green tiled roof at the foot of the steps",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "tt-tsui",
+      "name": "T.T. Tsui Building",
+      "zh": "徐展堂樓",
+      "lat": 22.28392,
+      "lon": 114.13939,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HKU_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_campus_Bonham_Road_%E5%BE%90%E5%B1%95%E5%A0%82%E6%A8%93_T_T_Tsui_Building_entrance_stairs_March-2012_Ip4.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/HKU_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_campus_Bonham_Road_%E5%BE%90%E5%B1%95%E5%A0%82%E6%A8%93_T_T_Tsui_Building_entrance_stairs_March-2012_Ip4.jpg/1920px-HKU_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_campus_Bonham_Road_%E5%BE%90%E5%B1%95%E5%A0%82%E6%A8%93_T_T_Tsui_Building_entrance_stairs_March-2012_Ip4.jpg",
+          "kind": "photo",
+          "author": "CEdaRZ 1702",
+          "licence": "CC BY-SA 3.0",
+          "date": "2012-03-07",
+          "side": "Entrance",
+          "use": "Steps and canopy beside the museum",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "knowles",
+      "name": "Knowles Building",
+      "zh": "鈕魯詩樓",
+      "lat": 22.283202,
+      "lon": 114.138456,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HKU_campus_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Sun_Yat-Sen_Steps_%E4%B8%AD%E5%B1%B1%E9%9A%8E_Sun_Yat-sen_Place_%E4%B8%AD%E5%B1%B1%E5%BB%A3%E5%A0%B4_April_2017.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/HKU_campus_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Sun_Yat-Sen_Steps_%E4%B8%AD%E5%B1%B1%E9%9A%8E_Sun_Yat-sen_Place_%E4%B8%AD%E5%B1%B1%E5%BB%A3%E5%A0%B4_April_2017.jpg/1920px-HKU_campus_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Sun_Yat-Sen_Steps_%E4%B8%AD%E5%B1%B1%E9%9A%8E_Sun_Yat-sen_Place_%E4%B8%AD%E5%B1%B1%E5%BB%A3%E5%A0%B4_April_2017.jpg",
+          "kind": "photo",
+          "author": "Harnai Winniem",
+          "licence": "CC BY-SA 4.0",
+          "date": "2017-04-19",
+          "side": "From the top of the steps",
+          "use": "White grid of sun shades, 12 floors",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_SYP_%E8%A5%BF%E7%92%B0_Sai_Ying_Pun_%E8%88%88%E6%BC%A2%E9%81%93_9-12_Hing_Hon_Road_FV_ML_%E5%AD%B8%E6%9E%97%E9%9B%85%E8%BB%92_Hilary_Court_Bonham_Road_38B_view_HKU_Pokfulam_campus_DSC_01.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/HK_SYP_%E8%A5%BF%E7%92%B0_Sai_Ying_Pun_%E8%88%88%E6%BC%A2%E9%81%93_9-12_Hing_Hon_Road_FV_ML_%E5%AD%B8%E6%9E%97%E9%9B%85%E8%BB%92_Hilary_Court_Bonham_Road_38B_view_HKU_Pokfulam_campus_DSC_01.jpg/1920px-HK_SYP_%E8%A5%BF%E7%92%B0_Sai_Ying_Pun_%E8%88%88%E6%BC%A2%E9%81%93_9-12_Hing_Hon_Road_FV_ML_%E5%AD%B8%E6%9E%97%E9%9B%85%E8%BB%92_Hilary_Court_Bonham_Road_38B_view_HKU_Pokfulam_campus_DSC_01.jpg",
+          "kind": "photo",
+          "author": "YSSKACH WFAMOACSH TUNGA",
+          "licence": "CC BY-SA 4.0",
+          "date": "2016-01-09",
+          "side": "From a tower to the north, right of the taller tower",
+          "use": "Massing beside the K.K. Leung Building",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "kk-leung",
+      "name": "K.K. Leung Building",
+      "zh": "梁銶琚樓",
+      "lat": 22.283282,
+      "lon": 114.139037,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HKU_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Pokfulam_campus_%E6%A2%81%E9%8A%B6%E7%90%9A%E6%A8%93_K_K_Leung_Building_facade_November_2018_SSG.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/HKU_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Pokfulam_campus_%E6%A2%81%E9%8A%B6%E7%90%9A%E6%A8%93_K_K_Leung_Building_facade_November_2018_SSG.jpg/1920px-HKU_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_Pokfulam_campus_%E6%A2%81%E9%8A%B6%E7%90%9A%E6%A8%93_K_K_Leung_Building_facade_November_2018_SSG.jpg",
+          "kind": "photo",
+          "author": "Hwom Ikwonu",
+          "licence": "CC BY-SA 4.0",
+          "date": "2018-11-18",
+          "side": "Front from below",
+          "use": "White frame with bands of dark glass",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_SYP_%E8%A5%BF%E7%92%B0_Sai_Ying_Pun_%E8%88%88%E6%BC%A2%E9%81%93_9-12_Hing_Hon_Road_FV_ML_%E5%AD%B8%E6%9E%97%E9%9B%85%E8%BB%92_Hilary_Court_Bonham_Road_38B_view_HKU_Pokfulam_campus_DSC_01.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/HK_SYP_%E8%A5%BF%E7%92%B0_Sai_Ying_Pun_%E8%88%88%E6%BC%A2%E9%81%93_9-12_Hing_Hon_Road_FV_ML_%E5%AD%B8%E6%9E%97%E9%9B%85%E8%BB%92_Hilary_Court_Bonham_Road_38B_view_HKU_Pokfulam_campus_DSC_01.jpg/1920px-HK_SYP_%E8%A5%BF%E7%92%B0_Sai_Ying_Pun_%E8%88%88%E6%BC%A2%E9%81%93_9-12_Hing_Hon_Road_FV_ML_%E5%AD%B8%E6%9E%97%E9%9B%85%E8%BB%92_Hilary_Court_Bonham_Road_38B_view_HKU_Pokfulam_campus_DSC_01.jpg",
+          "kind": "photo",
+          "author": "YSSKACH WFAMOACSH TUNGA",
+          "licence": "CC BY-SA 4.0",
+          "date": "2016-01-09",
+          "side": "From a tower to the north, tallest tower",
+          "use": "Height above its neighbours",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "run-run-shaw-building",
+      "name": "Run Run Shaw Building",
+      "zh": "邵逸夫樓",
+      "lat": 22.28253,
+      "lon": 114.13809,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%A6%E9%82%B5%E9%80%B8%E5%A4%AB%E6%A5%BC-HKU_Shaw_Building.JPG",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%A6%E9%82%B5%E9%80%B8%E5%A4%AB%E6%A5%BC-HKU_Shaw_Building.JPG/1920px-%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%A6%E9%82%B5%E9%80%B8%E5%A4%AB%E6%A5%BC-HKU_Shaw_Building.JPG",
+          "kind": "photo",
+          "author": "Shayumo",
+          "licence": "CC BY-SA 3.0",
+          "date": "2011-08-02",
+          "side": "Entrance court from the steps",
+          "use": "Purple-brown tiles, bands of windows",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Run_Run_Shaw_Building,_Main_Campus,_The_University_Of_Hong_Kong.JPG",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Run_Run_Shaw_Building%2C_Main_Campus%2C_The_University_Of_Hong_Kong.JPG/1920px-Run_Run_Shaw_Building%2C_Main_Campus%2C_The_University_Of_Hong_Kong.JPG",
+          "kind": "photo",
+          "author": "Rimanho",
+          "licence": "CC BY-SA 3.0",
+          "date": "2014-02-05",
+          "side": "Entrance",
+          "use": "Entrance level and planting",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "kadoorie",
+      "name": "Kadoorie Biological Sciences Building",
+      "zh": "嘉道理生物科學大樓",
+      "lat": 22.28348,
+      "lon": 114.13709,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HKU_MTR_Station_lift_tower_glass_fence_view_Pokfulam_Road_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_%E5%98%89%E9%81%93%E7%90%86%E7%94%9F%E7%89%A9%E7%A7%91%E5%AD%B8%E5%A4%A7%E6%A8%93_Kadoorie_Biological_Sciences_Building_July_2016_DSC.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/HKU_MTR_Station_lift_tower_glass_fence_view_Pokfulam_Road_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_%E5%98%89%E9%81%93%E7%90%86%E7%94%9F%E7%89%A9%E7%A7%91%E5%AD%B8%E5%A4%A7%E6%A8%93_Kadoorie_Biological_Sciences_Building_July_2016_DSC.jpg/1920px-HKU_MTR_Station_lift_tower_glass_fence_view_Pokfulam_Road_%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_%E5%98%89%E9%81%93%E7%90%86%E7%94%9F%E7%89%A9%E7%A7%91%E5%AD%B8%E5%A4%A7%E6%A8%93_Kadoorie_Biological_Sciences_Building_July_2016_DSC.jpg",
+          "kind": "photo",
+          "author": "Mawhal Ung SZe",
+          "licence": "CC BY-SA 4.0",
+          "date": "2016-07-15",
+          "side": "From the station lift tower",
+          "use": "Double glass wall with white shafts",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "eliot-may-halls",
+      "name": "Eliot Hall and May Hall",
+      "zh": "儀禮堂及梅堂",
+      "lat": 22.28244,
+      "lon": 114.13974,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:The_University_of_Hong_Kong.jpg",
+          "download": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/The_University_of_Hong_Kong.jpg/1280px-The_University_of_Hong_Kong.jpg",
+          "kind": "photo",
+          "author": "Baycrest",
+          "licence": "CC BY-SA 2.5",
+          "date": "2004-07",
+          "side": "Red brick halls above the round pond court",
+          "use": "Terraced brick halls and the court in front",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "university-lodge",
+      "name": "University Lodge",
+      "zh": "大學道一號",
+      "lat": 22.28147,
+      "lon": 114.14007,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_HKU_%E5%A4%A7%E5%AD%B8%E9%81%93%E4%B8%80%E8%99%9F_1_University_Drive_%E6%A0%A1%E9%95%B7%E5%AF%93%E6%89%80_University_Lodge,_2021.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_HKU_%E5%A4%A7%E5%AD%B8%E9%81%93%E4%B8%80%E8%99%9F_1_University_Drive_%E6%A0%A1%E9%95%B7%E5%AF%93%E6%89%80_University_Lodge%2C_2021.jpg/1920px-%E9%A6%99%E6%B8%AF%E5%A4%A7%E5%AD%B8_HKU_%E5%A4%A7%E5%AD%B8%E9%81%93%E4%B8%80%E8%99%9F_1_University_Drive_%E6%A0%A1%E9%95%B7%E5%AF%93%E6%89%80_University_Lodge%2C_2021.jpg",
+          "kind": "photo",
+          "author": "Lord Jaraxxus",
+          "licence": "CC BY-SA 4.0",
+          "date": "2021-01-24",
+          "side": "House behind its wall",
+          "use": "White two-storey house and garden wall",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_ML_%E5%8D%8A%E5%B1%B1%E5%8D%80_Mid-levels_%E6%97%AD%E9%BE%A2%E9%81%93_Kotewall_Road_HKU_University_Lodge_February_2023_Px3.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/HK_ML_%E5%8D%8A%E5%B1%B1%E5%8D%80_Mid-levels_%E6%97%AD%E9%BE%A2%E9%81%93_Kotewall_Road_HKU_University_Lodge_February_2023_Px3.jpg/1920px-HK_ML_%E5%8D%8A%E5%B1%B1%E5%8D%80_Mid-levels_%E6%97%AD%E9%BE%A2%E9%81%93_Kotewall_Road_HKU_University_Lodge_February_2023_Px3.jpg",
+          "kind": "photo",
+          "author": "Honahjs LWUEIMAHAG",
+          "licence": "CC BY-SA 4.0",
+          "date": "2023-02-18",
+          "side": "Gate",
+          "use": "Ironwork gate and posts",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "west-point-filters",
+      "name": "West Point Filters bungalow (Lung Fu Shan Environmental Education Centre)",
+      "zh": "西環濾水廠平房（龍虎山環境教育中心）",
+      "lat": 22.2811,
+      "lon": 114.13836,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Bungalow,_West_Point_Filters.JPG",
+          "download": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Bungalow%2C_West_Point_Filters.JPG/960px-Bungalow%2C_West_Point_Filters.JPG",
+          "kind": "photo",
+          "author": "Tksteven",
+          "licence": "CC BY 3.0",
+          "date": "2014-03-16",
+          "side": "Front",
+          "use": "White bungalow with steps and arched porch",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Lung_Fu_Shan_Environmental_Education_Centre.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Lung_Fu_Shan_Environmental_Education_Centre.jpg/1920px-Lung_Fu_Shan_Environmental_Education_Centre.jpg",
+          "kind": "photo",
+          "author": "Mk2010",
+          "licence": "CC BY-SA 3.0",
+          "date": "2009-04-05",
+          "side": "Wide view with the garden",
+          "use": "Garden and annex",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "kings-college",
+      "name": "King's College",
+      "zh": "英皇書院",
+      "lat": 22.28431,
+      "lon": 114.14031,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_Mid-levels_%E8%88%AC%E5%92%B8%E9%81%93_Bonham_Road_%E8%8B%B1%E7%9A%87%E6%9B%B8%E9%99%A2_King%27s_College_brick_building_facade_December_2020_SS2_07.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/HK_Mid-levels_%E8%88%AC%E5%92%B8%E9%81%93_Bonham_Road_%E8%8B%B1%E7%9A%87%E6%9B%B8%E9%99%A2_King%27s_College_brick_building_facade_December_2020_SS2_07.jpg/1920px-HK_Mid-levels_%E8%88%AC%E5%92%B8%E9%81%93_Bonham_Road_%E8%8B%B1%E7%9A%87%E6%9B%B8%E9%99%A2_King%27s_College_brick_building_facade_December_2020_SS2_07.jpg",
+          "kind": "photo",
+          "author": "Biegea Teuim Wang",
+          "licence": "CC BY-SA 4.0",
+          "date": "2020-12-09",
+          "side": "Outside, along Bonham Road",
+          "use": "Red brick walls at the bend",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_Mid-levels_Bonham_Road_%E8%8B%B1%E7%9A%87%E6%9B%B8%E9%99%A2_King%27s_College_garden_n_%E7%B4%85%E7%A3%9A%E5%B1%8B_red_brick_building_facade_June_2023_Px3_01.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/HK_Mid-levels_Bonham_Road_%E8%8B%B1%E7%9A%87%E6%9B%B8%E9%99%A2_King%27s_College_garden_n_%E7%B4%85%E7%A3%9A%E5%B1%8B_red_brick_building_facade_June_2023_Px3_01.jpg/1920px-HK_Mid-levels_Bonham_Road_%E8%8B%B1%E7%9A%87%E6%9B%B8%E9%99%A2_King%27s_College_garden_n_%E7%B4%85%E7%A3%9A%E5%B1%8B_red_brick_building_facade_June_2023_Px3_01.jpg",
+          "kind": "photo",
+          "author": "Likchemen TONG",
+          "licence": "CC BY-SA 4.0",
+          "date": "2023-06-04",
+          "side": "Courtyard",
+          "use": "Arcades with white columns on three floors",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "st-pauls-college",
+      "name": "St Paul's College",
+      "zh": "聖保羅書院",
+      "lat": 22.28457,
+      "lon": 114.13874,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_Mid-levels_Sai_Ying_Pun_Pok_Fu_Lam_Road_near_flyover_n_school_buildings_August_2026_N13P_01.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/HK_Mid-levels_Sai_Ying_Pun_Pok_Fu_Lam_Road_near_flyover_n_school_buildings_August_2026_N13P_01.jpg/1920px-HK_Mid-levels_Sai_Ying_Pun_Pok_Fu_Lam_Road_near_flyover_n_school_buildings_August_2026_N13P_01.jpg",
+          "kind": "photo",
+          "author": "BaiyuenPlennra Guumz",
+          "licence": "CC0",
+          "date": "2026-08-08",
+          "side": "From Bonham Road",
+          "use": "White block with dark bands and the older wing",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "st-stephens-church",
+      "name": "St Stephen's Church",
+      "zh": "聖士提反堂",
+      "lat": 22.28501,
+      "lon": 114.13809,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_%E5%8D%8A%E5%B1%B1%E5%8D%80_Mid-levels_%E8%88%AC%E5%92%B8%E9%81%93_Bonham_Road_%E8%81%96%E4%BF%9D%E7%BE%85%E6%9B%B8%E9%99%A2_Saint_Paul%27s_College_n_%E8%81%96%E5%A3%AB%E6%8F%90%E5%8F%8D%E5%A0%82_St._Stephen%27s_Church_December_2020_SS2_01.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/HK_%E5%8D%8A%E5%B1%B1%E5%8D%80_Mid-levels_%E8%88%AC%E5%92%B8%E9%81%93_Bonham_Road_%E8%81%96%E4%BF%9D%E7%BE%85%E6%9B%B8%E9%99%A2_Saint_Paul%27s_College_n_%E8%81%96%E5%A3%AB%E6%8F%90%E5%8F%8D%E5%A0%82_St._Stephen%27s_Church_December_2020_SS2_01.jpg/1920px-HK_%E5%8D%8A%E5%B1%B1%E5%8D%80_Mid-levels_%E8%88%AC%E5%92%B8%E9%81%93_Bonham_Road_%E8%81%96%E4%BF%9D%E7%BE%85%E6%9B%B8%E9%99%A2_Saint_Paul%27s_College_n_%E8%81%96%E5%A3%AB%E6%8F%90%E5%8F%8D%E5%A0%82_St._Stephen%27s_Church_December_2020_SS2_01.jpg",
+          "kind": "photo",
+          "author": "Biegea Teuim Wang",
+          "licence": "CC BY-SA 4.0",
+          "date": "2020-12-09",
+          "side": "Front on Bonham Road",
+          "use": "Pink and green front with an arched door",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "st-anthonys-church",
+      "name": "St Anthony's Church",
+      "zh": "聖安多尼堂",
+      "lat": 22.28487,
+      "lon": 114.13703,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_ML_%E5%8D%8A%E5%B1%B1%E5%8D%80_Mid-level_%E8%96%84%E6%89%B6%E6%9E%97%E9%81%93_Pok_Fu_Lam_Road_%E7%AC%AC%E4%B8%89%E8%A1%97_Third_Street_%E8%81%96%E5%AE%89%E5%A4%9A%E5%B0%BC%E5%A0%82_St._Anthony%27s_School_church_August_2025_N13P_02.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/HK_ML_%E5%8D%8A%E5%B1%B1%E5%8D%80_Mid-level_%E8%96%84%E6%89%B6%E6%9E%97%E9%81%93_Pok_Fu_Lam_Road_%E7%AC%AC%E4%B8%89%E8%A1%97_Third_Street_%E8%81%96%E5%AE%89%E5%A4%9A%E5%B0%BC%E5%A0%82_St._Anthony%27s_School_church_August_2025_N13P_02.jpg/1920px-HK_ML_%E5%8D%8A%E5%B1%B1%E5%8D%80_Mid-level_%E8%96%84%E6%89%B6%E6%9E%97%E9%81%93_Pok_Fu_Lam_Road_%E7%AC%AC%E4%B8%89%E8%A1%97_Third_Street_%E8%81%96%E5%AE%89%E5%A4%9A%E5%B0%BC%E5%A0%82_St._Anthony%27s_School_church_August_2025_N13P_02.jpg",
+          "kind": "photo",
+          "author": "Haihongu KWAM LaunEC 800",
+          "licence": "CC0",
+          "date": "2025-08-18",
+          "side": "Front from Pok Fu Lam Road",
+          "use": "Cream front, bell tower and green tiles",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_SYP_ML_Hill_Road_n_Third_Street_n_Pok_Fu_Lam_Road_St_Anthony_Church_n_School_facades_July_2026_N13P_01.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/HK_SYP_ML_Hill_Road_n_Third_Street_n_Pok_Fu_Lam_Road_St_Anthony_Church_n_School_facades_July_2026_N13P_01.jpg/1920px-HK_SYP_ML_Hill_Road_n_Third_Street_n_Pok_Fu_Lam_Road_St_Anthony_Church_n_School_facades_July_2026_N13P_01.jpg",
+          "kind": "photo",
+          "author": "MCFALENCZ 20008",
+          "licence": "CC0",
+          "date": "2026-07-30",
+          "side": "From the right, with the school",
+          "use": "Church and school together",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "st-louis-school",
+      "name": "St Louis School",
+      "zh": "聖類斯中學",
+      "lat": 22.28605,
+      "lon": 114.13792,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:St._Louis_School,_Hong_Kong_1.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/St._Louis_School%2C_Hong_Kong_1.jpg/1920px-St._Louis_School%2C_Hong_Kong_1.jpg",
+          "kind": "photo",
+          "author": "Minghong",
+          "licence": "CC BY-SA 3.0",
+          "date": "2008-05-04",
+          "side": "Rounded corner",
+          "use": "Corner tower with balconies",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "chiu-sheung-school",
+      "name": "Hong Kong Chiu Sheung School",
+      "zh": "香港潮商學校",
+      "lat": 22.28395,
+      "lon": 114.13601,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_minibus_tour_view_Public_Light_Bus_55_Chiu_Sheung_School_April_2024_R12S_01.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/HK_minibus_tour_view_Public_Light_Bus_55_Chiu_Sheung_School_April_2024_R12S_01.jpg/1920px-HK_minibus_tour_view_Public_Light_Bus_55_Chiu_Sheung_School_April_2024_R12S_01.jpg",
+          "kind": "photo",
+          "author": "BASUWT 22 law AONGo",
+          "licence": "CC0",
+          "date": "2024-04-13",
+          "side": "Front on Pok Fu Lam Road",
+          "use": "White grid of windows",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "kau-yan-church",
+      "name": "Kau Yan Church",
+      "zh": "救恩堂",
+      "lat": 22.28548,
+      "lon": 114.14086,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_Tsung_Tsin_Mission_of_HongKong_KauYanChurch.JPG",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/HK_Tsung_Tsin_Mission_of_HongKong_KauYanChurch.JPG/1920px-HK_Tsung_Tsin_Mission_of_HongKong_KauYanChurch.JPG",
+          "kind": "photo",
+          "author": "Chong Fat",
+          "licence": "CC BY-SA 3.0",
+          "date": "2010-08-30",
+          "side": "Front, from above",
+          "use": "Granite Gothic front and spire",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "second-street-bathhouse",
+      "name": "Second Street Public Bathhouse",
+      "zh": "第二街公共浴室",
+      "lat": 22.286304,
+      "lon": 114.1408,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_SYP_%E8%A5%BF%E7%87%9F%E7%9B%A4_Sai_Ying_Pun_Western_Street_pink_facade_Public_Bathroom_October_2026_N13P_01.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/HK_SYP_%E8%A5%BF%E7%87%9F%E7%9B%A4_Sai_Ying_Pun_Western_Street_pink_facade_Public_Bathroom_October_2026_N13P_01.jpg/1920px-HK_SYP_%E8%A5%BF%E7%87%9F%E7%9B%A4_Sai_Ying_Pun_Western_Street_pink_facade_Public_Bathroom_October_2026_N13P_01.jpg",
+          "kind": "photo",
+          "author": "Lsu MIN oTihew 338",
+          "licence": "CC0",
+          "date": "2026-10-24",
+          "side": "Corner of Western Street",
+          "use": "Pink and white two-storey block",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_SYP_%E8%A5%BF%E7%92%B0_Sai_Ying_Pun_%E7%AC%AC%E4%BA%8C%E8%A1%97_Second_Street_pink_%E5%85%AC%E5%85%B1%E6%B5%B4%E5%AE%A4_public_bathroom_toilet_%E8%A5%BF%E9%82%8A%E8%A1%97_Western_Street_April_2026_N13P_01.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/HK_SYP_%E8%A5%BF%E7%92%B0_Sai_Ying_Pun_%E7%AC%AC%E4%BA%8C%E8%A1%97_Second_Street_pink_%E5%85%AC%E5%85%B1%E6%B5%B4%E5%AE%A4_public_bathroom_toilet_%E8%A5%BF%E9%82%8A%E8%A1%97_Western_Street_April_2026_N13P_01.jpg/1920px-HK_SYP_%E8%A5%BF%E7%92%B0_Sai_Ying_Pun_%E7%AC%AC%E4%BA%8C%E8%A1%97_Second_Street_pink_%E5%85%AC%E5%85%B1%E6%B5%B4%E5%AE%A4_public_bathroom_toilet_%E8%A5%BF%E9%82%8A%E8%A1%97_Western_Street_April_2026_N13P_01.jpg",
+          "kind": "photo",
+          "author": "GLWOM tSD hOAEM",
+          "licence": "CC0",
+          "date": "2026-04-04",
+          "side": "Corner, with the brick hospital annex",
+          "use": "Bath house and the red brick block above it",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "old-mental-hospital",
+      "name": "Old Mental Hospital front (Sai Ying Pun Community Complex)",
+      "zh": "舊精神病院（西營盤社區綜合大樓）",
+      "lat": 22.28487,
+      "lon": 114.14407,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:H0097_SaiYingPunCommunityComplex1.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/H0097_SaiYingPunCommunityComplex1.jpg/1920px-H0097_SaiYingPunCommunityComplex1.jpg",
+          "kind": "photo",
+          "author": "Bob Mocarsky",
+          "licence": "CC BY-SA 3.0",
+          "date": "2013-09-02",
+          "side": "High Street front",
+          "use": "Granite verandas",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:H0097_SaiYingPunCommunityComplex3.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/H0097_SaiYingPunCommunityComplex3.jpg/1920px-H0097_SaiYingPunCommunityComplex3.jpg",
+          "kind": "photo",
+          "author": "Bob Mocarsky",
+          "licence": "CC BY-SA 3.0",
+          "date": "2013-09-02",
+          "side": "Corner of the veranda",
+          "use": "Arches and stonework, close",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "western-magistracy",
+      "name": "Western Magistracy",
+      "zh": "西區裁判法院",
+      "lat": 22.28675,
+      "lon": 114.14053,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Western_Magistracy_1.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Western_Magistracy_1.jpg/1920px-Western_Magistracy_1.jpg",
+          "kind": "photo",
+          "author": "Minghong",
+          "licence": "CC BY-SA 4.0",
+          "date": "2009-11-01",
+          "side": "Corner tower from the road",
+          "use": "Tall windows and corner",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_SYP_Sai_Ying_Pun_%E8%A5%BF%E9%82%8A%E8%A1%97_Western_Street_August_2025_N13P_05.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/HK_SYP_Sai_Ying_Pun_%E8%A5%BF%E9%82%8A%E8%A1%97_Western_Street_August_2025_N13P_05.jpg/1920px-HK_SYP_Sai_Ying_Pun_%E8%A5%BF%E9%82%8A%E8%A1%97_Western_Street_August_2025_N13P_05.jpg",
+          "kind": "photo",
+          "author": "Wandenging Biimou",
+          "licence": "CC0",
+          "date": "2025-08-09",
+          "side": "From Western Street",
+          "use": "Opposite corner",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "western-police-station",
+      "name": "Western Police Station",
+      "zh": "西區警署",
+      "lat": 22.28771,
+      "lon": 114.14061,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Western_Police_Station_(west_side).JPG",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Western_Police_Station_%28west_side%29.JPG/1920px-Western_Police_Station_%28west_side%29.JPG",
+          "kind": "photo",
+          "author": "Exploringlife",
+          "licence": "CC BY-SA 4.0",
+          "date": "2014-10-30",
+          "side": "West side",
+          "use": "Long bands of windows and wall",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "belchers",
+      "name": "The Belcher's",
+      "zh": "寶翠園",
+      "lat": 22.28495,
+      "lon": 114.13345,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Shek_Tong_Tsui_and_the_Belcher%27s_Hong_Kong_2019-10-22.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Shek_Tong_Tsui_and_the_Belcher%27s_Hong_Kong_2019-10-22.jpg/1920px-Shek_Tong_Tsui_and_the_Belcher%27s_Hong_Kong_2019-10-22.jpg",
+          "kind": "photo",
+          "author": "Ilkka Simomaa",
+          "licence": "CC BY 4.0",
+          "date": "2019-10-22",
+          "side": "From the harbour, tallest group",
+          "use": "Six towers of 55 to 63 floors that lead the skyline",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:HK_STT_%E7%9F%B3%E5%A1%98%E5%92%80_Shek_Tong_Tsui_%E5%8D%97%E9%87%8C_South_Lane_The_Belcher%27s_facade_March_2024_AcePro_100.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/HK_STT_%E7%9F%B3%E5%A1%98%E5%92%80_Shek_Tong_Tsui_%E5%8D%97%E9%87%8C_South_Lane_The_Belcher%27s_facade_March_2024_AcePro_100.jpg/1920px-HK_STT_%E7%9F%B3%E5%A1%98%E5%92%80_Shek_Tong_Tsui_%E5%8D%97%E9%87%8C_South_Lane_The_Belcher%27s_facade_March_2024_AcePro_100.jpg",
+          "kind": "photo",
+          "author": "AP3hamz KONG",
+          "licence": "CC0",
+          "date": "2024-03-07",
+          "side": "Podium from South Lane",
+          "use": "Podium and lower floors",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "shek-tong-tsui-municipal",
+      "name": "Shek Tong Tsui Municipal Services Building",
+      "zh": "石塘咀市政大廈",
+      "lat": 22.28552,
+      "lon": 114.13609,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Shek_Tong_Tsui_Municipal_Services_Building_201603.jpg",
+          "download": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e9/Shek_Tong_Tsui_Municipal_Services_Building_201603.jpg/1280px-Shek_Tong_Tsui_Municipal_Services_Building_201603.jpg",
+          "kind": "photo",
+          "author": "Wpcpey",
+          "licence": "CC BY 3.0",
+          "date": "2016-03-28",
+          "side": "Front on Queen's Road West",
+          "use": "Concrete fins",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Shek_Tong_Tsui_Municipal_Services_Building.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Shek_Tong_Tsui_Municipal_Services_Building.jpg/1920px-Shek_Tong_Tsui_Municipal_Services_Building.jpg",
+          "kind": "photo",
+          "author": "Prosperity Horizons",
+          "licence": "CC BY-SA 4.0",
+          "date": "2018-01-15",
+          "side": "From under the flyover",
+          "use": "Side by Hill Road",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "connaught-road-flyover",
+      "name": "Connaught Road West elevated road (Route 4)",
+      "zh": "干諾道西天橋",
+      "lat": 22.2876,
+      "lon": 114.1369,
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:101_ConnaughtRdWest.jpg",
+          "download": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/101_ConnaughtRdWest.jpg/1280px-101_ConnaughtRdWest.jpg",
+          "kind": "photo",
+          "author": "Ngchikit",
+          "licence": "CC BY-SA 4.0",
+          "date": "2020-07-29",
+          "side": "From below, beside the road",
+          "use": "Deck width and round-headed piers",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Connaught_Road_West_1.jpg",
+          "download": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Connaught_Road_West_1.jpg/1280px-Connaught_Road_West_1.jpg",
+          "kind": "photo",
+          "author": "Minghong",
+          "licence": "CC BY-SA 3.0",
+          "date": "2007-09-23",
+          "side": "West ramp",
+          "use": "Side of the deck",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "western-wholesale-market",
+      "name": "Western Wholesale Food Market and piers 1 to 4",
+      "zh": "西區副食品批發市場",
+      "lat": 22.28921,
+      "lon": 114.13677,
+      "note": "It lies on the northern edge of the map, where the game has open water.",
+      "references": [
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Western_Wholesale_Food_Market_2.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Western_Wholesale_Food_Market_2.jpg/1920px-Western_Wholesale_Food_Market_2.jpg",
+          "kind": "photo",
+          "author": "Minghong",
+          "licence": "CC BY-SA 4.0",
+          "date": "2009-03-14",
+          "side": "From the road, wide",
+          "use": "Low halls with blue roofs",
+          "used": false,
+          "checked": true
+        },
+        {
+          "page": "https://commons.wikimedia.org/wiki/File:Western_Wholesale_Food_Market_2019.jpg",
+          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Western_Wholesale_Food_Market_2019.jpg/1920px-Western_Wholesale_Food_Market_2019.jpg",
+          "kind": "photo",
+          "author": "Cypp0847",
+          "licence": "CC BY-SA 4.0",
+          "date": "2019-05-24",
+          "side": "From Connaught Road West",
+          "use": "How it looks from the street",
+          "used": false,
+          "checked": true
+        }
+      ]
+    },
+    {
+      "id": "elliot-pumping-station",
+      "name": "Elliot Pumping Station and Treatment Works",
+      "lat": 22.28296,
+      "lon": 114.13357,
+      "note": "Gap: no photo of it was found, and its Chinese name was not looked up.",
+      "references": []
+    }
+  ]
+}

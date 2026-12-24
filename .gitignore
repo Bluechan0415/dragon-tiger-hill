@@ -3,6 +3,7 @@ dist
 dist-web
 .wrangler
 reports
+references/files
 test-results
 .lighthouseci
 src/paraglide
