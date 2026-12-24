@@ -66,3 +66,18 @@ it('ends the museum paving at the foot of the T.T. Tsui entrance stairs', () => 
     expect(paved(x, 3.8)).toBe(false);
   }
 });
+
+it('is stone all the way up under the hall stairs, and no higher than their ramp', () => {
+  const landing = boxes.find((b) => b.x === 98 && b.z > -18 && b.z < -15 && b.hx > 2 && b.hx < 3);
+  if (!landing) throw new Error('No raised hall landing');
+  const [foot, head] = [-23.6, landing.z - landing.hz];
+  for (const z of [-22, -20, -18]) {
+    const ramp = 55 + (3.6 * (z - foot)) / (head - foot);
+    for (const x of [96, 100]) {
+      expect(solidAt(x, ramp - 0.25, z), `under ${z}`).toBe(true);
+      expect(solidAt(x, ramp + 0.02, z), `over ${z}`).toBe(false);
+    }
+  }
+  // and the panelled sides of the stair well above, which the camera must not get into
+  for (const x of [95.52, 100.48]) expect(solidAt(x, 61, -20)).toBe(true);
+});

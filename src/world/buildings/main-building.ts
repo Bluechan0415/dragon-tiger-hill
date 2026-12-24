@@ -242,6 +242,7 @@ function hallStairs(k: GeometryBuilder, back: number) {
     k.box({ mat: 'tile' }, x, 0.02, z, HALL - edge, 0.05, length, 'b');
     k.box(PLASTER, x, G - 0.25, z, HALL - edge, 0.3, length);
     k.box(PLASTER, side * (edge + 0.18), G, z, 0.36, 3.1, length);
+    solid(k, side * (edge + 0.18), G, z, 0.36, 3.1, length);
     k.box(STONE, post, 0, start, 0.68, 1.45, 0.72);
     solid(k, post, 0, start, 0.68, 1.45, 0.72);
     k.box(PLASTER, post, 1.44, start, 0.8, 0.16, 0.82);
@@ -255,11 +256,14 @@ function hallStairs(k: GeometryBuilder, back: number) {
     new ExtrudeGeometry(wedge, { depth: width - 0.04, bevelEnabled: false }),
     new Matrix4().makeRotationY(Math.PI / 2).setPosition(0.02 - edge, 0, start),
   );
-  solid(k, 0, 0, (start + end) / 2, width - 0.04, 0.08, start - end);
   ramp(...k.world(0, 0.07, start), ...k.world(0, rise, end), edge);
   // the landing
   k.box(STONE, 0, 0, (end + back) / 2, width, rise, end - back);
   solid(k, 0, 0, (end + back) / 2, width, rise, end - back);
+  // stone all the way up, in slices that stay under the ramp so that it is still the ramp people walk on
+  const slice = (start - end) / 24;
+  for (let i = 0; i < 24; i++)
+    solid(k, 0, 0, start - slice * (i + 0.5), width - 0.04, 0.07 + ((rise - 0.07) * i) / 24, slice);
 }
 
 export function mainBuilding(k: GeometryBuilder) {
