@@ -261,3 +261,44 @@ test('a kick on the flyover does not reach the people in the street below', asyn
   });
   expect(down).toEqual([true, false]);
 });
+
+test('the shots you see go round a corner the muzzle cannot see past', async ({ page, play }) => {
+  await ready(play);
+  await page.evaluate(() => {
+    window.game.combat.give('pistol', 60);
+    window.game.combat.draw('pistol');
+  });
+  await page.keyboard.down('k');
+  await play.run(1);
+  const seen = await page.evaluate(() => {
+    const { game } = window;
+    const { ballistics } = game.combat['f'];
+    const { player, vehicleRegistry } = game;
+    const drawn: { from: typeof player.position; to: typeof player.position }[] = [];
+    game.effects.shot = (from, to) => {
+      drawn.push({ from: from.clone(), to: to.clone() });
+    };
+    const { x, y, z } = player.position;
+    const shoulder = player.position.clone().setY(y + 1.5);
+    const van = vehicleRegistry.spawn('van', x, y + 0.2, z + 5, 0, true);
+    let hidden = 0;
+    let through = 0;
+    // slides the corner of the van sideways past the line of fire
+    for (let side = -2.4; side <= 2.4; side += 0.01) {
+      van.place(x + side, y + 0.1, z + 5, 0);
+      van.sync(0, 1);
+      const arms = game.combat.arms;
+      drawn.length = 0;
+      game.combat['trigger']('pistol', shoulder, shoulder.clone().setZ(z + 30), true);
+      game.combat.arms = arms;
+      const shot = drawn.at(0);
+      if (!shot) throw new Error('no shot');
+      if (!ballistics.clear(player.person.muzzle(shoulder.clone()), shot.to, 0.25, null)) hidden += 1;
+      if (!ballistics.clear(shot.from, shot.to, 0.25, null)) through += 1;
+    }
+    return { hidden, through };
+  });
+  // some places have to be hidden from the muzzle, or the test shows nothing
+  expect(seen.hidden).toBeGreaterThan(0);
+  expect(seen.through).toBe(0);
+});
