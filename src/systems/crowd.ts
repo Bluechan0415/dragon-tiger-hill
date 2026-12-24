@@ -92,6 +92,7 @@ export class Crowd {
   private readonly map: readonly Way[];
   private readonly r = rng(3);
   private timer = 0;
+  private frame = 0;
   private shadow: CrowdAgent | null = null;
   private readonly look = new Vector3();
 
@@ -159,6 +160,7 @@ export class Crowd {
   }
 
   update(dt: number, player: Vector3, cars: Iterable<Vehicle>, driven: Vehicle | null, storm: number) {
+    this.frame += 1;
     this.timer -= dt;
     if (this.timer < 0) {
       this.timer = 0.08;
@@ -235,6 +237,6 @@ export class Crowd {
       else w.person.move(speed);
     }
     const from = root.position.distanceTo(this.camera.position);
-    if (from < 45 || i % 3 === Math.floor(performance.now() / 33) % 3) w.person.update(from < 45 ? dt : dt * 3);
+    if (from < 45 || i % 3 === this.frame % 3) w.person.update(from < 45 ? dt : dt * 3);
   }
 }

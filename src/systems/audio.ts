@@ -61,6 +61,8 @@ class Player {
   private playing: { file: string; element: HTMLAudioElement; gain: Tone.Gain } | null = null;
   private readonly links = new Map<string, Promise<string>>();
   private wanted: string | null = null;
+  /** Counts requests, so that a slow download can tell whether it is still the latest. */
+  private asked = 0;
 
   constructor(
     private readonly out: Tone.ToneAudioNode,
@@ -79,6 +81,7 @@ class Player {
   async play(file: string | null, fade = 1.6) {
     if (file === this.wanted) return;
     this.wanted = file;
+    const ask = ++this.asked;
     const old = this.playing;
     this.playing = null;
     if (old) {
@@ -93,7 +96,7 @@ class Player {
     }
     if (!file) return;
     const element = new Audio(await this.link(file));
-    if (this.wanted !== file) return;
+    if (this.asked !== ask) return;
     const gain = new Tone.Gain(0).connect(this.out);
     Tone.connect(Tone.getContext().createMediaElementSource(element), gain);
     element.addEventListener('ended', () => {
