@@ -248,6 +248,39 @@ function Album() {
     </ul>
   );
 }
+/** In the order of TIGERS in the story. */
+const HINTS: readonly Text[] = [
+  m.tiger_hint_1,
+  m.tiger_hint_2,
+  m.tiger_hint_3,
+  m.tiger_hint_4,
+  m.tiger_hint_5,
+  m.tiger_hint_6,
+  m.tiger_hint_7,
+  m.tiger_hint_8,
+  m.tiger_hint_9,
+  m.tiger_hint_10,
+  m.tiger_hint_11,
+  m.tiger_hint_12,
+];
+function Hints() {
+  const found = useStore((s) => s.save.tigers);
+  const id = useId();
+  return (
+    <section className="md:col-span-2">
+      <h3 id={id} className="mb-2 text-xl font-bold">
+        {m.tiger_hints()}
+      </h3>
+      <ol aria-labelledby={id} className="list-decimal space-y-1 pl-6">
+        {HINTS.map((hint, i) => (
+          <li key={hint()}>
+            {hint()} {found.includes(i) && <strong>{m.tiger_found()}</strong>}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
 function Journal() {
   const save = useStore((s) => s.save);
   const done = completion(save, { chapters: MISSIONS.length, tigers: TIGERS.length, photos: LANDMARKS.length });
@@ -264,6 +297,7 @@ function Journal() {
         <h3 className="mb-2 text-xl font-bold">{m.landmarks()}</h3>
         <Album />
       </section>
+      <Hints />
     </div>
   );
 }
