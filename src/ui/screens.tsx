@@ -11,6 +11,7 @@ import { useStore } from '../state/settings';
 import { useGame } from './context';
 import { canFill, fill, isTouch, needsHomeScreen } from './fullscreen';
 import { Key } from './key';
+import { LanguageButton } from './language-button';
 import { Sheet } from './pause';
 import { ProblemReport } from './problem';
 
@@ -65,6 +66,7 @@ export function Loading() {
           {boot?.label({}, EN)}…
         </span>
       </p>
+      <LanguageButton className="mt-4" />
     </Curtain>
   );
 }
@@ -160,6 +162,7 @@ export function Title() {
         )}
         <Sheet page="controls" />
         <Sheet page="options" />
+        <LanguageButton />
       </div>
       <HomeTip />
     </main>

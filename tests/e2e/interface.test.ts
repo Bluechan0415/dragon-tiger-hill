@@ -307,4 +307,19 @@ test('the loading screen says what it is doing in both languages', async ({ page
   await expect(page.getByText('載入天氣系統…')).toBeVisible();
   await expect(page.getByText('Loading weather…')).toBeVisible();
   await expect(page.getByRole('progressbar', { name: '載入中 Loading' })).toBeVisible();
+  await page.getByRole('button', { name: /語言 Language/u }).click();
+  await expect(page.getByRole('button', { name: /語言 Language/u })).toHaveText('English');
+});
+
+test('the globe changes the language from the keyboard, on the title screen', async ({ page, play }) => {
+  await play.open();
+  const globe = page.getByRole('button', { name: /語言 Language/u });
+  await globe.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+  await expect(globe).toBeFocused();
+  await expect(globe).toHaveText('廣東話');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: '開始' })).toBeVisible();
+  expect(await audit(page)).toEqual([]);
 });
