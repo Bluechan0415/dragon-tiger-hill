@@ -112,6 +112,10 @@ export function displayFor(category: string, name = '', variant = 0) {
   return trade ? displayIndex(trade) + variant : SHUTTER;
 }
 
+/** Whether a shop is open at this many minutes past midnight. Its hours are kept in quarter-hours. */
+export const openAt = (opens: number, duration: number, minutes: number) =>
+  duration >= 96 || (((Math.floor(minutes / 15) - opens) % 96) + 96) % 96 < duration;
+
 type Zone = readonly [x: number, z: number, radius: number];
 const RING = 18;
 /**

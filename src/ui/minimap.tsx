@@ -1,7 +1,7 @@
 /** Rotating street map, painted once from the survey and then re-projected every few frames. */
 import { useTrait } from 'koota/react';
 import { Maximize2 } from 'lucide-react';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 
 import { onRoad } from '../actors/vehicles/road-network';
 import { context2d } from '../core/rendering/canvas';
@@ -9,10 +9,12 @@ import type { Game } from '../game/game';
 import { JOB_STARTS } from '../game/jobs';
 import { TIGERS } from '../game/story';
 import { m, nameOf } from '../i18n';
+import { openAt } from '../logic/shops';
 import { Atlas, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
 import { BUSINESSES } from '../systems/economy/businesses';
 import { FOOTPRINTS } from '../world/buildings/city';
+import { fronts } from '../world/buildings/shopfronts';
 import { BOUNDS, PADS, PLACES, ROADS, SIZE } from '../world/layout';
 import { useGame } from './context';
 import { isTouch } from './fullscreen';
@@ -180,7 +182,13 @@ function Minimap() {
  * Street and place names, written along the roads the way a survey sheet does it. Places come first, the big ones before
  * the small. A name that would land on another, or on a mark, moves or is left out.
  */
-function letter(g: CanvasRenderingContext2D, k: number, dense: boolean, marks: readonly { x: number; z: number }[]) {
+function letter(
+  g: CanvasRenderingContext2D,
+  k: number,
+  dense: boolean,
+  marks: readonly { x: number; z: number }[],
+  shops: readonly { x: number; z: number; name: string; zh: string }[],
+) {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.lineJoin = 'round';
@@ -224,25 +232,87 @@ function letter(g: CanvasRenderingContext2D, k: number, dense: boolean, marks: r
       }),
     );
   }
+  // shops come last, so that they only take room that nothing else wants
+  g.fillStyle = '#b9c4bf';
+  for (const s of shops)
+    write(
+      nameOf(s),
+      9,
+      [0, -1.1, 1.1].map((lines) => ({ x: s.x, z: s.z + (lines * 9) / k, turn: 0 })),
+    );
 }
 const CENTRE = { x: (BOUNDS.minX + BOUNDS.maxX) / 2, z: (BOUNDS.minZ + BOUNDS.maxZ) / 2 };
-const wholeMap = (game: Game) => (el: HTMLCanvasElement) => {
+/** How much closer the large map looks when zoomed in. */
+const ZOOM = 5;
+/** Shop names show once a metre of street has this many CSS pixels of map. */
+const READABLE = 1.5;
+const clampTo = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+const wholeMap = (game: Game, zoomed: boolean) => (el: HTMLCanvasElement) => {
   const g = context2d(el);
+  const zoom = zoomed ? SIZE.x / ZOOM : SIZE.x;
+  const centre = zoomed ? { x: game.player.position.x, z: game.player.position.z } : CENTRE;
+  // the picture is fitted inside its box, so the smaller of the two ratios is the one it is shown at
+  const fit = () => Math.min(el.clientWidth / el.width, el.clientHeight / el.height);
   const draw = () => {
-    // the picture is fitted inside its box, so the smaller of the two ratios is the one it is shown at
-    const shown = Math.min(el.clientWidth / el.width, el.clientHeight / el.height);
+    const shown = fit();
     if (!shown) return;
-    drawMap(g, game, el, { zoom: SIZE.x, turn: 0, centre: CENTRE, px: 1 / shown }, () => {
+    drawMap(g, game, el, { zoom, turn: 0, centre, px: 1 / shown }, () => {
       // sizes are in CSS pixels, so names stay readable however small the map is shown
       const { target } = game.director;
-      const marks = [...BUSINESSES, game.player.position, ...(target ? [target] : [])];
-      letter(g, (el.width * shown) / SIZE.x, el.width * shown > 600, marks);
+      const marks = [...BUSINESSES, ...Object.values(JOB_STARTS), game.player.position, ...(target ? [target] : [])];
+      const k = (el.width * shown) / zoom;
+      const tall = (zoom * el.height) / el.width;
+      const near =
+        k < READABLE
+          ? []
+          : fronts.filter(
+              (s) =>
+                Math.abs(s.x - centre.x) < zoom / 2 &&
+                Math.abs(s.z - centre.z) < tall / 2 &&
+                openAt(s.opens, s.duration, game.world.sky.minutes),
+            );
+      letter(g, k, el.width * shown > 600 || zoomed, marks, near);
     });
   };
+  let last: { x: number; y: number } | null = null;
+  let due = 0;
+  // zoomed in, a finger or a mouse drags the map about
+  const down = (e: PointerEvent) => {
+    if (!zoomed) return;
+    el.setPointerCapture(e.pointerId);
+    last = { x: e.clientX, y: e.clientY };
+  };
+  const move = (e: PointerEvent) => {
+    if (!last) return;
+    // or the game would take the drag for a look around
+    e.stopPropagation();
+    const metres = zoom / (el.width * fit());
+    centre.x = clampTo(centre.x - (e.clientX - last.x) * metres, BOUNDS.minX, BOUNDS.maxX);
+    centre.z = clampTo(centre.z - (e.clientY - last.y) * metres, BOUNDS.minZ, BOUNDS.maxZ);
+    last = { x: e.clientX, y: e.clientY };
+    // once a frame, however often the finger reports
+    due ||= requestAnimationFrame(() => {
+      due = 0;
+      draw();
+    });
+  };
+  const up = () => {
+    last = null;
+  };
+  const heard = [
+    ['pointerdown', down],
+    ['pointermove', move],
+    ['pointerup', up],
+    ['pointercancel', up],
+  ] as const;
+  for (const [type, hear] of heard) el.addEventListener(type, hear);
   const stop = game.onDisplay(draw, 10);
   // at once too: the game clock may not be running
   requestAnimationFrame(draw);
-  return stop;
+  return () => {
+    stop();
+    for (const [type, hear] of heard) el.removeEventListener(type, hear);
+  };
 };
 
 function Swatch({ mark }: { readonly mark: Kind }) {
@@ -282,15 +352,27 @@ function MapKey() {
 
 /** The whole district, live, with what every mark on it means beside or below it. */
 export function MapSheet({ className = '' }: { readonly className?: string }) {
+  const [zoomed, setZoomed] = useState(false);
   return (
     <div className={`map-sheet overflow-hidden rounded-[3px] border-[3px] border-soot bg-enamel ${className}`}>
-      <canvas
-        ref={wholeMap(useGame())}
-        width={1800}
-        height={Math.round((1800 * SIZE.z) / SIZE.x)}
-        aria-hidden="true"
-        className="block size-full min-h-0 bg-[#12343d] object-contain"
-      />
+      <div className="relative min-h-0">
+        <canvas
+          ref={wholeMap(useGame(), zoomed)}
+          width={1800}
+          height={Math.round((1800 * SIZE.z) / SIZE.x)}
+          aria-hidden="true"
+          className={`block size-full min-h-0 bg-[#12343d] object-contain ${zoomed ? 'cursor-grab touch-none' : ''}`}
+        />
+        <button
+          type="button"
+          className="plate absolute bottom-2 left-2 px-3 py-1 text-base font-bold"
+          onClick={() => {
+            setZoomed(!zoomed);
+          }}
+        >
+          {zoomed ? m.map_zoom_out() : m.map_zoom_in()}
+        </button>
+      </div>
       <MapKey />
     </div>
   );

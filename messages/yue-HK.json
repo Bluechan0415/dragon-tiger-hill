@@ -247,6 +247,8 @@
   "job_paid": "搵到 {cash}",
   "job_late": "遲咗喇，單都冇埋",
   "job_dropped": "放低咗單嘢",
+  "map_zoom_in": "放大睇舖名",
+  "map_zoom_out": "睇返全區",
   "mark_you": "你",
   "mark_you_hint": "你嘅位置同方向",
   "mark_target": "下一個目標",

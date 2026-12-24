@@ -247,6 +247,8 @@
   "job_paid": "You earned {cash}",
   "job_late": "Too late. The order is gone",
   "job_dropped": "Job dropped",
+  "map_zoom_in": "Zoom in for shop names",
+  "map_zoom_out": "Whole district",
   "mark_you": "You",
   "mark_you_hint": "Where you are",
   "mark_target": "Next objective",

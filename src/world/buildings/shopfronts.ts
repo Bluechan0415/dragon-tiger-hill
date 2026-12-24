@@ -35,6 +35,8 @@ interface Bay extends Front {
   invented?: number;
 }
 export const bays: Bay[] = [];
+/** Where the real shops ended up, for the large map. */
+export const fronts: { x: number; z: number; name: string; zh: string; opens: number; duration: number }[] = [];
 const corners: Bay[] = [];
 /** Use the side wall of an existing corner building, just proud of the masonry. */
 function sideWindows(k: GeometryBuilder, w: number, d: number, ry: number, paint: string) {
@@ -283,9 +285,14 @@ export function dressShopfronts(k: GeometryBuilder) {
       previous = view;
     }
   }
-  for (const b of bays)
-    k.at(b.x, b.y, b.z, b.ry, () =>
-      dress(k, b, views.get(b) ?? INVENTED.get(b.invented ?? -1) ?? SHUTTER, shops.get(b)),
-    );
+  fronts.length = 0;
+  for (const b of bays) {
+    const shop = shops.get(b);
+    if (shop && 'osm' in shop && views.get(b) !== SHUTTER) {
+      const { en, zh, opens, duration } = shop;
+      fronts.push({ x: b.x, z: b.z, name: en || zh, zh: zh || en, opens, duration });
+    }
+    k.at(b.x, b.y, b.z, b.ry, () => dress(k, b, views.get(b) ?? INVENTED.get(b.invented ?? -1) ?? SHUTTER, shop));
+  }
   bays.length = 0;
 }
