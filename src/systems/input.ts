@@ -99,6 +99,8 @@ export class Input {
   private wanted = false;
   /** Set from when the game lets go of the mouse until the browser has done it. */
   private releasing = false;
+  /** Whether the mouse was held when the browser last reported a change. */
+  private held = false;
   /** Called when the browser takes the mouse back. The Esc that does this never arrives as a key. */
   onLost: () => void = () => undefined;
 
@@ -131,16 +133,18 @@ export class Input {
     });
     document.addEventListener('pointerlockchange', () => {
       const held = document.pointerLockElement !== null;
+      const [released, before] = [this.releasing, this.held];
+      this.releasing = false;
+      this.held = held;
       if (held && !this.wanted) this.release();
-      // the browser reports a release late, perhaps after the mouse is wanted again
+      // the browser reports changes late: the mouse may be wanted again by now, or even held again
       if (!held && this.wanted) {
-        if (this.releasing) this.capture();
-        else {
+        if (released) this.capture();
+        else if (before) {
           this.letGo();
           this.onLost();
         }
       }
-      if (!held) this.releasing = false;
     });
     const lift = (e: PointerEvent) => {
       if (e.pointerId === this.drag) this.drag = null;

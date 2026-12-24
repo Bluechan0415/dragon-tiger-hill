@@ -91,11 +91,16 @@ test('the mouse is only held while playing, and losing it opens the menu', async
   await press(page, play, 'KeyX');
   await expect.poll(held).toBe(true);
   // opening and closing the menu at once must not leave it open
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
+    const again = new Promise<void>((done) => {
+      document.addEventListener('pointerlockchange', () => {
+        if (document.pointerLockElement) done();
+      });
+    });
     window.flow.send({ type: 'PAUSE' });
     window.flow.send({ type: 'RESUME' });
+    await again;
   });
-  await page.waitForTimeout(500);
   expect(await play.run(0.1)).toMatchObject({ phase: 'playing' });
   await expect.poll(held).toBe(true);
   // what a browser does with the first Esc
