@@ -67,6 +67,21 @@ function stop(kind: 'scooter' | 'sedan', input: { throttle: number; handbrake: b
   return { metres: v.position.z - from, upright };
 }
 
+describe('the body of a scooter', () => {
+  beforeAll(() => init());
+  it.each([0, 1, -1])('is drawn up on its wheels, not sunk into the road, steering %d', (steer) => {
+    const { world, v } = track('scooter');
+    for (let i = 0; i < 240; i++) {
+      v.drive({ throttle: v.speed < 8 ? 1 : 0, steer: i < 120 ? 0 : steer, handbrake: false }, 0, STEP);
+      world.step();
+      v.remember();
+      v.sync();
+    }
+    // the ground is at nought, and so should the model's own floor be, however far it leans
+    expect(Math.abs(v.mesh.position.y)).toBeLessThan(0.04);
+  });
+});
+
 /** Holds a speed with the bars hard over, and reports the circle it really rides. */
 function circle(speed: number) {
   const { world, v } = track('scooter');

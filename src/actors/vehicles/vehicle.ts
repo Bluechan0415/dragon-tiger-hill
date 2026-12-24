@@ -243,7 +243,7 @@ export class Vehicle {
     this.position.lerpVectors(this.before.position, this.position.copy(this.body.translation()), part);
     this.rotation.copy(this.before.rotation).slerp(flat.copy(this.body.rotation()), part);
     this.forward.set(0, 0, 1).applyQuaternion(this.rotation);
-    this.mesh.position.copy(this.position);
+    this.mesh.position.copy(this.chassis);
     this.mesh.quaternion.copy(this.rotation);
     if (this.controller) {
       const v = this.body.linvel();
@@ -265,6 +265,16 @@ export class Vehicle {
   /** Height of the bottom of the tyres above its own origin, which sinks below the road as the springs settle. */
   get sole() {
     return this.controller ? REST - 0.05 - (this.controller.wheelSuspensionLength(0) ?? REST) : 0;
+  }
+
+  /**
+   * Where the bodywork is drawn. The wheels of a two-wheeler stay on the road while its origin sinks below it, so the
+   * body has to ride up with them, or its low side ends up under the road when it leans.
+   */
+  get chassis(): Vector3 {
+    const at = this.position.clone();
+    if (this.model.wheels.length !== 2) return at;
+    return at.addScaledVector(UP.clone().applyQuaternion(this.rotation), this.sole);
   }
 
   /** How the ground below it tilts. That is how a car tilts too, but a scooter also leans, which its shadow must not. */

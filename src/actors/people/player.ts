@@ -263,7 +263,7 @@ export class Player {
       root.position
         .set(sx, sy - (open ? 0.12 : 0.42), sz)
         .applyQuaternion(v.rotation)
-        .add(v.position);
+        .add(v.chassis);
       root.quaternion.copy(v.rotation);
       this.person.play(open ? 'ride' : 'drive', 1, 0.05);
     } else {
