@@ -1,0 +1,48 @@
+name: Each commit
+# CI tests only the last commit of a push. This runs `bun run check` on the ones before it.
+# It is not part of CI, so that a bad commit already on main cannot stop the site or a release.
+on:
+  push: { branches-ignore: ['dependabot/**'] }
+  pull_request:
+permissions: {}
+
+jobs:
+  each:
+    name: Check earlier commits
+    # a branch of this repository is checked when it is pushed
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+      - name: bun run check on each commit but the last
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          # a new branch has no "before", and a force push leaves one that is gone: start from main then
+          git cat-file -e "$BEFORE^{commit}" 2>/dev/null || BEFORE=origin/main
+          commits=$(git rev-list --reverse --no-merges "$BEFORE..$HEAD" | { grep -vx "$HEAD" || true; })
+          total=$(printf '%s' "$commits" | grep -c . || true)
+          if [ "$total" -gt 20 ]; then echo "::warning::$total earlier commits, checking the newest 20"; fi
+          installed=$(git rev-parse HEAD)
+          failed=
+          for commit in $(printf '%s\n' "$commits" | tail -n 20); do
+            echo "::group::$(git log -1 --format='%h %s' "$commit")"
+            git checkout --quiet --detach "$commit"
+            ok=true
+            if ! git diff --quiet "$installed" "$commit" -- bun.lock; then
+              if bun install --frozen-lockfile; then installed=$commit; else ok=false; fi
+            fi
+            # the messages are generated, so they have to follow the commit
+            bun run messages && bun run check || ok=false
+            echo '::endgroup::'
+            if [ "$ok" = false ]; then
+              echo "::error::bun run check failed at $commit"
+              failed=1
+            fi
+          done
+          test -z "$failed"
