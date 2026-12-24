@@ -18,7 +18,7 @@ const launchOptions = {
 /** `SITE=web` tests the build that web hosts get: many files, below a folder of the address, as on GitHub Pages. */
 const web = process.env['SITE'] === 'web';
 const url = `http://localhost:4173/${web ? 'dragon-tiger-hill/' : ''}`;
-const command = `bun run preview${web ? ' --outDir dist-web --base /dragon-tiger-hill/' : ''}`;
+const command = `bun run preview${web ? ' --mode web --outDir dist-web --base /dragon-tiger-hill/' : ''}`;
 
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -35,6 +35,7 @@ export default defineConfig({
       testIgnore: /touch/u,
       use: { ...devices['Desktop Chrome'], viewport: { width: 960, height: 540 } },
     },
+      testMatch: web ? /web\.test/u : /(?<!web)\.test/u,
     {
       name: 'phone',
       testMatch: /touch/u,

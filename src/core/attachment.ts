@@ -1,13 +1,24 @@
 /** Reads a file that the build tucked into the page, or left beside it on a web host (see vite.attachments.ts). */
+import pRetry, { AbortError } from 'p-retry';
+
 const MIME: Record<string, string> = { mp3: 'audio/mpeg', webp: 'image/webp' };
 
 export async function attachment(path: string): Promise<Blob> {
   const holder = document.getElementById(path);
   if (!holder) throw new Error(`No attachment ${path}`);
   const type = MIME[path.slice(path.lastIndexOf('.') + 1)] ?? 'application/octet-stream';
-  const reply = await fetch(holder.getAttribute('src') ?? `data:${type};base64,${holder.textContent}`);
-  if (!reply.ok) throw new Error(`Could not download ${path}: ${reply.status}`);
-  return reply.blob();
+  const from = holder.getAttribute('src') ?? `data:${type};base64,${holder.textContent}`;
+  return pRetry(
+    async () => {
+      const reply = await fetch(from);
+      const fault = `Could not download ${path}: ${reply.status}`;
+      // asking again does not bring back a file that is not there
+      if (reply.status === 404) throw new AbortError(fault);
+      if (!reply.ok) throw new Error(fault);
+      return reply.blob();
+    },
+    { retries: 3, minTimeout: 400 },
+  );
 }
 /** Decodes a picture to raw pixels at the size asked for. */
 export async function pixels(path: string, size: number): Promise<Uint8Array<ArrayBuffer>> {

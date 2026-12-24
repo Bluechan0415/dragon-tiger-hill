@@ -15,6 +15,7 @@ What each part uses and what it was weighed against, as of December 2026.
 | Touch stick            | nipplejs                                           |                                                                                                          |
 | Music and effects      | Tone.js                                            | Howler plays files but does not synthesise, and engines and weather are still made in code               |
 | Interface sounds       | cuelume                                            |                                                                                                          |
+| Failed downloads       | p-retry                                            | A loop by hand. On a web host the game is about 60 files, and one lost packet used to stop it starting   |
 | Walking and crowds     | recast-navigation                                  | yuka, used in 1.0, steers without knowing where the walls are, so people drifted and had to be moved     |
 | Fewer triangles        | meshoptimizer                                      | three's SimplifyModifier, which has no WebAssembly                                                       |
 | Clipping checks        | three-mesh-bvh                                     | Rapier queries see collision shapes only, not what is drawn                                              |
