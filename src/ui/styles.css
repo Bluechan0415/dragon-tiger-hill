@@ -363,6 +363,19 @@
 }
 
 /* Four ticks around the point of aim. They open up with every shot. */
+/* Looking down the sniper rifle: a round view with a fine cross, and the usual sights put away. */
+.scope {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(#000, #000) center / 1px 90vmin no-repeat,
+    linear-gradient(#000, #000) center / 90vmin 1px no-repeat,
+    radial-gradient(circle, transparent 44vmin, rgb(0 0 0 / 96%) 45vmin);
+}
+.scope + .sights > i {
+  display: none;
+}
 .sights > i {
   position: absolute;
   background: currentColor;

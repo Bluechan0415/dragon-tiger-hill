@@ -11,7 +11,7 @@ const chance = fc.double({ min: 0, max: 1, maxExcluded: true, noNaN: true });
 describe('counters', () => {
   it('sell rounds for guns you own and the other guns themselves', () => {
     const list = offers('dealer', { arms, health: 100, cash: 10_000 });
-    expect(list.map((o) => o.kind)).toEqual(['rounds', 'gun', 'gun', 'gun', 'rounds']);
+    expect(list.map((o) => o.kind)).toEqual(['rounds', 'gun', 'gun', 'gun', 'gun', 'rounds']);
   });
   it('sell a gun with two magazines, and more rounds one magazine at a time', () => {
     const list = offers('dealer', { arms, health: 100, cash: 10_000 });
@@ -20,6 +20,7 @@ describe('counters', () => {
       GUNS.smg.magazine * 2,
       GUNS.shotgun.magazine * 2,
       GUNS.rifle.magazine * 2,
+      GUNS.sniper.magazine * 2,
       GUNS.grenade.magazine,
     ]);
     const [rounds] = list;

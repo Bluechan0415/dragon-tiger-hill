@@ -45,6 +45,7 @@ const SOUNDS: Record<Gun, readonly Cue[]> = {
   smg: ['smg-1', 'smg-2'],
   shotgun: ['shotgun-1'],
   rifle: ['rifle-1', 'rifle-2'],
+  sniper: ['shotgun-1'],
   grenade: ['rack'],
 };
 export interface Field {
@@ -78,11 +79,13 @@ type Meeting =
   | { kind: 'wall'; distance: number };
 
 /** How far off, in radians, the sights may be and still count, with and without aiming. */
-const SLACK = { aiming: 0.04, hip: 0.022 };
+const SLACK = { aiming: 0.04, hip: 0.022, scope: 0.003 };
 
 export class Combat {
   arms: Arms = UNARMED;
   aiming = false;
+  /** Whether the view is through the sniper rifle's sight. */
+  scoped = false;
   /** Where the sights are on screen, from -1 to 1, and what is under them. Read by the crosshair. */
   readonly sight = { shown: false, x: 0, y: 0, wide: 0, foe: false, hit: 0, down: 0 };
   /** Seconds since anyone last fired. */
@@ -175,6 +178,10 @@ export class Combat {
     player.person.hold(riding ? null : shape, this.f.material);
     this.sight.hit = Math.max(0, this.sight.hit - dt);
     this.sight.down = Math.max(0, this.sight.down - dt);
+    const scoped = gun === 'sniper' && !riding && intent.held.aim;
+    // the usual view looks down at the street, which through a scope is nothing but tarmac
+    if (scoped && !this.scoped) this.f.rig.level();
+    this.scoped = scoped;
     if (!gun) {
       this.aiming = false;
       this.target = null;
@@ -185,11 +192,13 @@ export class Combat {
       return;
     }
     const firing = intent.held.fire || intent.pressed.fire;
-    this.aiming = intent.held.aim || (firing && !input.precise);
+    // a finger on the trigger steadies every gun but this one, which has to be put to the eye
+    this.aiming = intent.held.aim || (firing && !input.precise && gun !== 'sniper');
     this.raised = firing || this.aiming ? 1.1 : this.raised - dt;
     const shoulder = player.position.clone().setY(player.position.y + (riding ? 1.3 : 1.5));
-    this.target = input.precise ? null : this.seek(shoulder, GUNS[gun].range);
-    const at = this.target ? this.chest(this.target) : this.gaze();
+    // through the scope the player does the aiming
+    this.target = input.precise || this.scoped ? null : this.seek(shoulder, GUNS[gun].range);
+    const at = this.target ? this.chest(this.target) : this.gaze(Math.max(160, GUNS[gun].range));
     if (this.raised > 0 && !riding) {
       player.face(Math.atan2(at.x - player.position.x, at.z - player.position.z), dt);
       player.person.pitch = damp(
@@ -224,15 +233,15 @@ export class Combat {
   }
   private onTarget = false;
   /** What the middle of the view is pointing at. Sights that are only just beside someone count as on them. */
-  private gaze() {
+  private gaze(reach: number) {
     const { camera, player, ballistics } = this.f;
     const dir = camera.getWorldDirection(new Vector3());
     // start level with the player, so nothing between them and the camera gets in the way
     const skip = camera.position.distanceTo(player.position.clone().setY(player.position.y + 1.4)) * 0.92;
     const from = camera.position.clone().addScaledVector(dir, skip);
-    const wall = ballistics.obstacle(from, dir, 160, player.vehicle)?.distance ?? 160;
+    const wall = ballistics.obstacle(from, dir, reach, player.vehicle)?.distance ?? reach;
     const line = { x: from.x, y: from.y, z: from.z, dx: dir.x, dy: dir.y, dz: dir.z };
-    const slack = this.aiming ? SLACK.aiming : SLACK.hip;
+    const slack = this.scoped ? SLACK.scope : this.aiming ? SLACK.aiming : SLACK.hip;
     const best = this.foes()
       // officers only count once they are after you, so nobody shoots one by accident
       .filter((foe) => foe.kind === 'gunman' || (foe.kind === 'guard' && foe.who.sees))
@@ -426,7 +435,7 @@ export class Combat {
     // as wide on screen as the shots really scatter
     const cone = spread(gun, { aiming: this.aiming, speed: this.f.player.speed, kick: this.arms.kick });
     sight.wide = cone / Math.tan((camera.fov * Math.PI) / 360);
-    sight.foe = this.target !== null || (this.f.input.precise && this.onTarget);
+    sight.foe = this.target !== null || ((this.f.input.precise || this.scoped) && this.onTarget);
   }
   private report() {
     const { held, loaded, spare, reloading } = this.arms;
@@ -437,6 +446,7 @@ export class Combat {
       spare: held ? (spare[held] ?? 0) : 0,
       reloading: reloading > 0,
       grenades: rounds(this.arms, 'grenade'),
+      scoped: this.scoped,
     });
   }
 }

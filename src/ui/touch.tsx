@@ -20,6 +20,7 @@ import {
   Repeat2,
   RotateCcw,
   RotateCw,
+  Telescope,
   Umbrella,
   X,
   Zap,
@@ -156,6 +157,23 @@ function WeaponKey() {
   );
 }
 
+/** Puts the sniper rifle to the eye until tapped again, so that one thumb can still look and shoot. */
+function ScopeKey() {
+  return (
+    <button
+      type="button"
+      aria-label={m.pad_scope()}
+      className={`${keyFace} size-(--key)`}
+      ref={gone('aim')}
+      onPointerDown={() => {
+        if (!touch.held.delete('aim')) touch.held.add('aim');
+      }}
+    >
+      <Telescope aria-hidden="true" size={22} strokeWidth={2.25} />
+    </button>
+  );
+}
+
 /** Reloading while there is something to load, and otherwise a kick. */
 function CloseKey() {
   const w = useTrait(world, Weapon);
@@ -199,12 +217,14 @@ function Strip() {
   const ride = useTrait(world, Ride);
   const photo = useTrait(world, Camera35)?.active;
   const grenades = useTrait(world, Weapon)?.grenades;
+  const sniping = useTrait(world, Weapon)?.gun === 'sniper';
   return (
     <div className="flex gap-2 portrait:gap-1">
       <PadKey name="map" label={m.pad_pause()} tag="" icon={Pause} />
       {photo && <PadKey name="photo" label={m.pad_lower()} tag="" icon={X} />}
       {!photo && <FullscreenKey />}
       {!photo && !ride?.kind && <PadKey name="photo" label={m.pad_camera()} icon={Camera} />}
+      {!photo && !ride?.kind && sniping && <ScopeKey />}
       {!photo && !ride?.kind && !!grenades && <PadKey name="grenade" label={m.pad_grenade()} tag="" icon={Bomb} />}
       {ride?.kind && <PadKey name="radio" label={m.pad_radio()} tag={m.tag_radio()} icon={Radio} />}
       {ride?.kind && ride.speed < STUCK && !ride.stuck && (

@@ -11,7 +11,7 @@ import type { Person } from '../src/actors/people/person';
 import { openGame, SPOTS } from './lib/game';
 import { contactSheet } from './lib/sheet';
 
-const GUNS = ['pistol', 'smg', 'shotgun', 'rifle'] as const;
+const GUNS = ['pistol', 'smg', 'shotgun', 'rifle', 'sniper'] as const;
 const ARMED = [
   ...GUNS.map((gun) => ({ clip: 'idle', seconds: 1, gun, pitch: 0 }) as const),
   ...GUNS.map((gun) => ({ clip: 'crouch', seconds: 1, gun, pitch: 0 }) as const),

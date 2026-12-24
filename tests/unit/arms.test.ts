@@ -134,6 +134,13 @@ describe('where shots go', () => {
     expect(spread('pistol', { ...still, speed: 5 })).toBeCloseTo(0.0048 * 1.5);
     expect(spread('pistol', { ...still, kick: 0.5 })).toBeCloseTo(0.0048 * 1.7);
   });
+  it('the sniper rifle is fine through the scope, wild from the hip, and stops a man with one shot', () => {
+    const still = { aiming: true, speed: 0, kick: 0 };
+    expect(spread('sniper', still)).toBeCloseTo(0.0004);
+    expect(spread('sniper', { ...still, aiming: false })).toBeGreaterThan(spread('smg', { ...still, aiming: false }));
+    expect(damage('sniper', 130, false)).toBeGreaterThanOrEqual(100);
+    expect(damage('sniper', 250, true)).toBeGreaterThanOrEqual(100);
+  });
   it('damage holds to half the range, then fades to under a third', () => {
     expect(damage('pistol', 45, false)).toBe(34);
     expect(damage('pistol', 67.5, false)).toBeCloseTo(34 * 0.65);

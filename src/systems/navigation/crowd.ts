@@ -123,6 +123,8 @@ export class Crowd {
   onWound: (w: Walk, bleeds: boolean) => void = () => undefined;
   /** Places where the story happens, which nobody puts on a show at. */
   stages: readonly Spot[] = [];
+  /** Set while somebody looks through a scope, when the far ones have to move too. */
+  scoped = false;
   private readonly map: readonly Way[];
   private readonly r = rng(3);
   private timer = 0;
@@ -344,7 +346,7 @@ export class Crowd {
     const { x, y, z } = w.person.root.position;
     const d = Math.hypot(x - player.x, z - player.z);
     if (d > FAR + 25 || (w.dead > 30 && d > 25 && !this.noticed(x, y, z))) this.remove(i);
-    else if (d < PERSON_REACH + 5) w.person.update(dt);
+    else if (this.scoped || d < PERSON_REACH + 5) w.person.update(dt);
   }
 
   private step(
@@ -424,6 +426,7 @@ export class Crowd {
     }
     const from = root.position.distanceTo(this.camera.position);
     // beyond their reach nobody is drawn; they take up a pose just before they come into it
-    if (from < 45 || (from < PERSON_REACH + 5 && i % 3 === this.frame % 3)) w.person.update(from < 45 ? dt : dt * 3);
+    if (from < 45 || ((this.scoped || from < PERSON_REACH + 5) && i % 3 === this.frame % 3))
+      w.person.update(from < 45 ? dt : dt * 3);
   }
 }

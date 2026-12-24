@@ -162,6 +162,7 @@ export const NAMES: Record<string, Text> = {
   smg: m.gun_smg,
   shotgun: m.gun_shotgun,
   rifle: m.gun_rifle,
+  sniper: m.gun_sniper,
   grenade: m.gun_grenade,
 };
 /** What is in your hand and how many rounds are left. */
@@ -205,19 +206,22 @@ const track = (game: Game) => (el: HTMLDivElement) => {
   });
 };
 export function Crosshair() {
-  const gun = useTrait(world, Weapon)?.gun;
+  const weapon = useTrait(world, Weapon);
   const game = useGame();
-  if (!gun) return null;
+  if (!weapon?.gun) return null;
   return (
-    <div ref={track(game)} aria-hidden="true" className="sights absolute top-1/2 left-1/2 size-0 opacity-0">
-      <i />
-      <i />
-      <i />
-      <i />
-      <span data-hit="" className="absolute -translate-1/2 font-sans text-4xl leading-none font-black opacity-0">
-        ×
-      </span>
-    </div>
+    <>
+      {weapon.scoped && <div aria-hidden="true" className="scope" />}
+      <div ref={track(game)} aria-hidden="true" className="sights absolute top-1/2 left-1/2 size-0 opacity-0">
+        <i />
+        <i />
+        <i />
+        <i />
+        <span data-hit="" className="absolute -translate-1/2 font-sans text-4xl leading-none font-black opacity-0">
+          ×
+        </span>
+      </div>
+    </>
   );
 }
 

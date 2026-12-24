@@ -51,6 +51,20 @@ export const GUNS = {
     bloom: 0.4,
     climb: 0.011,
   },
+  // bolt action: one heavy shot, then the bolt. `hip` is how much wider it sprays when not aimed
+  sniper: {
+    damage: 160,
+    pellets: 1,
+    interval: 1.5,
+    magazine: 5,
+    reload: 3,
+    spread: 0.001,
+    hip: 60,
+    range: 260,
+    auto: false,
+    bloom: 0.6,
+    climb: 0.05,
+  },
   // thrown, not fired: the blast does the damage
   grenade: {
     damage: 0,
@@ -66,9 +80,9 @@ export const GUNS = {
   },
 } as const;
 export type Gun = keyof typeof GUNS;
-export const ORDER = ['pistol', 'smg', 'shotgun', 'rifle', 'grenade'] as const satisfies readonly Gun[];
+export const ORDER = ['pistol', 'smg', 'shotgun', 'rifle', 'sniper', 'grenade'] as const satisfies readonly Gun[];
 /** Rounds you can carry outside the magazine. */
-const POCKETS: Record<Gun, number> = { pistol: 96, smg: 180, shotgun: 36, rifle: 144, grenade: 8 };
+const POCKETS: Record<Gun, number> = { pistol: 96, smg: 180, shotgun: 36, rifle: 144, sniper: 30, grenade: 8 };
 
 export interface Arms {
   held: Gun | null;
@@ -147,8 +161,9 @@ export function pull(a: Arms, fresh: boolean): { arms: Arms; result: Trigger } {
 /** Half-angle of the cone a shot may land in, in radians. */
 export function spread(gun: Gun, how: { aiming: boolean; speed: number; kick: number }): number {
   const { spread: base, auto } = GUNS[gun];
+  const hip = 'hip' in GUNS[gun] ? GUNS.sniper.hip : 1.2;
   // automatic fire wanders far off when the trigger is held, so short bursts pay
-  return base * (how.aiming ? 0.4 : 1.2) * (1 + how.speed * 0.1) * (1 + how.kick * (auto ? 3.5 : 1.4));
+  return base * (how.aiming ? 0.4 : hip) * (1 + how.speed * 0.1) * (1 + how.kick * (auto ? 3.5 : 1.4));
 }
 /** How far the view jumps after a shot, in radians: up, and to one side by `chance` from -1 to 1. */
 export function recoil(gun: Gun, how: { aiming: boolean; kick: number }, chance: number) {

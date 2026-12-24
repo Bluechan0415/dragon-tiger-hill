@@ -4,7 +4,7 @@ import { InstancedMesh, Matrix4, Mesh, PerspectiveCamera, Quaternion, Scene, Vec
 
 import { createFirearms } from '../actors/people/firearm-factory';
 import { PedestrianBatch } from '../actors/people/pedestrian-batch';
-import { loadCharacterFlyweights, type CharacterFlyweight, Person } from '../actors/people/person';
+import { loadCharacterFlyweights, type CharacterFlyweight, Person, PERSON_REACH } from '../actors/people/person';
 import { Player } from '../actors/people/player';
 import { directions } from '../actors/vehicles/road-network';
 import { Traffic } from '../actors/vehicles/traffic';
@@ -650,7 +650,9 @@ export class Game {
     }
     this.businesses.update(dt, intent);
     if (intent.pressed.guide) useStore.getState().set({ guide: !settings.guide });
-    const pace = settings.sensitivity * steady(this.combat.aiming, this.combat.sight.foe);
+    // the scope magnifies about four times, so the view turns that much slower
+    const zoom = this.combat.scoped ? 0.25 : 1;
+    const pace = settings.sensitivity * steady(this.combat.aiming, this.combat.sight.foe) * zoom;
     const look = {
       x: intent.lookX * pace,
       y: intent.lookY * pace * (settings.invert ? -1 : 1),
@@ -701,7 +703,8 @@ export class Game {
     U.speed.value = clamp(player.speed / 45);
     const fast = clamp(player.speed / 42);
     const big = v ? Math.max(5.2, v.model.half[2] * 2.35) : 4.4;
-    const eye = v ? v.model.half[1] * 1.5 + 0.55 : 1.52;
+    const scoped = this.combat.scoped && !v;
+    const eye = v ? v.model.half[1] * 1.5 + 0.55 : scoped ? 1.62 : 1.52;
     const aiming = this.combat.aiming && !v;
     // a ceiling overhead means a corridor, where a closer and wider shot shows more of the room
     const indoors =
@@ -714,13 +717,15 @@ export class Game {
       ) !== null;
     const front = photo
       ? { distance: 0.4, fov: 34, side: 0 }
-      : aiming
-        ? { distance: indoors ? 2 : 2.5, fov: 48, side: 0.55 }
-        : {
-            distance: (indoors ? 3.1 : big) + fast * 2.6 + (player.mode === 'glide' ? 3 : 0),
-            fov: (indoors ? 67 : 58) + fast * 20,
-            side: this.combat.arms.held && !v ? 0.4 : 0,
-          };
+      : scoped
+        ? { distance: 0.4, fov: 14, side: 0 }
+        : aiming
+          ? { distance: indoors ? 2 : 2.5, fov: 48, side: 0.55 }
+          : {
+              distance: (indoors ? 3.1 : big) + fast * 2.6 + (player.mode === 'glide' ? 3 : 0),
+              fov: (indoors ? 67 : 58) + fast * 20,
+              side: this.combat.arms.held && !v ? 0.4 : 0,
+            };
     rig.update(
       dt,
       look,
@@ -760,7 +765,9 @@ export class Game {
     this.effects.shot(s.from, s.to);
     this.combat.quiet = 0;
     this.audio.cue(
-      s.gun === 'shotgun' || s.gun === 'grenade' ? 'shotgun-1' : `${s.gun}-${Math.random() < 0.5 ? 1 : 2}`,
+      s.gun === 'shotgun' || s.gun === 'sniper' || s.gun === 'grenade'
+        ? 'shotgun-1'
+        : `${s.gun}-${Math.random() < 0.5 ? 1 : 2}`,
       clamp(1 - d / 90) * 0.75,
     );
     this.crowd.scare(s.from.x, s.from.y, s.from.z, 55);
@@ -773,7 +780,7 @@ export class Game {
       v.health = Math.max(0, v.health - 5);
       this.audio.cue('metal-1', 0.6);
       this.harm(3);
-    } else this.harm({ pistol: 9, smg: 6, shotgun: 17, rifle: 12, grenade: 0 }[s.gun]);
+    } else this.harm({ pistol: 9, smg: 6, shotgun: 17, rifle: 12, sniper: 40, grenade: 0 }[s.gun]);
   }
   /** The player's vehicle has knocked somebody over, which costs it a little speed. */
   private thump() {
@@ -1256,10 +1263,13 @@ export class Game {
     const people = [...this.extras, ...crowd.walks.map((w) => w.person), ...armed];
     for (const [i, p] of people.entries()) {
       const from = p.root.position.distanceTo(eye);
-      p.seen(from, U.reach.value, i >= people.length - armed.length);
+      // through a scope there is no such thing as too far to draw
+      p.seen(from, U.reach.value, this.combat.scoped || i >= people.length - armed.length);
       if (p.mesh.visible || from < 60) p.root.updateWorldMatrix(true, true);
       if (from < 60) contactShadowPool.person(p, p.root.position.y, from, this.navigation.footing(p, p.root.position));
     }
+    crowd.scoped = this.combat.scoped;
+    pedestrians.mesh.userData['reach'] = this.combat.scoped ? undefined : PERSON_REACH;
     for (const w of crowd.walks) pedestrians.add(w.person);
     pedestrians.commit();
     if (!player.vehicle) {
