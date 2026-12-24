@@ -122,6 +122,7 @@ function drawMap(
       g.lineTo(p.x, p.z);
     }
   }
+  for (const p of game.walk) g.lineTo(p.x, p.z);
   g.stroke();
   names?.();
   const put = (mark: Kind, x: number, z: number, colour?: string) => {

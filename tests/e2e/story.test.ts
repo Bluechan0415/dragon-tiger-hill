@@ -282,3 +282,40 @@ test('the van can be taken without a scratch, by holding it still', async ({ pla
   });
   expect(got).toEqual({ early: true, stopped: true });
 });
+
+test('on foot, the minimap shows the way round the hall stairs to the courtyard', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  await play.chapter(0);
+  await page.evaluate(() => {
+    const { director, player, vehicleRegistry } = window.game;
+    player.board(vehicleRegistry.spawn('scooter', 98, 55.6, -36, 0, true));
+    director.signal({ type: 'entered', vehicle: 'scooter' });
+  });
+  await play.run(0.5);
+  await play.skipScenes();
+  await page.evaluate(() => {
+    window.game.player.leave(() => false);
+    // in front of the shut doors of Loke Yew Hall, at the top of the stairs
+    window.game.player.teleport(98, 58.9, -17, 0);
+  });
+  await play.run(2);
+  const way = await page.evaluate(() => window.game.walk.map((p) => [p.x, p.z]));
+  expect(way.length, 'the way bends round the walls').toBeGreaterThan(2);
+  // and it can be walked: follow it corner by corner
+  await page.keyboard.down('KeyW');
+  const left = await page.evaluate((corners) => {
+    const { game } = window;
+    for (const [x, z] of corners.slice(1))
+      for (let i = 0; i < 600 && Math.hypot(x - game.player.position.x, z - game.player.position.z) > 0.5; i++) {
+        const { position } = game.player;
+        game.rig.snap(position, Math.atan2(x - position.x, z - position.z));
+        game.tick(1 / 30);
+      }
+    const end = game.director.target;
+    return end ? Math.hypot(end.x - game.player.position.x, end.z - game.player.position.z) : 0;
+  }, way);
+  await page.keyboard.up('KeyW');
+  expect(left).toBeLessThan(5);
+});

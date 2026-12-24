@@ -51,7 +51,7 @@ import { BUSINESSES, Businesses } from '../systems/economy/businesses';
 import { atlas, closeAtlas } from '../systems/input/atlas';
 import { InputAdapter, type Intent } from '../systems/input/input-adapter';
 import { Crowd } from '../systems/navigation/crowd';
-import { NavigationFacade } from '../systems/navigation/navigation-facade';
+import { NavigationFacade, type Spot } from '../systems/navigation/navigation-facade';
 import { AudioFacade, STATIONS } from '../systems/presentation/audio-facade';
 import { CameraRig } from '../systems/presentation/camera';
 import { ContactShadowPool } from '../systems/presentation/contact-shadow-pool';
@@ -100,6 +100,8 @@ function placed(mesh: InstancedMesh) {
 export class Game {
   readonly inputs = new Map<Vehicle, Controls>();
   gps: Stretch[] = [];
+  /** The corners of the way to the target for someone on foot. */
+  walk: Spot[] = [];
   private accumulator = 0;
   private last = performance.now();
   private time = 0;
@@ -1324,6 +1326,9 @@ export class Game {
       this.gpsTimer = 1.2;
       const t = this.director.target;
       this.gps = t && v ? directions(p, t) : [];
+      // straight lines and distances lead into walls, so on foot show the way round them
+      const close = t && !v && Math.hypot(t.x - p.x, t.z - p.z) < 150 && this.navigation.reaches(p, t);
+      this.walk = close ? this.navigation.path(p, t) : [];
     }
     this.tock -= dt;
     if (
