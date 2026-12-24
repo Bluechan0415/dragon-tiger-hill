@@ -54,7 +54,18 @@ bun run package      # writes release/
 
 ## Put it on the web
 
-`bun run build:web` writes the game to `dist-web/` as separate files, because Cloudflare refuses any file over 25 MiB and the single page is about 60 MB. `wrangler.jsonc` describes it as a Cloudflare Worker that only serves files. For Workers, set the build command to `bun run build:web` and the deploy command to `npx wrangler deploy`. For Pages, use the same build command and the output directory `dist-web`.
+There are two builds:
+
+| Command             | Result                                       | For                                |
+| ------------------- | -------------------------------------------- | ---------------------------------- |
+| `bun run build`     | `dist/index.html`, one file of about 60 MB   | Your own computer: open or copy it |
+| `bun run build:web` | `dist-web/`, separate files of 17 MB at most | Web hosts                          |
+
+Cloudflare refuses any file over 25 MiB, so it cannot host the single file.
+
+- **Cloudflare Workers:** build command `bun run build:web`, deploy command `npx wrangler deploy`. `wrangler.jsonc` holds the rest. On Cloudflare's machines `bun run build` also makes `dist-web/`.
+- **Cloudflare Pages:** build command `bun run build:web`, output directory `dist-web`, no deploy command.
+- **GitHub Pages:** set Settings > Pages > Source to "GitHub Actions". `.github/workflows/pages.yml` then publishes every push to `main`.
 
 ## Licence
 
