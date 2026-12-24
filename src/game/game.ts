@@ -419,7 +419,7 @@ export class Game {
       load: v ? Math.abs(this.inputs.get(v)?.throttle ?? 0) : 0,
       riding: v !== null,
       slip: v?.slip ?? 0,
-      rain: U.storm.value * exposure(ROOFS, ear.x, ear.y, ear.z),
+      rain: U.rain.value * exposure(ROOFS, ear.x, ear.y, ear.z),
       gust: U.gust.value * U.storm.value,
       siren: Math.max(0, siren),
       t: this.time,

@@ -288,3 +288,30 @@ test('there are people in view on most streets', async ({ page, play }) => {
   const mean = inView.reduce((sum, n) => sum + n, 0) / inView.length;
   expect(mean, `people in view per street: ${inView.join(', ')}`).toBeGreaterThan(2);
 });
+
+for (const tier of TIERS) {
+  test(`the sky clouds over before it rains, ${tier}`, async ({ page, play }) => {
+    await roam(page, play, tier);
+    const [fair, wet] = await page.evaluate(async () => {
+      const { game } = window;
+      const blue = async (storm: number) => {
+        game.world.sky.minutes = 14 * 60 + 40;
+        game.director.forecast = storm;
+        game.world.sky.storm = storm;
+        for (let i = 0; i < 30; i++) game.tick(1 / 30);
+        const { x, y, z } = game.player.position;
+        game.camera.position.set(x, y + 200, z);
+        game.camera.lookAt(x, y + 320, z - 100);
+        game.camera.updateMatrixWorld();
+        game.world.sky.dome.position.copy(game.camera.position);
+        const data = await window.snap();
+        let sum = 0;
+        for (let i = 0; i < data.length; i += 4) sum += data[i + 2] - data[i];
+        return (sum * 4) / data.length;
+      };
+      return [await blue(0.03), await blue(0.4)];
+    });
+    expect(fair).toBeGreaterThan(40);
+    expect(wet).toBeLessThan(fair / 3);
+  });
+}

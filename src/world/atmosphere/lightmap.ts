@@ -226,14 +226,14 @@ const ring = (p: Nd, t: Nd) => {
   return d
     .div(r)
     .mul(x.mul(crest).mul(oneMinus(age)))
-    .mul(select(fract(k.x.mul(91.7)).lessThan(U.storm.mul(1.2)), 1, 0));
+    .mul(select(fract(k.x.mul(91.7)).lessThan(U.rain.mul(1.2)), 1, 0));
 };
 /** Slope of the rings that drops leave in standing water. Nothing in dry weather, or where a ring is under a pixel wide. */
 export const ripples = Fn(([wet]: [Nd]) => {
   const p = positionWorld.xz;
   const fine = fwidth(p).length().toVar();
   const out = vec2(0).toVar();
-  If(wet.mul(U.storm).greaterThan(0.05).and(fine.lessThan(0.08)), () => {
+  If(wet.mul(U.rain).greaterThan(0.05).and(fine.lessThan(0.08)), () => {
     const t = U.t.mul(1.7);
     const q = vec2(p.x.mul(0.8).add(p.y.mul(0.6)), p.y.mul(0.8).sub(p.x.mul(0.6)));
     out.assign(

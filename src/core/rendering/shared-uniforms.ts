@@ -8,6 +8,11 @@ export const U = {
   wet: uniform(0),
   storm: uniform(0),
   flash: uniform(0),
+  /** Share of the sky the cloud has taken, and how hard it rains. Both follow the storm, cloud first. */
+  overcast: uniform(0),
+  rain: uniform(0),
+  /** Towards the last lightning, which lights the cloud around it. */
+  bolt: uniform(new Vector3(0, 0.3, -1)),
   t: uniform(0),
   wind: uniform(new Vector2(1, 0.3)),
   gust: uniform(0.2),

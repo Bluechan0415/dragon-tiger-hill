@@ -47,6 +47,7 @@ import { refreshScenery } from '../../core/rendering/still';
 import { daylight, type Rgb } from '../../logic/daylight';
 import { clamp } from '../../logic/math';
 import { castShadows, type Lamps, Shadows } from './shadows';
+import { drift as carried } from './weather';
 
 /** Where the moon stands, all night. */
 const MOON = new Vector3(0.45, 0.62, -0.42).normalize();
@@ -73,7 +74,7 @@ function domeColor(noise: Texture, full: boolean) {
     const col = skyGradient(d).toVar();
     const cs = dot(d, U.orb);
     if (full) {
-      const disc = smoothstep(0.99965, 0.99985, cs).mul(oneMinus(U.storm));
+      const disc = smoothstep(0.99965, 0.99985, cs).mul(oneMinus(U.overcast));
       col.addAssign(U.sunCol.mul(disc).mul(mix(16, 2.2, U.night)));
       const grid = d.mul(210);
       const star = step(0.9965, hash(dot(floor(grid), vec3(1, 157, 113)))).mul(
@@ -83,30 +84,40 @@ function domeColor(noise: Texture, full: boolean) {
         vec3(0.85, 0.9, 1)
           .mul(star)
           .mul(U.night)
-          .mul(oneMinus(U.storm))
+          .mul(oneMinus(U.overcast))
           .mul(saturate(d.y.mul(3)))
           .mul(0.9),
       );
     }
     // two cloud decks scrolling with the wind; the storm fills them in
     const p = d.xz.div(max(d.y, 0.045).add(0.12));
-    const drift = U.wind.mul(U.t.mul(0.0011));
+    // the cloud travels with the same wind as the rain, so it races once the storm is up
+    const drift = carried.mul(0.004).add(U.wind.mul(U.t.mul(0.0006)));
     const n1 = texture(noise, p.mul(0.055).add(drift)).r;
     const n2 = texture(noise, p.mul(0.19).add(drift.mul(1.8))).g;
     const n3 = texture(noise, p.mul(0.52).add(drift.mul(2.6))).b;
     const density = n1.mul(0.56).add(n2.mul(0.29)).add(n3.mul(0.15));
-    const cover = smoothstep(mix(0.53, 0.2, U.storm), mix(0.74, 0.6, U.storm), density).mul(smoothstep(0.0, 0.14, d.y));
+    const cover = smoothstep(mix(0.53, 0.24, U.overcast), mix(0.74, 0.58, U.overcast), density).mul(
+      smoothstep(0.0, 0.14, d.y),
+    );
     const edge = oneMinus(smoothstep(0.3, 0.75, density));
     const silver = pow(saturate(cs), 7).mul(1.3).add(0.22);
     const litCloud = mix(U.horizon.mul(0.85), U.sunCol, 0.35).mul(silver.mul(edge).add(0.5));
-    const dark = mix(litCloud, U.horizon.mul(0.42).add(vec3(0.012, 0.014, 0.02)), U.storm.mul(0.85));
+    const under = U.horizon.mul(mix(0.8, 0.3, U.storm)).add(vec3(0.006, 0.007, 0.01));
+    const dark = mix(litCloud, under, U.overcast.mul(0.92));
     // city light bouncing off the cloud base
     const urban = vec3(0.5, 0.3, 0.2)
       .mul(U.night)
       .mul(exp(saturate(d.y).mul(-3.4)))
       .mul(0.17);
     col.assign(mix(col, dark.mul(mix(0.55, 1.15, n2)), cover.mul(0.92)).add(urban.mul(cover.add(0.25))));
-    return col.add(vec3(0.62, 0.72, 1).mul(U.flash).mul(cover.mul(1.4).add(0.35)));
+    // lightning lights the cloud from inside, brightest round where it struck
+    const inside = pow(saturate(dot(d, U.bolt)), 14).mul(n2.mul(6));
+    return col.add(
+      vec3(0.62, 0.72, 1)
+        .mul(U.flash)
+        .mul(cover.mul(inside.add(1.1)).add(0.2)),
+    );
   })();
 }
 

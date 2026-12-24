@@ -47,6 +47,7 @@ import {
 } from 'three/webgpu';
 
 import { U } from '../../core/rendering/shared-uniforms';
+import { overcastFor, rainFor } from '../../logic/daylight';
 import { damp } from '../../logic/math';
 import { exposed, glowTex, landing, mapUV } from './lightmap';
 
@@ -54,7 +55,7 @@ const id = float(instanceIndex);
 const rnd = (k: number) => hash(id.mul(3.17).add(k * 71.3));
 const identity = new Matrix4();
 /** How far the wind has carried things so far. Multiplying today's wind by the time would fling the rain about in a gust. */
-const drift = uniform(new Vector2()).setGroup(renderGroup);
+export const drift = uniform(new Vector2()).setGroup(renderGroup);
 
 function swarm(count: number, geometry: BufferGeometry, material: MeshBasicNodeMaterial) {
   const mesh = new InstancedMesh(geometry, material, count);
@@ -99,7 +100,7 @@ function rain(count: number) {
     side: DoubleSide,
     blending: AdditiveBlending,
   });
-  const visible = step(rnd(6), U.storm.mul(1.25)).mul(exposed(at.xz, at.y));
+  const visible = step(rnd(6), U.rain.mul(1.25)).mul(exposed(at.xz, at.y));
   return swarm(
     count,
     new PlaneGeometry(1, 1),
@@ -142,7 +143,7 @@ function splashes(count: number) {
   const extent = side.xz.mul(drawn.add(0.35));
   const base = at.y.sub(0.32);
   const supported = step(base, landing(xz.add(extent))).mul(step(base, landing(xz.sub(extent))));
-  const visible = step(rnd(8), U.storm.mul(1.2)).mul(supported);
+  const visible = step(rnd(8), U.rain.mul(1.2)).mul(supported);
   const m = new MeshBasicNodeMaterial({
     transparent: true,
     depthWrite: false,
@@ -244,13 +245,16 @@ export class Weather {
 
   update(dt: number, storm: number, t: number, eye: { x: number; z: number }) {
     U.storm.value = storm;
-    U.wet.value = damp(U.wet.value, Math.min(1, storm * 1.6), storm > 0.1 ? 0.35 : 0.06, dt);
+    U.overcast.value = overcastFor(storm);
+    const falling = rainFor(storm);
+    U.rain.value = falling;
+    U.wet.value = damp(U.wet.value, Math.min(1, falling * 1.6), falling > 0.04 ? 0.35 : 0.06, dt);
     const gustiness = 0.12 + storm * (0.75 + 0.3 * Math.sin(t * 0.37) + 0.22 * Math.sin(t * 1.13 + 2));
     U.gust.value = damp(U.gust.value, gustiness, 1.4, dt);
     this.windAngle += dt * 0.01 * (1 + storm);
     U.wind.value.set(Math.cos(this.windAngle), Math.sin(this.windAngle));
     drift.value.addScaledVector(U.wind.value, U.gust.value * dt);
-    for (const [i, need] of [0.1, 0.1, 0.35].entries()) this.group.children[i].visible = storm > need;
+    for (const [i, need] of [0, 0, 0.35].entries()) this.group.children[i].visible = (i < 2 ? falling : storm) > need;
     this.life -= dt;
     U.flash.value = this.life > 0 ? Math.max(0, Math.sin(this.life * 38)) * this.life * 2.4 : 0;
     this.bolt.visible = this.life > 0.05;
@@ -281,6 +285,7 @@ export class Weather {
       [x, y, z] = [nx, ny, nz];
     }
     this.verts.fill(0, n);
+    U.bolt.value.set(Math.cos(a) * far, 260, Math.sin(a) * far).normalize();
     this.bolt.geometry.attributes['position'].needsUpdate = true;
     this.onThunder(storm * (1.2 - far / 1400));
   }

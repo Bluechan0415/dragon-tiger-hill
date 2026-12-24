@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { clock, daylight, STOPS } from '../../src/logic/daylight';
+import { clock, daylight, overcastFor, rainFor, STOPS } from '../../src/logic/daylight';
 
 const altitude = fc.double({ min: -90, max: 90, noNaN: true });
 
@@ -29,7 +29,7 @@ describe('daylight', () => {
   });
   it('dims and greys the day in a storm', () => {
     const [clear, storm] = [daylight(45, 0), daylight(45, 1)];
-    expect(storm.keyIntensity).toBeCloseTo(4.2 * 0.22);
+    expect(storm.keyIntensity).toBeCloseTo(4.2 * 0.08);
     expect(storm.ambient).toBeCloseTo(0.72);
     expect(storm.exposure).toBeCloseTo(0.92 * 1.1);
     expect(storm.night).toBeCloseTo(0.72);
@@ -38,6 +38,15 @@ describe('daylight', () => {
     expect(spread(storm.zenith)).toBeLessThan(spread(clear.zenith));
     expect(spread(storm.glow)).toBeLessThan(spread(clear.glow));
     expect(storm.key).toEqual(clear.key);
+  });
+  it('rains only from a covered sky', () => {
+    const wet = Array.from({ length: 101 }, (_, i) => i / 100).filter((s) => rainFor(s) > 0.01);
+    expect(Math.min(...wet.map(overcastFor))).toBeGreaterThan(0.7);
+    expect([overcastFor(0.03), rainFor(0.1)]).toEqual([0, 0]);
+    expect([overcastFor(1), rainFor(1)]).toEqual([1, 1]);
+  });
+  it('takes the blue out of the sky as the cloud arrives', () => {
+    expect(spread(daylight(45, 0.4).zenith)).toBeLessThan(spread(daylight(45, 0.03).zenith) * 0.2);
   });
   it('always returns displayable colours', async () => {
     await fc.assert(

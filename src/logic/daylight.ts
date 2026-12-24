@@ -82,6 +82,12 @@ export const STOPS: readonly Stop[] = [
 ];
 const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 
+/** How much of the blue the cloud has taken, 0 to 1. It is complete early, so that no rain falls from a clear sky. */
+export const overcastFor = (storm: number): number => smooth(0.03, 0.2, storm);
+
+/** How hard it rains, 0 to 1. It waits for the cloud. */
+export const rainFor = (storm: number): number => clamp(storm) * smooth(0.11, 0.24, storm);
+
 /** @param altitude sun altitude in degrees @param storm 0 (clear) to 1 (hurricane) */
 export function daylight(altitude: number, storm: number): Daylight {
   const hi = STOPS.findIndex((s) => s.altitude >= altitude);
@@ -90,13 +96,17 @@ export function daylight(altitude: number, storm: number): Daylight {
   const t = a === b ? 0 : clamp((altitude - a.altitude) / (b.altitude - a.altitude));
   const night = smooth(5, -5, altitude);
   const cloud = clamp(storm);
-  const murk: Rgb = mixRgb([0.3, 0.34, 0.36], [0.06, 0.074, 0.1], night);
+  const cover = overcastFor(storm);
+  // grey under broken cloud, then darker with every signal
+  const grey = mixRgb([0.56, 0.58, 0.6], [0.11, 0.13, 0.16], smooth(0.3, 1, storm));
+  const murk: Rgb = mixRgb(grey, [0.06, 0.074, 0.1], night);
   return {
-    zenith: mixRgb(mixRgb(a.zenith, b.zenith, t), mixRgb(murk, [0, 0, 0], 0.35), cloud * 0.85),
-    horizon: mixRgb(mixRgb(a.horizon, b.horizon, t), murk, cloud * 0.78),
-    glow: mixRgb(mixRgb(a.glow, b.glow, t), murk, cloud * 0.8),
+    zenith: mixRgb(mixRgb(a.zenith, b.zenith, t), mixRgb(murk, [0, 0, 0], 0.25), cover * 0.94),
+    horizon: mixRgb(mixRgb(a.horizon, b.horizon, t), murk, cover * 0.9),
+    // the glow is added on top of the sky, and cloud hides the sun that makes it
+    glow: mixRgb(mixRgb(a.glow, b.glow, t), [0, 0, 0], cover * 0.92),
     key: mixRgb(a.key, b.key, t),
-    keyIntensity: lerp(a.keyIntensity, b.keyIntensity, t) * lerp(1, 0.22, cloud),
+    keyIntensity: lerp(a.keyIntensity, b.keyIntensity, t) * lerp(1, 0.08, cover),
     ambient: lerp(a.ambient, b.ambient, t) * lerp(1, 0.72, cloud),
     night: Math.max(night, cloud * 0.72),
     exposure: lerp(a.exposure, b.exposure, t) * lerp(1, 1.1, cloud),
