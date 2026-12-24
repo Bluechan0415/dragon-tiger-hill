@@ -35,7 +35,7 @@ export function Goal() {
   const o = useTrait(world, Objective);
   const text = o?.text();
   if (!o || !text) return null;
-  const urgent = o.seconds >= 0 && o.seconds < 20;
+  const urgent = !o.up && o.seconds >= 0 && o.seconds < 20;
   return (
     <section aria-label={m.objective()} className="over max-w-[min(22rem,58vw)]">
       <p className="text-lg leading-tight font-bold md:text-xl">{text}</p>

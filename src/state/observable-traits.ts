@@ -13,6 +13,8 @@ export const Whereabouts = trait({ id: '', name: '', zh: '' });
 export const Objective = trait({
   text: () => blank,
   seconds: -1,
+  /** Whether the clock counts up, so that a small number is no cause for alarm. */
+  up: false,
   progress: 0,
   total: 0,
   metres: -1,

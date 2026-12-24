@@ -238,7 +238,7 @@ export class Director {
   show() {
     const step = this.step;
     if (!step || !this.run || !this.mission) {
-      world.set(Objective, { text: m.roam, seconds: -1, total: 0, progress: 0, metres: -1 });
+      world.set(Objective, { text: m.roam, seconds: -1, up: false, total: 0, progress: 0, metres: -1 });
       this.target = null;
       this.s.effects.mark(null, 1);
       this.s.effects.course([], 0, 1);
@@ -250,6 +250,7 @@ export class Director {
       progress: this.run.progress,
       total,
       seconds: remaining(this.mission, this.run) ?? -1,
+      up: false,
     });
     const { effects } = this.s;
     if (step.kind === 'rings') {

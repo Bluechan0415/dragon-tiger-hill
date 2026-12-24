@@ -26,14 +26,14 @@ import { safeStreet } from '../world/layout';
 import type { Game } from './game';
 import { CAST, TARGETS } from './story';
 
-export interface Place {
+interface Place {
   name: string;
   zh: string;
   x: number;
   z: number;
 }
 /** Public places to deliver to and to be driven to. Nobody's shop. */
-export const ADDRESSES: readonly Place[] = [
+const ADDRESSES: readonly Place[] = [
   { name: 'Sai Ying Pun station', zh: '西營盤站', x: 316, z: -181 },
   { name: 'Western Cargo Pier', zh: '西環貨運碼頭', x: 40, z: -318 },
   { name: 'Shek Tong Tsui', zh: '石塘咀', x: -230, z: -220 },
@@ -42,7 +42,7 @@ export const ADDRESSES: readonly Place[] = [
   { name: 'the Main Building', zh: '本部大樓', x: 98, z: -40 },
 ];
 /** Where the rings of the time trial hang: along the streets and up the hill. */
-export const TRIAL: readonly (readonly [number, number, number])[] = [
+const TRIAL: readonly (readonly [number, number, number])[] = [
   [-205, 4.4, -250],
   [-318, 4.4, -250],
   [-430, 8, -222],
@@ -123,6 +123,7 @@ export class Jobs {
     // not `game.board`: a lent scooter is not the one the story asks you to ride
     this.scooter.occupied = true;
     this.game.player.board(this.scooter);
+    this.game.rig.snap(this.game.player.position, heading);
     this.running = { kind: 'race', job: take(stops.length), stops, metres: along([at, ...stops]) };
   }
   private hail(cab: Vehicle) {
@@ -290,6 +291,7 @@ export class Jobs {
     world.set(Objective, {
       text,
       seconds: job.limit === null ? Math.floor(job.elapsed) : Math.ceil(job.limit - job.elapsed),
+      up: job.limit === null,
       metres: Math.round(Math.hypot(stop.x - p.x, stop.z - p.z)),
       progress: job.at,
       total: kind === 'fare' ? 0 : job.count,
