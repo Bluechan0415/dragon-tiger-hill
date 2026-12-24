@@ -17,8 +17,10 @@ const launchOptions = {
 };
 /** `SITE=web` tests the build that web hosts get: many files, below a folder of the address, as on GitHub Pages. */
 const web = process.env['SITE'] === 'web';
-const url = `http://localhost:4173/${web ? 'dragon-tiger-hill/' : ''}`;
-const command = `bun run preview${web ? ' --mode web --outDir dist-web --base /dragon-tiger-hill/' : ''}`;
+/** Another port lets two copies of the repository be tested at once. */
+const port = process.env['PORT'] ?? '4173';
+const url = `http://localhost:${port}/${web ? 'dragon-tiger-hill/' : ''}`;
+const command = `bunx vite preview --port ${port} --strictPort${web ? ' --mode web --outDir dist-web --base /dragon-tiger-hill/' : ''}`;
 
 export default defineConfig({
   testDir: 'tests/e2e',
