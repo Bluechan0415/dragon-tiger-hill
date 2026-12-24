@@ -44,7 +44,7 @@ export class Ballistics {
     }
     return best;
   }
-  private clear(from: Vector3, to: Vector3, short: number, own: Vehicle | null) {
+  clear(from: Vector3, to: Vector3, short: number, own: Vehicle | null) {
     const dir = to.clone().sub(from);
     const d = dir.length();
     return d <= short || this.obstacle(from, dir.divideScalar(d), d - short, own) === null;

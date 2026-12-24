@@ -202,7 +202,7 @@ export class Combat {
     this.arms = arms;
     if (result === 'empty') this.f.audio.cue('empty', 0.8);
     if (result !== 'fire') return;
-    const { player, audio, effects, rig, crowd } = this.f;
+    const { player, audio, effects, rig, crowd, ballistics } = this.f;
     this.quiet = 0;
     const [a, b] = SOUNDS[gun];
     audio.cue(b && Math.random() < 0.5 ? b : a);
@@ -217,7 +217,8 @@ export class Combat {
       dir.normalize();
       const met = this.meet(from, dir, GUNS[gun].range);
       const end = from.clone().addScaledVector(dir, met?.distance ?? GUNS[gun].range);
-      if (i < 3) effects.shot(muzzle, end);
+      // the bullet leaves from the shoulder, so beside a corner the muzzle may not see where it went
+      if (i < 3) effects.shot(ballistics.clear(muzzle, end, 0.25, player.vehicle) ? muzzle : from, end);
       if (met) this.land(gun, met, end);
     }
     crowd.scare(player.position.x, player.position.y, player.position.z, 60);
