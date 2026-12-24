@@ -103,7 +103,7 @@ export async function buildWorld(
   const sky = new Sky(gfx.renderer, lamps, scene, noise, q);
   sky.update(new Vector3(98, 55, -40), true);
   const focus = (eye: Vector3) => {
-    detail.update(eye, gfx.reach);
+    if (detail.update(eye, gfx.reach)) sky.shadows.expire();
     grove?.update(eye);
   };
   const scenery = () => [...town.children, ...land.children].filter((o) => o instanceof Mesh);

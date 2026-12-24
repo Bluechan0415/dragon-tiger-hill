@@ -123,7 +123,7 @@ export class Sky {
   private lastBake = { minutes: -99, storm: -9 };
   private envTarget: { texture: Texture; dispose(): void } | null = null;
   private readonly dir = new Vector3();
-  private readonly shadows: Shadows;
+  readonly shadows: Shadows;
   readonly sun: DirectionalLight;
 
   constructor(

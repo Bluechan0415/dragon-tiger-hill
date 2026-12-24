@@ -80,6 +80,7 @@ const SLACK = 3;
 
 export class Detail {
   private readonly items: { mesh: Mesh; x: number; y: number; z: number; reach: number; radius: number }[] = [];
+  private stale = false;
   private readonly last = { x: Infinity, y: 0, z: 0, share: 1 };
 
   collect(root: Object3D) {
@@ -94,15 +95,26 @@ export class Detail {
       this.items.push({ mesh: o, x: center.x, y: center.y, z: center.z, reach, radius });
     });
   }
-  /** `goal` is how much of its usual reach everything should keep. It gets there gradually, or it would show. */
-  update(eye: Vector3, goal: number) {
+  /**
+   * `goal` is how much of its usual reach everything should keep. It gets there gradually, or it would show.
+   * @returns whether that made something that casts a shadow come or go, once it has got there. Walking renews shadows anyway.
+   */
+  update(eye: Vector3, goal: number): boolean {
     U.reach.value += clamp(goal - U.reach.value, -0.004, 0.004);
     const share = U.reach.value;
-    if (share === this.last.share && Math.hypot(eye.x - this.last.x, eye.y - this.last.y, eye.z - this.last.z) < 2)
-      return;
+    const steady = share === this.last.share;
+    if (steady && this.stale) {
+      this.stale = false;
+      return true;
+    }
+    if (steady && Math.hypot(eye.x - this.last.x, eye.y - this.last.y, eye.z - this.last.z) < 2) return false;
     Object.assign(this.last, { x: eye.x, y: eye.y, z: eye.z, share });
-    for (const i of this.items)
-      i.mesh.visible =
+    for (const i of this.items) {
+      const visible =
         (i.x - eye.x) ** 2 + (i.y - eye.y) ** 2 + (i.z - eye.z) ** 2 < (i.reach * share + i.radius + SLACK) ** 2;
+      this.stale ||= !steady && i.mesh.castShadow && visible !== i.mesh.visible;
+      i.mesh.visible = visible;
+    }
+    return false;
   }
 }

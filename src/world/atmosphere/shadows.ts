@@ -73,6 +73,10 @@ class Kept {
     this.light.shadow.needsUpdate = true;
     return true;
   }
+  /** Has it redrawn at the next chance. */
+  expire() {
+    this.at.setX(1e6);
+  }
 }
 
 /** Aims a light at a spot, in whole texels of its shadow map, so that edges never crawl. */
@@ -127,6 +131,11 @@ export class Shadows {
     this.wide = new Kept(wide, 45);
   }
 
+  /** Something that stands still has come or gone. */
+  expire() {
+    this.sharp.expire();
+    this.wide.expire();
+  }
   update(focus: Vector3, dir: Vector3) {
     // one map a frame, so the two never add up to a stutter
     if (this.sharp.refresh(focus, dir)) centre.value.copy(focus);
