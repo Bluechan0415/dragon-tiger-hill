@@ -19,6 +19,8 @@ export interface Settings {
   stats: boolean;
   /** The list of keys beside the picture. */
   guide: boolean;
+  /** How to get full screen on an iPhone, until it has been read. */
+  tip: boolean;
 }
 interface Store {
   settings: Settings;
@@ -38,6 +40,7 @@ const DEFAULTS: Settings = {
   shake: !matchMedia('(prefers-reduced-motion: reduce)').matches,
   stats: true,
   guide: true,
+  tip: true,
 };
 /** Whatever is missing, broken or from an older version goes back to its default, and the rest is kept. */
 const stored = z.object({
@@ -50,6 +53,7 @@ const stored = z.object({
   shake: z.boolean().catch(DEFAULTS.shake),
   stats: z.boolean().catch(DEFAULTS.stats),
   guide: z.boolean().catch(DEFAULTS.guide),
+  tip: z.boolean().catch(DEFAULTS.tip),
 });
 
 export const useStore = create<Store>()(

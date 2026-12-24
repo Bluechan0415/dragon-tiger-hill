@@ -7,6 +7,7 @@ import type { Game } from '../game/game';
 import { flow, type Phase } from '../state/flow-machine';
 import { useStore } from '../state/settings';
 import { GameContext, useGame } from './context';
+import { isTouch } from './fullscreen';
 import { DesktopHud, TouchHud } from './hud';
 import { PauseMenu } from './pause';
 import { Choice, Down, Ending, Loading, Lost, Scene, Stopped, Title } from './screens';
@@ -24,7 +25,7 @@ function TouchPlay() {
 const SCREENS: Record<Phase, ComponentType> = {
   loading: Loading,
   title: Title,
-  playing: matchMedia('(pointer: coarse)').matches ? TouchPlay : DesktopHud,
+  playing: isTouch ? TouchPlay : DesktopHud,
   scene: Scene,
   choice: Choice,
   paused: PauseMenu,

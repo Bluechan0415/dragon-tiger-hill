@@ -12,6 +12,7 @@ import { flow } from '../state/flow-machine';
 import { Objective, world } from '../state/observable-traits';
 import { type Settings, useStore } from '../state/settings';
 import { useGame } from './context';
+import { canFill, fill, isTouch, unfill, useFullscreen } from './fullscreen';
 import { CityMap } from './minimap';
 import { ProblemReport } from './problem';
 
@@ -53,10 +54,16 @@ function Dial({
     </div>
   );
 }
-function Toggle({ name, children }: { readonly name: 'invert' | 'shake' | 'stats'; readonly children: ReactNode }) {
+function OnOff({
+  value,
+  onChange,
+  children,
+}: {
+  readonly value: boolean;
+  readonly onChange: (on: boolean) => void;
+  readonly children: ReactNode;
+}) {
   const id = useId();
-  const value = useStore((s) => s.settings[name]);
-  const set = useStore((s) => s.set);
   return (
     <div className="flex min-h-13 items-center justify-between gap-4">
       <Label.Root htmlFor={id} className="grow cursor-pointer py-3">
@@ -65,14 +72,39 @@ function Toggle({ name, children }: { readonly name: 'invert' | 'shake' | 'stats
       <Switch.Root
         id={id}
         checked={value}
-        onCheckedChange={(on) => {
-          set({ [name]: on });
-        }}
+        onCheckedChange={onChange}
         className="h-9 w-16 rounded-[3px] border-[3px] border-soot bg-soot/25 data-[state=checked]:bg-tram"
       >
         <Switch.Thumb className="block h-full w-7 bg-enamel shadow-[0_0_0_2px_var(--color-soot)] transition-transform duration-150 data-[state=checked]:translate-x-[1.9rem]" />
       </Switch.Root>
     </div>
+  );
+}
+function Toggle({ name, children }: { readonly name: 'invert' | 'shake' | 'stats'; readonly children: ReactNode }) {
+  const value = useStore((s) => s.settings[name]);
+  const set = useStore((s) => s.set);
+  return (
+    <OnOff
+      value={value}
+      onChange={(on) => {
+        set({ [name]: on });
+      }}
+    >
+      {children}
+    </OnOff>
+  );
+}
+function FullScreen() {
+  const full = useFullscreen();
+  return (
+    <OnOff
+      value={full}
+      onChange={(on) => {
+        void (on ? fill() : unfill());
+      }}
+    >
+      {m.full_on()}
+    </OnOff>
   );
 }
 
@@ -168,6 +200,7 @@ function Options() {
       <Toggle name="invert">{m.invert()}</Toggle>
       <Toggle name="shake">{m.shake()}</Toggle>
       <Toggle name="stats">{m.stats()}</Toggle>
+      {isTouch && canFill && <FullScreen />}
       <Language />
       <Graphics />
     </div>
@@ -340,7 +373,7 @@ export function Sheet({ page }: { readonly page: 'options' | 'controls' }) {
       </Dialog.Trigger>
       <Dialog.Content
         aria-describedby={undefined}
-        className="absolute inset-0 overflow-y-auto overscroll-contain bg-enamel p-4 text-lg text-soot outline-none md:p-10"
+        className="clear absolute inset-0 overflow-y-auto overscroll-contain bg-enamel p-4 text-lg text-soot outline-none md:p-10"
       >
         <div className="mx-auto max-w-5xl">
           <header className="mb-5 flex items-start justify-between gap-4">
@@ -377,7 +410,7 @@ export function PauseMenu() {
       <Dialog.Content
         aria-describedby={undefined}
         onEscapeKeyDown={escape}
-        className="absolute inset-0 overflow-y-auto overscroll-contain bg-enamel p-4 text-lg text-soot outline-none md:p-10"
+        className="clear absolute inset-0 overflow-y-auto overscroll-contain bg-enamel p-4 text-lg text-soot outline-none md:p-10"
       >
         <div className="mx-auto max-w-5xl">
           <header className="flex items-start justify-between gap-4">

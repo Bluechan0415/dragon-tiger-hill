@@ -9,6 +9,7 @@ import { flow } from '../state/flow-machine';
 import { Boot, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
 import { useGame } from './context';
+import { canFill, fill, isTouch, needsHomeScreen } from './fullscreen';
 import { Key } from './key';
 import { Sheet } from './pause';
 import { ProblemReport } from './problem';
@@ -35,7 +36,7 @@ function Nameplate() {
 
 function Curtain({ children }: { readonly children: ReactNode }) {
   return (
-    <main className="pointer-events-auto absolute inset-0 grid overflow-y-auto bg-soot p-6 short:py-4">
+    <main className="clear pointer-events-auto absolute inset-0 grid overflow-y-auto bg-soot p-6 short:py-4">
       <div className="m-auto w-[min(30rem,84vw)]">
         <Nameplate />
         {children}
@@ -90,15 +91,37 @@ function Halt({
   );
 }
 
+/** iPhones only give the whole screen to a game that was opened from the home screen. Said once. */
+function HomeTip() {
+  const shown = useStore((s) => s.settings.tip);
+  const set = useStore((s) => s.set);
+  if (!needsHomeScreen || !shown) return null;
+  return (
+    <aside className="plate absolute top-3 right-4 max-w-72 p-3 pb-0 text-base leading-snug portrait:left-4">
+      <p>{m.home_tip()}</p>
+      <button
+        type="button"
+        className="min-h-12 font-bold underline"
+        onClick={() => {
+          set({ tip: false });
+        }}
+      >
+        {m.home_tip_close()}
+      </button>
+    </aside>
+  );
+}
+
 export function Title() {
   const game = useGame();
   const started = useStore((s) => s.save.chapter > 0);
   const reset = useStore((s) => s.reset);
   const play = () => {
+    if (isTouch && canFill) void fill();
     void game.begin();
   };
   return (
-    <main className="absolute inset-0 flex flex-col justify-end bg-linear-to-t from-soot/85 to-transparent to-60% p-5 pb-8 md:p-12">
+    <main className="clear absolute inset-0 flex flex-col justify-end bg-linear-to-t from-soot/85 to-transparent to-60% p-5 pb-8 md:p-12 short:py-4">
       <Nameplate />
       <p className="over mt-4 max-w-lg text-xl font-semibold short:mt-2 short:text-lg short:leading-snug">
         {m.title_pitch()}
@@ -123,6 +146,7 @@ export function Title() {
         <Sheet page="controls" />
         <Sheet page="options" />
       </div>
+      <HomeTip />
     </main>
   );
 }
@@ -137,7 +161,7 @@ export function Scene() {
       {/* a click anywhere moves on, and the button below does the same for everyone else */}
       <button type="button" tabIndex={-1} aria-hidden="true" className="absolute inset-0" onClick={send('NEXT')} />
       <div className="h-[8%] bg-black short:hidden" />
-      <div className="relative bg-black px-5 pt-4 pb-5 md:px-12 short:flex short:items-end short:gap-6 short:px-6 short:py-3">
+      <div className="clear relative bg-black px-5 pt-4 pb-5 md:px-12 short:flex short:items-end short:gap-6 short:px-6 short:py-3">
         <div aria-live="polite" className="mx-auto min-h-28 w-full max-w-3xl short:min-h-20">
           <p className="text-lg font-bold" style={{ color: who.color }}>
             {nameOf(who)}
@@ -172,7 +196,7 @@ export function Choice() {
   const { step } = director;
   if (step?.kind !== 'choose') return null;
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-end gap-6 p-6 pb-14">
+    <div className="clear absolute inset-0 flex flex-col items-center justify-end gap-6 p-6 pb-14">
       <h2 className="over font-display text-3xl text-balance md:text-5xl">{step.text()}</h2>
       <div className="flex flex-wrap justify-center gap-4">
         {step.options.map((o) => (
@@ -204,7 +228,7 @@ export function Down() {
       role="alertdialog"
       aria-labelledby="fate"
       aria-describedby="cost"
-      className="absolute inset-0 grid place-items-center bg-soot/65 p-6 text-center backdrop-grayscale"
+      className="clear absolute inset-0 grid place-items-center bg-soot/65 p-6 text-center backdrop-grayscale"
     >
       <div>
         <h2 id="fate" className="over font-display text-6xl md:text-8xl">
@@ -232,7 +256,7 @@ export function Ending() {
   const save = useStore((s) => s.save);
   const left = TIGERS.length - save.tigers.length;
   return (
-    <main className="absolute inset-0 flex flex-col items-start justify-end bg-linear-to-t from-soot/85 to-transparent to-60% p-5 pb-8 md:p-12">
+    <main className="clear absolute inset-0 flex flex-col items-start justify-end bg-linear-to-t from-soot/85 to-transparent to-60% p-5 pb-8 md:p-12">
       <h2 className="over font-display text-4xl text-balance md:text-6xl">
         {save.ending === 'harbour' ? m.end_harbour() : m.end_court()}
       </h2>

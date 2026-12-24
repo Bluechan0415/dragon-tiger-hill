@@ -9,6 +9,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 
 import { version } from './package.json';
 import { attachments } from './vite.attachments';
+import { homescreen } from './vite.homescreen';
 
 /** The version and commit, which a problem report has to name. A copy without git still builds. */
 function facts(): string {
@@ -37,6 +38,7 @@ const config = (web: boolean): UserConfig => ({
     babel({ presets: [reactCompilerPreset()] }),
     tailwind(),
     attachments(['src/assets/audio', 'src/assets/surfaces', 'src/assets/people', 'src/assets/navigation'], web),
+    web && homescreen(),
     !web && viteSingleFile({ removeViteModuleLoader: true }),
   ],
   build: {

@@ -142,6 +142,13 @@
     background: var(--color-soot);
     color: var(--color-enamel);
   }
+  /* For whatever fills the screen: its background reaches the edges, and its contents stay clear of the notch. */
+  .clear {
+    border: solid transparent;
+    border-width: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
+    background-origin: border-box;
+  }
   .over {
     text-shadow:
       0 1px 3px #000c,
@@ -177,9 +184,9 @@
 }
 #ui {
   position: fixed;
-  inset: 0;
+  inset: 0 0 auto;
+  height: 100dvh;
   pointer-events: none;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 #ui button,
 #ui textarea,
