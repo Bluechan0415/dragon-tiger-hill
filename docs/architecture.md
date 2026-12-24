@@ -65,7 +65,9 @@ Everyone on foot walks on a navigation mesh made by Recast from the collision sh
 
 ## Guns
 
-`src/logic/arms.ts` holds the rules as data and pure functions: magazines, rate of fire, spread, damage and the odds of a gunman hitting you. `src/systems/combat.ts` works out what a shot meets, `src/systems/gunmen.ts` decides what the crew does, and `src/systems/police.ts` does the same for officers, who search the last place you were seen.
+`src/logic/arms.ts` holds the rules as data and pure functions: magazines, rate of fire, spread, damage, tracers, help with aiming and the odds of a gunman hitting you. `src/systems/ballistics.ts` answers what a bullet meets, for the player, the crew and the police alike, so a wall or a van shelters everyone. `src/systems/combat.ts` is the player's side, `src/systems/gunmen.ts` decides what the crew does, and `src/systems/police.ts` does the same for officers, who search the last place you were seen.
+
+Nobody can get stuck without bullets. A kick puts one of the crew down in two, whoever is down leaves ammunition, and a kick always frees you from an officer who has hold of you.
 
 `src/actors/firearm.ts` says where each gun is held, where its muzzle is and which stance it needs. `src/actors/hand.ts` knows which way a resting hand points, and closes the fingers once in the geometry because the skeleton has no finger bones. `src/actors/arm-solver.ts` turns the arm bones so both hands reach the gun, using `elbow` in `src/logic/limb.ts` to find where the joint goes.
 
