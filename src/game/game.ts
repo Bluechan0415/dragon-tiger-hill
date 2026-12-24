@@ -1116,9 +1116,13 @@ export class Game {
     pedestrians.commit();
     if (!player.vehicle) {
       player.person.root.updateWorldMatrix(true, true);
-      const lift = Math.max(0, player.position.y - groundY(player.position.x, player.position.z));
-      const ground = lift > 1.2 ? player.position.y - lift : player.position.y;
-      const { x, z } = player.position;
+      const { x, y, z } = player.position;
+      let ground = y;
+      if (y - groundY(x, z) > 1.2) {
+        // in the air, or on a bridge or a roof
+        const drop = castWorld(this.physics, { x, y: y + 0.5, z }, { x: 0, y: -1, z: 0 }, 200);
+        ground = drop === null ? groundY(x, z) : y + 0.5 - drop;
+      }
       contactShadowPool.person(player.person, ground, 0, this.navigation.footing(player.person, { x, y: ground, z }));
     }
     for (const c of vehicleRegistry.all) {

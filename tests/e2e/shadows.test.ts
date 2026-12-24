@@ -54,3 +54,23 @@ for (const tier of ['medium', 'high'])
     // the contact shadow lies on the paving, not under it
     expect(Math.abs(seen.patch)).toBeLessThan(0.04);
   });
+
+test('your contact shadow lies on the flyover you stand on, not on the street below', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  const gap = await page.evaluate(() => {
+    const { game } = window;
+    const { player, navigation } = game;
+    let ground = 0;
+    const footing = navigation.footing.bind(navigation);
+    navigation.footing = (who, at) => {
+      if (who === player.person) ground = at.y;
+      return footing(who, at);
+    };
+    player.teleport(-204, 33.2, -140, 0);
+    for (let i = 0; i < 30; i++) game.tick(1 / 60);
+    return player.position.y - ground;
+  });
+  expect(Math.abs(gap)).toBeLessThan(0.1);
+});
