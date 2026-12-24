@@ -37,11 +37,12 @@ Sixty frames a second is not reached with the processor slowed down four times. 
 
 Each was measured the same evening on the same chip, against the build before it.
 
-| Change                                               | Effect on a frame                                               | Kept                                   |
-| ---------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------- |
-| Skipping shadow maps that cannot reach a pixel       | High about 8% faster, from about 9.3 ms. Medium about 5% slower | On high and ultra only                 |
-| Rain that falls in the street, with rings in puddles | Medium about 9% slower while it rains, from one round           | Yes, for the look                      |
-| Multisampling, which smooths edges                   | 0.3 to 1.6 ms on medium and high                                | Yes. Low has none, and ultra uses FXAA |
+| Change                                                                              | Effect on a frame                                                                    | Kept                                   |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------- |
+| Skipping shadow maps that cannot reach a pixel, except in Firefox, which refuses it | High about 8% faster, from about 9.3 ms. Medium about 5% slower                      | On high and ultra only                 |
+| Rain that falls in the street, with rings in puddles                                | Medium about 9% slower while it rains, from one round                                | Yes, for the look                      |
+| Pedestrians drawn together, scenery sent to the chip once                           | High about 19% faster, 8.8 to 7.2 ms over three rounds. Medium the same within noise | Yes                                    |
+| Multisampling, which smooths edges                                                  | 0.3 to 1.6 ms on medium and high                                                     | Yes. Low has none, and ultra uses FXAA |
 
 `GPU=fast` draws on the strongest card in the computer, to finish tests sooner. Its times say nothing about a player's machine. `GPU=1` is for timing.
 
