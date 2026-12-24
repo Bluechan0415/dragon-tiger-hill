@@ -4,9 +4,6 @@ on:
   push: { branches: [main] }
   workflow_dispatch:
 permissions: {}
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
   ci:
@@ -17,8 +14,10 @@ jobs:
   deploy:
     name: Deploy
     needs: ci
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency: { group: pages, cancel-in-progress: false }
     permissions:
       pages: write # publish the site
       id-token: write # prove which workflow is publishing
@@ -26,5 +25,15 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      # runs can finish out of order, so only the tip of main may replace the site
+      - id: tip
+        run: |
+          tip=$(git ls-remote "https://github.com/$REPO" refs/heads/main | cut -f1)
+          test -n "$tip"
+          if [ "$tip" = "$SHA" ]; then echo 'current=true' >> "$GITHUB_OUTPUT"; else echo "::notice::main has moved to $tip, so its own run publishes the site"; fi
+        env:
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
       - id: deploy
+        if: steps.tip.outputs.current == 'true'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
