@@ -145,7 +145,7 @@ export class Combat {
       this.report();
       return;
     }
-    const firing = intent.held.fire;
+    const firing = intent.held.fire || intent.pressed.fire;
     this.aiming = intent.held.aim || (firing && !input.precise);
     this.raised = firing || this.aiming ? 1.1 : this.raised - dt;
     const shoulder = player.position.clone().setY(player.position.y + (riding ? 1.3 : 1.5));
@@ -290,6 +290,7 @@ export class Combat {
     const { held, loaded, spare, reloading } = this.arms;
     state.set(Weapon, {
       gun: held ?? '',
+      owned: Object.keys(loaded).length > 0,
       loaded: held ? (loaded[held] ?? 0) : 0,
       spare: held ? (spare[held] ?? 0) : 0,
       reloading: reloading > 0,

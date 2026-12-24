@@ -493,6 +493,9 @@ export class Game {
 
   private simulate(dt: number, step?: (h: number) => void) {
     this.accumulator = Math.min(this.accumulator + dt, FIXED * 6);
+  /** A press of jump that no physics step has seen yet. On a fast screen most frames have none. */
+  private leap = false;
+
     while (this.accumulator >= FIXED) {
       step?.(FIXED);
       this.garage.step(FIXED, U.wet.value, this.inputs);
@@ -529,16 +532,16 @@ export class Game {
       });
     let hurt = 0;
     const lift = this.updraft();
-    let first = true;
+    this.leap ||= intent.pressed.jump;
     this.simulate(dt, (h) => {
-      const quiet: Intent = first ? intent : { ...intent, pressed: { ...intent.pressed, jump: false } };
-      hurt += player.step(h, quiet, rig.yaw, {
+      const once: Intent = { ...intent, pressed: { ...intent.pressed, jump: this.leap } };
+      hurt += player.step(h, once, rig.yaw, {
         windX: U.wind.value.x * U.gust.value,
         windZ: U.wind.value.y * U.gust.value,
         storm: U.storm.value,
         lift,
       });
-      first = false;
+      this.leap = false;
     });
     const photo = state.get(Camera35)?.active ?? false;
     this.combat.update(dt, intent, photo);

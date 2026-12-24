@@ -109,8 +109,7 @@ export class Input {
       if (e.pointerType === 'mouse') {
         this.precise = true;
         if (document.pointerLockElement !== stage) this.lock();
-        else if (e.button === 0) this.mouse.fire = this.mouse.clicked = true;
-        if (e.button === 2) this.mouse.aim = true;
+        else this.press(e);
       } else {
         this.precise = false;
         this.drag ??= e.pointerId;
@@ -121,6 +120,8 @@ export class Input {
     });
     window.addEventListener('pointermove', (e) => {
       const locked = document.pointerLockElement === stage;
+      // a second button going down or up while another is held arrives as a move
+      if (locked && e.pointerType === 'mouse' && e.button !== -1) this.press(e);
       if (
         locked ||
         (e.pointerType === 'mouse' && e.buttons === 1 && e.target instanceof HTMLCanvasElement) ||
@@ -160,11 +161,18 @@ export class Input {
     const wait = this.stage.requestPointerLock() as Promise<void> | undefined;
     wait?.catch(() => undefined);
   }
+  private press({ buttons }: PointerEvent) {
+    const fire = (buttons & 1) !== 0;
+    this.mouse.clicked ||= fire && !this.mouse.fire;
+    this.mouse.fire = fire;
+    this.mouse.aim = (buttons & 2) !== 0;
+  }
   /** A button that comes up outside the page is never reported, so nothing stays held once the mouse is gone. */
   private letGo() {
     this.mouse.fire = this.mouse.aim = this.mouse.clicked = false;
     this.mouseX = this.mouseY = 0;
     this.drag = null;
+    touch.held.clear();
   }
   /** Takes the mouse for looking around. A browser may refuse until the next click, which asks again. */
   capture() {

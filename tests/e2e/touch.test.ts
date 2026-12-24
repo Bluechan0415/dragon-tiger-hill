@@ -43,3 +43,26 @@ test('the gun keys fit under one thumb and fire', async ({ page, play }) => {
   await fire.dispatchEvent('pointerup');
   expect((await play.run(0.1)).loaded).toBe(11);
 });
+
+test('a tap shorter than a frame fires, and an empty hand can still swap', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  await page.evaluate(() => {
+    window.game.combat.give('pistol', 24);
+  });
+  await play.run(0.3);
+  const fire = page.getByRole('button', { name: '開槍' });
+  await fire.dispatchEvent('pointerdown');
+  await fire.dispatchEvent('pointerup');
+  expect((await play.run(0.1)).loaded).toBe(11);
+  const swap = page.getByRole('button', { name: '換槍' });
+  await swap.dispatchEvent('pointerdown');
+  await swap.dispatchEvent('pointerup');
+  await play.run(0.1);
+  await expect(fire).toBeHidden();
+  await swap.dispatchEvent('pointerdown');
+  await swap.dispatchEvent('pointerup');
+  await play.run(0.1);
+  await expect(fire).toBeVisible();
+});

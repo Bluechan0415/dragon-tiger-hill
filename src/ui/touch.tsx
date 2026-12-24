@@ -37,6 +37,8 @@ const press = (name: Button) => () => {
 const lift = (name: Button) => () => {
   touch.held.delete(name);
 };
+/** A key that disappears under a thumb never hears it lift. */
+const gone = (name: Button) => () => lift(name);
 const keyFace =
   'grid touch-none place-items-center rounded-full border-[3px] border-soot bg-enamel/90 text-soot select-none active:bg-sodium';
 
@@ -46,6 +48,7 @@ function PadKey({ name, label, icon: Icon }: KeyProps) {
       type="button"
       aria-label={label}
       className={`${keyFace} size-13`}
+      ref={gone(name)}
       onPointerDown={press(name)}
       onPointerUp={lift(name)}
       onPointerCancel={lift(name)}
@@ -62,6 +65,7 @@ function ThumbKey({ name, label, icon: Icon }: KeyProps) {
       type="button"
       aria-label={label}
       className={`${keyFace} size-19`}
+      ref={gone(name)}
       onPointerDown={press(name)}
       onPointerUp={lift(name)}
       onPointerCancel={lift(name)}
@@ -83,6 +87,7 @@ function Trigger() {
       type="button"
       aria-label={m.pad_fire()}
       className={`${keyFace} size-19 bg-taxi/90 text-white`}
+      ref={gone('fire')}
       onPointerDown={press('fire')}
       onPointerMove={slide}
       onPointerUp={lift('fire')}
@@ -92,16 +97,16 @@ function Trigger() {
     </button>
   );
 }
-/** Appears once there is a gun to use. */
+/** Appears once there is a gun to use. With empty hands only the key that draws one is left. */
 function GunKeys() {
-  const armed = useTrait(world, Weapon)?.gun;
+  const weapon = useTrait(world, Weapon);
   const riding = useTrait(world, Ride)?.kind;
-  if (!armed) return null;
+  if (!weapon?.owned) return null;
   return (
     <>
       <PadKey name="swap" label={m.pad_swap()} icon={Repeat2} />
-      {riding ? <span /> : <PadKey name="radio" label={m.pad_reload()} icon={RotateCw} />}
-      <Trigger />
+      {riding || !weapon.gun ? <span /> : <PadKey name="radio" label={m.pad_reload()} icon={RotateCw} />}
+      {weapon.gun ? <Trigger /> : <span />}
     </>
   );
 }
