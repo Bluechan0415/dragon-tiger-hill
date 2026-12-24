@@ -74,6 +74,22 @@ test('a menu frees the mouse to click with, and leaving takes it back', async ({
   expect(await play.run(0.1)).toMatchObject({ phase: 'playing' });
 });
 
+test('a late report about the mouse does not pause the game', async ({ page, play }) => {
+  await ready(play);
+  await expect.poll(() => page.evaluate(() => document.pointerLockElement !== null)).toBe(true);
+  await page.evaluate(() => {
+    const { input } = window.game;
+    input.release();
+    input.capture();
+    // the report of the mouse being taken turns up only now, while the browser still says it is held
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => document.body });
+    document.dispatchEvent(new Event('pointerlockchange'));
+    Reflect.deleteProperty(document, 'pointerLockElement');
+  });
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
+  expect(await play.run(0.1)).toMatchObject({ phase: 'playing' });
+});
+
 test('the clinic heals for money', async ({ page, play }) => {
   await ready(play);
   await visit(play, 'clinic');

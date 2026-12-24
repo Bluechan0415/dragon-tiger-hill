@@ -154,7 +154,8 @@ export class InputAdapter {
     document.addEventListener('pointerlockchange', () => {
       const held = document.pointerLockElement !== null;
       const [released, before] = [this.releasing, this.held];
-      this.releasing = false;
+      // a late report of the mouse being taken is not yet the answer to letting it go
+      if (!held) this.releasing = false;
       this.held = held;
       if (held && !this.wanted) this.release();
       // the browser reports changes late: the mouse may be wanted again by now, or even held again
