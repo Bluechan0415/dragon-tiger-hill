@@ -253,12 +253,25 @@ describe('running out', () => {
       loaded: { ...all.loaded, [gun]: 0 },
       spare: { ...all.spare, [gun]: 0 },
     });
-    expect(fallBack(without('shotgun'))).toMatchObject({ held: 'rifle', reloading: 0, wait: 0.25 });
-    expect(fallBack(without('rifle')).held).toBe('pistol');
-    expect(fallBack(without('pistol')).held).toBe('smg');
-    expect(fallBack(both)).toBe(both);
-    expect(fallBack(spent)).toBe(spent);
-    expect(fallBack(UNARMED)).toBe(UNARMED);
+    const drew = (gun: 'pistol' | 'shotgun' | 'rifle') => fallBack({ ...all, held: gun }, without(gun));
+    expect(drew('shotgun')).toMatchObject({ held: 'rifle', reloading: 0, wait: 0.25 });
+    expect(drew('rifle').held).toBe('pistol');
+    expect(drew('pistol').held).toBe('smg');
+    expect(fallBack(both, both)).toBe(both);
+    expect(fallBack(both, spent)).toBe(spent);
+    expect(fallBack(UNARMED, UNARMED)).toBe(UNARMED);
+  });
+  it('leaves an empty gun in your hand when you pick it on purpose', () => {
+    const picked = swap({ ...both, loaded: { pistol: 12, smg: 0 }, spare: { pistol: 18, smg: 0 } });
+    expect(picked.held).toBe('smg');
+    expect(fallBack(picked, picked).held).toBe('smg');
+  });
+  it('brings out the gun that gets rounds while the one you hold is empty', () => {
+    const empty: Arms = { ...spent, held: 'smg' };
+    expect(take(empty, 'pistol', 12)).toMatchObject({ held: 'pistol', spare: { pistol: 12 } });
+    expect(take(empty, 'rifle', 24).held).toBe('rifle');
+    expect(take(empty, 'grenade', 2).held).toBe('smg');
+    expect(take({ ...both, held: 'smg' }, 'pistol', 12).held).toBe('smg');
   });
 });
 
@@ -269,7 +282,7 @@ describe('grenades', () => {
     expect(after && rounds(after, 'grenade')).toBe(1);
     expect(after?.held).toBe('pistol');
     expect(lob(UNARMED)).toBeNull();
-    expect(fallBack(armed).held).toBe('pistol');
+    expect(fallBack(armed, armed).held).toBe('pistol');
     expect(dry(armed)).toBe(true);
   });
 });

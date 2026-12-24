@@ -91,9 +91,11 @@ export function take(a: Arms, gun: Gun, rounds: number): Arms {
   const { magazine } = GUNS[gun];
   const owned = a.loaded[gun] !== undefined;
   const intoGun = owned ? 0 : Math.min(magazine, rounds);
+  // rounds for another gun bring it out when the one in your hand is empty, but never a grenade
+  const spent = a.held !== null && (a.loaded[a.held] ?? 0) + (a.spare[a.held] ?? 0) === 0;
   return {
     ...a,
-    held: a.held ?? gun,
+    held: spent && gun !== 'grenade' ? gun : (a.held ?? gun),
     loaded: { ...a.loaded, [gun]: a.loaded[gun] ?? intoGun },
     spare: { ...a.spare, [gun]: Math.min(POCKETS[gun], (a.spare[gun] ?? 0) + rounds - intoGun) },
   };
@@ -251,9 +253,9 @@ export function lob(a: Arms): Arms | null {
   const from = a.spare.grenade ? 'spare' : 'loaded';
   return { ...a, wait: GUNS.grenade.interval, [from]: { ...a[from], grenade: (a[from].grenade ?? 0) - 1 } };
 }
-/** Draws the next gun that has rounds when the one in your hand has none at all. */
-export function fallBack(a: Arms): Arms {
-  if (!a.held || rounds(a, a.held) > 0) return a;
+/** Draws the next gun that has rounds when the one in your hand has just run out. One you picked up empty stays. */
+export function fallBack(was: Arms, a: Arms): Arms {
+  if (!a.held || rounds(a, a.held) > 0 || rounds(was, a.held) === 0) return a;
   const at = ORDER.indexOf(a.held);
   // never a grenade: nobody should find one in their hand without asking for it
   const next = [...ORDER.slice(at), ...ORDER.slice(0, at)].find((g) => g !== 'grenade' && rounds(a, g) > 0);

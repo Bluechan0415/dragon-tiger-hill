@@ -158,7 +158,8 @@ export class Combat {
     const { player, input, camera, audio } = this.f;
     this.quiet += dt;
     this.noise -= dt;
-    const before = this.arms.reloading;
+    const was = this.arms;
+    const before = was.reloading;
     this.arms = settle(this.arms, dt);
     if (before > 0 && this.arms.reloading === 0) audio.cue('rack', 0.6);
     const riding = player.vehicle !== null;
@@ -167,7 +168,6 @@ export class Combat {
       audio.cue('empty', 0.7);
     }
     if ((!riding && intent.pressed.radio) || (this.arms.held && !this.arms.loaded[this.arms.held])) this.refill();
-    this.arms = fallBack(this.arms);
     this.fire.update(dt, U.storm.value, camera.quaternion, player.position, player.vehicle);
     if (intent.pressed.grenade && !riding && !busy && player.mode !== 'glide') this.pitch();
     const gun = busy || player.mode === 'glide' ? null : this.arms.held;
@@ -201,6 +201,7 @@ export class Combat {
     }
     player.person.aim = damp(player.person.aim, this.raised > 0 && !riding && shape ? 1 : 0, 12, dt);
     if (firing) this.trigger(gun, shoulder, at, intent.pressed.fire);
+    this.arms = fallBack(was, this.arms);
     this.frame(gun, at, camera);
     this.report();
   }
