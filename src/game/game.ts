@@ -209,6 +209,7 @@ export class Game {
     };
     gunmen.onShot = answer;
     police.onShot = answer;
+    this.crowd.stages = Object.values(TARGETS);
     police.round = (at, beat) => this.crowd.round(at, beat);
     police.onShoved = () => {
       this.crime('shove');

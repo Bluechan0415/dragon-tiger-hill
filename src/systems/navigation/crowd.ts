@@ -11,6 +11,7 @@ import { noticed } from '../../core/rendering/detail';
 import { rng } from '../../core/rng';
 import { cornerRound, DEADLY, meet, pushOut } from '../../logic/collision';
 import { damp, wrapPi } from '../../logic/math';
+import { BEAT, type Oddity, oddity, ROUTINES } from '../../logic/oddity';
 import { stroll, type Way, ways } from '../../logic/stroll';
 import { beyond, KERB, ROADS, roadsNear } from '../../world/layout';
 import { JUNCTIONS } from '../../world/streets/roads';
@@ -103,6 +104,8 @@ export interface Walk {
   dead: number;
   /** Where they were going before a vehicle stood in the way. */
   resume?: Spot | null;
+  /** Set for the few with something of their own to do. */
+  odd?: Oddity | undefined;
 }
 const NEAR = 42;
 /** People appear up to here, far beyond where they are drawn, so that a street ahead is busy before it comes into view. */
@@ -118,6 +121,8 @@ export class Crowd {
   onKill: (w: Walk) => void = () => undefined;
   /** Fires whenever somebody is hurt. */
   onWound: (w: Walk, bleeds: boolean) => void = () => undefined;
+  /** Places where the story happens, which nobody puts on a show at. */
+  stages: readonly Spot[] = [];
   private readonly map: readonly Way[];
   private readonly r = rng(3);
   private timer = 0;
@@ -183,6 +188,8 @@ export class Crowd {
     person.root.position.set(from.x, this.navigation.floor(from), from.z);
     const heading = this.r.range(0, 6.28);
     const w: Walk = { person, agent, at, from: at, heading, still: 0, down: 0, scared: 0, pace, health: 60, dead: -1 };
+    const out = new Set(this.walks.flatMap((o) => o.odd ?? []));
+    w.odd = oddity(this.r(), this.r(), out);
     this.walks.push(w);
     this.go(w);
   }
@@ -313,6 +320,24 @@ export class Crowd {
     }
   }
 
+  /** One beat of an odd one's routine. */
+  private perform(w: Walk, p: Spot) {
+    const kind = w.odd ?? 'jogger';
+    const beat = Math.floor(w.still / BEAT);
+    const moves = ROUTINES[kind];
+    const [clip, speed] = moves[beat % moves.length];
+    w.person.play(clip, speed, 0.3);
+    // the dancer spins, the tourist finds something new every time, and the prophet addresses the traffic
+    if (kind === 'dancer') w.heading = w.still * 2.2;
+    if (kind === 'tourist') w.heading = beat * 2.4;
+    if (kind === 'prophet') {
+      const off = (a: number) =>
+        Math.min(99, ...roadsNear(p.x + Math.sin(a) * 3, p.z + Math.cos(a) * 3, 14).map((n) => n.d));
+      w.heading = Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4).reduce((a, b) => (off(b) < off(a) ? b : a));
+    }
+    w.person.root.rotation.y = w.heading;
+  }
+
   /** The dead lie where they fell until nobody is looking. */
   private rot(w: Walk, dt: number, player: Vector3, i: number) {
     w.dead += dt;
@@ -372,14 +397,18 @@ export class Crowd {
       w.still -= dt;
       if (w.still <= 0) this.go(w);
     } else if (arrived && !w.resume && w.scared <= 0) {
-      // most people walk straight on; some stop first
-      if (goal && this.r.chance(0.3 * (1 - storm))) {
+      // most people walk straight on; some stop first, and the odd ones whatever the weather
+      const show = w.odd && w.odd !== 'jogger' && !this.stages.some((s) => Math.hypot(s.x - p.x, s.z - p.z) < 14);
+      if (goal && this.r.chance(show ? 0.8 : 0.3 * (1 - storm))) {
         w.still = this.r.range(4, 13);
         w.agent.resetMoveTarget();
       } else this.go(w);
     }
     const running = w.scared > 0;
-    w.agent.maxSpeed = w.down > 0 || w.still > 0 ? 0.01 : running ? 5.2 : w.pace + storm * 1.5;
+    // a jogger will not be overtaken
+    const racing = w.odd === 'jogger' && threats.some((c) => Math.hypot(c.position.x - p.x, c.position.z - p.z) < 18);
+    const stride = racing ? 6.5 : w.odd === 'jogger' ? 3.2 : w.pace + storm * 1.5;
+    w.agent.maxSpeed = w.down > 0 || w.still > 0 ? 0.01 : running ? 5.2 : stride;
     const v = w.agent.velocity();
     const speed = Math.hypot(v.x, v.z);
     if (speed > 0.25) w.heading += wrapPi(Math.atan2(v.x, v.z) - w.heading) * Math.min(1, dt * 6);
@@ -389,7 +418,8 @@ export class Crowd {
     root.rotation.y = w.heading;
     if (w.down > 0 && w.down < 1.6) w.person.play('rise', 1, 0.1);
     if (w.down <= 0) {
-      if (w.still > 0) w.person.play(w.person.flyweight.female ? 'talkF' : i % 2 ? 'phone' : 'look', 1, 0.3);
+      if (w.still > 0 && w.odd && w.odd !== 'jogger') this.perform(w, p);
+      else if (w.still > 0) w.person.play(w.person.flyweight.female ? 'talkF' : i % 2 ? 'phone' : 'look', 1, 0.3);
       else w.person.move(speed);
     }
     const from = root.position.distanceTo(this.camera.position);
