@@ -27,6 +27,7 @@ import {
 } from 'three/webgpu';
 
 import trees from '../assets/trees.json';
+import { bytes } from '../core/baked';
 import { Geo, hex, type RGB, STILL, type V4 } from '../core/geo';
 import { rng } from '../core/rng';
 import { U } from '../core/shared';
@@ -36,7 +37,6 @@ import { BOUNDS, groundY, PADS, road, roadsNear, terrainY, verge } from './layou
 type Part = (typeof trees)['banyan']['wood'];
 type Species = 'banyan' | 'street' | 'forest' | 'shrub' | 'palm';
 
-const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.codePointAt(0) ?? 0).buffer;
 function decode(part: Part, leaf: boolean, tint: RGB): BufferGeometry {
   const p = Float32Array.from(new Int16Array(bytes(part.p)), (v) => v / 1000);
   const n = Float32Array.from(new Int8Array(bytes(part.n)), (v) => v / 127);

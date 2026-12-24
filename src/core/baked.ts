@@ -1,6 +1,9 @@
 import { BufferAttribute, BufferGeometry, InterleavedBuffer } from 'three/webgpu';
 
-const floats = (s: string) => new Float32Array(Uint8Array.from(atob(s), (c) => c.codePointAt(0) ?? 0).buffer);
+/** Undoes base64. Browsers from before late 2025 have no built-in way that skips the detour through a string. */
+export const bytes = (s: string): ArrayBuffer =>
+  (Uint8Array.fromBase64?.(s) ?? Uint8Array.from(atob(s), (c) => c.codePointAt(0) ?? 0)).buffer;
+const floats = (s: string) => new Float32Array(bytes(s));
 /** Unpacks geometry written by scripts/lib/pack.ts: position, then normal + colour + surface per vertex. */
 export function unpack(b: { p: string; a: string; i: string }): BufferGeometry {
   const g = new BufferGeometry();
@@ -15,6 +18,6 @@ export function unpack(b: { p: string; a: string; i: string }): BufferGeometry {
   g.setAttribute('normal', split(3, 0));
   g.setAttribute('color', split(3, 3));
   g.setAttribute('aux', split(4, 6));
-  g.setIndex(new BufferAttribute(new Uint32Array(Uint8Array.from(atob(b.i), (c) => c.codePointAt(0) ?? 0).buffer), 1));
+  g.setIndex(new BufferAttribute(new Uint32Array(bytes(b.i)), 1));
   return g;
 }

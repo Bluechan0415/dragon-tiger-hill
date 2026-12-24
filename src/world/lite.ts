@@ -564,15 +564,16 @@ export async function createLite(sun: DirectionalLight, movers: DirectionalLight
 /** Distance to the ground is stored in the spare byte of each normal, 127 metres at full scale. */
 const normalAbove = () => attribute('normal', 'vec4').w.mul(127);
 
-const SURFACE = new Set(['brick', 'stone', 'rubble', 'paver', 'tile', 'concrete', 'walk', 'roof'] as const);
-type Surface = typeof SURFACE extends Set<infer T> ? T : never;
-const isSurface = (s: string): s is Surface => new Set<string>(SURFACE).has(s);
+const SURFACES = ['brick', 'stone', 'rubble', 'paver', 'tile', 'concrete', 'walk', 'roof'] as const;
+type Surface = (typeof SURFACES)[number];
+const surfaceNames = new Set<string>(SURFACES);
+const isSurface = (s: string): s is Surface => surfaceNames.has(s);
 const KINDS = [PANES.home, PANES.office, PANES.shop, PANES.campus];
 const byte = (v: number) => Math.max(0, Math.min(255, Math.round(v * 255)));
 
 /** Rewrites desktop vertices (96 bytes each) into 32-byte ones that all point into the shared texture array. */
 function packer(S: Record<Surface, { metres: number }>): Packer {
-  const inCity = new Set<string>([...SURFACE, 'facade', 'prop', 'neon']);
+  const inCity = new Set<string>([...SURFACES, 'facade', 'prop', 'neon']);
   type Vertex = { layer: number; u: number; v: number; tag: number[]; alpha: number };
   const describe = (p: Part, i: number): Vertex => {
     const { t, a, d } = p.g;

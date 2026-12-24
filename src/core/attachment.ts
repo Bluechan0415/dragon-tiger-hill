@@ -24,5 +24,6 @@ export async function pixels(path: string, size: number): Promise<Uint8Array<Arr
   g.translate(0, size);
   g.scale(1, -1);
   g.drawImage(image, 0, 0);
-  return Uint8Array.from(g.getImageData(0, 0, size, size).data);
+  image.close();
+  return new Uint8Array(g.getImageData(0, 0, size, size).data.buffer);
 }
