@@ -150,7 +150,10 @@ function drawMap(
     const lim = zoom * 0.42;
     // only the minimap, which shows a part of the district, holds a far objective at its edge
     const q = !large && d > lim ? lim / d : 1;
-    put('target', centre.x + dx * q, centre.z + dz * q);
+    const spot = { x: centre.x + dx * q, z: centre.z + dz * q };
+    // under your arrow a bigger star shows round it, still on its spot
+    const under = Math.hypot(spot.x - game.player.position.x, spot.z - game.player.position.z) < (14 * px) / view.k;
+    stamp(g, under ? { ...MARKS.target, size: [26, 32] } : MARKS.target, spot, view, { large });
   }
   const p = game.player;
   // the arrow points where you face, however the map is turned
