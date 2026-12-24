@@ -234,3 +234,28 @@ test("a rider's feet stay off the road in the hardest turn", async ({ page, play
   expect(lowest.most).toBeGreaterThan(0.1);
   expect(lowest.least).toBeGreaterThan(0.03);
 });
+
+for (const kind of ['scooter', 'taxi'] as const)
+  test(`Space stops a ${kind}, also with the throttle still open`, async ({ page, play }) => {
+    await play.open();
+    await play.start();
+    await play.skipScenes();
+    const metres = await page.evaluate((k) => {
+      const { game } = window;
+      const v = game.vehicleRegistry.spawn(k, 0, 12.5, -187, Math.PI / 2, true);
+      game.player.board(v);
+      const read = game.input.read.bind(game.input);
+      let jump = false;
+      game.input.read = (riding) => {
+        const intent = read(riding);
+        return { ...intent, y: -1, held: { ...intent.held, jump } };
+      };
+      for (let i = 0; i < 600 && v.speed < 14; i++) game.tick(1 / 60);
+      const from = v.position.clone();
+      jump = true;
+      for (let i = 0; i < 600 && Math.abs(v.speed) > 0.5; i++) game.tick(1 / 60);
+      return v.position.distanceTo(from);
+    }, kind);
+    expect(metres).toBeGreaterThan(5);
+    expect(metres).toBeLessThan(25);
+  });

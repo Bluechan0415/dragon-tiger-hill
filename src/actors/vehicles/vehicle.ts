@@ -157,7 +157,7 @@ export class Vehicle {
     const ratio = Math.abs(v) / model.top;
     const braking = input.throttle * v < -0.4 && Math.abs(v) > 1.2;
     const pull =
-      dead || braking
+      dead || braking || input.handbrake
         ? 0
         : input.throttle *
           model.power *
@@ -170,14 +170,15 @@ export class Vehicle {
     // the limit shrinks as a scooter gathers speed, faster than the bars would follow
     if (n === 2) this.steer = clamp(this.steer, -most, most);
     const idle = !input.throttle ? model.mass * 0.0042 : 0;
-    const brake = braking ? model.mass * 0.032 : idle;
+    const brake = braking || input.handbrake ? model.mass * 0.032 : idle;
     const grip = model.grip * lerp(1, 0.8, wet);
     for (const [i, w] of model.wheels.entries()) {
       const front = w.z > 0;
       c.setWheelSteering(i, front ? this.steer : 0);
       c.setWheelEngineForce(i, pull / n);
-      c.setWheelBrake(i, input.handbrake && !front ? model.mass * 0.03 : brake);
-      c.setWheelFrictionSlip(i, input.handbrake && !front ? grip * 0.42 : front ? grip * 1.04 : grip);
+      c.setWheelBrake(i, brake);
+      // the back of a car slides out for a sharp turn, but a scooter needs both tyres to stop
+      c.setWheelFrictionSlip(i, input.handbrake && !front && n > 2 ? grip * 0.42 : front ? grip * 1.04 : grip);
     }
     c.updateVehicle(dt, undefined, groups(GROUP.vehicle, GROUP.world));
     const grounded = model.wheels.some((_, i) => c.wheelIsInContact(i));

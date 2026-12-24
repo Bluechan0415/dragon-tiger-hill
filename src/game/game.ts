@@ -593,7 +593,7 @@ export class Game {
     director.update(dt, this.inputs);
     this.interact(intent);
     this.collectables(intent, photo);
-    U.brake.value = damp(U.brake.value, v && intent.y > 0.1 && v.speed > 1 ? 1 : 0, 14, dt);
+    U.brake.value = damp(U.brake.value, v && (intent.y > 0.1 || intent.held.jump) && v.speed > 1 ? 1 : 0, 14, dt);
     U.speed.value = clamp(player.speed / 45);
     const fast = clamp(player.speed / 42);
     const big = v ? Math.max(5.2, v.model.half[2] * 2.35) : 4.4;
