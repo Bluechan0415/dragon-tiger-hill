@@ -1,5 +1,6 @@
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 /** Wires every system together and runs the frame loop. */
-import { Mesh, PerspectiveCamera, Quaternion, Scene, Vector3 } from 'three/webgpu';
+import { InstancedMesh, Matrix4, Mesh, PerspectiveCamera, Quaternion, Scene, Vector3 } from 'three/webgpu';
 
 import { createFirearms } from '../actors/people/firearm-factory';
 import { PedestrianBatch } from '../actors/people/pedestrian-batch';
@@ -58,6 +59,7 @@ import { ROOFS } from '../world/atmosphere/lightmap';
 import { SPOTS } from '../world/buildings/campus';
 import { FOOTPRINTS } from '../world/buildings/city';
 import { beyond, groundY, placeAt, roadName, roadsNear, safeStreet, terrainY } from '../world/layout';
+import { blastBins, kickBin, shootBins, stepBins } from '../world/streets/bins';
 import { stepLamps } from '../world/streets/lamps';
 import { JUNCTIONS, lanes } from '../world/streets/roads';
 import { breathe, buildWorld, type World } from '../world/world';
@@ -81,6 +83,17 @@ const STOPS = [
   { at: SPOTS.mtrPier, name: 'Harbourfront', zh: '西環海旁' },
 ];
 export type Progress = (label: Label, amount: number) => void;
+
+/** Every copy of an instanced mesh, where it stands, as one geometry. */
+function placed(mesh: InstancedMesh) {
+  const at = new Matrix4();
+  return mergeGeometries(
+    Array.from({ length: mesh.count }, (_, i) => {
+      mesh.getMatrixAt(i, at);
+      return mesh.geometry.clone().applyMatrix4(at);
+    }),
+  );
+}
 
 export class Game {
   readonly inputs = new Map<Vehicle, Controls>();
@@ -143,6 +156,9 @@ export class Game {
         // nobody calls the police on a fight the police already know about, but a death is always news
         if (this.director.step?.kind !== 'clear' || c === 'murder' || c === 'assault') this.crime(c);
       },
+      blasted: (at) => {
+        blastBins(this.physics, at, this.clatter);
+      },
       struck: (v, amount) => {
         if (this.director.quarry?.car === v) this.director.signal({ type: 'hit', amount });
       },
@@ -186,6 +202,9 @@ export class Game {
     scene.add(this.businesses.group);
     const answer = (s: Shot) => {
       this.returned(s);
+    };
+    effects.onShot = (from, to) => {
+      shootBins(this.physics, from, to, this.clatter);
     };
     gunmen.onShot = answer;
     police.onShot = answer;
@@ -583,6 +602,10 @@ export class Game {
     );
   }
 
+  private readonly clatter = (at: Vector3) => {
+    this.audio.cue('metal-1', clamp(1 - at.distanceTo(this.player.position) / 60));
+  };
+
   /** A press of jump that no physics step has seen yet. On a fast screen most frames have none. */
   private leap = false;
 
@@ -596,6 +619,7 @@ export class Game {
         this.audio.cue('metal-2', clamp(1 - at.distanceTo(this.player.position) / 60));
       });
       if (fell) this.world.sky.shadows.expire();
+      stepBins(FIXED, this.physics, this.vehicleRegistry.all, this.player.position, this.clatter);
       this.physics.timestep = FIXED;
       this.physics.step();
       this.accumulator -= FIXED;
@@ -1105,6 +1129,7 @@ export class Game {
       this.crime('shove');
       return;
     }
+    if (kickBin(this.physics, p, player.heading, this.clatter)) return;
     const [fx, fz] = [Math.sin(player.heading), Math.cos(player.heading)];
     const hit = this.crowd.walks.find((w) => {
       const at = w.person.root.position;
@@ -1317,8 +1342,9 @@ export class Game {
   /** Every solid triangle of the scenery, by material, for the clipping checker and the navigation bake. */
   survey() {
     return this.world.scenery().map((mesh) => {
-      const { index } = mesh.geometry;
-      const position = mesh.geometry.getAttribute('position');
+      const geometry = mesh instanceof InstancedMesh ? placed(mesh) : mesh.geometry;
+      const { index } = geometry;
+      const position = geometry.getAttribute('position');
       return {
         name: mesh.name.startsWith('terrain|') ? 'planter' : mesh.name.split('|')[0],
         position: Float32Array.from(position.array),

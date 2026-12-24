@@ -265,8 +265,11 @@ export class Effects {
     U.lanternCol.value.g += flash * 0.62;
     U.lanternCol.value.b += flash * 0.26;
   }
+  /** Hears the path of every bullet. */
+  onShot?: (from: Vector3, to: Vector3) => void;
   /** The flash of a shot where it left the barrel and, on every third round, a tracer flying to where it lands. */
   shot(from: Vector3, to: Vector3) {
+    this.onShot?.(from, to);
     this.fired += 1;
     if (this.fired % 3 === 0) this.line(from, to, 0.022, Infinity);
     const ahead = new Vector3().subVectors(to, from).setLength(0.34).add(from);

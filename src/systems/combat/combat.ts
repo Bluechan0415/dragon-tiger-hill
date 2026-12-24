@@ -68,6 +68,8 @@ export interface Field {
   hurt(amount: number): void;
   /** A grenade has left your hand. */
   threw(): void;
+  /** Something has blown up there. */
+  blasted(at: Vector3): void;
 }
 type Foe = { kind: 'gunman'; who: Gunman } | { kind: 'guard'; who: Guard } | { kind: 'bystander'; who: Walk };
 type Meeting =
@@ -352,6 +354,7 @@ export class Combat {
     // falls off with distance; the camera leaves it out where shaking is turned off
     rig.jolt(3 * Math.max(0, 1 - d / 45), 3);
     crowd.scare(at.x, at.y, at.z, 70);
+    this.f.blasted(at);
     this.fire.fireball(at);
     this.f.gore.scorch(at.clone().setY(this.f.ballistics.floor(at) + 0.2), car ? 10 : 6);
     const force = (p: Vector3) => Math.max(0, 1 - p.distanceTo(at) / 8.5) * 150;

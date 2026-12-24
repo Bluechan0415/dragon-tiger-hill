@@ -7,6 +7,7 @@ import { IRON, paint } from '../buildings/arch';
 import { boxes, posts, roundPost, solid } from '../colliders';
 import { KERB, road, roadsNear, verge, type Road } from '../layout';
 import { beside, inDepotMouth } from './beside';
+import { standBin } from './bins';
 
 const orange = paint('#f06819');
 const green = paint('#227565', 0.45, 0.35);
@@ -44,7 +45,6 @@ function litterBin(k: GeometryBuilder) {
   // The slot and the reflective band face along the pavement.
   k.box(IRON, 0, 0.716, 0, 0.59, 0.13, 0.26);
   k.box(cream, 0, 0.56, 0, 0.56, 0.05, 0.23);
-  roundPost(k, 0, 0, 0, 0.29, 1.02);
 }
 
 function firePlug(k: GeometryBuilder) {
@@ -135,7 +135,8 @@ function site(k: GeometryBuilder, r: Road, i: number, side: number, { draw, spot
   if (roadsNear(x, z, 16, true).some((n) => n.d < n.road.hw + 4 && n.y < y + 4)) return false;
   if (!spots.every((a) => vacant(x + a * r.tx[i], y, z + a * r.tz[i], reach))) return false;
   k.at(x, y, z, Math.atan2(r.tz[i] * side, -r.tx[i] * side), () => {
-    draw(k);
+    if (draw === litterBin) standBin(k, litterBin);
+    else draw(k);
     k.at(0, -KERB, 1.76, 0, () => grate(k));
   });
   return true;

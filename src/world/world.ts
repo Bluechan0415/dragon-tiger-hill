@@ -1,6 +1,15 @@
 /** Assembles every static part of the world. */
 import type { Nd } from 'three/tsl';
-import { DirectionalLight, Group, type Material, Mesh, type Scene, type Texture, Vector3 } from 'three/webgpu';
+import {
+  DirectionalLight,
+  Group,
+  InstancedMesh,
+  type Material,
+  Mesh,
+  type Scene,
+  type Texture,
+  Vector3,
+} from 'three/webgpu';
 
 import { GeometryBuilder } from '../core/geometry/geometry-builder';
 import { Detail } from '../core/rendering/detail';
@@ -19,6 +28,7 @@ import { buildNature, Grove } from './landscape/nature';
 import { buildTerrain } from './landscape/terrain';
 import { createContactShadowMaterial, createLiteMaterials } from './material-factory/lite-material-factory';
 import { createStandardMaterials } from './material-factory/standard-material-factory';
+import { buildBins } from './streets/bins';
 import { buildLamps } from './streets/lamps';
 import { pressTerrain } from './streets/press';
 import { buildEdge, buildRoads, buildVerges } from './streets/roads';
@@ -80,7 +90,9 @@ export async function buildWorld(
     reach: lite ? { 0: 55, 1: 190 } : { 0: 160, 1: 520 },
     ...(lite ? { packingStrategy: lite.packingStrategy, cell: 1.6 } : { cell: 1.1 }),
   });
-  root.add(buildLamps(mats, lite ? { packingStrategy: lite.packingStrategy } : {}, q.shadows > 0));
+  const loose = lite ? { packingStrategy: lite.packingStrategy } : {};
+  const bins = buildBins(mats, loose, q.shadows > 0);
+  root.add(buildLamps(mats, loose, q.shadows > 0), bins);
   const detail = new Detail();
   detail.collect(town);
   const land = buildTerrain(mats['terrain']);
@@ -108,7 +120,11 @@ export async function buildWorld(
     if (detail.update(eye, gfx.reach)) sky.shadows.expire();
     grove?.update(eye);
   };
-  const scenery = () => [...town.children, ...land.children].filter((o) => o instanceof Mesh);
+  const scenery = () =>
+    [...town.children, ...land.children, ...bins.children]
+      .filter((o) => o instanceof Mesh)
+      // the pool of litter is empty until a bin has been knocked over
+      .filter((o) => !(o instanceof InstancedMesh && o.count === 0));
   return {
     mats: { ...mats, contactShadow: createContactShadowMaterial() },
     sky,
