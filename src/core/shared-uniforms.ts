@@ -12,6 +12,8 @@ export const U = {
   player: uniform(new Vector3()),
   /** Share of the usual viewing distance that small things keep. It drops when the processor is late. */
   reach: uniform(1),
+  /** Where the sun or moon stands in the sky, and where its light comes from. The two differ around sunset. */
+  orb: uniform(new Vector3(0.3, 0.4, 0.2)),
   sunDir: uniform(new Vector3(0.3, 0.4, 0.2)),
   sunCol: uniform(new Color(1, 0.8, 0.6)),
   /** Strength of the sun or moon, and of the sky's own light. */

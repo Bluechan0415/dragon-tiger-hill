@@ -43,10 +43,16 @@ import {
 import { MOVING, STILL } from '../core/geometry-builder';
 import { U } from '../core/shared-uniforms';
 import { daylight, type Rgb } from '../logic/daylight';
-import { clamp, smooth } from '../logic/math';
+import { clamp } from '../logic/math';
 
 /** Half the width of the square around the player in which people and vehicles cast shadows, in metres. */
 const NEARBY = 26;
+/** Where the moon stands, all night. */
+const MOON = new Vector3(0.45, 0.62, -0.42).normalize();
+/** Sun altitude, in degrees, at which the moon takes over as the light that casts shadows. */
+const SWAP = -2;
+/** The lowest the light comes in, in radians: shadows never get longer than about five times the height. */
+const LOWEST = 0.2;
 const HKU = { lat: 22.2835, lng: 114.1371 };
 /** Mid-September: peak typhoon season, sunset around 18:26. */
 const DAY = '2026-09-12T00:00:00+08:00';
@@ -55,7 +61,7 @@ const DAY = '2026-09-12T00:00:00+08:00';
 export const skyGradient = Fn(([d]: [Nd]) => {
   const h = saturate(d.y);
   const base = mix(U.horizon, U.zenith, pow(h, 0.52));
-  const s = saturate(dot(d, U.sunDir));
+  const s = saturate(dot(d, U.orb));
   const band = exp(h.mul(-5.5));
   return base.add(U.glow.mul(pow(s, 5).mul(0.55).mul(band.add(0.25)))).add(U.glow.mul(pow(s, 48).mul(0.7)));
 });
@@ -64,7 +70,7 @@ function domeColor(noise: Texture, full: boolean) {
   return Fn(() => {
     const d = normalize(positionLocal);
     const col = skyGradient(d).toVar();
-    const cs = dot(d, U.sunDir);
+    const cs = dot(d, U.orb);
     if (full) {
       const disc = smoothstep(0.99965, 0.99985, cs).mul(oneMinus(U.storm));
       col.addAssign(U.sunCol.mul(disc).mul(mix(16, 2.2, U.night)));
@@ -180,11 +186,13 @@ export class Sky {
     const [a, h] = [(pos.azimuth * Math.PI) / 180, (alt * Math.PI) / 180];
     const day = daylight(alt, this.storm);
     // SunCalc's azimuth runs clockwise from north; the world has north at -Z and east at +X.
-    this.dir.set(Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h));
-    const moon = smooth(-3, -7, alt);
-    if (moon > 0.5) this.dir.set(0.45, 0.62, -0.42).normalize();
-    this.dir.y = Math.max(this.dir.y, 0.05);
-    this.dir.normalize();
+    const from = (height: number) =>
+      this.dir.set(Math.sin(a) * Math.cos(height), Math.sin(height), -Math.cos(a) * Math.cos(height));
+    // the afterglow stays where the sun went down until the sky is dark
+    U.orb.value.copy(alt < -5 ? MOON : from(Math.max(h, 0.05)));
+    // a sun on the horizon reaches no street, so its light stops sinking early and the moon takes over soon after
+    if (alt < SWAP) this.dir.copy(MOON);
+    else from(Math.max(h, LOWEST));
     set(U.zenith, day.zenith);
     set(U.horizon, day.horizon);
     set(U.glow, day.glow);
@@ -194,9 +202,9 @@ export class Sky {
     U.exposure.value = day.exposure;
     U.fogDensity.value = 0.00062 + this.storm * 0.0021;
     this.ambient = day.ambient;
-    this.scene.environmentIntensity = day.ambient * 1.05 + day.night * 0.45;
+    this.scene.environmentIntensity = day.ambient * 1.05 + day.night * 0.12;
     this.sun.color.copy(U.sunCol.value);
-    const dip = clamp(Math.abs(alt + 5) / 2); // fade while the key swaps from sun to moon
+    const dip = clamp(Math.abs(alt - SWAP) / 0.7); // fade while the key swaps from sun to moon
     this.sun.intensity = day.keyIntensity * dip;
     U.sunPower.value = this.sun.intensity;
     U.ambient.value = day.ambient;

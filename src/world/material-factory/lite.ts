@@ -70,7 +70,7 @@ const mapUV = (xz: Nd) => vec2(xz.x.sub(BOUNDS.minX).div(SIZE.x), xz.y.sub(BOUND
 /** Sky colour in a direction, with the powers unrolled into multiplications. */
 const skyLite = Fn(([d]: [Nd]) => {
   const h = saturate(d.y);
-  const s = saturate(dot(d, U.sunDir));
+  const s = saturate(dot(d, U.orb));
   const s2 = s.mul(s).toVar();
   const s4 = s2.mul(s2).toVar();
   const s16 = s4.mul(s4).mul(s4).mul(s4).toVar();
@@ -83,7 +83,7 @@ const away = positionWorld.sub(cameraPosition);
 /** Same haze as the desktop version, with its colour taken from the horizon. */
 const haze = Fn(([c]: [Nd]) => {
   const dist = away.length().toVar();
-  const s = saturate(dot(away, U.sunDir).div(dist)).toVar();
+  const s = saturate(dot(away, U.orb).div(dist)).toVar();
   const s4 = s.mul(s).mul(s).mul(s);
   const low = oneMinus(saturate(positionWorld.y.div(160)))
     .mul(0.75)
@@ -109,10 +109,10 @@ const lantern = () => {
 /** Ambient light from the sky, by the direction a surface faces. */
 const ambient = (n: Nd) =>
   mix(U.horizon, U.zenith, n.y.mul(0.3).add(0.42))
-    .add(U.glow.mul(dot(n, U.sunDir).mul(0.09).add(0.09)))
+    .add(U.glow.mul(dot(n, U.orb).mul(0.09).add(0.09)))
     .add(vec3(0.4, 0.46, 0.6).mul(U.flash))
     .mul(U.ambient.mul(1.3))
-    .add(vec3(0.05, 0.062, 0.088).mul(U.night))
+    .add(vec3(0.022, 0.028, 0.042).mul(U.night))
     .add(lantern());
 const pools = (wp: Nd, n: Nd, above: Nd) => {
   const fall = oneMinus(saturate(above.div(27))).toVar();
