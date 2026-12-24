@@ -92,6 +92,8 @@ Where streets meet, `surface` in `src/world/streets/roads.ts` cuts each one alon
 
 ## People
 
+Pedestrians share one draw for the picture and one for the shadows, in `src/actors/people/pedestrian-batch.ts`. Each still has a `Person` that poses their bones, and the bones of all of them go to the graphics chip in one texture. The player, the police, the gunmen and the people in the story are drawn one by one, because they may hold or aim something. Everybody's picture is a layer of one array texture.
+
 Everyone on foot walks on a navigation mesh made by Recast from the collision shapes. It is baked by `bun run navigation` and ships inside the page. Pedestrians stroll between places chosen by `src/logic/stroll.ts`, appear and leave only out of sight, and scatter when a gun goes off. Gunmen use the same mesh to press in, back off and take cover, and officers use it to chase and search.
 
 `clearance` in `src/logic/footprint.ts` says how far a spot is outside a building's walls. Getting out of a car uses it to pick the free side, and pavements use it to stop at a facade.
