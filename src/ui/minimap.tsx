@@ -261,7 +261,7 @@ function Swatch({ mark }: { readonly mark: Kind }) {
 function MapKey() {
   const id = useId();
   return (
-      <section aria-labelledby={id} className="map-key min-h-0 overflow-y-auto p-2">
+    <section aria-labelledby={id} className="map-key min-h-0 overflow-y-auto p-2">
       <h3 id={id} className="border-b-2 border-soot pb-1 font-bold">
         {m.map_key()}
       </h3>
