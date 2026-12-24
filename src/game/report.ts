@@ -92,11 +92,11 @@ function colours({ gfx, camera }: Game): string {
 }
 
 function device(): string[] {
-  const { orientation, width, height } = screen;
+  const { width, height } = screen;
   return [
     `Dragon Tiger Hill ${import.meta.env.BUILD} up ${stamp(now())}`,
     `gpu ${chipName()} ${limits}`,
-    `screen ${width}x${height} ${orientation.type} window ${innerWidth}x${innerHeight} dpr ${devicePixelRatio.toFixed(2)} touch ${navigator.maxTouchPoints} full ${document.fullscreenElement ? 1 : 0} app ${matchMedia('(display-mode: browser)').matches ? 0 : 1}`,
+    `screen ${width}x${height} window ${innerWidth}x${innerHeight} dpr ${devicePixelRatio.toFixed(2)} touch ${navigator.maxTouchPoints} full ${document.fullscreenElement ? 1 : 0} app ${matchMedia('(display-mode: browser)').matches ? 0 : 1}`,
     `ua ${navigator.userAgent} cores ${navigator.hardwareConcurrency}`,
   ];
 }

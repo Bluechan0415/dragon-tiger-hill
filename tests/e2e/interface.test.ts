@@ -205,3 +205,5 @@ test('the problem report can be copied by hand where the browser refuses', async
   await expect(box).toBeFocused();
   await expect(box).toHaveValue(/^Dragon Tiger Hill \d/u);
 });
+    // as on an iPhone before iOS 16.4
+    Object.defineProperty(Screen.prototype, 'orientation', { get: () => undefined });
