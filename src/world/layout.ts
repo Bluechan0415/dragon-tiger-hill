@@ -480,6 +480,9 @@ function baseHeight(x: number, z: number) {
   h += up * (noise(x * 0.009, z * 0.009) * 13 + noise(x * 0.03, z * 0.03) * 3.2);
   h -= up * 26 * smooth(200, 480, Math.abs(x - 40)); // the spur falls away east and west
   h -= smooth(-280, -480, x) * smooth(-150, 40, z) * 9;
+  // the western flank runs down to Pok Fu Lam Road, which would otherwise lie in a trench fifty metres deep
+  const flank = 57 + (z - 140) * 0.04 + Math.max(0, x + 345) * 0.6;
+  if (h > flank) h = lerp(h, flank, smooth(60, 150, z));
   return h;
 }
 
@@ -502,7 +505,7 @@ function carvedHeight(x: number, z: number) {
     wm = 0;
   for (const n of near) {
     const e = verge(n.road),
-      w = 1 - smooth(e + 1.6, e + (n.road.hill ? 9 : 5.6), n.d);
+      w = 1 - smooth(e + 1.6, e + (n.road.hill ? 9 : 7), n.d);
     if (w <= 0) continue;
     const p = w ** 6;
     ws += p;
@@ -521,21 +524,6 @@ export const HEIGHTS = new Float32Array(HNX * HNZ);
 for (let j = 0; j < HNZ; j++)
   for (let i = 0; i < HNX; i++)
     HEIGHTS[j * HNX + i] = carvedHeight(BOUNDS.minX + (i / (HNX - 1)) * SIZE.x, BOUNDS.minZ + (j / (HNZ - 1)) * SIZE.z);
-
-const col = (v: number) => Math.round(((v - BOUNDS.minX) / SIZE.x) * (HNX - 1));
-const row = (v: number) => Math.round(((v - BOUNDS.minZ) / SIZE.z) * (HNZ - 1));
-/** Digs a level site for a building so the hillside never pokes through its ground floor. */
-export function levelSite(x: number, z: number, ry: number, w: number, d: number, y: number) {
-  const [c, s] = [Math.cos(ry), Math.sin(ry)];
-  const reach = Math.hypot(w, d) / 2 + HSTEP;
-  for (let j = Math.max(0, row(z - reach)); j <= Math.min(HNZ - 1, row(z + reach)); j++)
-    for (let i = Math.max(0, col(x - reach)); i <= Math.min(HNX - 1, col(x + reach)); i++) {
-      const dx = BOUNDS.minX + (i / (HNX - 1)) * SIZE.x - x;
-      const dz = BOUNDS.minZ + (j / (HNZ - 1)) * SIZE.z - z;
-      if (Math.abs(dx * c - dz * s) < w / 2 + 2.4 && Math.abs(dx * s + dz * c) < d / 2 + 2.4)
-        HEIGHTS[j * HNX + i] = Math.min(HEIGHTS[j * HNX + i], y);
-    }
-}
 
 export function terrainY(x: number, z: number) {
   const fx = clamp((x - BOUNDS.minX) / SIZE.x) * (HNX - 1),

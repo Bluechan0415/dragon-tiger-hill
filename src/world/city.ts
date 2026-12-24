@@ -7,7 +7,7 @@ import type { Rng } from '../core/rng';
 import { rng, clamp } from '../core/rng';
 import { solid } from './colliders';
 import type { Road } from './layout';
-import { BOUNDS, KERB, PADS, ROADS, SIZE, groundY, road, roadsNear, terrainY, verge, levelSite } from './layout';
+import { BOUNDS, KERB, PADS, ROADS, SIZE, groundY, road, roadsNear, terrainY, verge } from './layout';
 import { addLight } from './lightmap';
 import { HORIZONTAL, VERTICAL, signUV } from './signs';
 
@@ -418,7 +418,6 @@ export function buildCity(k: Kit, detail: number) {
         k.box({ mat: 'rubble', c: [0.95, 0.93, 0.9] }, 0, lo - 1.5 - front, 0, w, front - lo + 1.5, d, 'tb', lo);
       solid(k, 0, lo - 1.5 - front, 0, w, h + front - lo + 1.5, d);
     });
-    levelSite(x, z, ry, w, d, front - 0.5);
     FOOTPRINTS.push({ x, z, ry, w, d, h });
   };
   // the café that starts it all: a fixed corner plot on Queen's Road West

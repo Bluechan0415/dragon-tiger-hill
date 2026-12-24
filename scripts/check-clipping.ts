@@ -1,5 +1,5 @@
 /**
- * Looks for ground that clips. It pulls the finished geometry out of a build and asks twelve questions with
+ * Looks for ground that clips. It pulls the finished geometry out of a build and asks thirteen questions with
  * three-mesh-bvh, half a metre at a time:
  *
  *   poke      does the hillside show through a road, pavement or floor?
@@ -14,6 +14,7 @@
  *   ledge     does the paving jump up or down with an open slit, or by more than a tall step?
  *   low       does a sign hang where people would walk into it, or is it partly buried?
  *   covered   does anything stand in front of a sign?
+ *   pit       does the ground beside a building drop away more steeply than a person can climb?
  *
  *   bun run clipping              report, and fail if anything is found
  *   bun run clipping --list 40    show more places
@@ -90,6 +91,7 @@ const KINDS = [
   'ledge',
   'low',
   'covered',
+  'pit',
 ] as const;
 interface Finding {
   kind: (typeof KINDS)[number];
@@ -321,6 +323,23 @@ for (let t = 0; t < signs.owner.length; t++) {
   away.y += 6;
   const street = reach(paving.bvh, away, DOWN, 8.2);
   if (street) report('low', 'sign over a street', lowest, 6 - street.distance);
+}
+/** The steepest ground a walker gets up, as in player.ts. */
+const CLIMB = Math.cos(0.95);
+for (let t = 0; t < land.owner.length; t++) {
+  const corner = (k: number, out: Vector3) =>
+    out.fromBufferAttribute(land.g.attributes['position'], land.g.index?.getX(t * 3 + k) ?? 0);
+  corner(0, a);
+  corner(1, b);
+  corner(2, c);
+  n.subVectors(b, a).cross(q.subVectors(c, a)).normalize();
+  if (n.y > CLIMB) continue;
+  q.copy(a).add(b).add(c).divideScalar(3);
+  // under a roof or a road nobody sees it, and the cuttings on the hill are meant to be steep
+  if (closed(q.x, q.z) || reach(built.bvh, away.copy(q).setY(q.y + 0.05), UP, 300)) continue;
+  away.y = Math.max(a.y, b.y, c.y) + 1;
+  if (!AROUND.some((way) => reach(walls.bvh, away, way, 8))) continue;
+  report('pit', 'steep ground', q, Math.max(a.y, b.y, c.y) - Math.min(a.y, b.y, c.y));
 }
 const most = Number(values.list);
 for (const kind of KINDS) {
