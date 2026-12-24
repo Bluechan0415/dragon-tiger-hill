@@ -24,6 +24,8 @@ export const Stance = trait<{ doing: 'stand' | 'air' | 'glide' }>({ doing: 'stan
 /** What a button would do here. It is the one for getting in and using things, unless `kick` says otherwise. */
 export const Prompt = trait({ text: () => blank, kick: false });
 export const Camera35 = trait({ active: false, hint: () => blank });
+/** The open menu of a business. An empty id means none. `sold` changes with every purchase, to redraw it. */
+export const Counter = trait({ id: '', at: 0, sold: 0 });
 export const Notice = trait({ title: () => blank, body: () => blank, tone: 'info', seconds: 0 });
 export const Boot = trait({ label: () => m.load_signal, amount: 0 });
 /** A loading message, which can be asked for in either language. */
@@ -40,6 +42,7 @@ export const world = createWorld(
   Weapon,
   Stance,
   Camera35,
+  Counter,
   Notice,
   Boot,
 );

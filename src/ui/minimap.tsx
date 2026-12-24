@@ -5,6 +5,7 @@ import type { Game } from '../game/game';
 import { TIGERS } from '../game/story';
 import { m, nameOf } from '../i18n';
 import { useStore } from '../state/settings';
+import { BUSINESSES } from '../systems/economy/businesses';
 import { FOOTPRINTS } from '../world/buildings/city';
 import { BOUNDS, PADS, PLACES, ROADS, SIZE } from '../world/layout';
 import { useGame } from './context';
@@ -88,6 +89,8 @@ function drawMap(
     g.arc(x, z, r / k, 0, 7);
     g.fill();
   };
+  const marks = { dealer: '#d98cff', clinic: '#5fead6', shop: '#ffe066' };
+  for (const b of BUSINESSES) dot(b.x, b.z, 3.5, marks[b.trade]);
   for (const u of game.police.units)
     dot(u.car.position.x, u.car.position.z, 4, Math.floor(performance.now() / 220) % 2 ? '#ff4a3a' : '#4a86ff');
   for (const { person, dead } of game.police.guards)

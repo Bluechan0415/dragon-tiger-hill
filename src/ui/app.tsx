@@ -7,6 +7,7 @@ import type { Game } from '../game/game';
 import { flow, type Phase } from '../state/flow-machine';
 import { useStore } from '../state/settings';
 import { GameContext, useGame } from './context';
+import { CounterMenu } from './counter';
 import { isTouch } from './fullscreen';
 import { DesktopHud } from './hud';
 import { PauseMenu } from './pause';
@@ -41,6 +42,7 @@ function Playing({ starting }: { readonly starting: Promise<Game> }) {
     <GameContext value={game}>
       <Veil />
       <Screen key={locale} />
+      <CounterMenu key={`counter-${locale}`} />
     </GameContext>
   );
 }

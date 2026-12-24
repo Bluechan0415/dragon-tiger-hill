@@ -1,0 +1,241 @@
+/** Invented businesses on the pavements: a back-alley gun dealer, a night clinic and three shops with a till. */
+import { Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry, type Material, Vector3 } from 'three/webgpu';
+
+import { GeometryBuilder, hex, type Style } from '../../core/geometry/geometry-builder';
+import { canvas } from '../../core/rendering/textures';
+import { gunName, m, money } from '../../i18n';
+import type { Arms, Gun } from '../../logic/arms';
+import { HOLDUP, type Offer, offers, SHUT, takings, type Trade } from '../../logic/economy';
+import type { Text } from '../../logic/mission-machine';
+import { Counter, notify, world as state } from '../../state/observable-traits';
+import { BUTTONS, type Intent } from '../input/input-adapter';
+
+export interface Business {
+  id: string;
+  trade: Trade;
+  name: Text;
+  zh: string;
+  en: string;
+  /** Where the counter stands, at the back of a pavement. */
+  x: number;
+  y: number;
+  z: number;
+  /** Which way it faces: towards the road. */
+  ry: number;
+}
+const RIGHT = Math.PI / 2;
+export const BUSINESSES: readonly Business[] = [
+  {
+    id: 'dealer',
+    trade: 'dealer',
+    name: m.biz_dealer,
+    zh: '蝦叔後巷檔',
+    en: 'UNCLE HA',
+    x: -12.2,
+    y: 36.5,
+    z: -98.8,
+    ry: -RIGHT,
+  },
+  {
+    id: 'clinic',
+    trade: 'clinic',
+    name: m.biz_clinic,
+    zh: '平安夜診',
+    en: 'PING ON CLINIC',
+    x: 125.5,
+    y: 24.2,
+    z: -151.3,
+    ry: 0,
+  },
+  {
+    id: 'exchange',
+    trade: 'shop',
+    name: m.biz_exchange,
+    zh: '金豬找換',
+    en: 'GOLDEN PIG FX',
+    x: 323.9,
+    y: 35.2,
+    z: -110,
+    ry: RIGHT,
+  },
+  {
+    id: 'mahjong',
+    trade: 'shop',
+    name: m.biz_mahjong,
+    zh: '四喜耍樂',
+    en: 'FOUR JOYS MAHJONG',
+    x: 143.1,
+    y: 8.8,
+    z: -218.2,
+    ry: RIGHT,
+  },
+  {
+    id: 'pawn',
+    trade: 'shop',
+    name: m.biz_pawn,
+    zh: '旺記當舖',
+    en: 'WONG KEE PAWN',
+    x: 365.8,
+    y: 12.2,
+    z: -184.3,
+    ry: Math.PI,
+  },
+];
+/** Metres from the counter at which you are served. */
+const REACH = 2.6;
+const NEAR = 60;
+
+const paint = (c: string): Style => ({ mat: 'body', c: hex(c), a: [0.7, 0, 0, 0] });
+const CANOPY: Record<Trade, string> = { dealer: '#3a3f2c', clinic: '#e8efe9', shop: '#8e2a1f' };
+
+function stall(b: Business, body: Material) {
+  const k = new GeometryBuilder(0);
+  k.box(paint('#5a4332'), 0, 0, 0, 1.8, 0.95, 0.45);
+  k.box(paint('#d8cdb4'), 0, 0.95, 0, 1.9, 0.07, 0.55);
+  for (const s of [-0.9, 0.9]) k.box(paint('#23262a'), s, 0, -0.2, 0.07, 2.35, 0.07);
+  k.box(paint(CANOPY[b.trade]), 0, 2.35, 0.05, 2.05, 0.1, 0.75);
+  const group = new Group();
+  group.add(new Mesh(k.geo('body', 0, 0).build(), body));
+  const plate = canvas(512, 144, (g, w, h) => {
+    g.fillStyle = '#f3f3ee';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#15120f';
+    g.lineWidth = 10;
+    g.strokeRect(8, 8, w - 16, h - 16);
+    g.fillStyle = '#15120f';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '900 68px "Chiron Hei HK"';
+    g.fillText(b.zh, w / 2, 58);
+    g.font = '700 30px "Barlow Semi Condensed"';
+    g.fillText(b.en, w / 2, 112);
+  });
+  plate.flipY = true;
+  const sign = new Mesh(new PlaneGeometry(1.8, 0.5), new MeshBasicNodeMaterial({ map: plate }));
+  sign.position.set(0, 2.7, 0.42);
+  group.add(sign);
+  group.position.set(b.x, b.y, b.z);
+  group.rotation.y = b.ry;
+  return group;
+}
+
+export interface Customer {
+  position: Vector3;
+  arms(): Arms;
+  health(): number;
+  cash(): number;
+  pay(amount: number): void;
+  give(gun: Gun, rounds: number): void;
+  heal(): void;
+  /** A gun is up and pointed this way. */
+  threatening(at: Vector3): boolean;
+  robbery(): void;
+}
+
+export class Businesses {
+  readonly group = new Group();
+  /** Seconds each robbed shop stays shut. */
+  readonly shut = new Map<string, number>();
+  private meter = 0;
+  private pushed = 0;
+  private readonly to = new Vector3();
+
+  constructor(
+    body: Material,
+    private readonly customer: Customer,
+  ) {
+    for (const b of BUSINESSES) this.group.add(stall(b, body));
+    state.set(Counter, { id: '', at: 0, sold: 0 });
+  }
+
+  near(): Business | null {
+    const p = this.customer.position;
+    return BUSINESSES.find((b) => Math.abs(p.y - b.y) < 2 && Math.hypot(p.x - b.x, p.z - b.z) < REACH) ?? null;
+  }
+  readonly places = BUSINESSES;
+  get cash() {
+    return this.customer.cash();
+  }
+  /** What the counter in front of you lists. */
+  list(): Offer[] {
+    const b = BUSINESSES.find((o) => o.id === state.get(Counter)?.id);
+    const { customer: c } = this;
+    return b ? offers(b.trade, { arms: c.arms(), health: c.health(), cash: c.cash() }) : [];
+  }
+  close() {
+    state.set(Counter, { id: '', at: 0 });
+  }
+  buy(at: number) {
+    const offer = this.list().at(at);
+    if (!offer?.ok) return;
+    this.customer.pay(-offer.price);
+    if (offer.kind === 'heal') this.customer.heal();
+    else this.customer.give(offer.gun, offer.count);
+    state.set(Counter, { sold: (state.get(Counter)?.sold ?? 0) + 1 });
+    const what = offer.kind === 'heal' ? m.counter_healed : () => m.picked_up({ gun: gunName(offer.gun) });
+    notify(what, () => money(-offer.price), 'good');
+  }
+
+  /** Runs the open menu, which takes over the controls, and any hold-up. */
+  update(dt: number, intent: Intent) {
+    for (const [id, left] of this.shut)
+      if (left > dt) this.shut.set(id, left - dt);
+      else this.shut.delete(id);
+    const eye = this.customer.position;
+    for (const o of this.group.children) o.visible = o.position.distanceTo(eye) < NEAR;
+    const open = state.get(Counter)?.id;
+    const near = this.near();
+    if (open) {
+      if (near?.id === open) this.steer(intent);
+      else this.close();
+      return;
+    }
+    if (!near) {
+      this.meter = 0;
+      return;
+    }
+    if (near.trade !== 'shop') {
+      if (!intent.pressed.enter) return;
+      intent.pressed.enter = false;
+      state.set(Counter, { id: near.id, at: 0 });
+      return;
+    }
+    if (this.shut.has(near.id)) return;
+    const threat = intent.held.enter || this.customer.threatening(this.to.set(near.x, near.y + 1, near.z));
+    this.meter = threat ? this.meter + dt : 0;
+    if (this.meter < HOLDUP) return;
+    this.meter = 0;
+    this.shut.set(near.id, SHUT);
+    const taken = takings(Math.random());
+    this.customer.pay(taken);
+    this.customer.robbery();
+    notify(m.robbed_title, () => m.robbed_body({ sum: money(taken) }), 'bad');
+  }
+
+  /** Stick or W and S, or the D-pad, choose; E or Space buys; Q or R closes. */
+  private steer(intent: Intent) {
+    const { pressed } = intent;
+    const lean = Math.abs(intent.y) > 0.5 ? Math.sign(intent.y) : 0;
+    const step = lean !== this.pushed ? lean : Number(pressed.guide) - Number(pressed.swap);
+    this.pushed = lean;
+    const count = this.list().length;
+    const at = ((state.get(Counter)?.at ?? 0) + step + count) % count;
+    state.set(Counter, { at });
+    if (pressed.enter || pressed.jump) this.buy(at);
+    if (pressed.kick || pressed.radio) this.close();
+    // nothing else gets through while the menu is up
+    Object.assign(intent, { x: 0, y: 0, lookX: 0, lookY: 0, gas: 0 });
+    for (const key of BUTTONS) if (key !== 'map') intent.held[key] = intent.pressed[key] = false;
+  }
+
+  /** What the key on screen would do here, or null away from any counter. */
+  prompt(): Text | null {
+    const b = this.near();
+    if (!b || state.get(Counter)?.id) return null;
+    if (b.trade !== 'shop') return b.trade === 'clinic' ? m.see_doctor : m.deal;
+    if (this.shut.has(b.id)) return m.shop_shut;
+    if (this.meter <= 0) return m.rob;
+    const left = Math.ceil(HOLDUP - this.meter);
+    return () => m.robbing({ seconds: left });
+  }
+}

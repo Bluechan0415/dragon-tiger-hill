@@ -44,6 +44,7 @@ import { Ballistics, type Shot } from '../systems/combat/ballistics';
 import { Combat } from '../systems/combat/combat';
 import { Gunmen } from '../systems/combat/gunmen';
 import { Police } from '../systems/combat/police';
+import { BUSINESSES, Businesses } from '../systems/economy/businesses';
 import { InputAdapter, type Intent } from '../systems/input/input-adapter';
 import { Crowd } from '../systems/navigation/crowd';
 import { NavigationFacade } from '../systems/navigation/navigation-facade';
@@ -148,6 +149,33 @@ export class Game {
         this.harm(amount);
       },
     });
+    this.businesses = new Businesses(world.mats['body'], {
+      position: player.position,
+      arms: () => this.combat.arms,
+      health: () => state.get(Vitals)?.health ?? 0,
+      cash: () => useStore.getState().save.cash,
+      pay: (amount) => {
+        const { save, record } = useStore.getState();
+        record({ cash: save.cash + amount });
+        state.set(Vitals, { cash: save.cash + amount });
+      },
+      give: (gun, rounds) => {
+        this.combat.give(gun, rounds);
+        this.keepGuns();
+      },
+      heal: () => {
+        state.set(Vitals, { health: 100 });
+      },
+      threatening: (at) => {
+        const to = at.clone().sub(camera.position).normalize();
+        return this.combat.aiming && to.dot(camera.getWorldDirection(new Vector3())) > 0.9;
+      },
+      robbery: () => {
+        this.crime('robbery');
+        this.audio.scream();
+      },
+    });
+    scene.add(this.businesses.group);
     const answer = (s: Shot) => {
       this.returned(s);
     };
@@ -282,6 +310,7 @@ export class Game {
   readonly director: Director;
   readonly combat: Combat;
   readonly gore: Gore;
+  readonly businesses: Businesses;
 
   private populate(body: Parameters<typeof tigerMesh>[0], flyweight: (n: string) => CharacterFlyweight) {
     this.world.weather.onThunder = (p) => {
@@ -582,6 +611,7 @@ export class Game {
       flow.send({ type: 'PAUSE' });
       return;
     }
+    this.businesses.update(dt, intent);
     if (intent.pressed.guide) useStore.getState().set({ guide: !settings.guide });
     const pace = settings.sensitivity * steady(this.combat.aiming, this.combat.sight.foe);
     const look = {
@@ -818,10 +848,24 @@ export class Game {
     if (out && (!this.spent || (trying && !state.get(Notice)?.seconds)))
       notify(m.ammo_out, left ? m.ammo_loot : this.gunmen.standing.length ? m.ammo_kick : m.ammo_later, 'bad');
     this.spent = out;
+    this.frisk();
     if (this.director.step?.kind !== 'clear') return;
     if (out && left) this.effects.hover(left.person.root.position, 0.9);
     else this.effects.mark(null, 0);
   }
+  /** Officers who have died drop rounds too. */
+  private frisk() {
+    for (const g of this.police.guards) {
+      if (g.dead < 0.6 || this.frisked.has(g) || this.player.vehicle) continue;
+      if (g.person.root.position.distanceTo(this.player.position) > 1.9) continue;
+      this.frisked.add(g);
+      this.combat.give('pistol', GUNS.pistol.magazine);
+      this.audio.cue('rack', 0.7);
+      notify(() => m.picked_rounds({ count: GUNS.pistol.magazine }), blank, 'good');
+      this.keepGuns();
+    }
+  }
+  private readonly frisked = new WeakSet<object>();
   /** Whether you were out of bullets a moment ago. */
   private spent = false;
   private keepGuns() {
@@ -928,6 +972,8 @@ export class Game {
   }
   /** Back on your feet: on campus if you were caught, by the pond if you were hurt. */
   respawn() {
+    const { how } = flow.getSnapshot().context;
+    this.businesses.close();
     const { save, record } = useStore.getState();
     record({ cash: Math.round(save.cash * 0.9) });
     state.set(HeatState, { points: 0, unseen: 0 });
@@ -939,7 +985,10 @@ export class Game {
     else
       this.fade(() => {
         this.player.leave(() => false);
-        this.player.teleport(SPOTS.lilyPond.x, SPOTS.lilyPond.y, 82, 0);
+        // the wounded come round at the clinic, the arrested by the pond
+        const bed = how === 'wiped' ? BUSINESSES.find((b) => b.trade === 'clinic') : null;
+        if (bed) this.player.teleport(bed.x + Math.sin(bed.ry), bed.y + 0.3, bed.z + Math.cos(bed.ry), bed.ry);
+        else this.player.teleport(SPOTS.lilyPond.x, SPOTS.lilyPond.y, 82, 0);
       });
   }
 
@@ -1030,6 +1079,7 @@ export class Game {
           player.teleport(next.at.x, next.at.y + 0.3, next.at.z);
         });
     }
+    prompt = this.businesses.prompt() ?? prompt;
     const unarmed = dry(this.combat.arms);
     if (held) state.set(Prompt, { text: m.kick_free, kick: true });
     else if (unarmed && this.gunmen.standing.some((g) => g.person.root.position.distanceTo(p) < KICK.reach))

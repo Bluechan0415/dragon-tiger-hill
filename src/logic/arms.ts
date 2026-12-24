@@ -84,6 +84,8 @@ export interface Arms {
 }
 export const UNARMED: Arms = { held: null, loaded: {}, spare: {}, wait: 0, reloading: 0, kick: 0 };
 
+/** How many more rounds of a kind the pockets will take. */
+export const room = (a: Arms, gun: Gun) => POCKETS[gun] - (a.spare[gun] ?? 0);
 /** Picks a gun up, or just its ammunition if you already have one. */
 export function take(a: Arms, gun: Gun, rounds: number): Arms {
   const { magazine } = GUNS[gun];

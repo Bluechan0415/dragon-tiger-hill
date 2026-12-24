@@ -28,6 +28,7 @@ export const CRIMES = {
   officer: 24,
   assault: 18,
   murder: 30,
+  robbery: 40,
 } as const;
 export type Crime = keyof typeof CRIMES;
 

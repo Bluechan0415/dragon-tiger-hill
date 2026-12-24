@@ -1,7 +1,7 @@
 /** Keyboard, mouse, gamepad and touch merged into one intent per frame. Devices come from ritmo and nipplejs. */
 import { Gamepad, Keyboard } from '@typeonce/ritmo-browser';
 
-const BUTTONS = [
+export const BUTTONS = [
   'jump',
   'sprint',
   'enter',
