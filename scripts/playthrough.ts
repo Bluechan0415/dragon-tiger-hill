@@ -6,7 +6,7 @@
  *   bun run playthrough                         all five chapters, phone tier
  *   bun run playthrough --chapters 3 --verbose  only chapter 3, with a line every two seconds
  *
- * With 8 cores or more every chapter gets a browser and a sheet of its own. A smaller machine plays them in a row.
+ * Every chapter gets a browser and a sheet of its own, all at once with 8 cores or more and in a row on fewer.
  */
 import { availableParallelism } from 'node:os';
 import { parseArgs } from 'node:util';
@@ -24,17 +24,17 @@ const { values } = parseArgs({
   },
 });
 const chapters = values.chapters.split(',');
-if (chapters.length > 1 && availableParallelism() >= 8) {
+if (chapters.length > 1) {
   const { page, patience, verbose, out } = values;
-  const codes = await Promise.all(
-    chapters.map((c) => {
-      const options = ['--chapters', c, '--page', page, '--patience', patience, '--out', `${out}-${c}`];
-      const own = Bun.spawn([process.execPath, import.meta.path, ...options, ...(verbose ? ['--verbose'] : [])], {
-        stdio: ['ignore', 'inherit', 'inherit'],
-      });
-      return own.exited;
-    }),
-  );
+  const alone = (c: string) => {
+    const options = ['--chapters', c, '--page', page, '--patience', patience, '--out', `${out}-${c}`];
+    return Bun.spawn([process.execPath, import.meta.path, ...options, ...(verbose ? ['--verbose'] : [])], {
+      stdio: ['ignore', 'inherit', 'inherit'],
+    }).exited;
+  };
+  const codes = await (availableParallelism() >= 8
+    ? Promise.all(chapters.map(alone))
+    : Array.fromAsync(chapters, alone));
   process.exit(codes.some(Boolean) ? 1 : 0);
 }
 const game = await openGame({ page: values.page, size: '640x360' });
