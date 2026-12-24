@@ -17,7 +17,7 @@ export interface Footing extends Spot {
   readonly alongZ: number;
 }
 /** How far someone gets, in metres, before the ground under them is looked at again. */
-const PACE = 0.2;
+const PACE = 0.35;
 const REACH = { x: 2.5, y: 3, z: 2.5 };
 const DOWN = { x: 0, y: -1, z: 0 };
 
@@ -53,13 +53,18 @@ export class NavigationFacade {
    * The ground under someone who is asked about in every frame. On even ground the height follows from the slope until
    * they are a pace further on. Beside a kerb or a step it is measured every time.
    */
-  footing(who: object, { x, y, z }: Spot): Footing {
+  footing(who: object, { x, y, z }: Spot, simple = false): Footing {
     const known = this.footings.get(who);
     if (known && Math.hypot(x - known.x, z - known.z) < PACE && Math.abs(y - known.y) < 0.9)
       return known.even
         ? { ...known, x, y: known.y + (x - known.x) * known.alongX + (z - known.z) * known.alongZ, z }
         : { ...known, x, y: this.floor({ x, y, z }), z };
     const ground = this.floor({ x, y, z });
+    if (simple) {
+      const flat = { x, y: ground, z, alongX: 0, alongZ: 0, even: true };
+      this.footings.set(who, flat);
+      return flat;
+    }
     let even = true;
     const rise = (dx: number, dz: number) => {
       const ahead = this.floor({ x: x + dx, y: ground, z: z + dz });
