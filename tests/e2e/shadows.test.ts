@@ -1,6 +1,9 @@
 /** Shadows were there all along, but so faint after sunset, when the story is told, that the city seemed to float. */
 import { expect, test } from './play';
 
+/** The layers of src/core/geometry/geometry-builder.ts, which Playwright cannot load. */
+const LAYERS = { STILL: 1, FINE: 3, MOVING: 2 };
+
 for (const tier of ['medium', 'high'])
   test(`buildings, railings and vehicles cast shadows by day and by night on ${tier}`, async ({ page, play }) => {
     await page.addInitScript((t) => {
@@ -9,7 +12,7 @@ for (const tier of ['medium', 'high'])
     await play.open();
     await play.start();
     await play.skipScenes();
-    const seen = await page.evaluate(async () => {
+    const seen = await page.evaluate(async ({ STILL, FINE, MOVING }) => {
       const { game } = window;
       const { sky } = game.world;
       // the slowest computer gets the least sharpness and reach, and must keep its shadows
@@ -21,12 +24,34 @@ for (const tier of ['medium', 'high'])
           requestAnimationFrame(done);
         });
         game.gfx.render();
-        const small = new OffscreenCanvas(160, 90).getContext('2d');
+        const small = new OffscreenCanvas(320, 180).getContext('2d');
         if (!small) throw new Error('No canvas');
-        small.drawImage(game.gfx.renderer.domElement, 0, 0, 160, 90);
-        const { data } = small.getImageData(0, 0, 160, 90);
-        return Array.from({ length: 160 * 90 }, (_, i) => data[i * 4] + data[i * 4 + 1] + data[i * 4 + 2]);
+        small.drawImage(game.gfx.renderer.domElement, 0, 0, 320, 180);
+        const { data } = small.getImageData(0, 0, 320, 180);
+        return Array.from({ length: 320 * 180 }, (_, i) => data[i * 4] + data[i * 4 + 1] + data[i * 4 + 2]);
       };
+      // what is left without one kind of thing: buildings, then railings and other thin ones, then vehicles and people
+      sky.minutes = 13 * 60;
+      for (let i = 0; i < 40; i++) game.tick(1 / 30);
+      const all = await look();
+      const alone = await Array.fromAsync([STILL, FINE, MOVING], async (layer) => {
+        const lamps = Object.values(sky.lamps).filter((l) => l !== null);
+        const cast = lamps.filter((l) => l.shadow.camera.layers.isEnabled(layer));
+        const redraw = () => {
+          for (const l of lamps) l.shadow.needsUpdate = true;
+        };
+        for (const l of cast) {
+          // three.js takes an empty choice for all layers, so an unused one stands in
+          l.shadow.camera.layers.enable(30);
+          l.shadow.camera.layers.disable(layer);
+        }
+        redraw();
+        const without = await look();
+        for (const l of cast) l.shadow.camera.layers.enable(layer);
+        redraw();
+        await look();
+        return without.filter((v, i) => (v - all[i]) / Math.max(v, 12) > 0.05).length;
+      });
       const drops = await Array.fromAsync([13 * 60, 19 * 60, 22 * 60], async (minutes) => {
         sky.minutes = minutes;
         for (let i = 0; i < 40; i++) game.tick(1 / 30);
@@ -45,8 +70,10 @@ for (const tier of ['medium', 'high'])
         return dark.length > 40 ? dark[Math.floor(dark.length / 2)] : 0;
       });
       const { position, sole } = scooter;
-      return { drops, reach: game.gfx.reach, patch: position.y + sole - game.player.position.y };
-    });
+      return { alone, drops, reach: game.gfx.reach, patch: position.y + sole - game.player.position.y };
+    }, LAYERS);
+    test.info().annotations.push({ type: 'pixels', description: seen.alone.join(' ') });
+    for (const pixels of seen.alone) expect(pixels).toBeGreaterThan(8);
     expect(seen.reach).toBeLessThan(0.5);
     expect(seen.drops[0]).toBeGreaterThan(0.3);
     expect(seen.drops[1]).toBeGreaterThan(0.16);
