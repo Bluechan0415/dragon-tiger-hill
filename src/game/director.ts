@@ -1,10 +1,11 @@
 /** Runs the story: feeds events to the mission reducer and stages whatever each step needs. */
 import type { Vector3 } from 'three/webgpu';
 
-import type { Kind } from '../actors/fleet';
-import type { Garage } from '../actors/garage';
-import type { Player } from '../actors/player';
-import type { Controls, Vehicle } from '../actors/vehicle';
+import type { Player } from '../actors/people/player';
+import { Runner } from '../actors/vehicles/runner';
+import type { Controls, Vehicle } from '../actors/vehicles/vehicle';
+import type { Kind } from '../actors/vehicles/vehicle-model-factory';
+import type { Garage } from '../actors/vehicles/vehicle-registry';
 import { blank, m, money } from '../i18n';
 import type { Gun } from '../logic/arms';
 import { heatLevel } from '../logic/heat';
@@ -25,7 +26,6 @@ import { useStore } from '../state/settings';
 import { Camera35, HeatState, notify, Objective, Prompt, world } from '../state/traits';
 import type { Effects } from '../systems/effects';
 import type { Gunman, Gunmen } from '../systems/gunmen';
-import { Runner } from '../systems/runner';
 import { SPOTS } from '../world/campus';
 import { road } from '../world/layout';
 import { COURSES, MISSIONS, SCENES, TARGETS } from './story';

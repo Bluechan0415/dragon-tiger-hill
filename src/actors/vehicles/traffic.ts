@@ -1,15 +1,15 @@
 /** Ambient traffic. Keeps left, queues, yields at junctions, and turns into real wreckage when you hit it. */
 import type { PerspectiveCamera, Vector3 } from 'three/webgpu';
 
-import { noticed } from '../core/detail';
-import { rng } from '../core/rng';
-import { clamp, damp, wrapPi } from '../logic/math';
-import { turns } from '../logic/network';
-import { groundY, openEnds, road, STEP } from '../world/layout';
-import type { Kind } from './fleet';
-import { CAR_REACH, type Garage, TRAM_REACH } from './garage';
-import { NET, onRoad } from './roadnet';
+import { noticed } from '../../core/detail';
+import { rng } from '../../core/rng';
+import { clamp, damp, wrapPi } from '../../logic/math';
+import { turns } from '../../logic/network';
+import { groundY, openEnds, road, STEP } from '../../world/layout';
+import { NET, onRoad } from './road-network';
 import type { Vehicle } from './vehicle';
+import type { Kind } from './vehicle-model-factory';
+import { CAR_REACH, type Garage, TRAM_REACH } from './vehicle-registry';
 
 interface Driver {
   car: Vehicle;

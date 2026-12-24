@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildWheel, DESIGN_NAMES } from '../../src/actors/wheels';
+import { buildWheel, DESIGN_NAMES } from '../../src/actors/vehicles/wheel-factory';
 
 describe('wheels', () => {
   it.each(DESIGN_NAMES.flatMap((d) => (['still', 'fast', 'far'] as const).map((detail) => [d, detail] as const)))(

@@ -1,9 +1,9 @@
 /** The player's side of a gunfight: aiming, shooting, what each shot meets, and what it does there. */
 import { type Material, type PerspectiveCamera, Vector3 } from 'three/webgpu';
 
-import type { Firearm } from '../actors/firearm';
-import type { Player } from '../actors/player';
-import type { Vehicle } from '../actors/vehicle';
+import type { Firearm } from '../actors/people/firearm-factory';
+import type { Player } from '../actors/people/player';
+import type { Vehicle } from '../actors/vehicles/vehicle';
 import {
   type Arms,
   damage,

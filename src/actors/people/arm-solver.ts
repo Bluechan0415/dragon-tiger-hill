@@ -1,7 +1,7 @@
 /** Two-bone inverse kinematics: bends an arm so that the hand ends up exactly where it has to be. */
 import { type Bone, Quaternion, Vector3 } from 'three/webgpu';
 
-import { elbow } from '../logic/limb';
+import { elbow } from '../../logic/limb';
 
 export interface Arm {
   upper: Bone;

@@ -1,13 +1,13 @@
 /** Wires every system together and runs the frame loop. */
 import { Mesh, PerspectiveCamera, Quaternion, Scene, Vector3 } from 'three/webgpu';
 
-import { firearms } from '../actors/firearm';
-import { Garage } from '../actors/garage';
-import { loadCast, type Look, Person } from '../actors/people';
-import { Player } from '../actors/player';
-import { directions } from '../actors/roadnet';
-import { Traffic } from '../actors/traffic';
-import type { Controls, Vehicle } from '../actors/vehicle';
+import { firearms } from '../actors/people/firearm-factory';
+import { loadCast, type Look, Person } from '../actors/people/person';
+import { Player } from '../actors/people/player';
+import { directions } from '../actors/vehicles/road-network';
+import { Traffic } from '../actors/vehicles/traffic';
+import type { Controls, Vehicle } from '../actors/vehicles/vehicle';
+import { Garage } from '../actors/vehicles/vehicle-registry';
 import { fading } from '../core/detail';
 import { castWorld, createPhysics } from '../core/physics';
 import { detectTier, type Quality, type Tier, TIERS } from '../core/quality';

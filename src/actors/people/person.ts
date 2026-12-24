@@ -24,15 +24,15 @@ import {
   VectorKeyframeTrack,
 } from 'three/webgpu';
 
-import motion from '../assets/people/motion.json';
-import { attachment } from '../core/attachment';
-import { bytes } from '../core/baked';
-import { fading } from '../core/detail';
-import { MOVING } from '../core/geometry-builder';
-import { simplifierReady, simplify } from '../core/lod';
-import { inPlace } from '../logic/gait';
+import motion from '../../assets/people/motion.json';
+import { attachment } from '../../core/attachment';
+import { bytes } from '../../core/baked';
+import { fading } from '../../core/detail';
+import { MOVING } from '../../core/geometry-builder';
+import { simplifierReady, simplify } from '../../core/lod';
+import { inPlace } from '../../logic/gait';
 import { type Arm, orient, reach } from './arm-solver';
-import { type Firearm, wristAt } from './firearm';
+import { type Firearm, wristAt } from './firearm-factory';
 import { clenched, FIST, type Side } from './hand';
 import { BONES, type BoneName, PARENT } from './skeleton';
 
@@ -48,12 +48,12 @@ interface BakedBody {
 }
 
 const files = import.meta.glob<BakedBody>(
-  '../assets/people/{kit,dot,lin,bing,sung,guard1,guard2,p1,p2,p3,p4,p5,p6,p7,p8}.json',
+  '../../assets/people/{kit,dot,lin,bing,sung,guard1,guard2,p1,p2,p3,p4,p5,p6,p7,p8}.json',
   { eager: true, import: 'default' },
 );
 /** People have dissolved into the distance by here, in metres. */
 export const PERSON_REACH = 110;
-const PATH = '../assets/people/';
+const PATH = '../../assets/people/';
 const CAST_NAMES = Object.keys(files).map((f) => f.slice(PATH.length, -5));
 export const CROWD = CAST_NAMES.filter((n) => /^p\d/.test(n));
 const WOMEN = new Set(['dot', 'lin', 'guard2', 'p1', 'p3', 'p5', 'p7']);

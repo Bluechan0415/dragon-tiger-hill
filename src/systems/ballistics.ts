@@ -2,9 +2,9 @@
 import type { World } from '@dimforge/rapier3d-compat';
 import { Vector3 } from 'three/webgpu';
 
-import type { Garage } from '../actors/garage';
-import type { Person } from '../actors/people';
-import type { Vehicle } from '../actors/vehicle';
+import type { Person } from '../actors/people/person';
+import type { Vehicle } from '../actors/vehicles/vehicle';
+import type { Garage } from '../actors/vehicles/vehicle-registry';
 import { castWorld } from '../core/physics';
 import type { Rng } from '../core/rng';
 import { type Gun, GUNS, stray, threat } from '../logic/arms';

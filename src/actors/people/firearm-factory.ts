@@ -1,9 +1,9 @@
 /** Where hands go on each gun, and where the gun goes in front of the body. */
 import { type BufferGeometry, type Quaternion, Vector3 } from 'three/webgpu';
 
-import guns from '../assets/guns.json';
-import { unpack } from '../core/baked';
-import type { Gun } from '../logic/arms';
+import guns from '../../assets/guns.json';
+import { unpack } from '../../core/baked';
+import type { Gun } from '../../logic/arms';
 import { FIST, type Side, turned } from './hand';
 
 /** A place to hold on to: the middle of the closed fist and how the hand is turned, both in the gun's own space. */

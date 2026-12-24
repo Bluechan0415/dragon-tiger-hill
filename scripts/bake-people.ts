@@ -25,7 +25,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { TGALoader } from 'three/addons/loaders/TGALoader.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
-import { type BoneName, BONES, PARENT } from '../src/actors/skeleton';
+import { type BoneName, BONES, PARENT } from '../src/actors/people/skeleton';
 import { upstream } from './lib/fetch';
 
 const RB = 'https://raw.githubusercontent.com/microsoft/Microsoft-Rocketbox/HEAD/Assets';

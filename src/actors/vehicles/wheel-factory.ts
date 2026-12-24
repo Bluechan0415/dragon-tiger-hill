@@ -18,8 +18,8 @@ import {
   Vector2,
 } from 'three/webgpu';
 
-import { hex, Kit, MOVING, type RGB, type Style } from '../core/geometry-builder';
-import { lerp } from '../logic/math';
+import { hex, Kit, MOVING, type RGB, type Style } from '../../core/geometry-builder';
+import { lerp } from '../../logic/math';
 
 type Finish = readonly [colour: RGB, rough: number, metal: number];
 const RUBBER: Finish = [hex('#242526'), 0.85, 0];

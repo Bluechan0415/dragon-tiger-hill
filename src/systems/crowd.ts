@@ -5,8 +5,8 @@
 import type { CrowdAgent } from 'recast-navigation';
 import { type PerspectiveCamera, type Scene, Vector3 } from 'three/webgpu';
 
-import { CROWD, type Look, Person, PERSON_REACH } from '../actors/people';
-import type { Vehicle } from '../actors/vehicle';
+import { CROWD, type Look, Person, PERSON_REACH } from '../actors/people/person';
+import type { Vehicle } from '../actors/vehicles/vehicle';
 import { noticed } from '../core/detail';
 import { rng } from '../core/rng';
 import { meet } from '../logic/collision';

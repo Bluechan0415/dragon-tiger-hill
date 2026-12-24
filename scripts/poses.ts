@@ -7,7 +7,7 @@
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 
-import type { Person } from '../src/actors/people';
+import type { Person } from '../src/actors/people/person';
 import { openGame, SPOTS } from './lib/game';
 import { contactSheet } from './lib/sheet';
 

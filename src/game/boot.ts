@@ -1,7 +1,7 @@
 /** Starts loading as soon as the module runs, so React only has to read the result. */
 import { bind } from 'cuelume';
 
-import { directions, onRoad } from '../actors/roadnet';
+import { directions, onRoad } from '../actors/vehicles/road-network';
 import { collisionMesh } from '../core/physics';
 import { clamp, wrapPi } from '../logic/math';
 import { flow } from '../state/flow-machine';

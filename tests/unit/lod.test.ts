@@ -3,8 +3,8 @@ import { MeshBVH } from 'three-mesh-bvh';
 import { type BufferGeometry, MeshBasicNodeMaterial, Triangle, Vector3 } from 'three/webgpu';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { buildFleet, type Kind, KINDS } from '../../src/actors/fleet';
-import { Garage } from '../../src/actors/garage';
+import { buildFleet, type Kind, KINDS } from '../../src/actors/vehicles/vehicle-model-factory';
+import { Garage } from '../../src/actors/vehicles/vehicle-registry';
 import { simplifierReady } from '../../src/core/lod';
 import { REACH } from '../../src/logic/governor';
 

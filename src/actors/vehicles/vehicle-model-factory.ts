@@ -12,11 +12,11 @@ import {
   Vector3,
 } from 'three/webgpu';
 
-import carAsset from '../assets/car.json';
-import { unpack } from '../core/baked';
-import { hex, Kit, type RGB, type Style, type V3 } from '../core/geometry-builder';
-import { simplify } from '../core/lod';
-import type { WheelDesign } from './wheels';
+import carAsset from '../../assets/car.json';
+import { unpack } from '../../core/baked';
+import { hex, Kit, type RGB, type Style, type V3 } from '../../core/geometry-builder';
+import { simplify } from '../../core/lod';
+import type { WheelDesign } from './wheel-factory';
 
 export const KINDS = ['taxi', 'sedan', 'coupe', 'patrol', 'van', 'minibus', 'bus', 'tram', 'scooter'] as const;
 export type Kind = (typeof KINDS)[number];

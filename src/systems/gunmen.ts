@@ -2,8 +2,8 @@
 import type { CrowdAgent } from 'recast-navigation';
 import { type Material, type Scene, Vector3 } from 'three/webgpu';
 
-import type { Firearm } from '../actors/firearm';
-import { type Look, Person } from '../actors/people';
+import type { Firearm } from '../actors/people/firearm-factory';
+import { type Look, Person } from '../actors/people/person';
 import { rng } from '../core/rng';
 import { type Gun, GUNS, KICK } from '../logic/arms';
 import { damp, wrapPi } from '../logic/math';

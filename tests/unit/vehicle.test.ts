@@ -2,7 +2,7 @@ import { ColliderDesc, init, World } from '@dimforge/rapier3d-compat';
 import { BufferGeometry, MeshBasicNodeMaterial } from 'three/webgpu';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { Vehicle } from '../../src/actors/vehicle';
+import { Vehicle } from '../../src/actors/vehicles/vehicle';
 import { EVERYTHING, GROUP, groups } from '../../src/core/physics';
 
 const STEP = 1 / 60;

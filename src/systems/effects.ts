@@ -23,7 +23,7 @@ import {
   Vector3,
 } from 'three/webgpu';
 
-import type { Vehicle } from '../actors/vehicle';
+import type { Vehicle } from '../actors/vehicles/vehicle';
 import { hex, Kit, type Style, type V3 } from '../core/geometry-builder';
 import { U } from '../core/shared-uniforms';
 import { softenLamps } from '../core/soft-lamps';

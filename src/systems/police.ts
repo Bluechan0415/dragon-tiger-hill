@@ -3,12 +3,12 @@ import type { World } from '@dimforge/rapier3d-compat';
 import type { CrowdAgent } from 'recast-navigation';
 import { type Material, type Scene, Vector3 } from 'three/webgpu';
 
-import type { Firearm } from '../actors/firearm';
-import type { Garage } from '../actors/garage';
-import { type Look, Person } from '../actors/people';
-import type { Player } from '../actors/player';
-import { directions, NET, onRoad } from '../actors/roadnet';
-import type { Controls, Vehicle } from '../actors/vehicle';
+import type { Firearm } from '../actors/people/firearm-factory';
+import { type Look, Person } from '../actors/people/person';
+import type { Player } from '../actors/people/player';
+import { directions, NET, onRoad } from '../actors/vehicles/road-network';
+import type { Controls, Vehicle } from '../actors/vehicles/vehicle';
+import type { Garage } from '../actors/vehicles/vehicle-registry';
 import { castWorld } from '../core/physics';
 import { rng } from '../core/rng';
 import { KICK } from '../logic/arms';

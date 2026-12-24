@@ -2,9 +2,9 @@
 import type { World } from '@dimforge/rapier3d-compat';
 import { Group, type Material, type Vector3 } from 'three/webgpu';
 
-import { buildFleet, type Kind } from './fleet';
 import { type Controls, IDLE, Vehicle } from './vehicle';
-import { WheelPool } from './wheels';
+import { buildFleet, type Kind } from './vehicle-model-factory';
+import { WheelPool } from './wheel-factory';
 
 /** Vehicles have dissolved into the distance by here, in metres. Trams are bigger and keep to a timetable. */
 export const CAR_REACH = 230;

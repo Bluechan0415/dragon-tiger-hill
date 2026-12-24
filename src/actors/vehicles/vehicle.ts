@@ -9,12 +9,12 @@ import {
 } from '@dimforge/rapier3d-compat';
 import { Box3, type BufferGeometry, type Material, Matrix4, Mesh, Quaternion, Ray, Vector3 } from 'three/webgpu';
 
-import { MOVING } from '../core/geometry-builder';
-import { EVERYTHING, GROUP, groups } from '../core/physics';
-import { lean, steerLimit } from '../logic/gait';
-import { clamp, damp, lerp } from '../logic/math';
-import type { Kind, Model } from './fleet';
-import type { WheelPool } from './wheels';
+import { MOVING } from '../../core/geometry-builder';
+import { EVERYTHING, GROUP, groups } from '../../core/physics';
+import { lean, steerLimit } from '../../logic/gait';
+import { clamp, damp, lerp } from '../../logic/math';
+import type { Kind, Model } from './vehicle-model-factory';
+import type { WheelPool } from './wheel-factory';
 
 export interface Controls {
   throttle: number;

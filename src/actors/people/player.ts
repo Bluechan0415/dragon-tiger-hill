@@ -2,15 +2,15 @@
 import { ColliderDesc, type Collider, type KinematicCharacterController, type World } from '@dimforge/rapier3d-compat';
 import { Group, Matrix4, Mesh, type Material, Vector3, CylinderGeometry, SphereGeometry } from 'three/webgpu';
 
-import { hex, Kit, MOVING, type Style } from '../core/geometry-builder';
-import { EVERYTHING, GROUP, groups } from '../core/physics';
-import { fallDamage, glide, type Flight } from '../logic/glide';
-import { damp, wrapPi } from '../logic/math';
-import type { Mode } from '../logic/mission-machine';
-import type { Intent } from '../systems/input';
-import type { Look } from './people';
-import { Person } from './people';
-import type { Vehicle } from './vehicle';
+import { hex, Kit, MOVING, type Style } from '../../core/geometry-builder';
+import { EVERYTHING, GROUP, groups } from '../../core/physics';
+import { fallDamage, glide, type Flight } from '../../logic/glide';
+import { damp, wrapPi } from '../../logic/math';
+import type { Mode } from '../../logic/mission-machine';
+import type { Intent } from '../../systems/input';
+import type { Vehicle } from '../vehicles/vehicle';
+import type { Look } from './person';
+import { Person } from './person';
 
 const HALF = 0.55;
 const RADIUS = 0.3;

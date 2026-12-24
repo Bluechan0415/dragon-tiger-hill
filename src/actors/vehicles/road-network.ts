@@ -1,8 +1,8 @@
 /** The drivable graph of the map, built once from the survey. */
-import { clamp, lerp } from '../logic/math';
-import { buildNetwork, type OnStreet, route, type Stretch } from '../logic/network';
-import { openEnds, road, ROADS, roadsNear, STEP } from '../world/layout';
-import { JUNCTIONS } from '../world/roads';
+import { clamp, lerp } from '../../logic/math';
+import { buildNetwork, type OnStreet, route, type Stretch } from '../../logic/network';
+import { openEnds, road, ROADS, roadsNear, STEP } from '../../world/layout';
+import { JUNCTIONS } from '../../world/roads';
 
 interface Spot {
   x: number;

@@ -1,10 +1,10 @@
-import { NET, onRoad } from '../actors/roadnet';
+import { rng } from '../../core/rng';
+import { clamp, wrapPi } from '../../logic/math';
+import { turns } from '../../logic/network';
+import { STEP } from '../../world/layout';
+import { NET, onRoad } from './road-network';
 /** The van that does not want to be caught: drives the street graph under full physics, picking its own turns. */
-import type { Controls, Vehicle } from '../actors/vehicle';
-import { rng } from '../core/rng';
-import { clamp, wrapPi } from '../logic/math';
-import { turns } from '../logic/network';
-import { STEP } from '../world/layout';
+import type { Controls, Vehicle } from './vehicle';
 
 const open = (id: string) => !['HAT', 'EGD', 'THI', 'UD'].includes(id);
 
