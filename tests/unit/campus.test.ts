@@ -11,6 +11,9 @@ beforeAll(() => {
   buildCampus(new GeometryBuilder());
 });
 
+const solidAt = (x: number, y: number, z: number) =>
+  boxes.some((b) => Math.abs(x - b.x) < b.hx && Math.abs(y - b.y) < b.hy && Math.abs(z - b.z) < b.hz);
+
 it('puts the actual campus buildings at their map pins', () => {
   for (const id of ['hhy', 'library', 'museum']) {
     const p = PLACES.find((place) => place.id === id);
@@ -32,18 +35,11 @@ it('raises Loke Yew Hall above the lobby while leaving room for the two side ais
       i % 3 === 1 && Math.abs(tri.v[i - 1] - 98) < 3 && Math.abs(tri.v[i + 1] - (landing.z - landing.hz)) < 1e-8,
   );
   expect(top).toBeCloseTo(landing.y + landing.hy, 10);
-  for (const x of [94, 102]) {
-    expect(boxes.some((b) => Math.abs(x - b.x) < b.hx && Math.abs(-19 - b.z) < b.hz && Math.abs(56 - b.y) < b.hy)).toBe(
-      false,
-    );
-  }
+  for (const x of [94, 102]) expect(solidAt(x, 56, -19)).toBe(false);
 });
 
 it('keeps the Centennial glass wall solid all the way to both end columns', () => {
-  for (const x of [-276, -213, -150])
-    expect(boxes.some((b) => Math.abs(x - b.x) < b.hx && Math.abs(68 - b.z) < b.hz && Math.abs(59 - b.y) < b.hy)).toBe(
-      true,
-    );
+  for (const x of [-276, -213, -150]) expect(solidAt(x, 59, 68)).toBe(true);
 });
 
 it('joins the library, Knowles and K.K. Leung terraces to the driveway with walkable stair ramps', () => {

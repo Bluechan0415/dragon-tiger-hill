@@ -4,7 +4,7 @@ import { beforeAll, expect, it, vi } from 'vitest';
 
 import { PLATE_COUNT, registration } from '../../src/actors/vehicles/registration';
 import { VehicleLettering } from '../../src/actors/vehicles/vehicle-lettering';
-import { KINDS } from '../../src/actors/vehicles/vehicle-model-factory';
+import { type Kind, KINDS } from '../../src/actors/vehicles/vehicle-model-factory';
 import { VehicleRegistry } from '../../src/actors/vehicles/vehicle-registry';
 import { simplifierReady } from '../../src/core/geometry/lod';
 
@@ -14,18 +14,16 @@ beforeAll(async () => {
   await Promise.all([init(), simplifierReady]);
 });
 
+const ORDINARY = /^(?!AM)[A-HJ-NPR-Z]{2} [1-9]\d{0,3}$/;
+const FORMATS: Partial<Record<Kind, RegExp>> = {
+  tram: /^[1-9]\d{0,2}$/,
+  patrol: /^AM [1-9]\d{0,3}$/,
+  scooter: /^(?!AM)[A-HJ-NPR-Z]{2}\n[1-9]\d{0,3}$/,
+};
 it.each(KINDS)('assigns distinct Hong Kong numbers to the %s', (kind) => {
   const numbers = Array.from({ length: PLATE_COUNT }, (_, i) => registration(kind, i));
   expect(new Set(numbers).size).toBe(PLATE_COUNT);
-  const format =
-    kind === 'tram'
-      ? /^[1-9]\d{0,2}$/
-      : kind === 'patrol'
-        ? /^AM [1-9]\d{0,3}$/
-        : kind === 'scooter'
-          ? /^[A-HJ-NPR-Z]{2}\n[1-9]\d{0,3}$/
-          : /^(?!AM)[A-HJ-NPR-Z]{2} [1-9]\d{0,3}$/;
-  for (const n of numbers) expect(n).toMatch(format);
+  for (const n of numbers) expect(n).toMatch(FORMATS[kind] ?? ORDINARY);
 });
 
 it('recycles traffic without changing or duplicating a registration on the road', () => {
@@ -40,12 +38,18 @@ it('recycles traffic without changing or duplicating a registration on the road'
     registry.remove(current);
   }
   expect(pinned.plate).toBe(original);
+  world.free();
+});
 
+it('letters a taxi and a scooter in one draw, and takes off what has gone', () => {
+  const world = new World({ x: 0, y: 0, z: 0 });
+  const registry = new VehicleRegistry(world, new MeshBasicNodeMaterial(), true);
+  const taxi = registry.spawn('taxi', 0, 0, 0, 0, false);
   const group = new Group();
   const batch = new VehicleLettering(group);
   const [mesh] = group.children;
   if (!(mesh instanceof Mesh)) throw new Error('No lettering batch');
-  batch.add(pinned);
+  batch.add(taxi);
   batch.add(registry.spawn('scooter', 0, 0, 0, 0, false));
   batch.commit();
   expect(group.children).toHaveLength(1);
@@ -57,10 +61,10 @@ it('recycles traffic without changing or duplicating a registration on the road'
   expect(pos.getZ(0)).toBeGreaterThan(2.4);
   expect(pos.getZ(4)).toBeLessThan(-2.37);
   expect(pos.getZ(24)).toBeLessThan(-0.9);
-  pinned.place(10, 0, 16, Math.PI / 2);
+  taxi.place(10, 0, 16, Math.PI / 2);
   registry.sync(0, new Vector3(10, 0, 16));
   batch.clear();
-  batch.add(pinned);
+  batch.add(taxi);
   batch.commit();
   expect(mesh.geometry.drawRange.count).toBe(6 * 6);
   expect(pos.getX(0)).toBeGreaterThan(12.4);
