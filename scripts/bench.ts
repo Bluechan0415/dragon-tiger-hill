@@ -1,103 +1,107 @@
 /**
- * Measures what a frame costs on a phone-sized screen. Everything is drawn by SwiftShader on the CPU, so the times are
- * only good for comparing one build with another, which is what they are for.
+ * Measures what a frame costs, from the first draw call until the graphics chip has finished. On the default software
+ * renderer the times are only good for comparing one build with another. With GPU=1 they are real.
  *
- *   bun run bench                       the phone tier, at the phone's own resolution
+ *   bun run bench                                             the phone tier, at a phone's own resolution
  *   bun run bench --page old.html --tier medium --label before
+ *   GPU=1 bun run bench --size 1707x1067 --dpr 1.5 --tier high --webgpu
  */
 import { mkdir } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 
-import { chromium } from '@playwright/test';
+import { HARDWARE, openGame, SPOTS } from './lib/game';
 
 const { values } = parseArgs({
   options: {
     page: { type: 'string', default: 'dist/index.html' },
     tier: { type: 'string', default: 'auto' },
+    size: { type: 'string', default: '844x390' },
     dpr: { type: 'string', default: '2' },
     label: { type: 'string', default: 'now' },
+    spots: { type: 'string', default: 'street,campus,battery,pier' },
+    minutes: { type: 'string' },
+    storm: { type: 'string' },
+    webgpu: { type: 'boolean', default: false },
   },
 });
-const site = Bun.serve({ port: 0, fetch: () => new Response(Bun.file(values.page)) });
-const browser = await chromium.launch({
-  executablePath: process.env['CHROMIUM_PATH'] || undefined,
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+const opened = performance.now();
+const game = await openGame({
+  page: values.page,
+  tier: values.tier,
+  size: values.size,
+  dpr: Number(values.dpr),
+  touch: values.size === '844x390',
+  webgpu: values.webgpu,
 });
-const context = await browser.newContext({
-  viewport: { width: 844, height: 390 },
-  deviceScaleFactor: Number(values.dpr),
-  hasTouch: true,
-  isMobile: true,
+const loaded = (performance.now() - opened) / 1000;
+const chip = await game.page.evaluate(async () => {
+  const { backend } = window.game.gfx.renderer;
+  const gl = Reflect.get(backend, 'gl');
+  if (gl) return String(gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL));
+  const info = Reflect.get(backend, 'device')?.adapterInfo;
+  return `WebGPU ${info?.vendor} ${info?.architecture} ${info?.description}`;
 });
-const page = await context.newPage();
-await page.addInitScript((tier) => {
-  localStorage.setItem('dragon-tiger-hill', JSON.stringify({ state: { settings: { tier } }, version: 0 }));
-}, values.tier);
-await page.goto(`${site.url.href}?webgl&e2e`);
-await page.waitForFunction(() => 'game' in window, null, { timeout: 240_000 });
-await page.getByRole('button').first().click();
-await page.waitForFunction(() => window.game.stats().phase !== 'title');
-
-const SPOTS: Record<string, readonly [number, number, number, number]> = {
-  street: [60, 12.4, -187, 1.57],
-  campus: [98, 55.3, -40, 0],
-  battery: [200, 162.3, 392, 3.14],
-  pier: [20, 3.6, -326, 1.57],
-};
-const rows = await Array.fromAsync(Object.entries(SPOTS), async ([name, at]) => {
-  const measured = await page.evaluate(async ([x, y, z, heading]) => {
-    const { game, flow } = window;
-    for (let i = 0; i < 10; i++) {
-      if (game.stats().phase === 'scene') flow.send({ type: 'SKIP' });
-      game.tick(1 / 30);
-    }
-    game.player.teleport(x, y, z, heading);
-    game.rig.snap(game.player.position, heading);
-    for (let i = 0; i < 90; i++) game.tick(1 / 30);
-    const { renderer } = game.gfx;
-    const gl = Reflect.get(renderer.backend, 'gl');
-    // passes are drawn once per browser frame, and reading a pixel back waits for the GPU to finish
-    const draw = async () => {
-      await new Promise((done) => {
-        requestAnimationFrame(done);
-      });
+process.stdout.write(`${chip}\nReady after ${loaded.toFixed(1)} s\n`);
+const names = values.spots.split(',');
+const rows = await Array.fromAsync(names, async (name) => {
+  await game.stand(
+    SPOTS[name] ?? SPOTS['street'],
+    values.minutes ? Number(values.minutes) : undefined,
+    values.storm ? Number(values.storm) : undefined,
+  );
+  const measured = await game.page.evaluate(
+    async (count) => {
+      const { game: g } = window;
+      const { renderer } = g.gfx;
+      const gl = Reflect.get(renderer.backend, 'gl');
+      const device = Reflect.get(renderer.backend, 'device');
+      // passes are drawn once per browser frame, and both waits return only when the chip has finished
+      const draw = async () => {
+        await new Promise((done) => {
+          requestAnimationFrame(done);
+        });
+        const t = performance.now();
+        g.gfx.render();
+        const cpu = performance.now() - t;
+        if (gl) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+        } else await device.queue.onSubmittedWorkDone();
+        return { cpu, all: performance.now() - t };
+      };
+      // a real chip needs a while to leave its idle clock
+      await Array.fromAsync({ length: count }, draw);
+      renderer.info.autoReset = false;
+      renderer.info.reset();
+      await draw();
+      const { drawCalls, triangles } = renderer.info.render;
+      renderer.info.autoReset = true;
+      const runs = await Array.fromAsync({ length: count }, draw);
+      const middle = (key: 'cpu' | 'all') => runs.map((r) => r[key]).toSorted((p, q) => p - q)[Math.floor(count / 2)];
       const t = performance.now();
-      game.gfx.render();
-      const cpu = performance.now() - t;
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-      return { cpu, all: performance.now() - t };
-    };
-    await draw();
-    await draw();
-    renderer.info.autoReset = false;
-    renderer.info.reset();
-    await draw();
-    const { drawCalls, triangles } = renderer.info.render;
-    const runs = [await draw(), await draw(), await draw(), await draw(), await draw()];
-    const middle = (key: 'cpu' | 'all') => runs.map((r) => r[key]).toSorted((p, q) => p - q)[2];
-    const t = performance.now();
-    for (let i = 0; i < 60; i++) game.tick(1 / 60);
-    const tick = (performance.now() - t) / 60;
-    const { width, height } = renderer.domElement;
-    return {
-      frame: Math.round(middle('all')),
-      submit: Number(middle('cpu').toFixed(1)),
-      tick: Number(tick.toFixed(2)),
-      drawCalls,
-      triangles,
-      pixels: `${width}x${height}`,
-      megabytes: Math.round(renderer.info.memory.total / 1e6),
-    };
-  }, at);
+      for (let i = 0; i < 60; i++) g.tick(1 / 60);
+      const tick = (performance.now() - t) / 60;
+      const { width, height } = renderer.domElement;
+      return {
+        frame: Number(middle('all').toFixed(1)),
+        submit: Number(middle('cpu').toFixed(1)),
+        tick: Number(tick.toFixed(2)),
+        drawCalls,
+        triangles,
+        pixels: `${width}x${height}`,
+        megabytes: Math.round(renderer.info.memory.total / 1e6),
+      };
+    },
+    HARDWARE ? 60 : 3,
+  );
+  process.stdout.write(
+    `${name.padEnd(10)} ${measured.pixels} frame ${measured.frame} ms, submit ${measured.submit} ms, ` +
+      `tick ${measured.tick} ms, ${measured.drawCalls} draw calls, ${measured.triangles} triangles, ` +
+      `${measured.megabytes} MB\n`,
+  );
   return { name, ...measured };
 });
-await browser.close();
-await site.stop(true);
-for (const r of rows)
-  process.stdout.write(
-    `${r.name.padEnd(8)} ${r.pixels} frame ${r.frame} ms, submit ${r.submit} ms, tick ${r.tick} ms, ` +
-      `${r.drawCalls} draw calls, ${r.triangles} triangles, ${r.megabytes} MB\n`,
-  );
+for (const c of new Set(game.complaints)) process.stderr.write(`${c}\n`);
+await game.close();
 await mkdir('reports/bench', { recursive: true });
-await Bun.write(`reports/bench/${values.label}.json`, JSON.stringify(rows, null, 2));
+await Bun.write(`reports/bench/${values.label}.json`, JSON.stringify({ chip, loaded, rows }, null, 2));

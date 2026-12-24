@@ -28,6 +28,7 @@
     "poses": "bun scripts/poses.ts",
     "crowd": "bun scripts/check-crowd.ts",
     "profile": "bun scripts/profile.ts",
+    "drive": "bun scripts/drive.ts",
     "playthrough": "bun scripts/playthrough.ts",
     "clipping": "bun scripts/check-clipping.ts",
     "navigation": "bun scripts/bake-navigation.ts",

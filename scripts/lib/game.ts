@@ -9,6 +9,8 @@ export interface Opening {
   touch?: boolean;
   /** Stay on the title screen. */
   title?: boolean;
+  /** Draw with WebGPU, as a desktop browser would. It needs GPU=1. */
+  webgpu?: boolean;
 }
 /** Places worth looking at: x, y, z and heading. */
 export const SPOTS: Record<string, readonly [number, number, number, number]> = {
@@ -22,12 +24,21 @@ export const SPOTS: Record<string, readonly [number, number, number, number]> = 
   hill: [20, 144.5, 275, 2.2],
 };
 
-/** A browser that draws WebGL on the CPU, so it works on a machine without a graphics card. */
+/**
+ * A browser that draws on the CPU, so it works on a machine without a graphics card. With GPU=1 in the environment it is
+ * the installed Chrome on the real card instead, with the frame rate cap off.
+ */
+export const HARDWARE = process.env['GPU'] === '1';
 export const launch = () =>
-  chromium.launch({
-    executablePath: process.env['CHROMIUM_PATH'] || undefined,
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-  });
+  HARDWARE
+    ? chromium.launch({
+        channel: 'chrome',
+        args: ['--enable-gpu', '--ignore-gpu-blocklist', '--disable-gpu-vsync', '--disable-frame-rate-limit'],
+      })
+    : chromium.launch({
+        executablePath: process.env['CHROMIUM_PATH'] || undefined,
+        args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+      });
 
 export async function openGame(o: Opening = {}) {
   const site = Bun.serve({ port: 0, fetch: () => new Response(Bun.file(o.page ?? 'dist/index.html')) });
@@ -48,8 +59,13 @@ export async function openGame(o: Opening = {}) {
   await page.addInitScript((tier) => {
     localStorage.setItem('dragon-tiger-hill', JSON.stringify({ state: { settings: { tier } }, version: 0 }));
   }, o.tier ?? 'medium');
-  await page.goto(`${site.url.href}?webgl&e2e`);
-  await page.waitForFunction(() => 'game' in window, null, { timeout: 240_000 });
+  await page.goto(`${site.url.href}?${o.webgpu ? '' : 'webgl&'}e2e`);
+  const stopped = page.getByRole('alert');
+  await Promise.race([
+    page.waitForFunction(() => 'game' in window, null, { timeout: 240_000 }),
+    stopped.waitFor({ timeout: 240_000 }),
+  ]);
+  if (await stopped.isVisible()) throw new Error(`The game did not start: ${await stopped.innerText()}`);
   await page.evaluate(() => window.game.gfx.renderer.setAnimationLoop(null));
   if (!o.title) {
     await page.getByRole('button').first().click();
