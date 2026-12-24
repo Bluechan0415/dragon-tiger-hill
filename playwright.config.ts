@@ -50,7 +50,7 @@ export default defineConfig({
     },
     {
       name: 'firefox',
-      testMatch: web ? [] : /shadows|interface/u,
+      testMatch: web ? [] : /shadows|interface|star/u,
       use: {
         ...devices['Desktop Firefox'],
         viewport: { width: 960, height: 540 },

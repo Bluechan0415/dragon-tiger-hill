@@ -150,14 +150,7 @@ function drawMap(
     const lim = zoom * 0.42;
     // only the minimap, which shows a part of the district, holds a far objective at its edge
     const q = !large && d > lim ? lim / d : 1;
-    let [x, z] = [centre.x + dx * q, centre.z + dz * q];
-    // close by, the arrow would cover the star, so the star stands just above it on the screen
-    const near = (14 * px) / view.k;
-    const you = game.player.position;
-    if (Math.hypot(x - you.x, z - you.z) < near) {
-      [x, z] = [you.x - Math.sin(turn) * near * 1.3, you.z - Math.cos(turn) * near * 1.3];
-    }
-    put('target', x, z);
+    put('target', centre.x + dx * q, centre.z + dz * q);
   }
   const p = game.player;
   // the arrow points where you face, however the map is turned
