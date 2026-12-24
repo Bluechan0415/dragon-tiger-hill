@@ -2,16 +2,16 @@ import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import babel from '@rolldown/plugin-babel';
 import tailwind from '@tailwindcss/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type UserConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
 import { attachments } from './vite.attachments';
 
 // One command, one file: every script, style, font and the Rapier WASM are inlined.
 // `--mode web` leaves them as separate files, because web hosts limit the size of each one.
-export default defineConfig(({ mode }) => ({
+const config = (web: boolean): UserConfig => ({
   base: './',
-  publicDir: mode === 'web' && 'public',
+  publicDir: web && 'public',
   plugins: [
     paraglideVitePlugin({
       project: './project.inlang',
@@ -22,17 +22,18 @@ export default defineConfig(({ mode }) => ({
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     tailwind(),
-    attachments(
-      ['src/assets/audio', 'src/assets/surfaces', 'src/assets/people', 'src/assets/navigation'],
-      mode === 'web',
-    ),
-    mode !== 'web' && viteSingleFile({ removeViteModuleLoader: true }),
+    attachments(['src/assets/audio', 'src/assets/surfaces', 'src/assets/people', 'src/assets/navigation'], web),
+    !web && viteSingleFile({ removeViteModuleLoader: true }),
   ],
   build: {
     target: 'es2022',
-    outDir: mode === 'web' ? 'dist-web' : 'dist',
-    assetsInlineLimit: mode === 'web' ? 0 : 100_000_000,
+    outDir: web ? 'dist-web' : 'dist',
+    assetsInlineLimit: web ? 0 : 100_000_000,
     chunkSizeWarningLimit: 20_000,
     cssCodeSplit: false,
   },
-}));
+});
+
+// Cloudflare sets these on its build machines. It refuses the single file, so any build command there has to split it.
+const cloudflare = Boolean(process.env.WORKERS_CI ?? process.env.CF_PAGES);
+export default defineConfig(({ mode }) => config(cloudflare || mode === 'web'));
