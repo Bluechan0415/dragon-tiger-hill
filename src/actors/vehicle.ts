@@ -250,6 +250,11 @@ export class Vehicle {
     this.roll += this.speed * dt;
   }
 
+  /** Height of the bottom of the tyres above its own origin, which sinks below the road as the springs settle. */
+  get sole() {
+    return this.controller ? REST - 0.05 - (this.controller.wheelSuspensionLength(0) ?? REST) : 0;
+  }
+
   /** Writes this vehicle's wheels into the shared instanced mesh, returning the next free slot. */
   writeWheels(pool: InstancedMesh, slot: number): number {
     m4.compose(this.position, this.rotation, new Vector3(1, 1, 1));

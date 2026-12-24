@@ -163,13 +163,15 @@ const swayed = () => {
 
 /** Soft dark patch under anything that moves. It shows even where the sun does not reach. */
 export const blob = (): Material => {
-  const p = uv().sub(0.5).mul(2);
-  const r = saturate(oneMinus(dot(p, p)));
+  // a rounded box: nearly full strength at the sills of a car, which hide everything further in
+  const p = max(abs(uv().sub(0.5).mul(2)).sub(0.55), 0).div(0.45);
+  const r = saturate(oneMinus(p.length()));
   return basic(
     {
       fragmentNode: vec4(
         vec3(0),
         r
+          .mul(oneMinus(r).mul(2).add(1))
           .mul(r)
           .mul(0.72)
           .mul(oneMinus(saturate(away.length().div(70)))),

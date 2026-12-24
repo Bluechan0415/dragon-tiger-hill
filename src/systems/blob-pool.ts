@@ -27,10 +27,10 @@ export class Blobs {
     this.under(at.set(x, y, z), turn.setFromAxisAngle(UP, heading), wide, long);
   }
   /** Follows the tilt of a vehicle, so the shadow stays on a sloping road. */
-  under(p: Vector3, rotation: Quaternion, wide: number, long: number) {
+  under(p: Vector3, rotation: Quaternion, wide: number, long: number, sole = 0) {
     if (this.used >= MOST) return;
     m4.compose(p, rotation, size.set(wide, 1, long));
-    m4.elements[13] += 0.05;
+    m4.elements[13] += sole + 0.05;
     this.mesh.setMatrixAt(this.used, m4);
     this.used += 1;
   }

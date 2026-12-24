@@ -1087,7 +1087,7 @@ export class Game {
     }
     for (const c of garage.all) {
       if (c.position.distanceTo(eye) > 75) continue;
-      blobs.under(c.position, c.rotation, c.model.half[0] * 2.5, c.model.half[2] * 2.35);
+      blobs.under(c.position, c.rotation, c.model.half[0] * 2.5, c.model.half[2] * 2.35, c.sole);
     }
     blobs.commit();
   }
