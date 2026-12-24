@@ -55,7 +55,11 @@ const CHROME = body('#c9ced0', 0.18, 0.95);
 const HEAD = body('#fff3d8', 0.2, 0, 7, 4);
 const TAIL = body('#ff1f12', 0.3, 0, 1, 1);
 const AMBER = body('#ff9a1f', 0.3, 0, 0.8, 4);
+const PLATE_F = body('#f1efe2', 0.4, 0, 0.25);
+const PLATE_R = body('#f0c419', 0.4, 0, 0.35);
 const at = (x: number, y: number, z: number) => new Matrix4().makeTranslation(x, y, z);
+const axles = (zs: readonly number[], x: number, r: number, w: number): Wheel[] =>
+  zs.flatMap((z) => [-1, 1].map((s): Wheel => ({ x: s * x, y: r, z, r, w })));
 
 /** Extrudes a (z, y) side profile across the width and shapes it: nose taper and tumblehome. */
 function hull(
@@ -126,15 +130,13 @@ interface CarSpec {
   paint: string;
   top?: string;
   bumper?: string;
-  wing?: boolean;
   /** How far the corners sweep back. Lower is boxier. */
   nose?: number;
-  low?: number;
 }
-function car(o: CarSpec, extra: (k: GeometryBuilder) => void): { geometry: BufferGeometry; wheels: Wheel[] } {
+function car(o: CarSpec, extra?: (k: GeometryBuilder) => void): { geometry: BufferGeometry; wheels: Wheel[] } {
   const k = new GeometryBuilder(0);
   const h = o.L / 2;
-  const low = o.low ?? 0.26;
+  const low = 0.26;
   const r = o.wheel + 0.07;
   const paint = body(o.paint, 0.26, 0.15);
   const nose = o.nose ?? 0.24;
@@ -196,8 +198,8 @@ function car(o: CarSpec, extra: (k: GeometryBuilder) => void): { geometry: Buffe
   }
   k.box(TRIM, 0, o.hood - 0.28, h - 0.02, o.W * 0.46, 0.13, 0.06);
   // Hong Kong plates: white in front, yellow behind, seated on the bumpers
-  k.box(body('#f1efe2', 0.4, 0, 0.25), 0, low + 0.05, h + 0.062, 0.52, 0.12, 0.02);
-  k.box(body('#f0c419', 0.4, 0, 0.35), 0, low + 0.24, -h - 0.022, 0.52, 0.13, 0.02);
+  k.box(PLATE_F, 0, low + 0.05, h + 0.062, 0.52, 0.12, 0.02);
+  k.box(PLATE_R, 0, low + 0.24, -h - 0.022, 0.52, 0.13, 0.02);
   for (const s of [-1, 1]) {
     const strip: [number, number][] = [
       [s * (h - 0.22), low + 0.02],
@@ -214,16 +216,8 @@ function car(o: CarSpec, extra: (k: GeometryBuilder) => void): { geometry: Buffe
   k.box(TRIM, 0, o.belt - 0.02, -h + 0.52, o.W - 0.34, 0.012, 0.014);
   k.box(TRIM, 0, o.belt - 0.15, -h - 0.012, 0.3, 0.03, 0.02);
   k.box(TRIM, 0, low - 0.04, 0, o.W - 0.22, 0.12, o.L - 0.5);
-  if (o.wing) {
-    k.box(paint, 0, o.belt + 0.2, -h + 0.22, o.W - 0.24, 0.035, 0.28);
-    for (const s of [-0.5, 0.5]) k.box(TRIM, s, o.belt - 0.05, -h + 0.24, 0.05, 0.28, 0.12);
-  }
-  extra(k);
-  const ww = 0.2;
-  const wheels = o.axle.flatMap((z) =>
-    [-1, 1].map((s): Wheel => ({ x: s * (o.W / 2 - ww / 2 - 0.02), y: o.wheel, z, r: o.wheel, w: ww })),
-  );
-  return { geometry: finish(k), wheels };
+  extra?.(k);
+  return { geometry: finish(k), wheels: axles(o.axle, o.W / 2 - 0.12, o.wheel, 0.2) };
 }
 
 interface BoxSpec {
@@ -385,21 +379,12 @@ function coach(o: BoxSpec): { geometry: BufferGeometry; wheels: Wheel[] } {
     if (!tram) k.box(TRIM, s * (o.W / 2 + 0.2), o.H * 0.55, h - 0.1, 0.16, 0.34, 0.08);
   }
   if (!tram) {
-    k.box(body('#f1efe2', 0.4, 0, 0.25), 0, low + 0.08, h + 0.012, 0.52, 0.12, 0.02);
-    k.box(body('#f0c419', 0.4, 0, 0.35), 0, low + 0.12, -h - 0.012, 0.52, 0.13, 0.02);
+    k.box(PLATE_F, 0, low + 0.08, h + 0.012, 0.52, 0.12, 0.02);
+    k.box(PLATE_R, 0, low + 0.12, -h - 0.012, 0.52, 0.13, 0.02);
   }
   k.box(TRIM, 0, low - 0.14, 0, o.W - 0.3, 0.2, o.L - 0.5);
   if (tram) tramFittings(k, o, low, paint);
-  const wheels = o.axle.flatMap((z) =>
-    [-1, 1].map((s): Wheel => ({
-      x: s * (tram ? 0.53 : o.W / 2 - 0.18),
-      y: o.wheel,
-      z,
-      r: o.wheel,
-      w: tram ? 0.1 : 0.26,
-    })),
-  );
-  return { geometry: finish(k), wheels };
+  return { geometry: finish(k), wheels: axles(o.axle, tram ? 0.53 : o.W / 2 - 0.18, o.wheel, tram ? 0.1 : 0.26) };
 }
 
 /** One side of the front mudguard: an outline of (radius, x) swept over the top of the wheel. */
@@ -506,7 +491,6 @@ const box = (L: number, W: number, H: number): Pick<VehicleModel, 'half' | 'cent
 
 /** Every model, plus a lighter copy of each body for when it is far from the camera. */
 export function createVehicleModels(lite: boolean): Record<Kind, VehicleModel & { far: BufferGeometry }> {
-  const models = design();
   const light = (m: VehicleModel) => {
     const tris = (m.geometry.index?.count ?? 0) / 3;
     return {
@@ -515,19 +499,6 @@ export function createVehicleModels(lite: boolean): Record<Kind, VehicleModel & 
       far: tris > 9000 ? simplify(m.geometry, 9000 / tris, 0.01) : simplify(m.geometry, 0.68, 0.003),
     };
   };
-  return {
-    taxi: light(models.taxi),
-    sedan: light(models.sedan),
-    coupe: light(models.coupe),
-    patrol: light(models.patrol),
-    van: light(models.van),
-    minibus: light(models.minibus),
-    bus: light(models.bus),
-    tram: light(models.tram),
-    scooter: light(models.scooter),
-  };
-}
-function design(): Record<Kind, VehicleModel> {
   const saloon = {
     tyres: 'road' as const,
     half: [0.87, 0.5, 2.3] as V3,
@@ -537,7 +508,7 @@ function design(): Record<Kind, VehicleModel> {
     grip: 2.1,
   };
   return {
-    taxi: {
+    taxi: light({
       ...car(CAB, (k) => {
         k.box(TRIM, 0, 1.54, 0, 0.68, 0.025, 0.19);
         k.box(body('#fff6c8', 0.4, 0, 1.2, 4), 0, 1.555, 0, 0.56, 0.14, 0.17);
@@ -554,19 +525,19 @@ function design(): Record<Kind, VehicleModel> {
       zh: '紅的',
       power: 7600,
       top: 36,
-    },
-    sedan: {
-      ...car({ ...SEDAN, paint: '#8d979c' }, () => undefined),
+    }),
+    sedan: light({
+      ...car({ ...SEDAN, paint: '#8d979c' }),
       ...saloon,
       name: 'Private Car',
       zh: '私家車',
       power: 7900,
       top: 38,
-    },
-    coupe: {
+    }),
+    coupe: light({
       tyres: 'sport',
       geometry: unpack(carAsset.car),
-      wheels: [-1.31, 1.49].flatMap((z) => [-1, 1].map((x): Wheel => ({ x: x * 0.98, y: 0.38, z, r: 0.38, w: 0.27 }))),
+      wheels: axles([-1.31, 1.49], 0.98, 0.38, 0.27),
       half: [1.02, 0.44, 2.2],
       centre: 0.72,
       seat: [-0.36, -0.12, -0.1],
@@ -576,8 +547,8 @@ function design(): Record<Kind, VehicleModel> {
       power: 13_500,
       top: 56,
       grip: 2.7,
-    },
-    patrol: {
+    }),
+    patrol: light({
       ...car({ ...SEDAN, paint: '#b9bfc0' }, (k) => {
         for (const s of [-1, 1]) {
           k.box(body('#1b4fb3', 0.35), s * 0.874, 0.58, -0.02, 0.012, 0.13, 3.7);
@@ -593,8 +564,8 @@ function design(): Record<Kind, VehicleModel> {
       power: 9800,
       top: 44,
       grip: 2.4,
-    },
-    van: {
+    }),
+    van: light({
       tyres: 'lorry',
       ...coach({
         L: 4.9,
@@ -615,8 +586,8 @@ function design(): Record<Kind, VehicleModel> {
       power: 9800,
       top: 34,
       grip: 1.9,
-    },
-    minibus: {
+    }),
+    minibus: light({
       tyres: 'lorry',
       ...coach({
         L: 6.6,
@@ -638,8 +609,8 @@ function design(): Record<Kind, VehicleModel> {
       power: 15_500,
       top: 40,
       grip: 2.1,
-    },
-    bus: {
+    }),
+    bus: light({
       tyres: 'lorry',
       ...coach({
         L: 10.8,
@@ -660,8 +631,8 @@ function design(): Record<Kind, VehicleModel> {
       power: 30_000,
       top: 27,
       grip: 1.9,
-    },
-    tram: {
+    }),
+    tram: light({
       tyres: 'rail',
       ...coach({
         L: 8.2,
@@ -682,8 +653,8 @@ function design(): Record<Kind, VehicleModel> {
       power: 20_000,
       top: 13,
       grip: 1.6,
-    },
-    scooter: {
+    }),
+    scooter: light({
       tyres: 'scooter',
       ...scooter(),
       half: [0.3, 0.34, 0.95],
@@ -695,6 +666,6 @@ function design(): Record<Kind, VehicleModel> {
       power: 2000,
       top: 29,
       grip: 2.4,
-    },
+    }),
   };
 }
