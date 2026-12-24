@@ -72,9 +72,9 @@ export class Blobs {
     at.y = root.y - ((at.x - root.x) * slope.x + (at.z - root.z) * slope.z) / slope.y;
     this.lay(at, turn, wide, more + Math.hypot(x, z), 0, 0, dark);
   }
-  /** Follows the tilt of a vehicle, so the shadow stays on a sloping road. */
-  under(p: Vector3, rotation: Quaternion, wide: number, long: number, sole = 0) {
-    this.lay(p, rotation, wide, long, sole + 0.05, 0.55, 0.72);
+  /** Follows the tilt of a vehicle, so the shadow stays on a sloping road. `core` is 0 for an oval, more for a box. */
+  under(p: Vector3, rotation: Quaternion, wide: number, long: number, sole: number, core: number) {
+    this.lay(p, rotation, wide, long, sole + 0.05, core, 0.72);
   }
   private lay(p: Vector3, rotation: Quaternion, wide: number, long: number, up: number, core: number, dark: number) {
     if (this.used >= MOST) return;

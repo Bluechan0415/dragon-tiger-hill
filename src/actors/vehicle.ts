@@ -253,6 +253,13 @@ export class Vehicle {
     return this.controller ? REST - 0.05 - (this.controller.wheelSuspensionLength(0) ?? REST) : 0;
   }
 
+  /** How the ground below it tilts. That is how a car tilts too, but a scooter also leans, which its shadow must not. */
+  get footing(): Quaternion {
+    if (this.model.wheels.length !== 2) return this.rotation;
+    const side = new Vector3().crossVectors(UP, this.forward).normalize();
+    return flat.setFromRotationMatrix(m4.makeBasis(side, this.forward.clone().cross(side), this.forward));
+  }
+
   /** Adds this vehicle's wheels to the ones drawn this frame. */
   writeWheels(pool: WheelPool, near: boolean) {
     m4.compose(this.position, this.rotation, new Vector3(1, 1, 1));

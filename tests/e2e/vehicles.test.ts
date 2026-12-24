@@ -206,3 +206,31 @@ test('a gunman is knocked over', async ({ page, play }) => {
   expect(seen.down).toBe(true);
   expect(seen.lost).toBeGreaterThan(1);
 });
+
+test("a rider's feet stay off the road in the hardest turn", async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  const lowest = await page.evaluate(() => {
+    const { game } = window;
+    const scooter = game.garage.spawn('scooter', 75, 55.3, -36, Math.PI / 2, true);
+    game.player.board(scooter);
+    const read = game.input.read.bind(game.input);
+    let least = Infinity;
+    let most = 0;
+    for (let i = 0; i < 100; i++) {
+      game.input.read = (riding) => ({ ...read(riding), x: i > 60 ? 1 : 0, y: scooter.speed > 9 ? 0 : -1 });
+      game.tick(1 / 60);
+      if (i < 60) continue;
+      most = Math.max(most, 1 - scooter.position.clone().set(0, 1, 0).applyQuaternion(scooter.rotation).y);
+      for (const name of ['toeL', 'toeR'] as const) {
+        const toe = game.player.person.bones.get(name);
+        const at = toe?.getWorldPosition(scooter.position.clone());
+        if (at) least = Math.min(least, at.y - game.nav.floor({ x: at.x, y: at.y + 0.3, z: at.z }));
+      }
+    }
+    return { least, most };
+  });
+  expect(lowest.most).toBeGreaterThan(0.1);
+  expect(lowest.least).toBeGreaterThan(0.03);
+});

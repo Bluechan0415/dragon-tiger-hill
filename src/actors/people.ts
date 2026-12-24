@@ -94,7 +94,8 @@ function decode(b: BakedBody): BufferGeometry {
 }
 
 /**
- * Leaning forward with both hands on the handlebar. The recorded pose sits upright and stops 40 cm short of it.
+ * Leaning forward with both hands on the handlebar and both feet on the footboard. The recorded pose sits upright, stops
+ * 40 cm short of the bar and lets the legs hang down wide on either side, where they went into the road in a turn.
  * Rotations are x, y, z, w; the ones for the arms are for the left side.
  */
 const RIDING: Partial<Record<BoneName, readonly number[]>> = {
@@ -111,6 +112,14 @@ const RIDING: Partial<Record<BoneName, readonly number[]>> = {
   armR: [-0.46486, 0.012562, -0.118545, 0.877322],
   foreR: [-0.095716, 0.130931, -0.067959, 0.984417],
   handR: [0.082947, 0.485986, -0.086177, 0.865743],
+  legL: [-0.62004, -0.201572, 0.226512, 0.72361],
+  shinL: [0.716181, 0.347038, -0.087093, 0.599219],
+  footL: [-0.085347, -0.180122, -0.007018, 0.97991],
+  toeL: [0, 0, 0, 1],
+  legR: [-0.62004, 0.201572, -0.226512, 0.72361],
+  shinR: [0.716181, -0.347038, 0.087093, 0.599219],
+  footR: [-0.085347, 0.180122, 0.007018, 0.97991],
+  toeR: [0, 0, 0, 1],
 };
 
 function buildClip(name: ClipName): AnimationClip {
