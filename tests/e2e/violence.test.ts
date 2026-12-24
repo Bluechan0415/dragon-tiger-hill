@@ -124,3 +124,29 @@ test('a grenade blows up where it lands, and the fire it leaves burns people', a
   expect(got.burnt).toBeGreaterThan(10);
   expect(got.left).toBe(0);
 });
+
+test('a car that goes up is left charred, short of a wheel, on a burnt patch of ground', async ({ page, play }) => {
+  await ready(play);
+  const got = await page.evaluate(() => {
+    const { game } = window;
+    const { x, y, z } = game.player.position;
+    const car = game.vehicleRegistry.spawn('sedan', x + 11, y + 0.3, z, 0, true);
+    const paint = car.mesh.material;
+    for (let i = 0; i < 30; i++) game.tick(1 / 30);
+    car.health = 0;
+    for (let i = 0; i < 60; i++) game.tick(1 / 30);
+    const fire = game.combat['fire'];
+    const drawn = fire.blast.group.children.filter((mesh) => mesh.visible).length;
+    return {
+      charred: car.mesh.material !== paint,
+      lost: car.lost,
+      // flames stand on the bodywork, not inside it
+      over: fire.patches.some((p) => p.over > 1),
+      drawn,
+    };
+  });
+  expect(got.charred).toBe(true);
+  expect(got.lost).toBeGreaterThanOrEqual(0);
+  expect(got.over).toBe(true);
+  expect(got.drawn).toBeGreaterThanOrEqual(3);
+});

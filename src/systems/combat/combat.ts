@@ -345,9 +345,11 @@ export class Combat {
     const { gunmen, police, player, audio, rig, crowd } = this.f;
     const d = player.position.distanceTo(at);
     audio.cue('blast', 1 - Math.min(0.95, d / 140));
-    rig.jolt(Math.max(0, 1 - d / 40));
+    // falls off with distance; the camera leaves it out where shaking is turned off
+    rig.jolt(3 * Math.max(0, 1 - d / 45), 3);
     crowd.scare(at.x, at.y, at.z, 70);
     this.fire.fireball(at);
+    this.f.gore.scorch(at.clone().setY(this.f.ballistics.floor(at) + 0.2), car ? 10 : 6);
     const force = (p: Vector3) => Math.max(0, 1 - p.distanceTo(at) / 8.5) * 150;
     /** Whether the blast killed them. */
     const caught = (person: Person, wound: (amount: number) => boolean) => {
@@ -363,7 +365,12 @@ export class Combat {
     };
     for (const g of gunmen.standing) caught(g.person, (n) => gunmen.wound(g, n));
     const mine = car === null || this.holed.has(car) || player.vehicle === car;
-    if (car) this.fire.ignite(car.position, car.model.half[0] + 1.2, 14, mine);
+    if (car) {
+      const { half, centre } = car.model;
+      this.fire.ignite(car.position, half[0] + 1.2, 14, mine, centre + half[1]);
+      const wheel = this.f.cars.wreck(car);
+      if (wheel) this.fire.blast.wheel(wheel.at, wheel.radius, this.f.ballistics.floor(wheel.at));
+    }
     for (const v of this.f.cars.all) {
       const pain = force(v.position);
       if (v === car || pain <= 0 || !v.simulated) continue;

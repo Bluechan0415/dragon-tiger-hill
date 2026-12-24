@@ -47,6 +47,8 @@ export class Vehicle {
   impact = 0;
   /** Set once the fuel tank has gone up. */
   burnt = false;
+  /** The wheel that has been blown off, or -1. */
+  lost = -1;
   private roll = 0;
   /** How far the wheels turn in one frame, in radians, and whether that is too fast to follow the spokes. */
   private whirl = 0;
@@ -279,6 +281,7 @@ export class Vehicle {
     // a scooter turns by leaning, and its fork does not swing round with the wheel
     const steer = this.model.wheels.length === 2 ? clamp(this.steer, -0.14, 0.14) : this.steer;
     for (const [i, w] of this.model.wheels.entries()) {
+      if (i === this.lost) continue;
       const drop = this.controller ? w.r + REST - 0.05 - (this.controller.wheelSuspensionLength(i) ?? REST) : w.y;
       // turned around rather than mirrored, because a mirrored instance is drawn inside out
       const left = w.x < 0;

@@ -1,7 +1,9 @@
 /** Owns every vehicle in the world, their shared wheels, and the moment ambient traffic becomes physical. */
 import type { World } from '@dimforge/rapier3d-compat';
-import { Group, type Material, type Vector3 } from 'three/webgpu';
+import { positionLocal, sin, vec3 } from 'three/tsl';
+import { Group, type Material, MeshBasicNodeMaterial, Vector3 } from 'three/webgpu';
 
+import { fading } from '../../core/rendering/detail';
 import { nextPlate, PLATE_COUNT } from './registration';
 import { type Controls, IDLE, Vehicle } from './vehicle';
 import { VehicleLettering } from './vehicle-lettering';
@@ -23,6 +25,18 @@ export class VehicleRegistry {
   private readonly wheelPool: WheelInstancePool;
   private readonly lettering = typeof document === 'undefined' ? null : new VehicleLettering(this.group);
   private serial = 0;
+  /** Burnt paint: near black, with patches of grey ash. Unlit, so it reads the same on both renderers. */
+  private readonly charred = fading(
+    Object.assign(new MeshBasicNodeMaterial(), {
+      colorNode: vec3(0.022, 0.018, 0.015).add(
+        sin(positionLocal.x.mul(7))
+          .mul(sin(positionLocal.z.mul(5)))
+          .mul(sin(positionLocal.y.mul(9)))
+          .max(0)
+          .mul(0.11),
+      ),
+    }),
+  );
 
   constructor(
     private readonly world: World,
@@ -62,6 +76,17 @@ export class VehicleRegistry {
     if (i < 0) return;
     this.all.splice(i, 1);
     v.dispose();
+  }
+
+  /**
+   * Leaves a vehicle looking destroyed. A car also loses a wheel, and where that was is returned for whoever throws it.
+   */
+  wreck(v: Vehicle): { at: Vector3; radius: number } | null {
+    v.mesh.material = this.charred;
+    if (v.model.wheels.length < 4) return null;
+    v.lost = Math.floor(Math.random() * v.model.wheels.length);
+    const w = v.model.wheels[v.lost];
+    return { at: new Vector3(w.x, w.y, w.z).applyQuaternion(v.rotation).add(v.position), radius: w.r };
   }
 
   /** Distance along a ray to the nearest vehicle other than `but`, or null. */
@@ -120,7 +145,7 @@ export class VehicleRegistry {
       const inside = away < 12 && v.pierce(eye, v.forward) === 0;
       v.mesh.visible = from < 420 && !inside;
       if (inside) continue;
-      if (from < 65) this.lettering?.add(v);
+      if (from < 65 && !v.burnt) this.lettering?.add(v);
       if (from < WHEEL_REACH + 3) v.writeWheels(this.wheelPool, away < WHEEL_DETAIL);
     }
     this.wheelPool.commit();

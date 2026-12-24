@@ -44,6 +44,12 @@ export class Ballistics {
     }
     return best;
   }
+  /** The height of the ground under a point, looking past any vehicle there. */
+  floor(at: Vector3) {
+    const from = { x: at.x, y: at.y + 0.5, z: at.z };
+    const d = castWorld(this.world, from, { x: 0, y: -1, z: 0 }, 8);
+    return d === null ? at.y : from.y - d;
+  }
   clear(from: Vector3, to: Vector3, short: number, own: Vehicle | null) {
     const dir = to.clone().sub(from);
     const d = dir.length();

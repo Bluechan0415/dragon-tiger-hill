@@ -60,9 +60,9 @@ export class CameraRig {
   get yaw() {
     return this.controls.azimuthAngle;
   }
-  /** Camera kick, 0–1. */
-  jolt(power: number) {
-    this.shake = Math.max(this.shake, Math.min(1, power));
+  /** Camera kick, 0–1, or harder for a blast that says so. */
+  jolt(power: number, most = 1) {
+    this.shake = Math.max(this.shake, Math.min(most, power));
   }
 
   /** Throws the view off by a shot. Getting it back is up to whoever is aiming. */

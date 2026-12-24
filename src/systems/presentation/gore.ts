@@ -25,6 +25,7 @@ const FADES = 20;
 const UP = new Vector3(0, 1, 0);
 const SIDE = new Vector3(1, 0, 0);
 const PIECES = 24;
+const SCORCHES = 12;
 /** What can come off: the bone that is shrunk away, and the shape and colour of the piece thrown in its place. */
 const LIMBS = [
   { bone: 'armL', size: [1, 1, 1], colour: 0xa9745a, height: 1.3 },
@@ -56,10 +57,22 @@ interface Piece extends Drop {
   size: Vector3;
 }
 
+/** For a flat mark, pulled towards the eye so that the ground does not swallow it. */
+const flat = () =>
+  new MeshBasicNodeMaterial({
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
+
 export class Gore {
   readonly group = new Group();
   private readonly drops: InstancedMesh;
   private readonly stains: InstancedMesh;
+  private readonly soot: InstancedMesh;
+  private nextSoot = 0;
   private readonly flying: Drop[] = Array.from({ length: DROPS }, () => ({
     p: new Vector3(),
     v: new Vector3(),
@@ -101,27 +114,31 @@ export class Gore {
     const edge = float(0.4)
       .add(sin(angle.mul(5)).mul(0.06))
       .add(sin(angle.mul(11)).mul(0.035));
+    const patch = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     this.stains = new InstancedMesh(
-      new PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-      Object.assign(
-        new MeshBasicNodeMaterial({
-          transparent: true,
-          depthWrite: false,
-          polygonOffset: true,
-          polygonOffsetFactor: -2,
-          polygonOffsetUnits: -2,
-        }),
-        { colorNode: red(0.13), opacityNode: oneMinus(smoothstep(edge.sub(0.07), edge, at.length())).mul(0.9) },
-      ),
+      patch,
+      Object.assign(flat(), {
+        colorNode: red(0.13),
+        opacityNode: oneMinus(smoothstep(edge.sub(0.07), edge, at.length())).mul(0.9),
+      }),
       STAINS,
     );
+    this.soot = new InstancedMesh(
+      patch,
+      Object.assign(flat(), {
+        colorNode: vec3(0.006, 0.005, 0.004),
+        opacityNode: oneMinus(smoothstep(edge.sub(0.16), edge, at.length())).mul(0.92),
+      }),
+      SCORCHES,
+    );
+    for (let i = 0; i < SCORCHES; i++) this.soot.setMatrixAt(i, this.m.makeScale(0, 0, 0));
     this.limbs = new InstancedMesh(
       new CapsuleGeometry(0.07, 0.45, 3, 8),
       Object.assign(new MeshBasicNodeMaterial(), { colorNode: vec3(mix(0.7, 0.2, U.night)) }),
       PIECES,
     );
     for (let i = 0; i < PIECES; i++) this.limbs.setColorAt(i, new Color());
-    for (const mesh of [this.drops, this.stains, this.limbs]) {
+    for (const mesh of [this.soot, this.drops, this.stains, this.limbs]) {
       mesh.frustumCulled = false;
       mesh.visible = false;
       this.group.add(mesh);
@@ -130,14 +147,27 @@ export class Gore {
 
   /** A stain on the ground under a point, tilted with it. */
   stain(p: Vector3, size: number) {
-    const ground = this.navigation.footing({}, p);
     const s = this.lying[this.nextStain];
     this.nextStain = (this.nextStain + 1) % STAINS;
     // each a little higher than the last, so that two never fight over the same depth
-    s.p.set(p.x, ground.y + 0.015 + (this.nextStain % 8) * 0.001, p.z);
-    s.q.setFromUnitVectors(UP, this.s.set(-ground.alongX, 1, -ground.alongZ).normalize());
-    s.q.multiply(new Quaternion().setFromAxisAngle(UP, Math.random() * 6.28));
+    this.lay(p, 0.015 + (this.nextStain % 8) * 0.001, s.p, s.q);
     Object.assign(s, { size, age: 0, left: LASTS });
+  }
+  /** A black burn on the ground, which stays until newer ones have taken its place. */
+  scorch(p: Vector3, size: number) {
+    const [at, turn] = [new Vector3(), new Quaternion()];
+    this.lay(p, 0.01, at, turn);
+    this.soot.setMatrixAt(this.nextSoot, this.m.compose(at, turn, this.s.setScalar(size)));
+    this.nextSoot = (this.nextSoot + 1) % SCORCHES;
+    this.soot.visible = true;
+    this.soot.instanceMatrix.needsUpdate = true;
+  }
+  /** Where something flat lies on the ground under `p`, tilted with it and turned by chance. */
+  private lay(p: Vector3, lift: number, at: Vector3, turn: Quaternion) {
+    const ground = this.navigation.footing({}, p);
+    at.set(p.x, ground.y + lift, p.z);
+    turn.setFromUnitVectors(UP, this.s.set(-ground.alongX, 1, -ground.alongZ).normalize());
+    turn.multiply(new Quaternion().setFromAxisAngle(UP, Math.random() * 6.28));
   }
   /** Blood thrown from a hit at `at`, carried along `push`. */
   spray(at: Vector3, push: Vector3, count: number) {
