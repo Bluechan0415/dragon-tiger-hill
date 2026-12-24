@@ -1087,6 +1087,15 @@ export class Game {
     return castWorld(this.physics, { x, y: y + 0.8, z }, dir, d + 0.35, GROUP.world | GROUP.prop) !== null;
   }
 
+  /** The vehicle within reach of someone on foot, if any. */
+  boardable(p: Vector3) {
+    return this.vehicleRegistry.all
+      .filter((c) => c.kind !== 'tram' && c.health > 0 && c.position.distanceTo(p) < c.model.half[2] + 1.9)
+      .filter((c) => Math.abs(c.speed) < SLOW && beside(c, p) < 1.9)
+      .toSorted((a, b) => beside(a, p) - beside(b, p))
+      .at(0);
+  }
+
   private interact(intent: Intent) {
     // on the way somewhere already, perhaps back to a checkpoint
     if (this.afterFade) return;
@@ -1132,11 +1141,7 @@ export class Game {
         });
       return;
     }
-    const car = this.vehicleRegistry.all
-      .filter((c) => c.kind !== 'tram' && c.health > 0 && c.position.distanceTo(p) < c.model.half[2] + 1.9)
-      .filter((c) => Math.abs(c.speed) < SLOW && beside(c, p) < 1.9)
-      .toSorted((a, b) => beside(a, p) - beside(b, p))
-      .at(0);
+    const car = this.boardable(p);
     const door = LIFTS.find((l) => Math.hypot(p.x - l.at.x, p.z - l.at.z) < 4 && Math.abs(p.y - l.at.y) < 3);
     const atExit = (at: { x: number; y: number; z: number }) =>
       Math.hypot(p.x - at.x, p.z - at.z) < 4.5 && Math.abs(p.y - at.y) < 4;

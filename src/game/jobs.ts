@@ -78,6 +78,10 @@ export class Jobs {
   private passenger: Person | null = null;
   private scooter: Vehicle | null = null;
   private cab: Vehicle | null = null;
+  /** Whoever is on the way from the kerb to the back door. */
+  private climbing: { person: Person; seconds: number } | null = null;
+  /** Whether you have walked away from the counter since taking its order, so that the key may now call it off. */
+  private left = false;
 
   constructor(private readonly game: Game) {
     // the café is put where the city built it after this module loads
@@ -97,10 +101,18 @@ export class Jobs {
   /** What the key on screen would do on foot here, or null. */
   prompt(): Text | null {
     if (this.game.player.vehicle) return null;
-    if (this.running) return this.running.kind === 'food' && this.near(JOB_STARTS.delivery) ? m.job_food_cancel : null;
+    if (this.running) return this.mayCallOff() ? m.job_food_cancel : null;
     if (!this.free()) return null;
     if (this.near(JOB_STARTS.delivery)) return m.job_food_take;
     return this.near(JOB_STARTS.race) ? m.job_race_take : null;
+  }
+
+  /** At the counter again, with no vehicle there to get into. */
+  private mayCallOff() {
+    const { game, running } = this;
+    return (
+      running?.kind === 'food' && this.left && this.near(JOB_STARTS.delivery) && !game.boardable(game.player.position)
+    );
   }
 
   /** Three addresses, no two the same, then off the clock starts. */
@@ -111,6 +123,7 @@ export class Jobs {
       return street({ ...place, place });
     });
     const metres = along([street(JOB_STARTS.delivery), ...stops]);
+    this.left = false;
     this.running = { kind: 'food', job: take(stops.length, deliveryClock(metres)), stops, metres };
   }
   private race() {
@@ -145,18 +158,44 @@ export class Jobs {
     const looks = [...cast].filter(([name]) => !(name in CAST));
     const [, look] = looks[Math.floor(Math.random() * looks.length)];
     const person = new Person(look);
-    person.root.position.set(at.x, navigation.floor(at), at.z);
+    // the stop is in the near lane, so the kerb is a few steps further out from the middle of the road
+    const h = safeStreet(at.x, at.z).heading;
+    const out = { x: at.x + Math.cos(h) * 4, y: at.y, z: at.z - Math.sin(h) * 4 };
+    const kerb = navigation.stand(out) ?? out;
+    person.root.position.set(kerb.x, navigation.floor(kerb), kerb.z);
     person.play('phone');
     scene.add(person.root);
     extras.push(person);
     this.passenger = person;
   }
-  private aboard() {
-    const { extras } = this.game;
+  /** The passenger walks to the cab, and is gone once at its door. */
+  private board() {
     if (!this.passenger) return;
-    extras.splice(extras.indexOf(this.passenger), 1);
-    this.passenger.dispose();
+    this.passenger.play('walk');
+    this.climbing = { person: this.passenger, seconds: 0 };
     this.passenger = null;
+  }
+  private climb(dt: number) {
+    const { climbing, cab } = this;
+    if (!climbing || !cab) return;
+    const { position, rotation } = climbing.person.root;
+    const [dx, dz] = [cab.position.x - position.x, cab.position.z - position.z];
+    const far = Math.hypot(dx, dz);
+    const step = Math.min(far, dt * 2.2);
+    rotation.y = Math.atan2(dx, dz);
+    position.x += (dx / far) * step;
+    position.z += (dz / far) * step;
+    climbing.seconds += dt;
+    // as far as the side of the cab, unless it drives off first
+    if (far < 1.5 || climbing.seconds > 4 || Math.abs(cab.speed) > 3) {
+      this.gone(climbing.person);
+      this.climbing = null;
+    }
+  }
+  private gone(person: Person) {
+    const { extras } = this.game;
+    extras.splice(extras.indexOf(person), 1);
+    person.dispose();
   }
 
   /** Stops the job, with nothing paid, and brings the story objective back. */
@@ -167,7 +206,9 @@ export class Jobs {
   }
   private end() {
     this.running = null;
-    this.aboard();
+    if (this.passenger) this.gone(this.passenger);
+    if (this.climbing) this.gone(this.climbing.person);
+    this.passenger = this.climbing = null;
     this.game.director.show();
   }
 
@@ -176,6 +217,7 @@ export class Jobs {
     const v = this.game.player.vehicle;
     if (v !== this.boarded && v?.kind === 'taxi' && !this.running && this.free()) notify(m.job_taxi_offer);
     this.boarded = v;
+    this.climb(dt);
     if (this.running) this.carry(dt, intent);
     else this.offer(intent);
   }
@@ -206,11 +248,10 @@ export class Jobs {
       this.drop();
       return;
     }
-    // the horn lets a fare go, and E at the counter calls off a delivery
-    const calledOff =
-      running.kind === 'fare'
-        ? intent.pressed.horn
-        : running.kind === 'food' && !v && intent.pressed.enter && this.near(JOB_STARTS.delivery);
+    const start = JOB_STARTS.delivery;
+    this.left ||= Math.hypot(player.position.x - start.x, player.position.z - start.z) > REACH * 3;
+    // the horn lets a fare go, and E back at the counter calls off a delivery
+    const calledOff = running.kind === 'fare' ? intent.pressed.horn : !v && intent.pressed.enter && this.mayCallOff();
     if (calledOff) {
       intent.pressed.enter = false;
       this.drop();
@@ -227,7 +268,7 @@ export class Jobs {
         : flat < 9 && Math.abs(p.y - stop.y) < 5 && (running.kind === 'food' || Math.abs(v?.speed ?? 0) < 1.5);
     if (there && running.job.status === 'active') {
       if (running.kind === 'fare' && running.job.at === 0) {
-        this.aboard();
+        this.board();
         // the meter starts when they get in
         this.running = { ...running, job: { ...running.job, elapsed: 0, crashes: 0 } };
       }

@@ -92,3 +92,40 @@ test('no job starts while the police hunt you', async ({ play }) => {
   });
   expect(await start(play, 'delivery')).toBeNull();
 });
+
+test('the key that took a delivery does not call it off, and getting on a vehicle wins', async ({ play }) => {
+  await ready(play);
+  await start(play, 'delivery');
+  const after = await play.page.evaluate(() => {
+    const { game } = window;
+    const at = game.jobs.starts.delivery;
+    const go = (x: number) => {
+      game.player.teleport(x, at.y + 0.2, at.z);
+      for (let i = 0; i < 20; i++) game.tick(1 / 30);
+    };
+    const press = () => {
+      const read = game.input.read.bind(game.input);
+      game.input.read = (riding) => {
+        const i = read(riding);
+        i.pressed.enter = true;
+        return i;
+      };
+      game.tick(1 / 30);
+      game.input.read = read;
+      return game.jobs.running?.kind ?? null;
+    };
+    const again = press();
+    go(at.x + 12);
+    go(at.x);
+    game.vehicleRegistry.spawn('scooter', at.x + 1.2, at.y + 0.2, at.z, 0, true);
+    game.tick(1 / 30);
+    const beside = press();
+    const riding = game.player.vehicle?.kind ?? null;
+    game.player.leave(() => false);
+    for (const v of game.vehicleRegistry.all.filter((c) => c.position.distanceTo(game.player.position) < 6))
+      game.vehicleRegistry.remove(v);
+    go(at.x);
+    return { again, beside, riding, last: press() };
+  });
+  expect(after).toEqual({ again: 'food', beside: 'food', riding: 'scooter', last: null });
+});

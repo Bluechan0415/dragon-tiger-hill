@@ -242,7 +242,7 @@
   "job_race_done": "Finished in {seconds} seconds. {cash}",
   "job_taxi_offer": "Sound the horn to pick up a fare",
   "job_taxi_wait": "A passenger is waiting at {place}. Stop beside them",
-  "job_taxi_ride": "\"{place}, please.\"",
+  "job_taxi_ride": "\"To {place}, please.\"",
   "job_done": "Job done",
   "job_paid": "You earned {cash}",
   "job_late": "Too late. The order is gone",
