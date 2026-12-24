@@ -171,7 +171,11 @@ export class Player {
     const was = this.grounded;
     this.grounded = this.kcc.computedGrounded() && this.velocity.y <= 0.5;
     this.air = this.grounded ? 0 : this.air + dt;
-    if (this.mode === 'glide' && Math.hypot(m.x, m.z) < Math.hypot(d.x, d.z) * 0.35) this.velocity.multiplyScalar(0.5);
+    // against a wall the umbrella stops going forward, and still comes down as fast as ever
+    if (this.mode === 'glide' && Math.hypot(m.x, m.z) < Math.hypot(d.x, d.z) * 0.35) {
+      this.velocity.x *= 0.5;
+      this.velocity.z *= 0.5;
+    }
     if (this.grounded && !was) {
       const soft = this.mode === 'glide';
       this.mode = 'foot';

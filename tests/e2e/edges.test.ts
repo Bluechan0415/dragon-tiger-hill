@@ -236,3 +236,47 @@ test('the trees on Lung Fu Shan are solid', async ({ play }) => {
   });
   expect(trunks).toBeGreaterThan(150);
 });
+
+test('the umbrella needs a long drop, and keeps coming down against a road closure', async ({ page, play }) => {
+  await begin(play);
+  const seen = await page.evaluate(() => {
+    const { game } = window;
+    const { player, input } = game;
+    game.traffic.update = () => undefined;
+    const read = input.read.bind(input);
+    let [press, forward] = [false, 0];
+    input.read = (riding) => {
+      const intent = read(riding);
+      intent.pressed.jump = press;
+      intent.y = -forward;
+      press = false;
+      return intent;
+    };
+    const run = (n: number) => {
+      for (let i = 0; i < n; i++) game.tick(1 / 30);
+    };
+    const jump = () => {
+      press = true;
+      run(1);
+    };
+    player.teleport(98, 55.4, -30, 0);
+    run(20);
+    jump();
+    run(8);
+    jump();
+    const opened = player.mode === 'glide';
+    player.teleport(458, 40, -308, Math.PI / 2);
+    game.rig.snap(player.position, Math.PI / 2);
+    run(10);
+    jump();
+    forward = 1;
+    run(60);
+    const from = player.position.y;
+    run(60);
+    return { opened, mode: player.mode, out: player.position.x, dropped: from - player.position.y };
+  });
+  expect(seen.opened).toBe(false);
+  expect(seen.mode).toBe('glide');
+  expect(seen.out).toBeGreaterThan(462);
+  expect(seen.dropped).toBeGreaterThan(2.5);
+});
