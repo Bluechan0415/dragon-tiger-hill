@@ -18,25 +18,31 @@ An open-world crime story on and around the University of Hong Kong. Kit Mak is 
 
 Open `Dragon Tiger Hill.html` in a current browser. The game is a single file and works offline. It uses WebGPU if the browser supports it, and WebGL 2 otherwise. Add `?webgl` to the address to force WebGL 2.
 
-|                                | Keyboard and mouse      | Gamepad                              |
-| ------------------------------ | ----------------------- | ------------------------------------ |
-| Move or steer                  | W A S D                 | Left stick                           |
-| Look                           | Mouse                   | Right stick                          |
-| Shoot                          | Left mouse button or J  | Right trigger, right bumper in a car |
-| Aim                            | Right mouse button or K | Left trigger                         |
-| Reload                         | R                       | B                                    |
-| Change gun                     | X                       | D-pad up                             |
-| Get in, get out, use           | E                       | Y                                    |
-| Jump, open umbrella, handbrake | Space                   | A                                    |
-| Sprint                         | Shift                   | Right bumper                         |
-| Kick                           | Q                       | X                                    |
-| Camera                         | C                       | Left bumper                          |
-| Get unstuck                    | T                       | Select                               |
-| Settings and pause             | Esc                     | Start                                |
-| Large map                      | M                       | D-pad left                           |
-| Show or hide the key guide     | G                       | D-pad down                           |
-| Next line of dialogue          | E, Enter or a click     | Y                                    |
-| Skip a scene                   | X                       | D-pad up                             |
+|                                       | Keyboard and mouse      | Gamepad                              |
+| ------------------------------------- | ----------------------- | ------------------------------------ |
+| Move or steer                         | W A S D                 | Left stick                           |
+| Look                                  | Mouse                   | Right stick                          |
+| Shoot                                 | Left mouse button or J  | Right trigger, right bumper in a car |
+| Aim                                   | Right mouse button or K | Left trigger                         |
+| Scope, with the sniper rifle          | Right mouse button or K | Left trigger                         |
+| Throw cash at the police              | V                       | Press right stick, on foot           |
+| Reload                                | R                       | B                                    |
+| Change gun                            | X                       | D-pad up                             |
+| Throw a grenade                       | B                       | D-pad right                          |
+| Get in, get out, use                  | E                       | Y                                    |
+| Take a delivery, start the time trial | E                       | Y                                    |
+| Pick up a fare, in a taxi             | H                       | Press right stick                    |
+| Jump, open umbrella, handbrake        | Space                   | A                                    |
+| Sprint                                | Shift                   | Right bumper                         |
+| Kick                                  | Q                       | X                                    |
+| Horn                                  | H                       | Press right stick, in a car          |
+| Camera                                | C                       | Left bumper                          |
+| Get unstuck                           | T                       | Select                               |
+| Settings and pause                    | Esc                     | Start                                |
+| Large map                             | M                       | D-pad left                           |
+| Show or hide the key guide            | G                       | D-pad down                           |
+| Next line of dialogue                 | E, Enter or a click     | Y                                    |
+| Skip a scene                          | X                       | D-pad up                             |
 
 On phones, you get on-screen controls. Start switches to full screen where the browser allows it, and the sights automatically settle on the gunman closest to the middle of the view. Walk over someone you have beaten to pick up their ammunition.
 
