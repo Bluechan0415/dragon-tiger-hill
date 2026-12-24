@@ -43,27 +43,25 @@ test('M opens a large map over the running game, and M or Escape puts it away', 
   await expect(map).toBeVisible();
   await expect(map.getByRole('listitem')).toHaveCount(8);
   expect(await audit(page)).toEqual([]);
-  // the world carries on, keys and all, and the mouse stays held
+  // the world carries on, keys and all, and the mouse is free for the close button
+  await expect.poll(() => page.evaluate(() => document.pointerLockElement === null)).toBe(true);
   const before = await at();
   await page.keyboard.down('KeyW');
   await play.run(1);
   await page.keyboard.up('KeyW');
   expect(await at()).not.toEqual(before);
   expect(await play.run(0.1)).toMatchObject({ phase: 'playing' });
-  expect(await page.evaluate(() => document.pointerLockElement !== null)).toBe(true);
-  await press('KeyM');
+  await map.getByRole('button', { name: '關閉' }).click();
   await expect(map).toBeHidden();
+  await expect.poll(() => page.evaluate(() => document.pointerLockElement !== null)).toBe(true);
   await press('KeyM');
   await press('Escape');
   await expect(map).toBeHidden();
   expect(await play.run(0.1)).toMatchObject({ phase: 'playing' });
-  // what the browser does with Esc while it holds the mouse
   await press('KeyM');
-  await page.evaluate(() => {
-    document.exitPointerLock();
-  });
+  await press('KeyM');
   await expect(map).toBeHidden();
-  expect(await play.run(0.1)).toMatchObject({ phase: 'playing' });
+  await expect.poll(() => page.evaluate(() => document.pointerLockElement !== null)).toBe(true);
   // nothing is left held down
   await play.run(1);
   const stopped = await at();

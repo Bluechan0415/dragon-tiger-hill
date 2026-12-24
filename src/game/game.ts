@@ -39,6 +39,7 @@ import {
   Stance,
   Vitals,
   Whereabouts,
+  Atlas,
   world as state,
 } from '../state/observable-traits';
 import { useStore } from '../state/settings';
@@ -322,9 +323,11 @@ export class Game {
     flow.subscribe(() => {
       game.holdMouse();
     });
+    state.onChange(Atlas, () => {
+      game.holdMouse();
+    });
     game.input.onLost = () => {
-      // the Esc that frees the mouse only puts the map away, unless the whole window was left
-      if (!closeAtlas() || !document.hasFocus()) flow.send({ type: 'PAUSE' });
+      flow.send({ type: 'PAUSE' });
     };
     progress(m.load_ready, 0.96);
     await breathe();
@@ -1161,7 +1164,8 @@ export class Game {
     notify(() => nameOf(car.model));
   }
   private holdMouse() {
-    if (flow.getSnapshot().value === 'playing' && !state.get(Counter)?.id) this.input.capture();
+    if (flow.getSnapshot().value === 'playing' && !state.get(Counter)?.id && !state.get(Atlas)?.open)
+      this.input.capture();
     else this.input.release();
   }
   /** Puts a stranded vehicle back on the nearest street. */
