@@ -266,7 +266,6 @@ export class Player {
       root.rotation.set(0, this.heading, 0);
       if (this.mode === 'glide') {
         this.person.play('hang', 1, 0.15);
-        this.canopy.position.copy(this.position).add(new Vector3(0, 2.02, 0));
         this.canopy.rotation.set(0.22, this.heading, 0, 'YXZ');
       } else if (this.busy <= 0) {
         if (photo) this.person.play('photo', 1, 0.12);
@@ -279,6 +278,14 @@ export class Player {
       }
     }
     if (photo) this.person.root.visible = false;
+    this.person.clasp(this.mode === 'glide');
     this.person.update(dt);
+    if (this.mode === 'glide') this.carry();
+  }
+  /** Puts the handle of the umbrella into whichever hand is raised. */
+  private carry() {
+    const [left, right] = (['L', 'R'] as const).map((side) => this.person.grasp(side, new Vector3()));
+    const handle = new Vector3(0, -0.06, 0).applyQuaternion(this.canopy.quaternion);
+    this.canopy.position.copy(left.y > right.y ? left : right).sub(handle);
   }
 }

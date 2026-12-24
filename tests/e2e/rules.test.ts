@@ -227,3 +227,40 @@ test('the high tier runs, and nobody has a pale or jagged outline', async ({ pag
   expect(people.length).toBeGreaterThan(10);
   for (const p of people) expect(p).toEqual({ smooth: true, shine: 0.3 });
 });
+
+test('the hand that holds up the umbrella is on its pole', async ({ play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  const apart = await play.page.evaluate(() => {
+    const { game } = window;
+    const { player, input } = game;
+    const read = input.read.bind(input);
+    let press = false;
+    input.read = (riding) => {
+      const intent = read(riding);
+      intent.pressed.jump = press;
+      press = false;
+      return intent;
+    };
+    const run = (n: number) => {
+      for (let i = 0; i < n; i++) game.tick(1 / 30);
+    };
+    player.teleport(98, 100, -30, 0);
+    run(10);
+    press = true;
+    run(30);
+    const [, canopy] = player.group.children;
+    player.group.updateMatrixWorld(true);
+    // the pole runs from the handle at its foot to the ribs, a metre above
+    const foot = canopy.localToWorld(canopy.position.clone().set(0, -0.16, 0));
+    const along = canopy.localToWorld(canopy.position.clone().set(0, 1.07, 0)).sub(foot);
+    const fists = (['L', 'R'] as const).map((side) => {
+      const fist = player.person.grasp(side, canopy.position.clone());
+      const share = Math.min(1, Math.max(0, fist.clone().sub(foot).dot(along) / along.lengthSq()));
+      return fist.distanceTo(along.clone().multiplyScalar(share).add(foot));
+    });
+    return Math.min(...fists);
+  });
+  expect(apart).toBeLessThan(0.04);
+});

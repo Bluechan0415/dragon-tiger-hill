@@ -351,6 +351,19 @@ export class Person {
   private gun: Mesh | null = null;
   private held: Firearm | null = null;
 
+  private clasping = false;
+  /** Closes both hands on something that is not a gun, or opens them. */
+  clasp(on: boolean) {
+    if (this.clasping === on) return;
+    this.clasping = on;
+    this.shape();
+  }
+  /** Where the middle of a closed fist is, in world space. */
+  grasp(side: Side, out: Vector3): Vector3 {
+    const { hand } = this.arms[side];
+    hand.updateWorldMatrix(true, false);
+    return out.copy(FIST[side]).applyMatrix4(hand.matrixWorld);
+  }
   /** Puts a gun in the right hand, or empties it. */
   hold(held: Firearm | null, material: Material) {
     if (this.held === held) return;
@@ -436,7 +449,7 @@ export class Person {
   private near = true;
   private shape() {
     const { geometry, far, rest } = this.flyweight;
-    this.mesh.geometry = this.near ? (this.held ? clenched(geometry, rest) : geometry) : far;
+    this.mesh.geometry = this.near ? (this.held || this.clasping ? clenched(geometry, rest) : geometry) : far;
   }
   /** Picks how much detail to draw, given the distance to the camera in metres. Anyone who can shoot stays in sight. */
   seen(from: number, share: number, armed: boolean) {
