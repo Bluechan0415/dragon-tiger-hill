@@ -11,6 +11,7 @@ import { isTouch } from './fullscreen';
 const label = (o: Offer) => {
   if (o.kind === 'heal') return m.counter_heal();
   const what = { gun: gunName(o.gun), count: o.count };
+  if (o.gun === 'grenade') return `${what.gun} × ${what.count}`;
   return o.kind === 'gun' ? m.counter_gun(what) : m.counter_rounds(what);
 };
 

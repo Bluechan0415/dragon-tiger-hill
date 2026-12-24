@@ -86,7 +86,7 @@ export class Explosives {
     );
     this.globes = new InstancedMesh(
       new IcosahedronGeometry(1, 2),
-      Object.assign(additive(), { colorNode: vec3(2.6, 1.2, 0.3), opacityNode: float(0.7) }),
+      Object.assign(additive(), { colorNode: vec3(1.5, 0.5, 0.07), opacityNode: float(0.55) }),
       BALLS,
     );
     for (let i = 0; i < BALLS; i++) this.globes.setColorAt(i, new Color());
@@ -182,7 +182,7 @@ export class Explosives {
         const a = t * 2.4;
         const r = patch.radius * Math.sqrt((t + 0.5) / TONGUES) * 0.8;
         this.p.set(patch.p.x + Math.cos(a) * r, patch.p.y, patch.p.z + Math.sin(a) * r);
-        this.tongue(n++, this.p, (0.6 + (t % 3) * 0.35) * size, facing);
+        this.tongue(n++, this.p, (1.1 + (t % 3) * 0.6) * size, facing);
       }
       if (Math.random() < dt * 4)
         this.effects.puff(this.p.copy(patch.p).setY(patch.p.y + 1.4), 1.6 + patch.radius * 0.4);
