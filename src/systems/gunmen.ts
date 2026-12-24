@@ -71,12 +71,14 @@ export class Gunmen {
     for (let i = 0; i < count; i++) {
       const lead = boss && i === 0;
       const look = this.looks.get(lead ? 'sung' : THUGS[i % THUGS.length]);
-      const spot = this.nav.wander(at, radius);
+      const spot = this.nav.wander(at, radius) ?? this.nav.rescue(at);
       const agent = look && spot ? this.nav.enter(spot, 3.4, 0.36) : null;
       if (!look || !agent) continue;
       const person = new Person(lead ? look : (this.looks.get(`${THUGS[i % THUGS.length]}-crew`) ?? look));
       const gun = lead ? 'rifle' : armed[i % armed.length];
       person.hold(this.guns.get(gun) ?? null, this.material);
+      const { x, y, z } = agent.position();
+      person.root.position.set(x, y, z);
       this.scene.add(person.root);
       const health = lead ? 420 : 100;
       this.list.push({

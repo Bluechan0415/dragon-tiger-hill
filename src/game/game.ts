@@ -256,7 +256,6 @@ export class Game {
     for (const [index, p] of TIGERS.entries()) {
       const mesh = tigerMesh(body);
       mesh.position.set(...p);
-      mesh.visible = !useStore.getState().save.tigers.includes(index);
       this.scene.add(mesh);
       this.tigers.push({ mesh, index });
     }
@@ -307,14 +306,16 @@ export class Game {
   async begin() {
     await this.sound.start();
     const { settings, save } = useStore.getState();
+    // a double click asks twice
+    if (phase() !== 'title') return;
     this.sound.levels(settings.music, settings.effects);
     state.set(Vitals, { health: 100, arrest: 0, cash: save.cash });
     this.combat.arms = UNARMED;
     for (const gun of save.guns) this.combat.give(gun, GUNS[gun].magazine * 4);
+    for (const t of this.tigers) t.mesh.visible = !save.tigers.includes(t.index);
     const start = Math.min(save.chapter, 5);
     if (start >= 1 && start < 5) {
-      const at =
-        start === 2 ? { x: -12, y: 12.3, z: -201 } : start === 4 ? { x: -10, y: 3.6, z: -322 } : SPOTS.forecourt;
+      const at = this.director.doorstep(start);
       this.player.teleport(at.x, at.y, at.z, 0);
     }
     this.rig.snap(this.player.position, this.player.heading);
@@ -811,6 +812,8 @@ export class Game {
 
   private interact(intent: Intent) {
     const { player, director } = this;
+    // on the way somewhere already, perhaps back to a checkpoint
+    if (this.afterFade) return;
     const p = player.position;
     let prompt = blank;
     if (player.vehicle) {

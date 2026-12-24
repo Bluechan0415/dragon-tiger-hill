@@ -76,7 +76,8 @@ export class Director {
   private spoken = -1;
   /** The step whose crew is already in place. */
   private posted = -1;
-  private finale: string | null = null;
+  /** Whether the ending is due once the last scene is over. */
+  private finale = false;
   /** Where a failed attempt starts again. */
   private checkpoint = { step: 0, x: 0, y: 0, z: 0 };
 
@@ -86,9 +87,7 @@ export class Director {
     flow.subscribe((snap) => {
       if (snap.value === 'playing' && this.queue.length) this.nextScene();
       else if (snap.value === 'playing' && this.finale) {
-        const ending = this.finale;
-        this.finale = null;
-        useStore.getState().record({ ending: ending === 'harbour' ? 'harbour' : 'court' });
+        this.finale = false;
         flow.send({ type: 'ENDING' });
       } else if (snap.value === 'playing' && this.step?.kind === 'choose') flow.send({ type: 'CHOOSE' });
     });
@@ -190,11 +189,7 @@ export class Director {
     }
     if (step.kind === 'cool') this.s.heat(44);
     if (step.gives) this.s.arm(step.gives);
-    if (step.kind === 'clear' && this.posted !== this.run.step) {
-      this.posted = this.run.step;
-      this.s.gunmen.clear();
-      this.s.gunmen.post(TARGETS[step.at], step.count, step.radius, step.armed, step.boss === true);
-    }
+    if (step.kind === 'clear') this.crew(step);
     if (this.mission.id === 'm5' && step.kind === 'reach') this.s.heat(62);
     if (this.mission.id === 'm5' && step.kind === 'clear' && step.boss) {
       this.s.heat(0);
@@ -213,6 +208,14 @@ export class Director {
     this.show();
   }
 
+  /** Puts the crew of a step in place, once. If there is no room for all of them it is tried again on the next frame. */
+  private crew(step: Extract<Step, { kind: 'clear' }>) {
+    if (!this.run || this.posted === this.run.step) return;
+    const { gunmen } = this.s;
+    gunmen.clear();
+    gunmen.post(TARGETS[step.at], step.count, step.radius, step.armed, step.boss === true);
+    if (gunmen.standing.length === step.count) this.posted = this.run.step;
+  }
   private show() {
     const step = this.step;
     if (!step || !this.run || !this.mission) return;
@@ -246,11 +249,16 @@ export class Director {
     if (!mission || !run) return;
     const store = useStore.getState();
     const chapter = MISSIONS.indexOf(mission) + 1;
-    store.record({ chapter: Math.max(store.save.chapter, chapter), cash: store.save.cash + mission.reward });
+    store.record({
+      chapter: Math.max(store.save.chapter, chapter),
+      cash: store.save.cash + mission.reward,
+      // saved with the chapter, so that closing the page during the last scene does not lose it
+      ...(run.choice && { ending: run.choice === 'harbour' ? 'harbour' : 'court' }),
+    });
     notify(m.mission_passed, () => m.mission_reward({ title: mission.title(), cash: money(mission.reward) }), 'good');
     this.quarry = null;
     if (run.choice) {
-      this.finale = run.choice;
+      this.finale = true;
       this.say(run.choice);
     } else if (mission.outro) this.say(mission.outro);
     this.start(chapter);
@@ -331,6 +339,7 @@ export class Director {
       )
         this.signal({ type: 'fail', reason: 'early' });
     } else if (step.kind === 'clear') {
+      this.crew(step);
       const { standing } = this.s.gunmen;
       this.target = this.nearest(standing, p) ?? TARGETS[step.at];
       // the crew only counts as beaten once it has had the chance to arrive
