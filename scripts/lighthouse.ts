@@ -38,7 +38,7 @@ const scoreOf = (id: string) => {
     .map(({ id: audit, weight }) => ({ weight, score: result.lhr.audits[audit].score }))
     .filter((a) => a.weight > 0 && a.score !== null);
   const total = ran.reduce((sum, a) => sum + a.weight, 0);
-  return total ? ran.reduce((sum, a) => sum + a.weight * (a.score ?? 0), 0) / total : 1;
+  return total ? ran.reduce((sum, a) => sum + a.weight * (a.score ?? 0), 0) / total : 0;
 };
 let failed = false;
 for (const [id, { auditRefs }] of Object.entries(result.lhr.categories)) {

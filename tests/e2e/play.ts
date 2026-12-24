@@ -5,7 +5,7 @@ export class Play {
   constructor(readonly page: Page) {}
 
   async open(query = '?webgl&e2e') {
-    await this.page.goto(`/${query}`);
+    await this.page.goto(`./${query}`);
     await this.page.waitForFunction(() => 'game' in window, null, { timeout: 120_000 });
   }
   /** Advances the simulation without drawing. */

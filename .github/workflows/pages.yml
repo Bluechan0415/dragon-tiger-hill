@@ -9,22 +9,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+  ci:
+    name: CI
     permissions: { contents: read }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - uses: ./.github/actions/setup
-      - run: bun run build:web
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with: { path: dist-web }
+    uses: ./.github/workflows/ci.yml
 
   deploy:
     name: Deploy
-    needs: build
+    needs: ci
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

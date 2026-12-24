@@ -65,7 +65,7 @@ Cloudflare refuses any file over 25 MiB, so it cannot host the single file.
 
 - **Cloudflare Workers:** build command `bun run build:web`, deploy command `npx wrangler deploy`. `wrangler.jsonc` holds the rest. On Cloudflare's machines `bun run build` also makes `dist-web/`.
 - **Cloudflare Pages:** build command `bun run build:web`, output directory `dist-web`, no deploy command.
-- **GitHub Pages:** set Settings > Pages > Source to "GitHub Actions". `.github/workflows/pages.yml` then publishes every push to `main`.
+- **GitHub Pages:** set Settings > Pages > Source to "GitHub Actions". `.github/workflows/pages.yml` then runs every check on each push to `main`, and publishes it if they pass.
 
 ## Licence
 

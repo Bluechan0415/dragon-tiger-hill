@@ -15,6 +15,11 @@ const launchOptions = {
     '--autoplay-policy=no-user-gesture-required',
   ],
 };
+/** `SITE=web` tests the build that web hosts get: many files, below a folder of the address, as on GitHub Pages. */
+const web = process.env['SITE'] === 'web';
+const url = `http://localhost:4173/${web ? 'dragon-tiger-hill/' : ''}`;
+const command = `bun run preview${web ? ' --outDir dist-web --base /dragon-tiger-hill/' : ''}`;
+
 export default defineConfig({
   testDir: 'tests/e2e',
   outputDir: 'reports/e2e',
@@ -22,8 +27,8 @@ export default defineConfig({
   workers: 1,
   forbidOnly: true,
   reporter: [['list'], ['html', { outputFolder: 'reports/e2e-html', open: 'never' }]],
-  use: { baseURL: 'http://localhost:4173', launchOptions, trace: 'retain-on-failure' },
-  webServer: { command: 'bun run preview', url: 'http://localhost:4173', reuseExistingServer: true },
+  use: { baseURL: url, launchOptions, trace: 'retain-on-failure' },
+  webServer: { command, url, reuseExistingServer: true },
   projects: [
     {
       name: 'desktop',

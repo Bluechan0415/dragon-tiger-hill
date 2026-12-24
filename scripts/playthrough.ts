@@ -288,4 +288,4 @@ await contactSheet(`${values.out}.jpg`, shots, [640, 360], 3);
 const odd = [...new Set(game.complaints)].filter((c) => !/GPU stall|AudioContext|willReadFrequently/u.test(c));
 for (const c of odd) say(`console: ${c}`);
 await game.close();
-if (finished.includes(false)) process.exitCode = 1;
+if (finished.includes(false) || odd.length) process.exitCode = 1;

@@ -43,4 +43,5 @@ process.stdout.write(
     `${report.lost} off the walkable ground, ${report.pacing} pacing on the spot, ${report.ms.toFixed(2)} ms a tick\n`,
 );
 await game.close();
-if (report.jumps + report.lost + report.pacing > 0) process.exitCode = 1;
+if (report.people < 10) process.stdout.write('too few people to judge\n');
+if (report.people < 10 || report.jumps + report.lost + report.pacing > 0) process.exitCode = 1;

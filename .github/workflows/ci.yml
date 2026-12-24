@@ -1,6 +1,5 @@
 name: CI
 on:
-  push: { branches: [main] }
   pull_request:
   workflow_call:
 permissions: {}
@@ -103,6 +102,23 @@ jobs:
         if: always()
         with: { name: world-report, path: reports, if-no-files-found: ignore }
 
+  web:
+    name: Build for web hosts
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup
+        with: { browser: 'true' }
+      - run: bun run build:web
+      - run: bunx playwright test -g "chapter one"
+        env: { SITE: web }
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with: { path: dist-web }
+
   lighthouse:
     name: Lighthouse
     needs: build
@@ -124,7 +140,7 @@ jobs:
   passed:
     name: All checks passed
     if: always()
-    needs: [check, workflows, mutation, build, browser, world, lighthouse]
+    needs: [check, workflows, mutation, build, browser, world, web, lighthouse]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}
