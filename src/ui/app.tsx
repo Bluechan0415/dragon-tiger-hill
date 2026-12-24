@@ -50,6 +50,9 @@ function Crash({ error }: FallbackProps) {
 }
 
 export function App({ starting }: { readonly starting: Promise<Game> }) {
+  // the graphics chip can go while the game still loads, and then there is no game to wait for
+  const lost = useSelector(flow, (s) => s.value === 'lost');
+  if (lost) return <Lost />;
   return (
     <ErrorBoundary FallbackComponent={Crash}>
       <Suspense fallback={<Loading />}>

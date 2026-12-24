@@ -39,8 +39,6 @@ export class Graphics {
   private pipeline: RenderPipeline | null = null;
   private direct: (() => void) | null = null;
   private load = FRESH;
-  /** Fires once when the graphics chip drops the game, as phones do when memory runs short. Nothing can be drawn after it. */
-  onLost: () => void = () => undefined;
   private window = { frames: 0, seconds: 0, worst: 0, busy: 0 };
   /** What the player is getting, measured afresh about once a second. */
   readonly pace = { fps: 0, ms: 0, worst: 0 };
@@ -50,7 +48,8 @@ export class Graphics {
     private readonly quality: Quality,
   ) {}
 
-  static async create(stage: HTMLElement, quality: Quality, forceWebGL: boolean) {
+  /** `onLost` fires once when the graphics chip drops the game, as phones do when memory runs short. Nothing can be drawn after it. */
+  static async create(stage: HTMLElement, quality: Quality, forceWebGL: boolean, onLost: () => void) {
     const renderer = new WebGPURenderer({
       // the desktop chain has its own samples, and only copies the finished picture to the canvas
       antialias: quality.lite && quality.msaa > 0,
@@ -68,13 +67,12 @@ export class Graphics {
     renderer.domElement.setAttribute('role', 'img');
     renderer.domElement.setAttribute('aria-label', 'Game view: Dragon Tiger Hill');
     stage.append(renderer.domElement);
-    const g = new Graphics(renderer, quality);
     const lost = renderer.onDeviceLost.bind(renderer);
     renderer.onDeviceLost = (info) => {
       lost(info);
-      g.onLost();
+      onLost();
     };
-    return g;
+    return new Graphics(renderer, quality);
   }
 
   /** Which graphics API actually ended up in use. */

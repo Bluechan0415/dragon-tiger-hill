@@ -185,7 +185,9 @@ export class Game {
       ),
     );
     const q: Quality = TIERS[tier === 'auto' ? detectTier() : tier];
-    const gfx = await Graphics.create(stage, q, forceWebGL);
+    const gfx = await Graphics.create(stage, q, forceWebGL, () => {
+      flow.send({ type: 'LOST' });
+    });
     const scene = new Scene();
     const w = await buildWorld(scene, gfx, q, progress);
     syncTargets();
@@ -252,9 +254,6 @@ export class Game {
       if (value === 'playing') game.input.capture();
       else game.input.release();
     });
-    gfx.onLost = () => {
-      flow.send({ type: 'LOST' });
-    };
     game.input.onLost = () => {
       flow.send({ type: 'PAUSE' });
     };

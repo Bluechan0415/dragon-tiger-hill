@@ -162,6 +162,21 @@ test('a lost graphics chip is explained instead of leaving an empty screen', asy
   await expect(page.getByRole('button', { name: '開始' })).toBeVisible({ timeout: 60_000 });
 });
 
+test('a graphics chip lost while the game still loads is explained too', async ({ page, play }) => {
+  play.faults = [expect.stringContaining('Device Lost')];
+  await page.addInitScript(() => {
+    // the canvas joins the page as soon as the graphics are ready, long before the game is
+    new MutationObserver((_, watch) => {
+      const canvas = document.querySelector('canvas[role=img]');
+      if (!(canvas instanceof HTMLCanvasElement)) return;
+      watch.disconnect();
+      canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto('./?webgl&e2e');
+  await expect(page.getByRole('alert')).toContainText('畫面斷咗', { timeout: 60_000 });
+});
+
 test('the problem report is copied, stays small, and remembers the visit before', async ({ page, play }) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   const copy = async () => {
@@ -197,6 +212,8 @@ test('the problem report is copied, stays small, and remembers the visit before'
 test('the problem report can be copied by hand where the browser refuses', async ({ page, play }) => {
   await page.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, 'clipboard', { get: () => undefined });
+    // as on an iPhone before iOS 16.4
+    Object.defineProperty(Screen.prototype, 'orientation', { get: () => undefined });
   });
   await play.open();
   await page.getByRole('button', { name: '設定' }).click();
@@ -205,5 +222,3 @@ test('the problem report can be copied by hand where the browser refuses', async
   await expect(box).toBeFocused();
   await expect(box).toHaveValue(/^Dragon Tiger Hill \d/u);
 });
-    // as on an iPhone before iOS 16.4
-    Object.defineProperty(Screen.prototype, 'orientation', { get: () => undefined });
