@@ -7,9 +7,9 @@ import { onRoad } from '../actors/vehicles/road-network';
 import { context2d } from '../core/rendering/canvas';
 import type { Game } from '../game/game';
 import { JOB_STARTS } from '../game/jobs';
-import { TIGERS } from '../game/story';
+import { TARGETS, TIGERS } from '../game/story';
 import { m, nameOf } from '../i18n';
-import { openAt } from '../logic/shops';
+import { clearOfMarks, openAt } from '../logic/shops';
 import { Atlas, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
 import { BUSINESSES } from '../systems/economy/businesses';
@@ -188,6 +188,8 @@ function letter(
   dense: boolean,
   marks: readonly { x: number; z: number }[],
   shops: readonly { x: number; z: number; name: string; zh: string }[],
+  /** The part of the district on show, which no shop name may hang out of. */
+  view: typeof BOUNDS,
 ) {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
@@ -196,14 +198,20 @@ function letter(
   g.lineWidth = 3 / k;
   const taken: Box[] = marks.map(({ x, z }) => ({ x, z, w: 16 / k, h: 16 / k }));
   const edges = { minX: BOUNDS.minX, maxX: BOUNDS.maxX, minZ: BOUNDS.minZ, maxZ: BOUNDS.maxZ };
-  const write = (text: string, size: number, spots: readonly { x: number; z: number; turn: number }[]) => {
+  /** `gap` is the room a name keeps on either side, in CSS pixels. */
+  const write = (
+    text: string,
+    size: number,
+    spots: readonly { x: number; z: number; turn: number }[],
+    { within = edges, gap = 0 } = {},
+  ) => {
     g.font = `700 ${size / k}px "Barlow Semi Condensed", "Chiron Hei HK"`;
-    const [long, tall] = [g.measureText(text).width, size / k];
+    const [long, tall] = [g.measureText(text).width + (gap * 2) / k, (size + gap) / k];
     const boxes = spots.map(({ x, z, turn }) => {
       const [cos, sin] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))];
       return { x, z, turn, w: long * cos + tall * sin, h: long * sin + tall * cos };
     });
-    const free = freeSpot(boxes, taken, edges);
+    const free = freeSpot(boxes, taken, within);
     if (!free) return;
     g.save();
     g.translate(free.x, free.z);
@@ -237,8 +245,9 @@ function letter(
   for (const s of shops)
     write(
       nameOf(s),
-      9,
-      [0, -1.1, 1.1].map((lines) => ({ x: s.x, z: s.z + (lines * 9) / k, turn: 0 })),
+      12,
+      [0, -1.2, 1.2].map((lines) => ({ x: s.x, z: s.z + (lines * 12) / k, turn: 0 })),
+      { within: view, gap: 3 },
     );
 }
 const CENTRE = { x: (BOUNDS.minX + BOUNDS.maxX) / 2, z: (BOUNDS.minZ + BOUNDS.maxZ) / 2 };
@@ -259,7 +268,16 @@ const wholeMap = (game: Game, zoomed: boolean) => (el: HTMLCanvasElement) => {
     drawMap(g, game, el, { zoom, turn: 0, centre, px: 1 / shown }, () => {
       // sizes are in CSS pixels, so names stay readable however small the map is shown
       const { target } = game.director;
-      const marks = [...BUSINESSES, ...Object.values(JOB_STARTS), game.player.position, ...(target ? [target] : [])];
+      const cafe = TARGETS['cafe'];
+      const fixed = [...BUSINESSES, ...Object.values(JOB_STARTS), cafe];
+      // the markers that move: the gang, the police and the next objective
+      const moving = [
+        ...game.gunmen.standing.map((s) => s.person.root.position),
+        ...game.police.units.map((u) => u.car.position),
+        ...game.police.guards.filter((s) => s.dead < 0).map((s) => s.person.root.position),
+        ...(target ? [target] : []),
+      ];
+      const marks = [...fixed, ...moving, game.player.position];
       const k = (el.width * shown) / zoom;
       const tall = (zoom * el.height) / el.width;
       const near =
@@ -269,9 +287,16 @@ const wholeMap = (game: Game, zoomed: boolean) => (el: HTMLCanvasElement) => {
               (s) =>
                 Math.abs(s.x - centre.x) < zoom / 2 &&
                 Math.abs(s.z - centre.z) < tall / 2 &&
-                openAt(s.opens, s.duration, game.world.sky.minutes),
+                openAt(s.opens, s.duration, game.world.sky.minutes) &&
+                clearOfMarks(s, fixed, moving, k),
             );
-      letter(g, k, el.width * shown > 600 || zoomed, marks, near);
+      const view = {
+        minX: centre.x - zoom / 2,
+        maxX: centre.x + zoom / 2,
+        minZ: centre.z - tall / 2,
+        maxZ: centre.z + tall / 2,
+      };
+      letter(g, k, el.width * shown > 600 || zoomed, marks, near, view);
     });
   };
   let last: { x: number; y: number } | null = null;

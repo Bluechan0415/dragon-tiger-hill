@@ -4,7 +4,16 @@ import licences from '../../references/research/shops/licences.json';
 import source from '../../references/research/shops/shops.json';
 import { GeometryBuilder, type Style, type V3, type V4 } from '../../src/core/geometry/geometry-builder';
 import { COURSES, TARGETS } from '../../src/game/story';
-import { along, clearOfStory, displayFor, matchFronts, openAt, SHUTTER, SPECIALS } from '../../src/logic/shops';
+import {
+  along,
+  clearOfMarks,
+  clearOfStory,
+  displayFor,
+  matchFronts,
+  openAt,
+  SHUTTER,
+  SPECIALS,
+} from '../../src/logic/shops';
 import { buildCity } from '../../src/world/buildings/city';
 import { bays } from '../../src/world/buildings/shopfronts';
 import { HORIZONTAL, NEIGHBOURS, VERTICAL, signUV, TENANTS, verticalIndex } from '../../src/world/buildings/signs';
@@ -176,4 +185,10 @@ it('knows the hours of a shop across midnight', () => {
   // opens at 22:00 for eight hours
   expect([21, 22, 3, 6].map((h) => openAt(88, 32, h * 60))).toEqual([false, true, true, false]);
   expect(openAt(0, 96, 1500)).toBe(true);
+});
+it('names no real shop beside crime or an invented business', () => {
+  const till = [{ x: 0, z: 0 }];
+  expect([10, 24, 25, 60].map((x) => clearOfMarks({ x, z: 0 }, till, [], 2))).toEqual([false, false, true, true]);
+  // a gang marker is judged on the screen, so zooming out keeps names further from it
+  expect([1, 3].map((scale) => clearOfMarks({ x: 30, z: 0 }, [], till, scale))).toEqual([false, true]);
 });

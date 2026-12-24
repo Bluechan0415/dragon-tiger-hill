@@ -116,6 +116,16 @@ export function displayFor(category: string, name = '', variant = 0) {
 export const openAt = (opens: number, duration: number, minutes: number) =>
   duration >= 96 || (((Math.floor(minutes / 15) - opens) % 96) + 96) % 96 < duration;
 
+/** Metres a real shop's name keeps from a till to rob, a gun dealer, a clinic or the start of a job. */
+const APART = 25;
+/** CSS pixels it keeps from a marker that moves about, such as one of a gang. */
+const APART_ON_SCREEN = 60;
+type At = Readonly<{ x: number; z: number }>;
+/** Whether a real shop may be named: never right beside crime or an invented business. `scale` is CSS pixels a metre. */
+export const clearOfMarks = (shop: At, fixed: readonly At[], moving: readonly At[], scale: number) =>
+  fixed.every((m) => Math.hypot(m.x - shop.x, m.z - shop.z) >= APART) &&
+  moving.every((m) => Math.hypot(m.x - shop.x, m.z - shop.z) * scale >= APART_ON_SCREEN);
+
 type Zone = readonly [x: number, z: number, radius: number];
 const RING = 18;
 /**
