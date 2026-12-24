@@ -155,6 +155,7 @@ const drive = (page: Page, who: 'walker' | 'officer' | 'gunman', speed: number) 
       if (kind === 'gunman') gunmen.post({ x: 98, y: 55, z: -36 }, 1, 2, ['pistol'], false);
       const [person] = { walker: crowd.walks, officer: police.guards, gunman: gunmen.standing }[kind];
       const { root } = person.person;
+      const dead = () => 'dead' in person && person.dead >= 0;
       const car = vehicleRegistry.spawn('sedan', 86, 55.3, -37, Math.PI / 2, true);
       player.board(car);
       person.agent.teleport({ x: 100, y: 55, z: -37 });
@@ -164,10 +165,10 @@ const drive = (page: Page, who: 'walker' | 'officer' | 'gunman', speed: number) 
       while (car.position.x < 110 && !down) {
         // straight at them until the last moment, then it is up to them
         const { x } = car.body.translation();
-        if (x < root.position.x - 7) car.body.setTranslation({ x, y: 55.3, z: root.position.z }, true);
+        if (x < root.position.x - 4) car.body.setTranslation({ x, y: 55.3, z: root.position.z }, true);
         car.body.setLinvel({ x: fast, y: 0, z: 0 }, true);
         lab.run(1);
-        down = kind === 'gunman' ? person.down >= 0 : person.down > 0;
+        down = kind === 'gunman' ? person.down >= 0 : person.down > 0 || dead();
         if (Math.abs(root.position.x - car.position.x) < 2.1 && Math.abs(root.position.z - car.position.z) < 0.7)
           inside += 1;
       }
@@ -185,18 +186,26 @@ const drive = (page: Page, who: 'walker' | 'officer' | 'gunman', speed: number) 
         up = person.down <= 0;
       }
       lab.run(120);
-      return { down, up, inside, lost, heat: hot - heat, ran: lay.distanceTo(root.position) };
+      return { down, up, dead: dead(), inside, lost, heat: hot - heat, ran: lay.distanceTo(root.position) };
     },
     [who, speed] as const,
   );
 
-test('a car at speed knocks a pedestrian over, who gets up and runs', async ({ page, play }) => {
+test('a car below a deadly speed knocks a pedestrian over, who gets up and runs', async ({ page, play }) => {
   await forecourt(page, play);
-  const seen = await drive(page, 'walker', 13);
+  const seen = await drive(page, 'walker', 8);
   expect(seen).toMatchObject({ down: true, up: true });
   expect(seen.ran).toBeGreaterThan(4);
   expect(seen.lost).toBeGreaterThan(1);
   expect(seen.heat).toBeGreaterThanOrEqual(8);
+});
+
+test('a car at speed kills a pedestrian, who stays down', async ({ page, play }) => {
+  await forecourt(page, play);
+  const seen = await drive(page, 'walker', 13);
+  expect(seen.dead).toBe(true);
+  expect(seen.lost).toBeGreaterThan(1);
+  expect(seen.heat).toBeGreaterThan(8);
 });
 
 test('a car at walking pace pushes people aside and hurts nobody', async ({ page, play }) => {
@@ -208,7 +217,7 @@ test('a car at walking pace pushes people aside and hurts nobody', async ({ page
 
 test('an officer is knocked over and gets up again', async ({ page, play }) => {
   await forecourt(page, play);
-  const seen = await drive(page, 'officer', 12);
+  const seen = await drive(page, 'officer', 8);
   expect(seen).toMatchObject({ down: true, up: true });
   expect(seen.lost).toBeGreaterThan(1);
   expect(seen.heat).toBeGreaterThan(8);
