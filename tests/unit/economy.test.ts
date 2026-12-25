@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { GUNS, take, UNARMED } from '../../src/logic/arms';
-import { expected, HEAL, offers, takings } from '../../src/logic/economy';
+import { expected, HEAL, offers, purse, takings } from '../../src/logic/economy';
 import { CRIMES, signalFor } from '../../src/logic/heat';
 
 const arms = take(UNARMED, 'pistol', 12);
@@ -76,5 +76,11 @@ describe('robberies', () => {
         expect(Math.abs(takings(haul, level, a, b) - usual)).toBeLessThanOrEqual(usual / 3 + 5);
       }),
     );
+  });
+});
+
+describe('a pedestrian', () => {
+  it('has $5 to $30 on them, in fives', () => {
+    expect([purse(0), purse(0.5), purse(0.999)]).toEqual([5, 20, 30]);
   });
 });

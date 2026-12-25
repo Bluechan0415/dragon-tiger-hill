@@ -19,6 +19,7 @@ import { blank, gunName, m, money, nameOf } from '../i18n';
 import { dry, type Gun, GUNS, KICK, ORDER, rounds, steady, UNARMED } from '../logic/arms';
 import { asking } from '../logic/bribe';
 import { DEADLY, meet } from '../logic/collision';
+import { purse } from '../logic/economy';
 import { clearance } from '../logic/footprint';
 import { arrest, cool, type Crime, eased, forceFor, GRAB, heatLevel, offend, stormFor } from '../logic/heat';
 import { clamp, damp } from '../logic/math';
@@ -382,6 +383,7 @@ export class Game {
       if (dead >= 0) this.combat.bled(person);
     };
     this.crowd.onKill = (w) => {
+      w.purse = true;
       this.crime('murder');
       this.thump();
       this.maim(w.person, this.player.vehicle);
@@ -932,6 +934,7 @@ export class Game {
       notify(m.ammo_out, left ? m.ammo_loot : this.gunmen.standing.length ? m.ammo_kick : m.ammo_later, 'bad');
     this.spent = out;
     this.frisk();
+    this.rob();
     if (this.director.step?.kind !== 'clear') return;
     if (out && left) this.effects.hover(left.person.root.position, 0.9);
     else this.effects.mark(null, 0);
@@ -946,6 +949,18 @@ export class Game {
       this.audio.cue('rack', 0.7);
       notify(() => m.picked_rounds({ count: GUNS.pistol.magazine }), blank, 'good');
       this.keepGuns();
+    }
+  }
+  /** Bystanders you have killed only have a little cash. */
+  private rob() {
+    if (this.player.vehicle) return;
+    for (const w of this.crowd.walks) {
+      if (!w.purse || w.dead < 0.6 || w.person.root.position.distanceTo(this.player.position) > 1.9) continue;
+      w.purse = false;
+      const cash = purse(Math.random());
+      const { save, record } = useStore.getState();
+      record({ cash: save.cash + cash });
+      notify(() => m.picked_cash({ sum: money(cash) }), blank, 'good');
     }
   }
   private readonly frisked = new WeakSet<object>();

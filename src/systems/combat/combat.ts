@@ -341,6 +341,7 @@ export class Combat {
     if (met.kind === 'bystander') {
       const killed = this.f.crowd.wound(met.who, pain);
       if (killed) {
+        met.who.purse = true;
         this.sight.down = 0.6;
         tear(met.who.person);
       }
@@ -402,7 +403,11 @@ export class Combat {
       this.f.struck(v, pain * 0.2);
     }
     for (const g of police.guards) if (caught(g.person, (n) => police.wound(g, n)) && mine) this.f.crime('murder');
-    for (const w of crowd.walks) if (caught(w.person, (n) => crowd.wound(w, n)) && mine) this.f.crime('murder');
+    for (const w of crowd.walks)
+      if (caught(w.person, (n) => crowd.wound(w, n)) && mine) {
+        w.purse = true;
+        this.f.crime('murder');
+      }
     const pain = player.vehicle ? 0 : force(player.position);
     if (pain > 0 && reached(player.position, 1.1)) this.f.hurt(pain * 0.6);
   }
@@ -429,7 +434,9 @@ export class Combat {
       });
     for (const w of crowd.walks)
       catches(w.person, () => {
-        murder(crowd.wound(w, 6, false));
+        const killed = crowd.wound(w, 6, false);
+        if (killed && mine) w.purse = true;
+        murder(killed);
       });
     for (const v of this.f.cars.all)
       if (v.simulated && inside(v.position, radius + v.model.half[2] * 0.5) && reached(v.position, v.model.centre))

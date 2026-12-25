@@ -30,6 +30,8 @@ export function offers(trade: Trade, how: { arms: Arms; health: number; cash: nu
 export const HOLDUP = 3;
 /** Real seconds a robbed shop stays shut: six hours on the game's clock. */
 export const SHUT = (6 * 60) / 0.42;
+/** What a pedestrian has on them, $5 to $30 for a chance from 0 to 1: even without a miss, killing pays less than a side job. */
+export const purse = (chance: number) => 5 + Math.floor(chance * 6) * 5;
 /** What each kind of robbery is worth on a calm day. The names are also its crimes: more money, more trouble. */
 const HAULS = { till: 1500, safe: 2500, vault: 4000 } as const;
 export type Haul = keyof typeof HAULS;

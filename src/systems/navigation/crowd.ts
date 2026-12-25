@@ -102,6 +102,8 @@ export interface Walk {
   health: number;
   /** Seconds since dying, or -1 while alive. The dead have left the walking crowd. */
   dead: number;
+  /** Whether the player killed them and has not been through their pockets yet. */
+  purse?: boolean;
   /** Where they were going before a vehicle stood in the way. */
   resume?: Spot | null;
   /** Set for the few with something of their own to do. */

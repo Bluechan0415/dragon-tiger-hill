@@ -35,6 +35,35 @@ test('a bystander can be shot dead, and it brings trouble', async ({ page, play 
   expect(got.heat).toBeGreaterThan(30);
 });
 
+test('a bystander you killed has a little cash on them, once, and one you did not kill has none', async ({
+  page,
+  play,
+}) => {
+  await ready(play);
+  const got = await page.evaluate(() => {
+    const { game } = window;
+    const { crowd, combat, player } = game;
+    const earned = (mine: boolean) => {
+      const w = crowd.walks.find((o) => o.dead < 0);
+      if (!w) throw new Error('Nobody is about');
+      const at = w.person.root.position;
+      if (mine) combat['land']('sniper', { kind: 'bystander', who: w, distance: 3, head: false }, at.clone());
+      else crowd.wound(w, 999);
+      const before = game.businesses.cash;
+      return [0, 1].map(() => {
+        player.teleport(at.x, at.y + 0.3, at.z, 0);
+        for (let i = 0; i < 40; i++) game.tick(1 / 30);
+        return game.businesses.cash - before;
+      });
+    };
+    return { theirs: earned(false), yours: earned(true) };
+  });
+  expect(got.theirs).toEqual([0, 0]);
+  expect(got.yours[0]).toBeGreaterThanOrEqual(5);
+  expect(got.yours[0]).toBeLessThanOrEqual(30);
+  expect(got.yours[1]).toBe(got.yours[0]);
+});
+
 test('an officer who dies stays down', async ({ page, play }) => {
   await ready(play);
   const got = await page.evaluate(() => {

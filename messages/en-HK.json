@@ -96,6 +96,7 @@
   "enter_vehicle": "Use the {vehicle}",
   "picked_up": "Picked up a {gun}",
   "picked_rounds": "Picked up {count} rounds",
+  "picked_cash": "Picked up {sum}",
   "ammo_out": "Out of bullets!",
   "ammo_loot": "Walk over the man you put down and take his bullets.",
   "ammo_kick": "Get close, kick them down, then take their bullets.",
