@@ -33,9 +33,7 @@ describe('counters', () => {
       if (!offer || !('count' in offer)) throw new Error('no sniper offered');
       return offer;
     };
-    const [sniper] = offers('dealer', { arms, health: 100, cash: 10_000 }).filter(
-      (o) => 'gun' in o && o.gun === 'sniper',
-    );
+    const sniper = offers('dealer', { arms, health: 100, cash: 10_000 }).find((o) => 'gun' in o && o.gun === 'sniper');
     expect(sniper).toMatchObject({
       kind: 'gun',
       gun: 'sniper',

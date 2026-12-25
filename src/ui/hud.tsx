@@ -87,12 +87,12 @@ export function Trouble() {
 /** An officer has hold of you: what is happening, how long is left, and above the prompt that says what to press. */
 export function Arrest() {
   const arrest = useTrait(world, Vitals)?.arrest ?? 0;
-  const riding = useTrait(world, Ride)?.kind;
+  const ride = useTrait(world, Ride);
   if (arrest <= 0.02) return null;
   return (
     <div className="over flex flex-col items-center gap-1.5 text-center">
       <p role="alert" className="font-display text-2xl text-[#ff9a86] md:text-3xl">
-        {riding ? m.arrest_riding() : m.arrest_held()}
+        {ride?.kind && ride.role !== 'passenger' ? m.arrest_riding() : m.arrest_held()}
       </p>
       <progress
         aria-label={m.arrest()}
@@ -137,7 +137,7 @@ function StreetPlate() {
 /** The red speed display fitted to every green minibus. */
 export function Speedometer() {
   const ride = useTrait(world, Ride);
-  if (!ride?.kind) return null;
+  if (!ride?.kind || ride.role === 'passenger') return null;
   return (
     <div className="flex items-end gap-3">
       <div className="over text-right leading-tight whitespace-nowrap max-[640px]:hidden">
@@ -157,11 +157,39 @@ export function Speedometer() {
   );
 }
 
+/** A passenger's place on the tram: where it is now, and where it is heading next. */
+export function TramCard() {
+  const ride = useTrait(world, Ride);
+  if (ride?.role !== 'passenger') return null;
+  const at = ride.at.trim();
+  const next = ride.stop.trim();
+  // At the terminus the game puts the end-of-line instruction in `stop` instead of a stop name.
+  const end = next === m.tram_end();
+  const following = next && next !== at && !end ? next : '';
+  return (
+    <section
+      aria-label={m.tram_ride()}
+      aria-live="polite"
+      className="plate max-w-full overflow-hidden text-left leading-tight"
+    >
+      <p className="bg-tram px-3 py-1 text-xs font-bold tracking-wider text-enamel">{m.tram_ride()}</p>
+      {(at || following || end) && (
+        <div className="space-y-0.5 px-3 py-1.5">
+          {at && <p className="text-lg font-bold">{m.tram_at({ stop: at })}</p>}
+          {end && <p className="text-base font-semibold text-tram">{next}</p>}
+          {following && <p className="text-base font-semibold text-tram">{m.tram_next({ stop: following })}</p>}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export const NAMES: Record<string, Text> = {
   pistol: m.gun_pistol,
   smg: m.gun_smg,
   shotgun: m.gun_shotgun,
   rifle: m.gun_rifle,
+  sniper: m.gun_sniper,
   grenade: m.gun_grenade,
 };
 /** What is in your hand and how many rounds are left. */
@@ -169,7 +197,7 @@ function Ammunition() {
   const w = useTrait(world, Weapon);
   const riding = useTrait(world, Ride)?.kind;
   if (!w?.gun) return null;
-  // the reload key tunes the radio in a vehicle
+  // the reload key tunes the radio in a vehicle, including the tram
   const low = !riding && !w.reloading && w.loaded <= 3 && w.spare > 0;
   return (
     <div className="over text-right leading-tight">
@@ -327,10 +355,15 @@ const RIDING: readonly (readonly [string, Text])[] = [
   ['R', m.do_radio],
   ['T', m.do_recover],
 ];
+const PASSENGER: readonly (readonly [string, Text])[] = [
+  ['E', m.do_tram_exit],
+  ['H', m.do_bell],
+  ['R', m.do_radio],
+];
 /** What the keys do right now, until the player puts it away. The way to the menu always stays on screen. */
 function Guide() {
   const open = useStore((s) => s.settings.guide);
-  const riding = useTrait(world, Ride)?.kind;
+  const role = useTrait(world, Ride)?.role;
   const weapon = useTrait(world, Weapon);
   const guns = weapon?.owned ?? 0;
   // empty hands with a gun in the pocket need the key too, to get it back out
@@ -340,12 +373,12 @@ function Guide() {
   ];
   // a counter's menu takes the same side of the screen
   if (useTrait(world, Counter)?.id) return null;
-  const list = open ? (riding ? RIDING : [...WALKING, ...armed]) : [];
+  const list = open ? (role === 'passenger' ? PASSENGER : role === 'driver' ? RIDING : [...WALKING, ...armed]) : [];
   const all = [...list, ['G', open ? m.guide_hide : m.hud_guide], ['Esc', m.hud_menu]] as const;
   return (
     <dl
       aria-label={m.guide()}
-      className="over absolute top-1/2 right-6 -translate-y-1/2 space-y-1.5 text-base font-semibold short:grid short:grid-cols-2 short:gap-x-4 short:gap-y-1.5 short:space-y-0"
+      className="over absolute top-1/2 right-6 -translate-y-1/2 space-y-1.5 text-base font-semibold short:top-16 short:translate-y-0 short:grid short:grid-cols-2 short:gap-x-4 short:gap-y-1.5 short:space-y-0"
     >
       {all.map(([key, label]) => (
         <div key={key} className="flex flex-row-reverse items-center gap-3">
@@ -378,6 +411,7 @@ export function DesktopHud() {
       </div>
       <div className="absolute right-6 bottom-6 flex flex-col items-end gap-3">
         <Ammunition />
+        <TramCard />
         <Speedometer />
       </div>
       <Crosshair />

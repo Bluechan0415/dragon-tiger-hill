@@ -37,6 +37,8 @@ Open `Dragon Tiger Hill.html` in a current browser. It is one file and works wit
 
 Phones get on-screen controls, Start fills the screen where the browser allows it, and the sights settle on the nearest gunman by themselves. Walk over someone you have beaten to take their ammunition.
 
+Trams call at five stops along Des Voeux Road West, from Kennedy Town to Sheung Wan. Stand on the pavement by a stop and a waiting tram will hold its doors for you. Press E to board, E again at a stop or the end of the line to get off, H rings the bell and R changes radio.
+
 If something goes wrong, Settings and the error screens have a button that copies a problem report as text. Nothing is sent by itself.
 
 ## Build

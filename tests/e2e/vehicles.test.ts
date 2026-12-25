@@ -265,7 +265,8 @@ for (const kind of ['scooter', 'taxi'] as const)
     await play.skipScenes();
     const metres = await page.evaluate((k) => {
       const { game } = window;
-      const v = game.vehicleRegistry.spawn(k, 0, 12.5, -187, Math.PI / 2, true);
+      // eastbound lane on Queen's Road West: 2.6 m left of the middle, pointing along the road
+      const v = game.vehicleRegistry.spawn(k, 0, 12.5, -196.3, 1.534, true);
       game.player.board(v);
       const read = game.input.read.bind(game.input);
       let jump = false;

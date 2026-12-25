@@ -45,6 +45,7 @@ const SOUNDS: Record<Gun, readonly Cue[]> = {
   smg: ['smg-1', 'smg-2'],
   shotgun: ['shotgun-1'],
   rifle: ['rifle-1', 'rifle-2'],
+  sniper: ['rifle-1', 'rifle-2'],
   grenade: ['rack'],
 };
 export interface Field {

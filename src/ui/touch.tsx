@@ -6,6 +6,7 @@ import { useTrait } from 'koota/react';
 import {
   Aperture,
   ArrowUp,
+  Bell,
   Bomb,
   Camera,
   CircleStop,
@@ -42,6 +43,7 @@ import {
   Pace,
   PhotoHint,
   Speedometer,
+  TramCard,
   Trouble,
   Viewfinder,
   Wallet,
@@ -206,7 +208,7 @@ function Strip() {
       {!photo && !ride?.kind && <PadKey name="photo" label={m.pad_camera()} icon={Camera} />}
       {!photo && !ride?.kind && !!grenades && <PadKey name="grenade" label={m.pad_grenade()} tag="" icon={Bomb} />}
       {ride?.kind && <PadKey name="radio" label={m.pad_radio()} tag={m.tag_radio()} icon={Radio} />}
-      {ride?.kind && ride.speed < STUCK && (
+      {ride?.role === 'driver' && ride.speed < STUCK && (
         <PadKey name="recover" label={m.pad_recover()} tag={m.tag_recover()} icon={RotateCcw} />
       )}
     </div>
@@ -216,13 +218,21 @@ function Strip() {
 function ThumbKeys() {
   const armed = useTrait(world, Weapon)?.gun;
   const ride = useTrait(world, Ride);
+  const passenger = ride?.role === 'passenger';
   return (
     <div className="absolute right-4 bottom-3 grid grid-cols-2 place-items-center gap-2">
-      {ride?.kind ? <PadKey name="horn" label={m.pad_horn()} icon={Megaphone} /> : <CloseKey />}
+      {ride?.kind ? (
+        <PadKey name="horn" label={passenger ? m.do_bell() : m.pad_horn()} icon={passenger ? Bell : Megaphone} />
+      ) : (
+        <CloseKey />
+      )}
       {armed ? <Trigger /> : <span />}
       {!ride?.kind && <PadKey name="sprint" label={m.pad_sprint()} icon={Zap} />}
-      {ride?.kind && (ride.speed < JUMPABLE ? <PadKey name="enter" label={m.pad_exit()} icon={DoorOpen} /> : <span />)}
-      {ride?.kind ? <ThumbKey name="jump" label={m.pad_brake()} icon={CircleStop} /> : <JumpKey />}
+      {ride?.kind &&
+        !passenger &&
+        (ride.speed < JUMPABLE ? <PadKey name="enter" label={m.pad_exit()} icon={DoorOpen} /> : <span />)}
+      {ride?.kind && !passenger && <ThumbKey name="jump" label={m.pad_brake()} icon={CircleStop} />}
+      {!ride?.kind && <JumpKey />}
     </div>
   );
 }
@@ -303,6 +313,7 @@ function Acting() {
         <PhotoHint />
         <Arrest />
         <Speedometer />
+        <TramCard />
         <ActionPlate />
       </div>
       <ThumbKeys />

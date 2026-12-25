@@ -13,7 +13,17 @@ const KEY = 'dragon-tiger-hill-resume';
 const spot = z.object({ x: z.number(), y: z.number(), z: z.number() });
 const count = z.int().min(0);
 const rounds = z.partialRecord(z.enum(ORDER), count);
-const KINDS = ['sedan', 'taxi', 'minibus', 'van', 'patrol', 'bus', 'coupe', 'scooter'] as const satisfies Kind[];
+const KINDS = [
+  'sedan',
+  'taxi',
+  'minibus',
+  'van',
+  'patrol',
+  'bus',
+  'coupe',
+  'scooter',
+  'tram',
+] as const satisfies Kind[];
 const schema = z.object({
   at: spot,
   heading: z.number(),
@@ -117,10 +127,15 @@ export function resume(game: Game) {
   const at = again ? story.checkpoint : (kept.aloft && game.navigation.rescue(kept.at)) || kept.at;
   player.teleport(at.x, at.y, at.z, kept.heading);
   if (car && !again) {
-    const v = game.vehicleRegistry.spawn(car.kind, car.x, car.y, car.z, car.heading, true);
-    v.health = car.health;
-    if (car.prop) director.props.set(car.prop, v);
-    game.board(v);
+    if (car.kind === 'tram') {
+      const tram = game.traffic.restoreTram(car, car.heading);
+      if (tram) game.board(tram);
+    } else {
+      const v = game.vehicleRegistry.spawn(car.kind, car.x, car.y, car.z, car.heading, true);
+      v.health = car.health;
+      if (car.prop) director.props.set(car.prop, v);
+      game.board(v);
+    }
   }
   if (story && steps) {
     const run = again ? { step: story.checkpoint.step, elapsed: 0, progress: 0 } : story.run;

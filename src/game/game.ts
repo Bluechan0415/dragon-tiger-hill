@@ -8,6 +8,7 @@ import { loadCharacterFlyweights, type CharacterFlyweight, Person } from '../act
 import { Player } from '../actors/people/player';
 import { directions } from '../actors/vehicles/road-network';
 import { Traffic } from '../actors/vehicles/traffic';
+import { type TramStop, tramPlatform } from '../actors/vehicles/tram-stops';
 import type { Controls, Vehicle } from '../actors/vehicles/vehicle';
 import { VehicleRegistry } from '../actors/vehicles/vehicle-registry';
 import { castWorld, createPhysics, GROUP } from '../core/physics';
@@ -584,7 +585,8 @@ export class Game {
     this.audio.score(phase() === 'ending' ? 'title' : 'stealth');
     const p = this.player.position;
     this.inputs.clear();
-    if (this.player.vehicle) this.inputs.set(this.player.vehicle, { throttle: 0, steer: 0, handbrake: true });
+    if (this.player.vehicle && this.player.vehicle.kind !== 'tram')
+      this.inputs.set(this.player.vehicle, { throttle: 0, steer: 0, handbrake: true });
     this.simulate(dt);
     // a scene often starts on the very frame of a shot, whose flash would otherwise burn until the last line
     this.effects.update(dt, this.player.vehicle, new Quaternion().copy(this.camera.quaternion));
@@ -648,7 +650,7 @@ export class Game {
     // AI drivers wrote their inputs last frame; only drop entries whose driver has gone
     for (const car of this.inputs.keys())
       if (!this.vehicleRegistry.has(car) || (car !== v && !this.driven(car))) this.inputs.delete(car);
-    if (v)
+    if (v && v.kind !== 'tram')
       this.inputs.set(v, {
         throttle: clamp(-intent.y + intent.gas, -1, 1),
         steer: -intent.x,
@@ -746,8 +748,9 @@ export class Game {
     const d = this.player.position.distanceTo(s.from);
     this.effects.shot(s.from, s.to);
     this.combat.quiet = 0;
+    const sound = s.gun === 'sniper' ? 'rifle' : s.gun;
     this.audio.cue(
-      s.gun === 'shotgun' || s.gun === 'grenade' ? 'shotgun-1' : `${s.gun}-${Math.random() < 0.5 ? 1 : 2}`,
+      sound === 'shotgun' || sound === 'grenade' ? 'shotgun-1' : `${sound}-${Math.random() < 0.5 ? 1 : 2}`,
       clamp(1 - d / 90) * 0.75,
     );
     this.crowd.scare(s.from.x, s.from.y, s.from.z, 55);
@@ -760,7 +763,7 @@ export class Game {
       v.health = Math.max(0, v.health - 5);
       this.audio.cue('metal-1', 0.6);
       this.harm(3);
-    } else this.harm({ pistol: 9, smg: 6, shotgun: 17, rifle: 12, grenade: 0 }[s.gun]);
+    } else this.harm({ pistol: 9, smg: 6, shotgun: 17, rifle: 12, sniper: 42, grenade: 0 }[s.gun]);
   }
   /** The player's vehicle has knocked somebody over, which costs it a little speed. */
   private thump() {
@@ -819,6 +822,7 @@ export class Game {
     const { player } = this;
     if (player.mode === 'glide') return;
     if (player.vehicle) {
+      if (player.vehicle.kind === 'tram') return;
       this.struggle = Math.abs(intent.y) + Math.abs(intent.gas) > 0.5 ? this.struggle + dt : 0;
       if (player.position.distanceTo(this.trodden) > 2.5) {
         this.trodden.copy(player.position);
@@ -1039,6 +1043,35 @@ export class Game {
     let prompt = blank;
     if (player.vehicle) {
       const v = player.vehicle;
+      if (v.kind === 'tram') {
+        if (intent.pressed.horn) this.audio.dingDing(1);
+        if (intent.pressed.radio) {
+          this.audio.tune(this.audio.station + 1);
+          const s = STATIONS[this.audio.station];
+          const { onAir } = this.audio;
+          notify(
+            () => nameOf(s),
+            () => (onAir ? nameOf(onAir) : blank()),
+          );
+        }
+        const status = this.traffic.tramStatus(v);
+        if (status?.at) {
+          const at = status.at;
+          if (Math.abs(v.speed) < 0.6) {
+            prompt = () => m.tram_off({ stop: nameOf(at) });
+            if (intent.pressed.enter) this.leaveTram(v, at);
+          }
+        } else if (status?.terminus) {
+          prompt = m.tram_end;
+          if (intent.pressed.enter) this.leaveTram(v, null);
+        } else if (!status ? Math.abs(v.speed) < 9 : Math.abs(v.speed) < 0.6) {
+          // A tram can be held mid-route by a car or wreck in its lane, so a stopped one always lets you out.
+          prompt = m.pad_exit;
+          if (intent.pressed.enter) this.leaveTram(v, null);
+        }
+        state.set(Prompt, { text: prompt });
+        return;
+      }
       if (intent.pressed.enter && Math.abs(v.speed) < 9) {
         player.leave(
           (x, z) =>
@@ -1081,6 +1114,7 @@ export class Game {
       .filter((c) => Math.abs(c.speed) < SLOW && beside(c, p) < 1.9)
       .toSorted((a, b) => beside(a, p) - beside(b, p))
       .at(0);
+    const tram = this.traffic.boardable(p);
     const door = LIFTS.find((l) => Math.hypot(p.x - l.at.x, p.z - l.at.z) < 4 && Math.abs(p.y - l.at.y) < 3);
     const atExit = (at: { x: number; y: number; z: number }) =>
       Math.hypot(p.x - at.x, p.z - at.z) < 4.5 && Math.abs(p.y - at.y) < 4;
@@ -1088,7 +1122,11 @@ export class Game {
       atExit({ x: -60, y: 46.7, z: -64 }) || atExit({ x: -60, y: 56, z: -63 })
         ? 0
         : STOPS.findIndex((s) => atExit(s.at));
-    if (car && player.mode === 'foot') {
+    if (tram && player.mode === 'foot') {
+      const destination = tram.next;
+      prompt = destination ? () => m.board_tram({ stop: nameOf(destination) }) : m.board_tram_here;
+      if (intent.pressed.enter && player.grounded) this.board(tram.car);
+    } else if (car && player.mode === 'foot') {
       prompt = () => (car.occupied ? m.enter_borrow : m.enter_vehicle)({ vehicle: nameOf(car.model) });
       // the press that got you out, or one made while being thrown off, must not put you in the next vehicle
       if (intent.pressed.enter && player.grounded) this.board(car);
@@ -1144,6 +1182,19 @@ export class Game {
     }
   }
   board(car: Vehicle) {
+    if (car.kind === 'tram') {
+      this.player.board(car);
+      this.rig.snap(car.position, car.heading);
+      const status = this.traffic.tramStatus(car);
+      const next = status?.next;
+      notify(
+        () => m.tram_title(),
+        () => (next ? m.tram_next({ stop: nameOf(next) }) : blank()),
+        'good',
+      );
+      this.director.signal({ type: 'entered', vehicle: car.kind });
+      return;
+    }
     car.release();
     if (car.occupied) this.crime('joyride');
     car.occupied = true;
@@ -1153,12 +1204,30 @@ export class Game {
     this.director.signal({ type: 'entered', vehicle: car.kind });
     notify(() => nameOf(car.model));
   }
+  /** Steps off a tram onto the pavement at its berth, or beside it at the end of the line. */
+  private leaveTram(v: Vehicle, at: TramStop | null) {
+    this.player.leave(
+      (x, z) =>
+        beyond(x, z) > -0.5 ||
+        FOOTPRINTS.some((f) => clearance(f, x, z) < 0) ||
+        this.fenced(v.position, x, z) ||
+        this.vehicleRegistry.all.some(
+          (c) => c !== v && Math.abs(c.position.y - v.position.y) < 3 && beside(c, { x, z }) < 0.3,
+        ),
+    );
+    if (!at) return;
+    const spot = tramPlatform(at, v.forward.x >= 0 ? 1 : -1);
+    this.player.teleport(spot.x, spot.y + 0.12, spot.z, Math.atan2(v.position.x - spot.x, v.position.z - spot.z));
+    this.player.grounded = true;
+    this.player.velocity.set(0, 0, 0);
+  }
   private holdMouse() {
     if (flow.getSnapshot().value === 'playing' && !state.get(Counter)?.id) this.input.capture();
     else this.input.release();
   }
   /** Puts a stranded vehicle back on the nearest street. */
   private recover(v: Vehicle) {
+    if (v.kind === 'tram') return;
     const s = safeStreet(v.position.x, v.position.z);
     v.place(s.x, s.y + 0.6, s.z, s.heading);
   }
@@ -1278,6 +1347,9 @@ export class Game {
     const { player } = this;
     const v = player.vehicle;
     const p = player.position;
+    const tram = v?.kind === 'tram' ? this.traffic.tramStatus(v) : null;
+    const at = tram?.at ? nameOf(tram.at) : '';
+    const stop = tram ? (tram.next ? nameOf(tram.next) : m.tram_end()) : '';
     state.set(Clock, { minutes: Math.floor(this.world.sky.minutes) });
     state.set(
       Ride,
@@ -1289,8 +1361,21 @@ export class Game {
             speed: Math.round(Math.abs(v.speed) * 3.6),
             health: Math.round(v.health),
             tuned: this.audio.station,
+            role: v.kind === 'tram' ? 'passenger' : 'driver',
+            at,
+            stop,
           }
-        : { name: '', zh: '', kind: '', speed: 0, health: 100, tuned: this.audio.station },
+        : {
+            name: '',
+            zh: '',
+            kind: '',
+            speed: 0,
+            health: 100,
+            tuned: this.audio.station,
+            role: '',
+            at: '',
+            stop: '',
+          },
     );
     this.aloft = v || player.grounded ? 0 : this.aloft + dt;
     // as long as the umbrella needs, and too long for a kerb
