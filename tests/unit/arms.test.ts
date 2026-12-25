@@ -24,6 +24,7 @@ import {
   take,
   threat,
   tracer,
+  UMBRELLA,
   UNARMED,
 } from '../../src/logic/arms';
 
@@ -47,20 +48,21 @@ describe('picking up guns', () => {
 });
 
 describe('swapping', () => {
-  it('goes through what you own, then empty hands, then round again', () => {
-    const seen = [1, 2, 3].reduce<Arms[]>((list) => [...list, swap(list[list.length - 1])], [both]);
-    expect(seen.map((a) => a.held)).toEqual(['pistol', 'smg', null, 'pistol']);
+  it('goes through what you own, then the umbrella and empty hands, then round again', () => {
+    const seen = [1, 2, 3, 4].reduce<Arms[]>((list) => [...list, swap(list[list.length - 1])], [both]);
+    expect(seen.map((a) => a.held)).toEqual(['pistol', 'smg', 'umbrella', null, 'pistol']);
     expect(seen[1].wait).toBeCloseTo(0.25);
   });
   it('is no way round the wait after a shot', () => {
     const fired = pull(take(UNARMED, 'sniper', 10), true).arms;
-    const back = swap(swap(fired));
+    const back = swap(swap(swap(fired)));
     expect(back.held).toBe('sniper');
     expect(pull(settle(back, 0.3), true).result).toBe('wait');
   });
   it('drops a reload that was under way', () => {
     expect(swap({ ...both, reloading: 1 }).reloading).toBe(0);
-    expect(swap(UNARMED).held).toBeNull();
+    expect(swap(UNARMED).held).toBe('umbrella');
+    expect(swap(swap(UNARMED)).held).toBeNull();
   });
 });
 
@@ -255,6 +257,20 @@ describe('close combat', () => {
   it('takes four to six kicks to kill a bystander, and more for a gunman and his boss', () => {
     expect([60, 100, 420].map((health) => blows(health, KICK.pain))).toEqual([4, 7, 28]);
   });
+  it('takes two or three blows of the umbrella, which beats kicking and loses to a pistol', () => {
+    expect([60, 100, 420].map((health) => blows(health, UMBRELLA.pain))).toEqual([2, 3, 13]);
+    expect(UMBRELLA.reach).toBeGreaterThan(KICK.reach);
+    expect(UMBRELLA.pain / UMBRELLA.interval).toBeLessThan(GUNS.pistol.damage / GUNS.pistol.interval);
+    expect(UMBRELLA.lands).toBeLessThan(UMBRELLA.interval);
+  });
+  it('never shoots, loads or runs out of umbrella', () => {
+    const held: Arms = { ...both, held: 'umbrella' };
+    expect(pull(held, true)).toEqual({ arms: held, result: 'wait' });
+    expect(reload(held)).toBe(held);
+    expect(settle({ ...held, reloading: 1 }, 2).loaded).toEqual(held.loaded);
+    expect(fallBack(held, held)).toBe(held);
+    expect(dry(held)).toBe(false);
+  });
 });
 
 describe('running out', () => {
@@ -280,7 +296,7 @@ describe('running out', () => {
     expect(drew('rifle').held).toBe('pistol');
     expect(drew('pistol').held).toBe('smg');
     expect(fallBack(both, both)).toBe(both);
-    expect(fallBack(both, spent)).toBe(spent);
+    expect(fallBack(both, spent)).toMatchObject({ held: 'umbrella', reloading: 0 });
     expect(fallBack(UNARMED, UNARMED)).toBe(UNARMED);
   });
   it('leaves an empty gun in your hand when you pick it on purpose', () => {
@@ -293,6 +309,8 @@ describe('running out', () => {
     expect(take(empty, 'pistol', 12)).toMatchObject({ held: 'pistol', spare: { pistol: 12 } });
     expect(take(empty, 'rifle', 24).held).toBe('rifle');
     expect(take(empty, 'grenade', 2).held).toBe('smg');
+    expect(take({ ...spent, held: 'umbrella' }, 'pistol', 12).held).toBe('pistol');
+    expect(take({ ...both, held: 'umbrella' }, 'pistol', 12).held).toBe('umbrella');
     expect(take({ ...both, held: 'smg' }, 'pistol', 12).held).toBe('smg');
   });
 });

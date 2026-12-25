@@ -312,20 +312,25 @@ test('the camera says which key takes the photo and what to aim at', async ({ pa
   await expect(page.getByText('C攞相機出嚟，對準啲大麻')).toBeVisible();
 });
 
-test('the desktop guide names the gun keys, and both X and the wheel swap guns', async ({ page, play }) => {
+test('the desktop guide names the weapon keys, and both X and the wheel swap weapons', async ({ page, play }) => {
   const held = () => page.evaluate(() => window.game.stats().gun);
   await play.open();
   await play.start();
   await play.skipScenes();
   const guide = page.getByLabel('按鍵', { exact: true });
-  await expect(guide).not.toContainText('換槍');
+  await expect(guide).toContainText('X換武器');
+  await press(page, play, 'KeyX');
+  expect(await held()).toBe('umbrella');
+  await expect(guide).toContainText('滑鼠左掣用把遮扑');
+  await expect(guide).not.toContainText('入彈');
+  await press(page, play, 'KeyX');
   await page.evaluate(() => {
     window.game.combat.give('pistol', 40);
     window.game.combat.give('smg', 60);
   });
   await play.run(0.3);
   await expect(guide).toContainText('R入彈');
-  await expect(guide).toContainText('X換槍');
+  await expect(guide).toContainText('X換武器');
   await press(page, play, 'KeyX');
   expect(await held()).toBe('smg');
   await page.mouse.click(300, 200);
@@ -336,7 +341,8 @@ test('the desktop guide names the gun keys, and both X and the wheel swap guns',
       await play.run(0.1);
       return held();
     })
-    .toBeNull();
+    .toBe('umbrella');
+  await press(page, play, 'KeyX');
   await press(page, play, 'KeyX');
   expect(await held()).toBe('pistol');
   await page.evaluate(() => {

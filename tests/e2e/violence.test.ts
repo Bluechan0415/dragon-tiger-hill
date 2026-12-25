@@ -123,6 +123,49 @@ test('kicks knock a bystander down first, and kill in the end like anything else
   expect(got.heat).toBeGreaterThan(30);
 });
 
+test('the umbrella beats a gunman without a shot, and leaves a story character alone', async ({ page, play }) => {
+  await ready(play);
+  const got = await page.evaluate(() => {
+    const { game } = window;
+    const { combat, gunmen, player } = game;
+    gunmen.onShot = () => undefined;
+    combat.draw('umbrella');
+    const read = game.input.read.bind(game.input);
+    const swing = () => {
+      let press = true;
+      game.input.read = (riding) => {
+        const intent = read(riding);
+        intent.pressed.fire = press;
+        press = false;
+        return intent;
+      };
+      for (let i = 0; i < 18; i++) game.tick(1 / 30);
+      game.input.read = read;
+    };
+    const { x, y, z } = player.position;
+    gunmen.post({ x, y, z: z + 2 }, 1, 0.5, ['pistol'], false);
+    const [g] = gunmen.list;
+    const before = game.stats().heat;
+    let blows = 0;
+    for (; blows < 9 && g.down < 0; blows++) {
+      const p = g.person.root.position;
+      player.teleport(p.x, p.y, p.z - 1.6, 0);
+      game.rig.snap(player.position, 0);
+      swing();
+    }
+    const quiet = game.stats().heat <= before;
+    gunmen.clear();
+    const [friend] = game['extras'];
+    const p = friend.root.position;
+    player.teleport(p.x, p.y, p.z - 1.3, 0);
+    game.rig.snap(player.position, 0);
+    for (let i = 0; i < 5; i++) swing();
+    return { blows, quiet, friend: friend['current'] };
+  });
+  expect(got).toMatchObject({ blows: 3, quiet: true });
+  expect(got.friend).not.toMatch(/fall/u);
+});
+
 test('an officer you keep kicking dies, and stays knocked down until then', async ({ page, play }) => {
   await ready(play);
   const got = await page.evaluate(() => {

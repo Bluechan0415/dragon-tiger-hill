@@ -1,4 +1,4 @@
-/** Guns as data and arithmetic: magazines, reloading, rate of fire, spread and damage. No rendering, no physics. */
+/** Weapons as data and arithmetic: magazines, reloading, rate of fire, spread and damage. No rendering, no physics. */
 import { clamp } from './math';
 
 // `bloom` is how much each shot unsettles the aim, and `climb` how far, in radians, it throws the view up.
@@ -81,14 +81,16 @@ export const GUNS = {
 } as const;
 export type Gun = keyof typeof GUNS;
 export const ORDER = ['pistol', 'smg', 'shotgun', 'rifle', 'sniper', 'grenade'] as const satisfies readonly Gun[];
+/** Kit's umbrella, folded. It is always there, needs no rounds and so is no gun. */
+export type Held = Gun | 'umbrella';
 /** Rounds you can carry outside the magazine. */
 const POCKETS: Record<Gun, number> = { pistol: 96, smg: 180, shotgun: 36, rifle: 144, sniper: 30, grenade: 8 };
 
 export interface Arms {
-  held: Gun | null;
-  /** Rounds in each magazine. A gun you do not own is absent. */
-  loaded: Partial<Record<Gun, number>>;
-  spare: Partial<Record<Gun, number>>;
+  held: Held | null;
+  /** Rounds in each magazine. A gun you do not own is absent, and so is the umbrella. */
+  loaded: Partial<Record<Held, number>>;
+  spare: Partial<Record<Held, number>>;
   /** Seconds until the gun can fire again. */
   wait: number;
   /** Seconds of reloading left, or 0. */
@@ -106,7 +108,8 @@ export function take(a: Arms, gun: Gun, rounds: number): Arms {
   const owned = a.loaded[gun] !== undefined;
   const intoGun = owned ? 0 : Math.min(magazine, rounds);
   // rounds for another gun bring it out when the one in your hand is empty, but never a grenade
-  const spent = a.held !== null && (a.loaded[a.held] ?? 0) + (a.spare[a.held] ?? 0) === 0;
+  const spent =
+    a.held === 'umbrella' ? dry(a) : a.held !== null && (a.loaded[a.held] ?? 0) + (a.spare[a.held] ?? 0) === 0;
   return {
     ...a,
     held: spent && gun !== 'grenade' ? gun : (a.held ?? gun),
@@ -114,15 +117,15 @@ export function take(a: Arms, gun: Gun, rounds: number): Arms {
     spare: { ...a.spare, [gun]: Math.min(POCKETS[gun], (a.spare[gun] ?? 0) + rounds - intoGun) },
   };
 }
-/** Puts away what you hold and draws the next thing: each gun in turn, then empty hands. */
+/** Puts away what you hold and draws the next thing: each gun in turn, the umbrella, then empty hands. */
 export function swap(a: Arms): Arms {
-  const own: (Gun | null)[] = [...ORDER.filter((g) => a.loaded[g] !== undefined), null];
+  const own: (Held | null)[] = [...ORDER.filter((g) => a.loaded[g] !== undefined), 'umbrella', null];
   // and what the last shot still has to wait, or putting a gun away and back would work its bolt
   return { ...a, held: own[(own.indexOf(a.held) + 1) % own.length], reloading: 0, wait: Math.max(a.wait, 0.25) };
 }
 export function reload(a: Arms): Arms {
   const { held } = a;
-  if (!held || a.reloading > 0) return a;
+  if (!held || held === 'umbrella' || a.reloading > 0) return a;
   const { magazine, reload: seconds } = GUNS[held];
   if ((a.loaded[held] ?? 0) >= magazine || (a.spare[held] ?? 0) <= 0) return a;
   return { ...a, reloading: seconds };
@@ -130,7 +133,7 @@ export function reload(a: Arms): Arms {
 /** Lets time pass, finishing a reload if it is due. */
 export function settle(a: Arms, dt: number): Arms {
   const next = { ...a, wait: Math.max(0, a.wait - dt), kick: Math.max(0, a.kick - dt * 2.6) };
-  if (a.reloading <= 0 || !a.held) return next;
+  if (a.reloading <= 0 || !a.held || a.held === 'umbrella') return next;
   const reloading = Math.max(0, a.reloading - dt);
   if (reloading > 0) return { ...next, reloading };
   const have = a.loaded[a.held] ?? 0;
@@ -146,7 +149,8 @@ export type Trigger = 'fire' | 'empty' | 'wait';
 /** Pulls the trigger. `fresh` is false while it is being held down. */
 export function pull(a: Arms, fresh: boolean): { arms: Arms; result: Trigger } {
   const { held } = a;
-  if (!held || a.wait > 0 || a.reloading > 0 || (!fresh && !GUNS[held].auto)) return { arms: a, result: 'wait' };
+  if (!held || held === 'umbrella' || a.wait > 0 || a.reloading > 0 || (!fresh && !GUNS[held].auto))
+    return { arms: a, result: 'wait' };
   const have = a.loaded[held] ?? 0;
   if (have <= 0) return { arms: { ...a, wait: 0.25 }, result: 'empty' };
   return {
@@ -258,8 +262,10 @@ export const steady = (aiming: boolean, onTarget: boolean) => (aiming ? 0.65 : 1
 
 /** A kick needs no bullets: how far it reaches in metres, how much it hurts, and how long an officer stays down. */
 export const KICK = { reach: 2.4, pain: 15, seconds: 5 };
+/** The folded umbrella: `lands` is how many seconds into the swing it hits, and `interval` how long a swing takes. */
+export const UMBRELLA = { reach: 2.9, pain: 34, interval: 0.5, lands: 0.16 };
 /** Rounds left for a gun, loaded or not. */
-export const rounds = (a: Arms, gun: Gun) => (a.loaded[gun] ?? 0) + (a.spare[gun] ?? 0);
+export const rounds = (a: Arms, gun: Held) => (a.loaded[gun] ?? 0) + (a.spare[gun] ?? 0);
 /** Whether there is nothing left to shoot with. Someone who never had a gun is not out of bullets. */
 export const dry = (a: Arms) =>
   Object.keys(a.loaded).some((g) => g !== 'grenade') && ORDER.every((g) => g === 'grenade' || rounds(a, g) === 0);
@@ -269,11 +275,11 @@ export function lob(a: Arms): Arms | null {
   const from = a.spare.grenade ? 'spare' : 'loaded';
   return { ...a, wait: GUNS.grenade.interval, [from]: { ...a[from], grenade: (a[from].grenade ?? 0) - 1 } };
 }
-/** Draws the next gun that has rounds when the one in your hand has just run out. One you picked up empty stays. */
+/** Draws the next gun that has rounds, or else the umbrella, when the one in your hand has just run out. One you picked up empty stays. */
 export function fallBack(was: Arms, a: Arms): Arms {
-  if (!a.held || rounds(a, a.held) > 0 || rounds(was, a.held) === 0) return a;
+  if (!a.held || a.held === 'umbrella' || rounds(a, a.held) > 0 || rounds(was, a.held) === 0) return a;
   const at = ORDER.indexOf(a.held);
   // never a grenade: nobody should find one in their hand without asking for it
   const next = [...ORDER.slice(at), ...ORDER.slice(0, at)].find((g) => g !== 'grenade' && rounds(a, g) > 0);
-  return next ? { ...a, held: next, reloading: 0, wait: 0.25 } : a;
+  return { ...a, held: next ?? 'umbrella', reloading: 0, wait: 0.25 };
 }

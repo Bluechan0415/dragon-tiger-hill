@@ -21,6 +21,7 @@ import {
   Repeat2,
   RotateCcw,
   RotateCw,
+  Swords,
   Telescope,
   Umbrella,
   X,
@@ -131,10 +132,11 @@ function Trigger() {
     </button>
   );
 }
-/** The gun in hand and its rounds. Tapping it brings out the next one. */
+/** The weapon in hand and its rounds. Tapping it brings out the next one. */
 function WeaponKey() {
   const w = useTrait(world, Weapon);
   if (!w?.owned) return null;
+  const club = w.gun === 'umbrella';
   return (
     <button
       type="button"
@@ -149,11 +151,17 @@ function WeaponKey() {
       {w.gun && (
         <span>
           <span className="block text-xs max-[640px]:sr-only">{w.reloading ? m.reloading() : NAMES[w.gun]()}</span>
-          <span className="sr-only">{m.ammo({ loaded: w.loaded, spare: w.spare })}</span>
-          <span aria-hidden="true" className={w.loaded <= 3 ? 'text-taxi' : undefined}>
-            <span className="font-display text-lg leading-none">{w.loaded}</span>
-            <span className="ml-1 text-sm">{w.spare}</span>
-          </span>
+          {club ? (
+            <Umbrella aria-hidden="true" size={20} strokeWidth={2.25} />
+          ) : (
+            <>
+              <span className="sr-only">{m.ammo({ loaded: w.loaded, spare: w.spare })}</span>
+              <span aria-hidden="true" className={w.loaded <= 3 ? 'text-taxi' : undefined}>
+                <span className="font-display text-lg leading-none">{w.loaded}</span>
+                <span className="ml-1 text-sm">{w.spare}</span>
+              </span>
+            </>
+          )}
         </span>
       )}
     </button>
@@ -248,7 +256,13 @@ function ThumbKeys() {
   return (
     <div className="absolute right-4 bottom-3 grid grid-cols-2 place-items-center gap-2">
       {ride?.kind ? <PadKey name="horn" label={m.pad_horn()} icon={Megaphone} /> : <CloseKey />}
-      {armed ? <Trigger /> : <span />}
+      {armed === 'umbrella' ? (
+        <ThumbKey name="fire" label={m.do_swing()} tag={m.tag_swing()} icon={Swords} />
+      ) : armed ? (
+        <Trigger />
+      ) : (
+        <span />
+      )}
       {!ride?.kind && <PadKey name="sprint" label={m.pad_sprint()} icon={Zap} />}
       {ride?.kind && (ride.speed < JUMPABLE ? <PadKey name="enter" label={m.pad_exit()} icon={DoorOpen} /> : <span />)}
       {ride?.kind ? <ThumbKey name="jump" label={m.pad_brake()} icon={CircleStop} /> : <JumpKey />}

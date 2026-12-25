@@ -39,7 +39,14 @@ for (const locale of ['yue-HK', 'en-HK'] as const) {
     ]);
 
     await page.evaluate(() => {
+      window.game.combat.draw('umbrella');
+    });
+    await play.run(0.3);
+    await look(page, play, 'umbrella in hand', TOUCH, [say('用把遮扑', 'Hit with umbrella'), say('踢', 'Kick')]);
+
+    await page.evaluate(() => {
       window.game.combat.give('smg', 40);
+      window.game.combat.draw('smg');
     });
     await play.run(0.3);
     const fire = page.getByRole('button', { name: say('開槍', 'Shoot') });

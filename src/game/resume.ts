@@ -40,7 +40,7 @@ const schema = z.object({
     .extend({ kind: z.enum(KINDS), heading: z.number(), health: z.number().positive(), prop: z.string().nullable() })
     .nullable(),
   health: z.number().positive().max(100),
-  held: z.enum(ORDER).nullable(),
+  held: z.enum([...ORDER, 'umbrella']).nullable(),
   loaded: rounds,
   spare: rounds,
   points: z.number().min(0).max(100),

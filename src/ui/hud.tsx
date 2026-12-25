@@ -166,12 +166,14 @@ export const NAMES: Record<string, Text> = {
   rifle: m.gun_rifle,
   sniper: m.gun_sniper,
   grenade: m.gun_grenade,
+  umbrella: m.gun_umbrella,
 };
 /** What is in your hand and how many rounds are left. */
 function Ammunition() {
   const w = useTrait(world, Weapon);
   const riding = useTrait(world, Ride)?.kind;
   if (!w?.gun) return null;
+  if (w.gun === 'umbrella') return <p className="over text-lg font-bold">{NAMES[w.gun]()}</p>;
   // the reload key tunes the radio in a vehicle
   const low = !riding && !w.reloading && w.loaded <= 3 && w.spare > 0;
   return (
@@ -339,17 +341,18 @@ function Guide() {
   const open = useStore((s) => s.settings.guide);
   const riding = useTrait(world, Ride)?.kind;
   const weapon = useTrait(world, Weapon);
-  const guns = weapon?.owned ?? 0;
-  // empty hands with a gun in the pocket need the key too, to get it back out
+  const owned = weapon?.owned ?? 0;
+  // empty hands need the key too, to get something back out
   const armed: readonly (readonly [string, Text])[] = [
-    ...(weapon?.gun
+    ...(weapon?.gun === 'umbrella' ? ([[m.key_click(), m.do_swing]] as const) : []),
+    ...(weapon?.gun && weapon.gun !== 'umbrella'
       ? ([
           [m.key_click(), m.do_fire],
           [m.key_rclick(), m.do_aim],
           ['R', m.pad_reload],
         ] as const)
       : []),
-    ...(guns > 1 || (guns === 1 && !weapon?.gun) ? ([['X', m.do_swap]] as const) : []),
+    ...(owned > 1 || (owned === 1 && !weapon?.gun) ? ([['X', m.do_swap]] as const) : []),
   ];
   const hunted = heatLevel(useTrait(world, HeatState)?.points ?? 0) > 0;
   const paying: readonly (readonly [string, Text])[] = hunted ? [['V', m.do_bribe]] : [];

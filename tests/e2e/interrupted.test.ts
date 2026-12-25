@@ -211,6 +211,25 @@ test('a reload after the chase leaves the fight where the van stopped', async ({
   expect(far).toBeLessThan(60);
 });
 
+test('a reload keeps the umbrella in your hand, and a new start keeps it in reach', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  await page.evaluate(() => {
+    window.game.combat.draw('umbrella');
+  });
+  await play.run(0.3);
+  await reload(play);
+  expect((await play.run(0.1)).gun).toBe('umbrella');
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  await page.evaluate(() => {
+    window.game.combat.draw('umbrella');
+  });
+  expect((await play.run(0.1)).gun).toBe('umbrella');
+});
+
 test('a reload keeps the taxi fare you are on', async ({ page, play }) => {
   await ready(play);
   const before = await page.evaluate(() => {

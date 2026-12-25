@@ -58,7 +58,11 @@ test('a tap shorter than a frame fires, and an empty hand can still swap', async
   await fire.dispatchEvent('pointerdown');
   await fire.dispatchEvent('pointerup');
   expect((await play.run(0.1)).loaded).toBe(11);
-  const swap = page.getByRole('button', { name: '換槍' });
+  const swap = page.getByRole('button', { name: '換武器' });
+  await swap.dispatchEvent('pointerdown');
+  await swap.dispatchEvent('pointerup');
+  await play.run(0.1);
+  await expect(page.getByRole('button', { name: '用把遮扑' })).toBeVisible();
   await swap.dispatchEvent('pointerdown');
   await swap.dispatchEvent('pointerup');
   await play.run(0.1);
@@ -67,6 +71,45 @@ test('a tap shorter than a frame fires, and an empty hand can still swap', async
   await swap.dispatchEvent('pointerup');
   await play.run(0.1);
   await expect(fire).toBeVisible();
+});
+
+test('the umbrella knocks a bystander down and kills them by touch, and is put away on a ride', async ({
+  page,
+  play,
+}) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  await page.getByRole('button', { name: '換武器' }).dispatchEvent('pointerdown');
+  await page.getByRole('button', { name: '換武器' }).dispatchEvent('pointerup');
+  await play.run(0.3);
+  const hit = page.getByRole('button', { name: '用把遮扑' });
+  const strike = async () => {
+    await page.evaluate(() => {
+      const { crowd, player, rig } = window.game;
+      const [w] = crowd.walks;
+      const { x, y, z } = w.person.root.position;
+      player.teleport(x, y, z - 1.5, 0);
+      rig.snap(player.position, 0);
+    });
+    await hit.dispatchEvent('pointerdown');
+    await hit.dispatchEvent('pointerup');
+    await play.run(0.6);
+    return page.evaluate(() => {
+      const [w] = window.game.crowd.walks;
+      return { dead: w.dead >= 0, down: w.down > 0 };
+    });
+  };
+  expect(await strike()).toEqual({ dead: false, down: true });
+  expect(await strike()).toMatchObject({ dead: true });
+  await page.evaluate(() => {
+    const { vehicleRegistry, player } = window.game;
+    const scooter = vehicleRegistry.all.find((c) => c.kind === 'scooter');
+    if (scooter) player.board(scooter);
+  });
+  await play.run(0.2);
+  await expect(hit).toBeHidden();
+  await expect(page.getByRole('button', { name: '換武器' })).toBeHidden();
 });
 
 test('a mouse that slides off the fire key and lets go stops firing', async ({ page, play }) => {

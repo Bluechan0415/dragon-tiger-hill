@@ -1,5 +1,13 @@
 /** Where hands go on each gun, and where the gun goes in front of the body. */
-import { BoxGeometry, type BufferGeometry, CylinderGeometry, Matrix4, type Quaternion, Vector3 } from 'three/webgpu';
+import {
+  BoxGeometry,
+  type BufferGeometry,
+  CylinderGeometry,
+  Matrix4,
+  type Quaternion,
+  TorusGeometry,
+  Vector3,
+} from 'three/webgpu';
 
 import guns from '../../assets/guns.json';
 import { unpack } from '../../core/geometry/baked';
@@ -12,9 +20,15 @@ interface Hold {
   at: Vector3;
   turn: Quaternion;
 }
-export interface Firearm {
+interface Tool {
   geometry: BufferGeometry;
   grip: Hold;
+}
+/** Something for one hand, which is never aimed. */
+export interface Club extends Tool {
+  stance: null;
+}
+export interface Firearm extends Tool {
   support: Hold;
   muzzle: Vector3;
   /** From the right shoulder to the grip while aiming. */
@@ -60,6 +74,36 @@ function sniper(): BufferGeometry {
   tube(steel, 0.025, -0.045, -0.01, 0.165);
   for (const z of [0.03, 0.15]) block(steel, [0.012, 0.03, 0.018], [0, 0.135, z]);
   return k.geo('body', 0, 0).build();
+}
+/** The umbrella rolled up: a wooden crook, eight panels wound round the shaft, a strap and a steel tip. */
+export function createUmbrella(): Club {
+  const k = new GeometryBuilder(0);
+  const wood: Style = { mat: 'body', c: hex('#6b3f22'), a: [0.5, 0, 0, 0] };
+  const steel: Style = { mat: 'body', c: hex('#3a3f41'), a: [0.4, 0.8, 0, 0] };
+  const jade: Style = { mat: 'body', c: hex('#1f8f72'), a: [0.6, 0, 0.05, 0] };
+  const cream: Style = { mat: 'body', c: hex('#e9dcbc'), a: [0.6, 0, 0.05, 0] };
+  const cone = (style: Style, [back, front]: readonly [number, number], from: number, to: number) => {
+    const g = new CylinderGeometry(front, back, to - from, 8).rotateX(Math.PI / 2);
+    k.add(style, g, new Matrix4().makeTranslation(0, 0, (from + to) / 2));
+  };
+  cone(wood, [0.015, 0.015], -0.07, 0.07);
+  // the crook hangs down behind the hand
+  k.add(
+    wood,
+    new TorusGeometry(0.045, 0.014, 6, 10, Math.PI).rotateY(Math.PI / 2).rotateX(-Math.PI / 2),
+    new Matrix4().makeTranslation(0, -0.045, -0.07),
+  );
+  cone(steel, [0.008, 0.008], 0.07, 0.13);
+  cone(jade, [0.026, 0.04], 0.12, 0.2);
+  cone(cream, [0.042, 0.04], 0.2, 0.235);
+  cone(jade, [0.04, 0.014], 0.235, 0.8);
+  cone(steel, [0.009, 0.004], 0.8, 0.9);
+  // shaft across the palm, so that it slopes down ahead of an arm that hangs
+  return {
+    geometry: k.geo('body', 0, 0).build(),
+    grip: hold('R', [0, 0, 0], [0, -0.85, 0.5], [1, 0, 0]),
+    stance: null,
+  };
 }
 export const createFirearms = (): ReadonlyMap<Gun, Firearm> =>
   new Map([

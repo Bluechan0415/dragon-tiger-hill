@@ -1,7 +1,7 @@
 /** The player's side of a gunfight: aiming, shooting, what each shot meets, and what it does there. */
 import { type Material, type PerspectiveCamera, Vector3 } from 'three/webgpu';
 
-import type { Firearm } from '../../actors/people/firearm-factory';
+import { createUmbrella, type Firearm } from '../../actors/people/firearm-factory';
 import type { Person } from '../../actors/people/person';
 import type { Player } from '../../actors/people/player';
 import type { Vehicle } from '../../actors/vehicles/vehicle';
@@ -14,6 +14,7 @@ import {
   type Gun,
   fallBack,
   GUNS,
+  type Held,
   lean,
   lob,
   pull,
@@ -25,6 +26,7 @@ import {
   strike,
   swap,
   take,
+  UMBRELLA,
   UNARMED,
 } from '../../logic/arms';
 import type { Crime } from '../../logic/heat';
@@ -116,13 +118,15 @@ export class Combat {
   give(gun: Gun, count: number) {
     this.arms = take(this.arms, gun, count);
   }
-  /** Brings out a gun you already own. */
-  draw(gun: Gun) {
-    if (this.arms.loaded[gun] !== undefined) this.arms = { ...this.arms, held: gun, reloading: 0 };
+  /** Brings out a gun you already own, or the umbrella. */
+  draw(gun: Held) {
+    if (gun === 'umbrella' || this.arms.loaded[gun] !== undefined)
+      this.arms = { ...this.arms, held: gun, reloading: 0 };
   }
-  shape(gun: Gun) {
-    return this.f.guns.get(gun);
+  shape(held: Held) {
+    return held === 'umbrella' ? this.umbrella : this.f.guns.get(held);
   }
+  private readonly umbrella = createUmbrella();
 
   private foes(): Foe[] {
     return [
@@ -176,8 +180,9 @@ export class Combat {
     if ((!riding && intent.pressed.radio) || (this.arms.held && !this.arms.loaded[this.arms.held])) this.refill();
     this.fire.update(dt, U.storm.value, camera.quaternion, player.position, player.vehicle);
     if (intent.pressed.grenade && !riding && !busy && player.mode !== 'glide') this.pitch();
-    const gun = busy || player.mode === 'glide' ? null : this.arms.held;
-    const shape = gun ? (this.f.guns.get(gun) ?? null) : null;
+    const held = busy || player.mode === 'glide' ? null : this.arms.held;
+    const gun = held === 'umbrella' ? null : held;
+    const shape = held ? (this.shape(held) ?? null) : null;
     player.person.hold(riding ? null : shape, this.f.material);
     this.sight.hit = Math.max(0, this.sight.hit - dt);
     this.sight.down = Math.max(0, this.sight.down - dt);
@@ -191,6 +196,8 @@ export class Combat {
       this.sight.shown = false;
       this.raised = 0;
       player.person.aim = damp(player.person.aim, 0, 10, dt);
+      if (held && !riding) this.brandish(intent.pressed.fire, dt);
+      else this.blow = 0;
       this.report();
       return;
     }
@@ -216,6 +223,53 @@ export class Combat {
     this.arms = fallBack(was, this.arms);
     this.frame(gun, at, camera);
     this.report();
+  }
+  /** Seconds until the swing under way lands, or 0. */
+  private blow = 0;
+  /** Swings the umbrella at whoever is in front, turning to them. */
+  private brandish(fresh: boolean, dt: number) {
+    const { player, camera, audio, rig } = this.f;
+    if (fresh && this.arms.wait <= 0 && player.busy <= 0) {
+      this.arms = { ...this.arms, wait: UMBRELLA.interval };
+      this.blow = UMBRELLA.lands;
+      player.person.swing = UMBRELLA.interval;
+      audio.cue('step-3', 0.5, 2.2);
+    }
+    if (this.blow <= 0) return;
+    const view = camera.getWorldDirection(new Vector3()).setY(0).normalize();
+    const foe = this.facing(view, UMBRELLA.reach);
+    const way = foe ? foe.who.person.root.position.clone().sub(player.position) : view;
+    player.face(Math.atan2(way.x, way.z), dt);
+    this.blow -= dt;
+    if (this.blow > 0 || !foe) return;
+    rig.jolt(0.25);
+    this.batter(foe, UMBRELLA.pain);
+  }
+  /** Who is in reach on the side you look: whoever is after you first, then whoever is still standing, then the closest. */
+  private facing(view: Vector3, reach: number): Foe | null {
+    const { player, crowd, police, ballistics } = this.f;
+    const chest = player.position.clone().setY(player.position.y + 1);
+    const down: Foe[] = [
+      ...police.guards.filter((g) => g.down > 0 && g.dead < 0).map((who): Foe => ({ kind: 'guard', who })),
+      ...crowd.walks.filter((w) => w.down > 0 && w.dead < 0).map((who): Foe => ({ kind: 'bystander', who })),
+    ];
+    const rank = (foe: Foe) => {
+      const innocent = foe.kind === 'bystander' || (foe.kind === 'guard' && !foe.who.sees);
+      return (
+        (innocent ? 20 : 0) + (foe.who.down > 0 ? 10 : 0) + foe.who.person.root.position.distanceTo(player.position)
+      );
+    };
+    return (
+      [...this.foes(), ...down]
+        .filter((foe) => {
+          const at = foe.who.person.root.position;
+          const to = at.clone().sub(player.position);
+          const ahead = to.lengthSq() < 0.5 || to.clone().setY(0).normalize().dot(view) > 0.4;
+          return to.length() < reach && ahead && ballistics.clear(chest, at.clone().setY(at.y + 1), 0.3, null);
+        })
+        .toSorted((a, b) => rank(a) - rank(b))
+        .at(0) ?? null
+    );
   }
   /** Throws a grenade the way you are looking. */
   private pitch() {
@@ -463,10 +517,13 @@ export class Combat {
     sight.foe = this.target !== null || ((this.f.input.precise || this.scoped) && this.onTarget);
   }
   private report() {
-    const { held, loaded, spare, reloading } = this.arms;
+    const { loaded, spare, reloading } = this.arms;
+    // there is no swinging it from a seat
+    const stowed = this.f.player.vehicle !== null;
+    const held = stowed && this.arms.held === 'umbrella' ? null : this.arms.held;
     state.set(Weapon, {
       gun: held ?? '',
-      owned: Object.keys(loaded).length,
+      owned: Object.keys(loaded).length + (stowed ? 0 : 1),
       loaded: held ? (loaded[held] ?? 0) : 0,
       spare: held ? (spare[held] ?? 0) : 0,
       reloading: reloading > 0,

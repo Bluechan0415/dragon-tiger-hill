@@ -33,9 +33,11 @@ import { MOVING } from '../../core/geometry/geometry-builder';
 import { simplifierReady, simplify } from '../../core/geometry/lod';
 import { fading } from '../../core/rendering/detail';
 import type { Suit } from '../../core/rendering/dress';
+import { UMBRELLA } from '../../logic/arms';
 import { inPlace } from '../../logic/gait';
+import { clamp, lerp } from '../../logic/math';
 import { type Arm, orient, reach } from './arm-solver';
-import { type Firearm, wristAt } from './firearm-factory';
+import { type Club, type Firearm, wristAt } from './firearm-factory';
 import { clenched, FIST, type Side } from './hand';
 import { BONES, type BoneName, PARENT } from './skeleton';
 
@@ -281,6 +283,16 @@ function stance(clipName: 'photo' | 'rifle') {
 const ELBOW = { L: new Vector3(0.5, -1, 0), R: new Vector3(-0.6, -1, 0) } as const;
 const tilt = new Quaternion();
 const SIDEWAYS = new Vector3(1, 0, 0);
+const UP = new Vector3(0, 1, 0);
+const AHEAD = new Vector3(0, 0, 1);
+/** A blow from over the right shoulder down across the body: the fist, seen from that shoulder, where the shaft points and how far the back turns. */
+const SWING = [
+  { at: 0, fist: [-0.2, -0.15, 0.15], shaft: [-0.2, 0.7, 0.5], twist: -0.2 },
+  { at: 0.08, fist: [-0.2, 0.22, 0], shaft: [-0.4, 0.8, -0.45], twist: -0.5 },
+  { at: UMBRELLA.lands, fist: [0.04, 0.04, 0.5], shaft: [0.1, 0.05, 1], twist: 0.15 },
+  { at: 0.26, fist: [0.4, -0.12, 0.32], shaft: [1, -0.15, 0.1], twist: 0.7 },
+  { at: UMBRELLA.interval, fist: [0.2, -0.45, 0.25], shaft: [0.5, -0.7, 0.5], twist: 0 },
+] as const;
 
 export class Person {
   readonly root = new Object3D();
@@ -366,7 +378,9 @@ export class Person {
   /** How far up or down the gun points, in radians. */
   pitch = 0;
   private gun: Mesh | null = null;
-  private held: Firearm | null = null;
+  private held: Firearm | Club | null = null;
+  /** Seconds left of a swing of what is in the right hand. */
+  swing = 0;
 
   private clasping = false;
   /** Closes both hands on something that is not a gun, or opens them. */
@@ -381,8 +395,8 @@ export class Person {
     hand.updateWorldMatrix(true, false);
     return out.copy(FIST[side]).applyMatrix4(hand.matrixWorld);
   }
-  /** Puts a gun in the right hand, or empties it. */
-  hold(held: Firearm | null, material: Material) {
+  /** Puts a gun or the umbrella in the right hand, or empties it. */
+  hold(held: Firearm | Club | null, material: Material) {
     if (this.held === held) return;
     this.held = held;
     this.shape();
@@ -400,13 +414,15 @@ export class Person {
   }
   /** Where the muzzle is, in world space. */
   muzzle(out: Vector3): Vector3 {
-    if (!this.gun || !this.held) return out.copy(this.root.position).setY(this.root.position.y + 1.4);
+    if (!this.gun || !this.held?.stance) return out.copy(this.root.position).setY(this.root.position.y + 1.4);
     this.gun.updateWorldMatrix(true, false);
     return out.copy(this.held.muzzle).applyMatrix4(this.gun.matrixWorld);
   }
 
   update(dt: number) {
     this.mixer.update(dt);
+    this.swing = Math.max(0, this.swing - dt);
+    if (this.swing > 0 && this.held) this.sweep(this.held.grip.turn);
     if (this.aim < 0.01) return;
     const hips = this.bones.get('hips')?.quaternion ?? new Quaternion();
     for (const [name, pose] of stance(this.held?.stance ?? 'photo'))
@@ -414,7 +430,30 @@ export class Person {
         .get(name)
         ?.quaternion.slerp(name === 'spine' ? tilt.copy(hips).invert().multiply(pose) : pose, this.aim);
     this.bones.get('ribs')?.quaternion.premultiply(tilt.setFromAxisAngle(SIDEWAYS, -this.pitch * this.aim));
-    if (this.held) this.shoulder(this.held);
+    if (this.held?.stance) this.shoulder(this.held);
+  }
+  /** Takes the right arm and the back through the swing. */
+  private sweep(grip: Quaternion) {
+    const t = UMBRELLA.interval - this.swing;
+    const next = Math.max(
+      1,
+      SWING.findIndex((k) => k.at > t),
+    );
+    const [a, b] = [SWING[next - 1], SWING[next]];
+    const part = (t - a.at) / (b.at - a.at);
+    const amount = clamp(Math.min(t / 0.06, this.swing / 0.18));
+    const spine = this.bones.get('spine');
+    spine?.quaternion.premultiply(tilt.setFromAxisAngle(UP, lerp(a.twist, b.twist, part) * amount));
+    this.root.updateWorldMatrix(true, true);
+    const facing = this.root.getWorldQuaternion(new Quaternion());
+    const between = (from: readonly number[], to: readonly number[]) =>
+      new Vector3().fromArray(from).lerp(new Vector3().fromArray(to), part);
+    const fist = between(a.fist, b.fist).applyQuaternion(facing);
+    fist.add(new Vector3().setFromMatrixPosition(this.arms.R.upper.matrixWorld));
+    const shaft = between(a.shaft, b.shaft).normalize();
+    const turn = facing.clone().multiply(tilt.setFromUnitVectors(AHEAD, shaft)).multiply(grip);
+    const pole = ELBOW.R.clone().applyQuaternion(facing);
+    reach(this.arms.R, wristAt('R', fist, turn, new Vector3()), turn, pole, amount);
   }
   /** Points the gun where the body faces, whatever the legs are doing, and closes both hands on it. */
   private shoulder({ grip, support, ahead }: Firearm) {

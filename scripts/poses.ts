@@ -1,6 +1,7 @@
 /**
- * Photographs the player in every animation that matters, holding every gun, on one contact sheet. It also measures each
- * armed pose, and fails when a hand is not on the gun, the gun is in the face, or the barrel points the wrong way.
+ * Photographs the player in every animation that matters, holding every weapon, on one contact sheet. It also measures each
+ * armed pose, and fails when a hand is not on the gun, the gun is in the face, or the barrel points the wrong way. The
+ * umbrella takes one hand and points anywhere.
  *
  *   bun run poses
  */
@@ -22,6 +23,11 @@ const ARMED = [
 ] as const;
 const POSES = [
   ...ARMED,
+  { clip: 'idle', seconds: 1, gun: 'umbrella', pitch: 0 },
+  { clip: 'jog', seconds: 0.3, gun: 'umbrella', pitch: 0 },
+  ...[0.05, 0.1, 0.16, 0.22, 0.3, 0.42].map(
+    (swung) => ({ clip: 'idle', seconds: 1, gun: 'umbrella', pitch: 0, swung }) as const,
+  ),
   { clip: 'fallA', seconds: 4.4, gun: null, pitch: 0 },
   { clip: 'rise', seconds: 0.8, gun: null, pitch: 0 },
   { clip: 'kick', seconds: 0.5, gun: null, pitch: 0 },
@@ -50,29 +56,36 @@ function judge(caption: string, { hands, head, gun, aim }: ReturnType<Person['su
   process.stdout.write(
     `${caption.padEnd(16)} left ${(left * 100).toFixed(1)} cm, right ${(right * 100).toFixed(1)} cm, head ${(face * 100).toFixed(1)} cm, barrel ${((off * 180) / Math.PI).toFixed(1)}° off\n`,
   );
-  if (left > TOUCH) faults.push(`${caption}: the left hand is ${(left * 100).toFixed(1)} cm from the gun`);
+  if (left > TOUCH && !caption.includes('umbrella'))
+    faults.push(`${caption}: the left hand is ${(left * 100).toFixed(1)} cm from the gun`);
   if (right > TOUCH) faults.push(`${caption}: the right hand is ${(right * 100).toFixed(1)} cm from the gun`);
   if (face < CLEAR) faults.push(`${caption}: the gun is ${(face * 100).toFixed(1)} cm from the head`);
-  if (off > 0.05) faults.push(`${caption}: the barrel points the wrong way`);
+  if (off > 0.05 && !caption.includes('umbrella')) faults.push(`${caption}: the barrel points the wrong way`);
 }
 const shots = await Array.fromAsync(POSES, async (pose) => {
-  const survey = await game.page.evaluate(({ clip, seconds, gun: name, pitch }) => {
-    const { game: g } = window;
-    const { person } = g.player;
-    person.hold(name ? (g.combat.shape(name) ?? null) : null, g.world.mats['body']);
-    person.play(clip, 1, 0);
-    person.aim = name ? 1 : 0;
-    person.pitch = pitch;
-    for (let t = 0; t < seconds; t += 1 / 60) person.update(1 / 60);
-    person.root.updateMatrixWorld(true);
-    const { x, y, z } = person.root.position;
-    const turn = person.root.rotation.y + 1.2;
-    g.camera.position.set(x + Math.sin(turn) * 1.6, y + 1.5, z + Math.cos(turn) * 1.6);
-    g.camera.lookAt(x, y + (name ? 1.25 : 0.7), z);
-    g.camera.updateMatrixWorld();
-    return person.survey();
-  }, pose);
-  const caption = `${pose.clip} ${pose.gun ?? ''}`;
+  const swung = 'swung' in pose ? pose.swung : 0;
+  const survey = await game.page.evaluate(
+    ({ clip, seconds, gun: name, pitch, swung: swing }) => {
+      const { game: g } = window;
+      const { person } = g.player;
+      person.hold(name ? (g.combat.shape(name) ?? null) : null, g.world.mats['body']);
+      person.play(clip, 1, 0);
+      person.aim = name && name !== 'umbrella' ? 1 : 0;
+      person.pitch = pitch;
+      for (let t = 0; t < seconds; t += 1 / 60) person.update(1 / 60);
+      if (swing) person.swing = 0.5;
+      for (let t = 0; t < swing; t += 1 / 100) person.update(1 / 100);
+      person.root.updateMatrixWorld(true);
+      const { x, y, z } = person.root.position;
+      const turn = person.root.rotation.y + 1.2;
+      g.camera.position.set(x + Math.sin(turn) * 1.6, y + 1.5, z + Math.cos(turn) * 1.6);
+      g.camera.lookAt(x, y + (name ? 1.25 : 0.7), z);
+      g.camera.updateMatrixWorld();
+      return person.survey();
+    },
+    { ...pose, swung },
+  );
+  const caption = `${pose.clip} ${pose.gun ?? ''}${swung ? ` ${swung} s` : ''}`;
   judge(caption, survey);
   return { image: await game.picture(), caption };
 });
