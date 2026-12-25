@@ -30,11 +30,12 @@ import { asking } from '../logic/bribe';
 import { DEADLY, meet } from '../logic/collision';
 import { type Boss, LEADERS, purse, spoils } from '../logic/economy';
 import { clearance } from '../logic/footprint';
-import { arrest, cool, type Crime, eased, forceFor, GRAB, heatLevel, offend, stormFor } from '../logic/heat';
+import { arrest, cool, type Crime, eased, forceFor, GRAB, heatLevel, offend, SIGNALS, stormFor } from '../logic/heat';
 import { clamp, damp } from '../logic/math';
 import type { Stretch } from '../logic/network';
 import { collect, restock } from '../logic/save';
 import { exposure } from '../logic/shelter';
+import { announce } from '../state/events';
 import { flow, phase } from '../state/flow-machine';
 import { keepRecords } from '../state/ledger';
 import {
@@ -89,6 +90,7 @@ import { JUNCTIONS, lanes } from '../world/streets/roads';
 import { breathe, buildWorld, type World } from '../world/world';
 import { Director } from './director';
 import { Jobs } from './jobs';
+import { Odometer } from './odometer';
 import { COURSES, LANDMARKS, SCENES, syncTargets, TARGETS, TIGERS } from './story';
 import { Wat } from './wat';
 
@@ -136,6 +138,8 @@ export class Game {
   private last = performance.now();
   private time = 0;
   private bolted = 0;
+  /** Seconds until another knock counts as a crash of its own. */
+  private dazed = 0;
   private saved = 0;
   private lift = 0;
   private fadeAt = 0;
@@ -204,6 +208,7 @@ export class Game {
         this.harm(amount);
       },
       threw: () => {
+        announce({ type: 'threw', gun: 'grenade' });
         this.keepGuns();
       },
     });
@@ -265,7 +270,7 @@ export class Game {
         this.world.sky.minutes = minutes;
       },
       heat: (points) => {
-        state.set(HeatState, { points, unseen: 0 });
+        this.heat(points);
       },
       fade: (then) => {
         this.fade(then);
@@ -408,6 +413,7 @@ export class Game {
   readonly businesses: Businesses;
   readonly jobs = new Jobs(this);
   readonly wat = new Wat(this);
+  private readonly odometer = new Odometer();
 
   private populate(body: Parameters<typeof tigerMesh>[0], flyweight: (n: string) => CharacterFlyweight) {
     this.world.weather.onThunder = (p) => {
@@ -418,6 +424,7 @@ export class Game {
       if (d < 110) this.audio.dingDing(1 - d / 120);
     };
     this.crowd.onBump = () => {
+      announce({ type: 'knocked', victim: 'bystander' });
       this.crime('bump');
       this.thump();
     };
@@ -429,6 +436,7 @@ export class Game {
     };
     this.crowd.onKill = (w) => {
       w.purse = true;
+      announce({ type: 'killed', victim: 'bystander', weapon: 'vehicle', cause: 'impact' });
       this.crime('murder');
       this.thump();
       this.maim(w.person, this.player.vehicle);
@@ -490,7 +498,12 @@ export class Game {
 
   crime(c: Crime) {
     const h = state.get(HeatState);
-    if (h) state.set(HeatState, offend(h, c));
+    if (h) this.heat(offend(h, c).points);
+  }
+  private heat(points: number) {
+    const before = heatLevel(state.get(HeatState)?.points ?? 0);
+    state.set(HeatState, { points, unseen: 0 });
+    if (heatLevel(points) > before) announce({ type: 'signalled', signal: SIGNALS[heatLevel(points)] });
   }
 
   /** Begins (or continues) play from the title screen. */
@@ -838,6 +851,7 @@ export class Game {
     // a camera pressed against a wall would otherwise look through the back of your own head
     if (!v && !photo) player.person.root.visible = rig.reach > 0.85;
     this.effects.update(dt, player.vehicle, new Quaternion().copy(this.camera.quaternion));
+    this.odometer.update(dt, player);
     this.report(dt);
   }
 
@@ -907,19 +921,25 @@ export class Game {
       const fast = v !== null && Math.abs(v.speed) > DEADLY;
       this.gore.spray(g.person.root.position.clone().setY(g.person.root.position.y + 0.9), v?.forward ?? UP, 10);
       if (fast && police.wound(g, Infinity)) {
+        announce({ type: 'killed', victim: 'officer', weapon: 'vehicle', cause: 'impact' });
         this.combat.bled(g.person);
         this.maim(g.person, v);
-      } else police.knock(g);
+      } else {
+        announce({ type: 'knocked', victim: 'officer' });
+        police.knock(g);
+      }
       this.crime(fast ? 'murder' : 'officer');
       this.thump();
     }
     for (const g of crew) {
       if (this.under.has(g)) continue;
       this.gore.spray(g.person.root.position.clone().setY(g.person.root.position.y + 0.9), v?.forward ?? UP, 10);
+      const whom = g.boss ?? 'crew';
       if (gunmen.wound(g, 100)) {
+        announce({ type: 'killed', victim: whom, weapon: 'vehicle', cause: 'impact' });
         this.combat.bled(g.person);
         this.maim(g.person, v);
-      }
+      } else announce({ type: 'knocked', victim: whom });
       this.thump();
     }
     this.under = new Set(crew);
@@ -1105,6 +1125,7 @@ export class Game {
     health -= fall;
     this.unhurt = fall > 0 ? 0 : this.unhurt + dt;
     if (fall > 0) {
+      announce({ type: 'fell', damage: fall });
       this.rig.jolt(0.6);
       this.audio.crash(0.5);
     }
@@ -1116,6 +1137,10 @@ export class Game {
       this.rig.jolt(c.impact / 13);
       this.audio.crash(c.impact / 14);
       health -= Math.max(0, c.impact - 9) * 1.9;
+      if (c.impact > 5 && this.dazed <= 0) {
+        announce({ type: 'crashed', kind: c.kind });
+        this.dazed = 1.5;
+      }
       // running the van down is the job, so it brings no trouble
       if (onQuarry) continue;
       if (this.police.units.some((u) => u.car.position.distanceTo(c.position) < 5.5)) this.crime('ram');
@@ -1125,6 +1150,7 @@ export class Game {
       }
     }
     this.bolted -= dt;
+    this.dazed -= dt;
     for (const c of this.vehicleRegistry.all) {
       if (!c.simulated || c.health > 0 || c.burnt || this.director.quarry?.car === c) continue;
       c.burnt = true;
@@ -1192,6 +1218,7 @@ export class Game {
       return;
     }
     spend(ask, 'bribe');
+    announce({ type: 'bribed', taken: how === 'taken' });
     this.effects.puff(this.player.position, 0.5);
     this.audio.cue('rack', 0.5);
     if (how === 'honest') {
@@ -1202,6 +1229,7 @@ export class Game {
 
   private fall(how: 'nicked' | 'wiped') {
     flow.send({ type: 'DOWN', how });
+    if (phase() === 'down') announce({ type: how === 'nicked' ? 'arrested' : 'downed' });
   }
   /** Back on your feet: on campus if you were caught, by the pond if you were hurt. */
   respawn() {
@@ -1255,6 +1283,7 @@ export class Game {
     let prompt = blank;
     if (player.vehicle) {
       const v = player.vehicle;
+      if (intent.pressed.horn) announce({ type: 'honked', kind: v.kind });
       if (intent.pressed.enter && Math.abs(v.speed) < 9) {
         player.leave(
           (x, z) =>
@@ -1303,7 +1332,10 @@ export class Game {
     if (car && player.mode === 'foot') {
       prompt = () => (car.occupied ? m.enter_borrow : m.enter_vehicle)({ vehicle: nameOf(car.model) });
       // the press that got you out, or one made while being thrown off, must not put you in the next vehicle
-      if (intent.pressed.enter && player.grounded) this.board(car);
+      if (intent.pressed.enter && player.grounded) {
+        announce({ type: 'boarded', kind: car.kind, stolen: car.occupied });
+        this.board(car);
+      }
     } else if (door) {
       prompt = door.text;
       if (intent.pressed.enter)
@@ -1338,7 +1370,12 @@ export class Game {
     if (foe) {
       const at = foe.person.root.position;
       player.heading = Math.atan2(at.x - p.x, at.z - p.z);
-      this.combat.batter('gun' in foe ? { kind: 'gunman', who: foe } : { kind: 'guard', who: foe }, KICK.pain, 'shove');
+      this.combat.batter(
+        'gun' in foe ? { kind: 'gunman', who: foe } : { kind: 'guard', who: foe },
+        KICK.pain,
+        'kick',
+        'shove',
+      );
       return;
     }
     if (kickBin(this.physics, p, player.heading, this.clatter)) return;
@@ -1348,7 +1385,7 @@ export class Game {
       return w.dead < 0 && Math.abs(at.y - p.y) < 1.5 && Math.hypot(at.x - p.x - fx, at.z - p.z - fz) < 1.3;
     });
     const hit = near.find((w) => w.down <= 0) ?? near.at(0);
-    if (hit) this.combat.batter({ kind: 'bystander', who: hit }, KICK.pain, 'shove');
+    if (hit) this.combat.batter({ kind: 'bystander', who: hit }, KICK.pain, 'kick', 'shove');
   }
   board(car: Vehicle) {
     car.release();
@@ -1385,6 +1422,7 @@ export class Game {
       t.mesh.visible = false;
       const tigers = collect(save.tigers, t.index);
       earn(150, 'tiger', { tigers });
+      announce({ type: 'found', tiger: t.index });
       notify(m.tiger_title, () => m.tiger_body({ found: tigers.length, total: TIGERS.length }), 'good');
     }
     if (intent.pressed.photo && this.player.mode === 'foot') {
@@ -1404,6 +1442,8 @@ export class Game {
       const d = new Vector3(x, y, z).sub(this.camera.position);
       return d.length() < max && d.normalize().dot(view) > 0.9;
     };
+    const mark = LANDMARKS.find((l) => framed(l.x, l.y, l.z, l.r * 1.9));
+    announce({ type: 'photographed', place: mark?.id ?? null });
     const { step } = this.director;
     if (step?.kind === 'photo') {
       const at = TARGETS[step.at];
@@ -1413,7 +1453,6 @@ export class Game {
       } else notify(m.photo_missed, m.photo_missed_body, 'bad');
       return;
     }
-    const mark = LANDMARKS.find((l) => framed(l.x, l.y, l.z, l.r * 1.9));
     if (!mark) return;
     if (!save.photos.includes(mark.id)) earn(80, 'photo', { photos: collect(save.photos, mark.id) });
     notify(() => nameOf(mark), mark.fact, 'good');
