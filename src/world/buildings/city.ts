@@ -252,7 +252,8 @@ function tongLau(k: GeometryBuilder, r: Rng, w: number, d: number, first?: numbe
   for (let q = r.int(1, 2); q--;)
     verticalSign(k, r, r.range(-0.44, 0.44) * w, r.range(5, 7.5), d / 2 + (projections ? 1.1 : 0));
   if (r.chance(0.16)) scaffold(k, w, H, d);
-  return H;
+  // the roof as it is drawn, which is what has to be solid
+  return H + 0.25;
 }
 /** Bamboo scaffolding with green netting: still the way it's done. */
 function scaffold(k: GeometryBuilder, w: number, H: number, d: number) {
@@ -301,7 +302,13 @@ function tower(k: GeometryBuilder, r: Rng, w: number, d: number, floors: number,
   k.box(con, 0, H + 1, 0, W * 0.3, 4.2, D * 0.32);
   rooftop(k, r, W * 0.44, D * 0.9, H + 0.1);
   if (H > 95) k.box({ mat: 'neon', c: hex('#ff2a1a'), a: [0, 0, 7, 0] }, 0, H + 5.3, 0, 0.35, 0.35, 0.35);
-  return H + 5;
+  // above the podium only what is drawn is solid: one box over the whole plot would be a roof nobody can see
+  solid(k, 0, pod, 0, W, floors * fh, D * 0.46);
+  solid(k, 0, pod, 0, W * 0.5, floors * fh, D);
+  solid(k, 0, pod, 0, W * 0.74, floors * fh - 0.6, D * 0.74);
+  solid(k, 0, H, 0, W * 0.5 + 0.5, 1.3, D * 0.5);
+  solid(k, 0, H + 1, 0, W * 0.3, 4.2, D * 0.32);
+  return pod + 0.5;
 }
 function slab(k: GeometryBuilder, r: Rng, w: number, d: number, floors: number) {
   const c = r.pick(WALLS),
@@ -338,7 +345,7 @@ function slab(k: GeometryBuilder, r: Rng, w: number, d: number, floors: number) 
   k.box(con, 0, H + 0.15, 0, w, 0.12, d, 'b');
   rooftop(k, r, w, d, H + 0.2);
   if (r.chance(0.6)) verticalSign(k, r, r.range(-0.4, 0.4) * w, 5.6, d / 2 + 0.9);
-  return H;
+  return H + 0.27;
 }
 function office(k: GeometryBuilder, r: Rng, w: number, d: number, floors: number) {
   const c = r.pick([hex('#46606a'), hex('#5b6a68'), hex('#6d6a63'), hex('#3d5058')]),
@@ -349,7 +356,8 @@ function office(k: GeometryBuilder, r: Rng, w: number, d: number, floors: number
   k.box(fac(c, s, 0.42, 1, 1.6, fh, 1.52, 3), 0, 5, 0, w * 0.96, floors * fh, d * 0.96, 'b');
   k.box(metal('#7e8b8a', 0.35, 0.8), 0, H, 0, w * 0.98, 1.8, d * 0.98);
   k.box(con, 0, H + 1.8, 0, w * 0.4, 4, d * 0.4);
-  return H + 5;
+  solid(k, 0, H + 1.8, 0, w * 0.4, 4, d * 0.4);
+  return H + 1.8;
 }
 
 export const CAFE = { x: 0, z: 0, ry: 0 };
