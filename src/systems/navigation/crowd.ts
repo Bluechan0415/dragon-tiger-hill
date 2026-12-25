@@ -251,10 +251,12 @@ export class Crowd {
 
   /** Keeps a person out of every vehicle, and leads one whose way goes through one round its corners. */
   private clear(w: Walk, cars: readonly Vehicle[]) {
+    let near = false;
     for (const c of cars) {
       const p = w.agent.position();
       const [dx, dz] = [p.x - c.position.x, p.z - c.position.z];
       if (Math.abs(c.position.y - p.y) > 3 || Math.abs(dx) > 8 || Math.abs(dz) > 8) continue;
+      near = true;
       const { x: fx, z: fz } = c.forward;
       const local = (q: { x: number; z: number }) => {
         const [x, z] = [q.x - c.position.x, q.z - c.position.z];
@@ -282,6 +284,12 @@ export class Crowd {
       w.resume = via ? goal : null;
       w.agent.requestMoveTarget(via ?? goal);
     }
+    if (near || !w.resume) return;
+    // the vehicle drove off while they were on their way round it
+    const [p, there] = [w.agent.position(), w.agent.target()];
+    if (Math.hypot(p.x - there.x, p.z - there.z) >= 0.9) return;
+    w.agent.requestMoveTarget(w.resume);
+    w.resume = null;
   }
 
   update(dt: number, player: Vector3, cars: Iterable<Vehicle>, driven: Vehicle | null, storm: number) {

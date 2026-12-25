@@ -45,3 +45,20 @@ test('nothing is asked of the walking crowd for somebody who has just been run o
   });
   expect(seen).toEqual({ dead: true, after: 0 });
 });
+
+test('a detour round a vehicle is given up once the vehicle has gone', async ({ page, play }) => {
+  await bystander(page, play);
+  const seen = await page.evaluate(() => {
+    const { game } = window;
+    const walk = game.crowd.walks[0];
+    const at = walk.agent.position();
+    // at the corner of a car that has since driven away
+    walk.still = 0;
+    walk.resume = { x: at.x + 6, y: at.y, z: at.z };
+    walk.agent.requestMoveTarget(at);
+    game.crowd.update(1 / 60, game.player.position, [], null, 0);
+    return { resume: walk.resume, onward: walk.agent.target().x - at.x };
+  });
+  expect(seen.resume).toBeNull();
+  expect(seen.onward).toBeGreaterThan(4);
+});
