@@ -1,19 +1,10 @@
-/** Phones and tablets, upright and on their side: menus, overlays and what touch-layout does not reach. */
+/** Phones and tablets, upright and on their side: the notch, the home bar and the goal star. */
 import { inOrder, test } from './play';
-import { LOCALES, look, menus, overlays, starOnSpot, TOUCH } from './screens';
+import { look, starOnSpot } from './screens';
 
 // phones draw two or three pixels for each CSS pixel, and canvases sized for one show it
 test.use({ deviceScaleFactor: 3, actionTimeout: 30_000 });
 test.slow();
-
-for (const locale of LOCALES) {
-  test(`menus fit every phone and tablet, ${locale}`, async ({ page, play }) => {
-    await menus(page, play, locale, TOUCH);
-  });
-  test(`counters, jobs, news and setbacks fit every phone and tablet, ${locale}`, async ({ page, play }) => {
-    await overlays(page, play, locale, TOUCH);
-  });
-}
 
 test('menus and keys stay clear of a notch and the home bar', async ({ page, play }) => {
   await play.speak('en-HK', 1_234_567);

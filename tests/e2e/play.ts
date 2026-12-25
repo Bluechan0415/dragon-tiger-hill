@@ -52,13 +52,13 @@ export class Play {
     });
   }
   /** Chooses the language, and what is in your pocket, before the page opens. */
-  speak(locale: 'yue-HK' | 'en-HK', cash = 120, chapter = 0) {
+  speak(locale: 'yue-HK' | 'en-HK', cash = 120, chapter = 0, tier: 'auto' | 'low' = 'auto') {
     return this.page.addInitScript(
-      ([l, c, n]) => {
-        const state = { settings: { locale: l }, save: { version: 2, cash: c, chapter: n } };
+      ([l, c, n, t]) => {
+        const state = { settings: { locale: l, tier: t }, save: { version: 2, cash: c, chapter: n } };
         localStorage.setItem('dragon-tiger-hill', JSON.stringify({ state, version: 0 }));
       },
-      [locale, cash, chapter] as const,
+      [locale, cash, chapter, tier] as const,
     );
   }
   /** Stands the player in front of a counter, looking at it. @returns whether the pavement there leads anywhere */

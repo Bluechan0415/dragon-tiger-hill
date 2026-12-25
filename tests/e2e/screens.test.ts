@@ -1,6 +1,6 @@
-/** Desktop windows, from a small laptop to an ultrawide: everything a player can bring up. */
+/** Desktop windows, from a small laptop to an ultrawide: the display during play, and the goal star. */
 import { test } from './play';
-import { DESKTOPS, LOCALES, look, menus, overlays, starOnSpot } from './screens';
+import { DESKTOPS, LOCALES, look, starOnSpot } from './screens';
 
 test.slow();
 // a key that never turns up should say so long before the test runs out
@@ -13,12 +13,6 @@ for (const [locale, deviceScaleFactor] of [
   test.describe(`${locale} at ${deviceScaleFactor} pixels to one`, () => {
     test.use({ deviceScaleFactor });
 
-    test(`menus fit every desktop window, ${locale}`, async ({ page, play }) => {
-      await menus(page, play, locale, DESKTOPS);
-    });
-    test(`counters, jobs, news and setbacks fit every desktop window, ${locale}`, async ({ page, play }) => {
-      await overlays(page, play, locale, DESKTOPS);
-    });
     test(`the display during play fits every desktop window, ${locale}`, async ({ page, play }) => {
       await play.speak(locale, 1_234_567);
       await play.open();

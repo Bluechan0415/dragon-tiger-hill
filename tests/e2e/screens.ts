@@ -212,8 +212,14 @@ export const look = (
   expected: readonly (string | RegExp)[] = [],
   insets?: Insets,
 ) =>
-  test.step(state, () =>
-    inOrder(sizes, async ([width, height]) => {
+  test.step(state, async () => {
+    // only the interface is measured, and drawing the world at these sizes on the processor takes minutes
+    if (!process.env['SHOTS'])
+      await page.evaluate(() => {
+        window.game.gfx.resize = () => {};
+        window.game.gfx.renderer.domElement.style.display = 'none';
+      });
+    await inOrder(sizes, async ([width, height]) => {
       await page.setViewportSize({ width, height });
       await expect.poll(() => page.evaluate(() => innerWidth)).toBe(width);
       // once for the game to see the new size, and once more for what React makes of it
@@ -231,8 +237,8 @@ export const look = (
       for (const name of expected)
         expect.soft(names, `${state} at ${width}x${height}`).toContainEqual(expect.stringMatching(name));
       await play.page.evaluate(() => window.game.tick(1 / 60));
-    }),
-  );
+    });
+  });
 
 export const LOCALES = ['yue-HK', 'en-HK'] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -247,7 +253,8 @@ const begin = async (page: Page, play: Play) => {
 /** The title and what opens from it, the longest things anyone says, and every page of the pause menu. */
 export async function menus(page: Page, play: Play, locale: Locale, sizes: readonly Size[]) {
   const say = saying(locale);
-  await play.speak(locale, 1_234_567, 3);
+  // the lightest graphics: the interface is the same, and the processor builds the world far sooner
+  await play.speak(locale, 1_234_567, 3, 'low');
   await play.open();
   await look(page, play, 'title', sizes, [say('繼續', 'Continue')]);
   await inOrder([say('設定', 'Options'), say('操作', 'Controls')], async (sheet) => {
@@ -295,10 +302,10 @@ export async function menus(page: Page, play: Play, locale: Locale, sizes: reado
   await look(page, play, 'paused, map zoomed in', sizes);
 }
 
-/** Counters, side jobs, news, the large map over the game, and every way the game stops you. */
-export async function overlays(page: Page, play: Play, locale: Locale, sizes: readonly Size[]) {
+/** Counters, the large map over the game, and news. */
+export async function counters(page: Page, play: Play, locale: Locale, sizes: readonly Size[]) {
   const say = saying(locale);
-  await play.speak(locale, 1_234_567);
+  await play.speak(locale, 1_234_567, 0, 'low');
   await play.open();
   await begin(page, play);
   await page.evaluate(() => {
@@ -340,6 +347,11 @@ export async function overlays(page: Page, play: Play, locale: Locale, sizes: re
   });
   await play.press('bribe');
   await look(page, play, 'news after a bribe', sizes);
+}
+
+/** Each side job under way. */
+export async function jobs(page: Page, play: Play, locale: Locale, sizes: readonly Size[]) {
+  await play.speak(locale, 1_234_567, 0, 'low');
   await inOrder(['delivery', 'race', 'taxi'] as const, async (job) => {
     await play.open();
     await begin(page, play);
@@ -347,6 +359,12 @@ export async function overlays(page: Page, play: Play, locale: Locale, sizes: re
     await play.run(0.3);
     await look(page, play, `${job} job`, sizes);
   });
+}
+
+/** Every way the game stops you. */
+export async function setbacks(page: Page, play: Play, locale: Locale, sizes: readonly Size[]) {
+  const say = saying(locale);
+  await play.speak(locale, 1_234_567, 0, 'low');
   await inOrder(['nicked', 'wiped'] as const, async (how) => {
     await play.open();
     await begin(page, play);
