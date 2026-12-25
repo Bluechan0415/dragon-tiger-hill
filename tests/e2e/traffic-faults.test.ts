@@ -63,6 +63,27 @@ test('a detour round a vehicle is given up once the vehicle has gone', async ({ 
   expect(seen.onward).toBeGreaterThan(4);
 });
 
+test('where somebody stands is read once, however many vehicles are about', async ({ page, play }) => {
+  await bystander(page, play);
+  const reads = await page.evaluate(() => {
+    const { game } = window;
+    const walk = game.crowd.walks[0];
+    const { x, y, z } = walk.agent.position();
+    const cars = [-4, 4].flatMap((dx) =>
+      [-5, 0, 5].map((dz) => game.vehicleRegistry.spawn('taxi', x + dx, y, z + dz, 0, false)),
+    );
+    let count = 0;
+    const real = walk.agent.position.bind(walk.agent);
+    walk.agent.position = () => {
+      count += 1;
+      return real();
+    };
+    game.crowd.update(1 / 60, game.player.position, cars, null, 0);
+    return count;
+  });
+  expect(reads).toBe(1);
+});
+
 test('being put somewhere else folds the umbrella', async ({ page, play }) => {
   await bystander(page, play);
   const open = await page.evaluate(() => {

@@ -250,10 +250,9 @@ export class Crowd {
   }
 
   /** Keeps a person out of every vehicle, and leads one whose way goes through one round its corners. */
-  private clear(w: Walk, cars: readonly Vehicle[]) {
+  private clear(w: Walk, p: Spot, cars: readonly Vehicle[]) {
     let near = false;
     for (const c of cars) {
-      const p = w.agent.position();
       const [dx, dz] = [p.x - c.position.x, p.z - c.position.z];
       if (Math.abs(c.position.y - p.y) > 3 || Math.abs(dx) > 8 || Math.abs(dz) > 8) continue;
       near = true;
@@ -278,6 +277,7 @@ export class Crowd {
         const to = at(out);
         w.agent.teleport(to);
         w.person.root.position.set(to.x, w.person.root.position.y, to.z);
+        p = w.agent.position();
       }
       const corner = cornerRound(out ?? here, local(goal), c.model.half);
       const via = corner ? this.navigation.stand(at(corner)) : null;
@@ -286,7 +286,7 @@ export class Crowd {
     }
     if (near || !w.resume) return;
     // the vehicle drove off while they were on their way round it
-    const [p, there] = [w.agent.position(), w.agent.target()];
+    const there = w.agent.target();
     if (Math.hypot(p.x - there.x, p.z - there.z) >= 0.9) return;
     w.agent.requestMoveTarget(w.resume);
     w.resume = null;
@@ -327,7 +327,7 @@ export class Crowd {
       }
       this.step(w, dt, p, threats, driven, storm, i);
       // somebody step() has just killed has left the walking crowd
-      if (w.dead < 0) this.clear(w, near);
+      if (w.dead < 0) this.clear(w, p, near);
     }
   }
 
