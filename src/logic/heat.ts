@@ -46,7 +46,7 @@ export interface Heat {
 }
 export const COLD: Heat = { points: 0, unseen: 0 };
 /** Seconds out of sight before heat begins to fall. */
-export const COOL_DELAY = 7;
+export const COOL_DELAY = 12;
 const COOL_RATE = 4.5;
 
 export const heatLevel = (points: number): number => THRESHOLDS.findLastIndex((t) => points >= t);

@@ -54,6 +54,12 @@ describe('offending and cooling', () => {
     expect(cool({ points: 30, unseen: 0 }, COOL_DELAY, false).points).toBe(30);
     expect(cool({ points: 30, unseen: COOL_DELAY }, 1, false)).toEqual({ points: 25.5, unseen: COOL_DELAY + 1 });
   });
+  it('starts to fall after twelve seconds, at every signal', () => {
+    for (const p of [10, 30, 50, 75, 95]) {
+      expect(cool({ points: p, unseen: 11 }, 1, false).points).toBe(p);
+      expect(cool({ points: p, unseen: 11.5 }, 1, false).points).toBeLessThan(p);
+    }
+  });
   it('falls by time, not by frame', () => {
     expect(cool({ points: 30, unseen: 20 }, 0.5, false).points).toBeCloseTo(27.75);
   });
