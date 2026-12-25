@@ -16,6 +16,7 @@ import { KICK } from '../../logic/arms';
 import { AGAIN, bought, COUNT, honest, SEE } from '../../logic/bribe';
 import { clamp, damp, wrapPi } from '../../logic/math';
 import type { Stretch } from '../../logic/network';
+import { swerve } from '../../logic/swerve';
 import { STEP } from '../../world/layout';
 import type { NavigationFacade } from '../navigation/navigation-facade';
 import type { Ballistics, Fighter, Mark, Shot } from './ballistics';
@@ -75,6 +76,16 @@ function notes(material: Material): Mesh {
   mesh.visible = false;
   return mesh;
 }
+
+const body = ({ position, forward, speed, model }: Vehicle) => ({
+  x: position.x,
+  z: position.z,
+  fx: forward.x,
+  fz: forward.z,
+  speed,
+  hx: model.half[0],
+  hz: model.half[2],
+});
 
 export class Police {
   readonly guards: Guard[] = [];
@@ -439,15 +450,22 @@ export class Police {
     // a railing does not hide you, but it stops a car
     const direct = u.sees && d < 48 && clear(p);
     const ahead = !direct && u.path.length ? this.ahead(car.position, u.path) : null;
-    const [tx, tz] = ahead ?? [fx, fz];
+    const others = this.vehicleRegistry.all.filter(
+      (o) => o !== car && o !== player.vehicle && Math.abs(o.position.y - car.position.y) < 3,
+    );
+    const {
+      x: tx,
+      z: tz,
+      most,
+    } = swerve(body(car), ahead ?? [fx, fz], others.map(body), (x, z) => clear(new Vector3(x, car.position.y, z)));
     const aim = wrapPi(Math.atan2(tx - car.position.x, tz - car.position.z) - car.heading);
     const steer = clamp(aim * 1.7, -1, 1);
-    const fast = Math.abs(aim) > 0.7 ? 7 : u.sees && d < 14 ? Math.max(4, player.speed + 3) : 20;
+    const fast = Math.min(most, Math.abs(aim) > 0.7 ? 7 : u.sees && d < 14 ? Math.max(4, player.speed + 3) : 20);
     // and wait rather than drive into you, or beside a railing that you stand behind
     const blocked = active
       ? !player.vehicle && u.sees && !direct && d < 14 && player.speed < 2
       : d < 9 && (p.x - car.position.x) * car.forward.x + (p.z - car.position.z) * car.forward.z > 0;
-    let throttle = clamp(((blocked ? 0 : active ? fast : 8) - car.speed) * 0.35, -1, 1);
+    let throttle = clamp(((blocked ? 0 : active ? fast : Math.min(most, 8)) - car.speed) * 0.35, -1, 1);
     u.stuck = !blocked && Math.abs(car.speed) < 0.8 && d > 7 ? u.stuck + dt : 0;
     if (u.stuck > 1.6) {
       u.reverse = 1.3;
