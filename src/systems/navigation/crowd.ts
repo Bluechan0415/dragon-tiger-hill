@@ -371,14 +371,21 @@ export class Crowd {
       const corner = cornerRound(out ?? here, local(goal), c.model.half);
       const via = corner ? this.navigation.stand(at(corner)) : null;
       w.resume = via ? goal : null;
+      this.stray(w);
       w.agent.requestMoveTarget(via ?? goal);
     }
     if (near || !w.resume) return;
     // the vehicle drove off while they were on their way round it
     const there = w.agent.target();
     if (Math.hypot(p.x - there.x, p.z - there.z) >= 0.9) return;
-    w.agent.requestMoveTarget(w.resume);
+    const goal = w.resume;
     w.resume = null;
+    this.stray(w);
+    w.agent.requestMoveTarget(goal);
+  }
+  /** Only on the way round a vehicle may people step off the crossing, or the way would lead them back into it. */
+  private stray(w: Walk) {
+    w.agent.queryFilterType = w.resume || w.scared > 0 || w.claim ? ANYWHERE : ON_FOOT;
   }
 
   update(dt: number, player: Vector3, cars: Iterable<Vehicle>, driven: Vehicle | null, storm: number) {
@@ -504,7 +511,7 @@ export class Crowd {
     if (w.claim) stub(w);
     const goal = this.map[w.at];
     // the fright is over: off the road again, the way anyone would go
-    if (w.scared <= 0 && !w.claim && w.agent.queryFilterType === ANYWHERE) {
+    if (w.scared <= 0 && !w.claim && !w.resume && w.agent.queryFilterType === ANYWHERE) {
       w.agent.queryFilterType = ON_FOOT;
       if (w.still <= 0) this.go(w);
     }

@@ -200,3 +200,33 @@ test('a vehicle in traffic carries whoever stands on its roof, not whoever stand
   expect(went.carried).toBeCloseTo(4, 0);
   expect(went.pushed).toBeGreaterThan(3);
 });
+
+test('somebody on a crossing gets past a bus that stands on it', async ({ page, play }) => {
+  await bystander(page, play);
+  const seconds = await page.evaluate(() => {
+    const { game, streets } = window;
+    const { crowd, navigation, player, traffic, vehicleRegistry } = game;
+    traffic.update = () => undefined;
+    // the zebra over Des Voeux Road West at Water Street, with the nose of the bus just past its edge
+    const [from, to] = [-261, -239].map((z) => navigation.stand({ x: -10, y: 4.3, z }));
+    const walk = crowd.walks[0];
+    if (!from || !to) throw new Error('no crossing');
+    vehicleRegistry.spawn('bus', -13, streets.groundY(-13, -255.7), -255.7, Math.PI / 2, false);
+    const watch = () => {
+      player.teleport(8, 4.4, -262);
+      game.rig.snap(player.position, -1);
+      game.tick(1 / 30);
+    };
+    walk.agent.teleport(from);
+    watch();
+    walk.still = 0;
+    walk.agent.requestMoveTarget(to);
+    let t = 0;
+    while (t < 40 && Math.hypot(walk.agent.position().x - to.x, walk.agent.position().z - to.z) > 2.2) {
+      watch();
+      t += 1 / 30;
+    }
+    return t;
+  });
+  expect(seconds).toBeLessThan(30);
+});
