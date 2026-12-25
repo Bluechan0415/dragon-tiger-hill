@@ -167,8 +167,12 @@ test('an empty gun says what to do, and a kick gets you more bullets', async ({ 
     };
     const g = gunmen.list[0];
     const p = g.person.root.position;
+    const spot = p.clone();
     let kicks = 0;
     while (g.down < 0 && kicks < 10) {
+      // or he runs for cover, where a wall may stop a kick
+      g.agent.teleport(spot);
+      game.tick(1 / 30);
       player.teleport(p.x + 1, p.y, p.z);
       for (let i = 0; i < 3; i++) game.tick(1 / 30);
       kick();
