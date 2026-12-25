@@ -307,6 +307,8 @@ export async function overlays(page: Page, play: Play, locale: Locale, sizes: re
   await inOrder(['dealer', 'clinic', 'exchange', 'mahjong', 'pawn'], async (id) => {
     await play.visit(id);
     await look(page, play, `outside the ${id}`, sizes);
+    // the other three have nothing to sell: there you can only rob
+    if (id !== 'dealer' && id !== 'clinic') return;
     await play.press('enter');
     await look(page, play, `at the ${id} counter`, sizes, [say('走人', 'Leave')]);
     await play.press('kick');
