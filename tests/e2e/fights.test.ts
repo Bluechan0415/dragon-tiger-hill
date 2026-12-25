@@ -73,3 +73,24 @@ test('from signal 8 officers come on foot for a driver too, and shoot at the car
   expect(got.three).toEqual({ officers: 0, shot: false, hit: false, hurt: false });
   expect(got.eight).toEqual({ officers: 3, shot: true, hit: true, hurt: true });
 });
+
+test('an umbrella does not spoil the aim of a boss, who answers at once', async ({ page, play }) => {
+  await ready(play);
+  const got = await page.evaluate(() => {
+    const { gunmen, combat } = window.game;
+    gunmen.post({ x: 98, y: 55.05, z: -36 }, 2, 6, ['pistol'], true);
+    return gunmen.standing.flatMap((who) =>
+      (['umbrella', 'kick'] as const).map((blow) => {
+        Object.assign(who, { seen: 3, wait: 2 });
+        combat.batter({ kind: 'gunman', who }, 1, blow);
+        return [who.boss, blow, who.seen, who.wait];
+      }),
+    );
+  });
+  expect(got).toEqual([
+    ['sung', 'umbrella', 3, 0.4],
+    ['sung', 'kick', 0, 1.2],
+    [null, 'umbrella', 0, 1.2],
+    [null, 'kick', 0, 1.2],
+  ]);
+});

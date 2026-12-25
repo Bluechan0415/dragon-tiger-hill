@@ -462,8 +462,10 @@ export class Combat {
     if (foe.kind === 'guard') state.set(Vitals, { arrest: 0 });
     if (this.injure(foe, pain, weapon, lesser)) return;
     if (foe.kind === 'gunman') {
-      foe.who.seen = 0;
-      foe.who.wait = 1.2;
+      // a boss is not put off by an umbrella
+      const firm = foe.who.boss !== null && weapon === 'umbrella';
+      if (!firm) foe.who.seen = 0;
+      foe.who.wait = firm ? 0.4 : 1.2;
     } else if (foe.kind === 'guard') this.f.police.knock(foe.who);
     else {
       foe.who.down = 4.6;
