@@ -42,8 +42,7 @@ After changing streets, buildings or anything solid, rebuild the map that people
 - The story is about a cannabis ring, told from the side of someone who gets caught up in it. Do not explain how to grow, sell or hide drugs, and do not make using them look good.
 - This is a violent action game for adults. Everyone on the street can be shot, blown up, run over and killed; the others scream and run, and a death is a serious crime that raises the signal. The dead stay down until they are removed out of view. Story characters cannot be hit. Keep the gore stylised: no torture, nothing sexual, no children, and nothing that teaches how to make a weapon.
 - There are two renderers. The low and medium tiers use `src/world/material-factory/lite-material-factory.ts`, with one short shader per surface and no lights except one movable lantern. High and ultra use `src/world/material-factory/standard-material-factory.ts`. Look at both after changing how something is lit.
-- This is an original game. Do not add names, logos, maps, characters or music from Grand Theft Auto or any other game.
-- Every asset needs a licence compatible with AGPL-3.0 and an entry in `CREDITS.md`, including the credits text in `messages/`.
+- Every asset needs an entry in `CREDITS.md`, including the credits text in `messages/`.
 - WebGPU canvases come out blank in headless screenshots. Tests use `?webgl`. Shaders are written in TSL and must work on both backends.
 - `?e2e` stops the frame loop and puts `game` and `flow` on `window`. Step time with `game.tick(1 / 30)`.
 
