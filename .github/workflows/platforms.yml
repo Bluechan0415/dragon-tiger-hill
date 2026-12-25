@@ -7,6 +7,10 @@ on:
   pull_request:
   workflow_dispatch:
 permissions: {}
+# only the newest commit matters, but an ordinary push leaves alone the long tests that someone asked for
+concurrency:
+  group: "platforms-${{ github.event_name }}-${{ github.ref }}-${{ contains(github.event.head_commit.message, '[platforms]') }}"
+  cancel-in-progress: true
 defaults:
   run: { shell: bash }
 

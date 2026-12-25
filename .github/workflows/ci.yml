@@ -6,6 +6,8 @@ on:
   workflow_dispatch:
   schedule: [{ cron: '41 3 * * 1' }] # a break from outside (browser update, runner image) shows up without a push
 permissions: {}
+# only the newest commit matters here. Called from pages.yml this covers the tests, never a deploy under way
+concurrency: { group: 'ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}', cancel-in-progress: true }
 
 jobs:
   check:
