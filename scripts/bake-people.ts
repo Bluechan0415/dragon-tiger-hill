@@ -158,6 +158,8 @@ async function atlas(name: string, c: Casting, materials: readonly string[], map
   const layers = await Promise.all(
     Object.entries(CELL).map(async ([kind, [x, y, s]]) => {
       if (!materials.some((n) => n.endsWith(`_${kind}`))) return null;
+      // no one in this cast has a normal map for their cards, so those stay flat
+      if (kind === 'opacity' && map === 'normal') return null;
       // some avatars have a second set of heads, and their files end in _a
       const file = `${RB}/Avatars/${c.file}/Textures/${code}_${kind}_${map}`;
       const tga = new TGALoader().parse(await upstream(`${file}.tga`).catch(() => upstream(`${file}_a.tga`)));
