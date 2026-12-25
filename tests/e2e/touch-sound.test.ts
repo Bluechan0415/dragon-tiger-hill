@@ -49,9 +49,13 @@ async function iphone(page: Page, play: Play, strict = false) {
     Object.assign(window, {
       heard: () => playing.some((e) => !e.paused && e.currentTime > 0),
       call: () => {
-        return Promise.all(contexts.map((c) => c.suspend()));
+        for (const e of playing) e.pause();
+        return Promise.all(contexts.filter((c) => c.state !== 'closed').map((c) => c.suspend()));
       },
     });
+    // nothing but the music, or the rain would pass for it
+    const state = { settings: { effects: 0 } };
+    localStorage.setItem('dragon-tiger-hill', JSON.stringify({ state, version: 0 }));
   }, strict);
   await play.open();
   await play.start();
@@ -59,14 +63,38 @@ async function iphone(page: Page, play: Play, strict = false) {
   await play.run(0.5);
 }
 
+/** The loudest sample of the next fifth of a second, after the song's own fader or on the way to the speakers. */
+const loudest = (page: Page, after: 'fader' | 'speakers') =>
+  page.evaluate((where) => {
+    const { audio } = window.game;
+    const node = where === 'fader' ? audio['deck']['playing']?.gain : audio['music'].context.destination;
+    if (!node) return 0;
+    const ear = node.context.createAnalyser();
+    node.connect(ear);
+    return new Promise<number>((done) => {
+      setTimeout(() => {
+        const wave = new Float32Array(ear.fftSize);
+        ear.getFloatTimeDomainData(wave);
+        node.disconnect(ear);
+        done(wave.reduce((peak, sample) => Math.max(peak, Math.abs(sample)), 0));
+      }, 200);
+    });
+  }, after);
+
 test('music plays under the rules of an iPhone, and comes back after a call', async ({ page, play }) => {
   await iphone(page, play);
   await expect.poll(() => page.evaluate('heard()')).toBe(true);
+  await expect.poll(() => loudest(page, 'fader')).toBeGreaterThan(0.01);
+  await expect.poll(() => loudest(page, 'speakers')).toBeGreaterThan(0.01);
 
   await page.evaluate('call()');
   expect(await page.evaluate(() => window.game.audio.state)).toBe('suspended');
+  expect(await page.evaluate('heard()')).toBe(false);
   await page.touchscreen.tap(420, 150);
   await expect.poll(() => page.evaluate(() => window.game.audio.state)).toBe('running');
+  await play.run(0.2);
+  await expect.poll(() => page.evaluate('heard()')).toBe(true);
+  await expect.poll(() => loudest(page, 'speakers')).toBeGreaterThan(0.01);
 });
 
 test('a song the phone refused is tried again on the next tap', async ({ page, play }) => {
