@@ -196,6 +196,9 @@ test('an iPhone is told about the home screen, once', async ({ page, play }) => 
   await play.open();
   await expect(page.getByText('加至主畫面')).toBeVisible();
   await look(page, play, 'home screen', TOUCH);
+  // the tip must not lie on top of what opens from the title
+  await page.getByRole('button', { name: '設定', exact: true }).click();
+  await page.getByRole('button', { name: '關閉' }).click();
   await page.getByRole('button', { name: '知道喇' }).click();
   await play.open();
   await expect(page.getByRole('button', { name: '開始' })).toBeVisible();

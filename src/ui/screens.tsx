@@ -122,11 +122,11 @@ function HomeTip() {
   const set = useStore((s) => s.set);
   if (!needsHomeScreen || !shown) return null;
   return (
-    <aside className="plate absolute top-3 right-4 max-w-72 p-3 pb-0 text-base leading-snug portrait:left-4">
+    <aside className="plate mt-5 flex max-w-lg items-center gap-4 px-3 py-1 text-base leading-snug short:mt-3 short:text-sm">
       <p>{m.home_tip()}</p>
       <button
         type="button"
-        className="min-h-12 font-bold underline"
+        className="min-h-12 min-w-12 shrink-0 font-bold underline"
         onClick={() => {
           set({ tip: false });
         }}
