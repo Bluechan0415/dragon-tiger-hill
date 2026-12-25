@@ -30,7 +30,7 @@ export class Accidents {
     // a lift, a train or a fresh start: whatever it was is far behind
     if (this.last.distanceTo(player.position) > 40) this.drop();
     this.last.copy(player.position);
-    const v = player.vehicle;
+    const v = player.driving;
     if (v && Math.abs(v.speed) > 1) this.rested += dt;
     const { current } = this;
     if (!current) {
@@ -47,7 +47,7 @@ export class Accidents {
   /** Picks an ordinary passer-by near the spot the vehicle is about to reach. */
   private look(dt: number) {
     const { director, jobs, player, police, crowd } = this.game;
-    const v = player.vehicle;
+    const v = player.driving;
     if (!v) return;
     const step = director.step?.kind;
     const moment = {
@@ -89,7 +89,7 @@ export class Accidents {
   /** Down they go well before the bumper gets there: any closer, and the bonnet would hide them from the driver. */
   private approach(dt: number) {
     const { current } = this;
-    const v = this.game.player.vehicle;
+    const v = this.game.player.driving;
     if (!current || !v) {
       this.drop();
       return;
@@ -122,7 +122,7 @@ export class Accidents {
     }
     const { player } = this.game;
     const distance = player.position.distanceTo(this.current?.walk.person.root.position ?? player.position);
-    const next = waited(claim, dt, intent.pressed.horn && player.vehicle !== null, distance);
+    const next = waited(claim, dt, intent.pressed.horn && player.driving !== null, distance);
     if (next.end) this.end(next.end);
     else if (this.current) this.current.claim = next.claim;
   }

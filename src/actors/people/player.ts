@@ -89,6 +89,10 @@ export class Player {
     this.kcc.setApplyImpulsesToDynamicBodies(true);
     this.kcc.setCharacterMass(75);
   }
+  /** What the player is at the wheel of, and answers for. A passenger on a tram drives nothing. */
+  get driving() {
+    return this.vehicle?.kind === 'tram' ? null : this.vehicle;
+  }
   get speed() {
     return this.vehicle ? Math.abs(this.vehicle.speed) : Math.hypot(this.velocity.x, this.velocity.z);
   }

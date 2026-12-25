@@ -698,8 +698,7 @@ export class Game {
     this.audio.score(phase() === 'ending' ? 'title' : 'stealth');
     const p = this.player.position;
     this.inputs.clear();
-    if (this.player.vehicle && this.player.vehicle.kind !== 'tram')
-      this.inputs.set(this.player.vehicle, { throttle: 0, steer: 0, handbrake: true });
+    if (this.player.driving) this.inputs.set(this.player.driving, { throttle: 0, steer: 0, handbrake: true });
     this.simulate(dt);
     // a scene often starts on the very frame of a shot, whose flash would otherwise burn until the last line
     this.effects.update(dt, this.player.vehicle, new Quaternion().copy(this.camera.quaternion));
@@ -771,11 +770,12 @@ export class Game {
       held: intent.steering,
     };
     const v = player.vehicle;
+    const { driving } = player;
     // AI drivers wrote their inputs last frame; only drop entries whose driver has gone
     for (const car of this.inputs.keys())
       if (!this.vehicleRegistry.has(car) || (car !== v && !this.driven(car))) this.inputs.delete(car);
-    if (v && v.kind !== 'tram')
-      this.inputs.set(v, {
+    if (driving)
+      this.inputs.set(driving, {
         throttle: clamp(-intent.y + intent.gas, -1, 1),
         steer: -intent.x,
         handbrake: intent.held.jump,
@@ -807,8 +807,8 @@ export class Game {
     this.unpack(dt);
     this.score();
     this.traffic.update(dt, player.position, v, U.storm.value);
-    this.crowd.update(dt, player.position, this.vehicleRegistry.all, v, U.storm.value);
-    this.ram(v);
+    this.crowd.update(dt, player.position, this.vehicleRegistry.all, driving, U.storm.value);
+    this.ram(driving);
     this.justice(dt, hurt);
     // down or nicked: nothing more is paid, reached or boarded
     if (phase() === 'down') return;
@@ -818,7 +818,12 @@ export class Game {
     this.wat.update(dt);
     this.interact(intent);
     this.collectables(intent, photo, shutter);
-    U.brake.value = damp(U.brake.value, v && (intent.y > 0.1 || intent.held.jump) && v.speed > 1 ? 1 : 0, 14, dt);
+    U.brake.value = damp(
+      U.brake.value,
+      driving && (intent.y > 0.1 || intent.held.jump) && driving.speed > 1 ? 1 : 0,
+      14,
+      dt,
+    );
     U.speed.value = clamp(player.speed / 45);
     const fast = clamp(player.speed / 42);
     const big = v ? Math.max(5.2, v.model.half[2] * 2.35) : 4.4;
@@ -904,7 +909,7 @@ export class Game {
   /** The player's vehicle has knocked somebody over, which costs it a little speed. */
   private thump() {
     this.audio.crash(0.4);
-    const v = this.player.vehicle;
+    const v = this.player.driving;
     if (!v) return;
     // less than what counts as a crash
     const lost = clamp(v.speed * 0.15, -1.8, 1.8) * v.body.mass();
@@ -964,11 +969,7 @@ export class Game {
     const { player } = this;
     if (player.mode === 'glide') return;
     if (player.vehicle) {
-      if (player.vehicle.kind === 'tram') {
-        this.struggle = 0;
-        return;
-      }
-      this.struggle = Math.abs(intent.y) + Math.abs(intent.gas) > 0.5 ? this.struggle + dt : 0;
+      this.struggle = player.driving && Math.abs(intent.y) + Math.abs(intent.gas) > 0.5 ? this.struggle + dt : 0;
       if (player.position.distanceTo(this.trodden) > 2.5) {
         this.trodden.copy(player.position);
         this.struggle = 0;
@@ -1150,6 +1151,7 @@ export class Game {
       this.rig.jolt(c.impact / 13);
       this.audio.crash(c.impact / 14);
       health -= Math.max(0, c.impact - 9) * 1.9;
+      if (c !== player.driving) continue;
       if (c.impact > 5 && this.dazed <= 0) {
         announce({ type: 'crashed', kind: c.kind });
         this.dazed = 1.5;
@@ -1167,8 +1169,9 @@ export class Game {
     for (const c of this.vehicleRegistry.all) {
       if (!c.simulated || c.health > 0 || c.burnt || this.director.quarry?.car === c) continue;
       c.burnt = true;
+      const { driving } = player;
       if (c === v) player.leave(() => false);
-      this.combat.explode(c.position.clone().setY(c.position.y + 0.8), c, c === v);
+      this.combat.explode(c.position.clone().setY(c.position.y + 0.8), c, c === driving);
     }
     for (const c of this.vehicleRegistry.all)
       if (c.simulated && !c.burnt && c.health < 42 && Math.random() < dt * (c.health < 15 ? 16 : 7))

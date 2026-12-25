@@ -365,7 +365,7 @@ export class Director {
     const k = this.contact;
     k.since += dt;
     if (!q) return false;
-    const car = this.s.player.vehicle;
+    const car = this.s.player.driving;
     let pain = 0;
     let apart = true;
     if (car && Math.abs(car.position.y - q.position.y) < 2) {
