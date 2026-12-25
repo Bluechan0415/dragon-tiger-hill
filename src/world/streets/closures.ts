@@ -81,7 +81,7 @@ function limb(k: GeometryBuilder, s: Style, from: V3, to: V3, thick: number) {
 }
 /** A spray of leaves as the trees of the street have them, turned any way, somewhere about `at`. */
 function leaves(k: GeometryBuilder, r: Rng, at: V3) {
-  const shade = r.range(0.7, 1.15);
+  const shade = r.range(0.45, 0.8);
   const leaf: Style = { mat: 'leaf', c: [0.55 * shade, 0.85 * shade, 0.4 * shade], a: [0.05, 0, 0, 0] };
   const middle = new Vector3(at[0] + r.range(-0.7, 0.7), at[1] + r.range(-0.5, 0.4), at[2] + r.range(-0.6, 0.6));
   const turn = new Quaternion().setFromEuler(new Euler(r.range(-1.2, 1.2), r.range(0, 6.3), r.range(-0.6, 0.6)));
