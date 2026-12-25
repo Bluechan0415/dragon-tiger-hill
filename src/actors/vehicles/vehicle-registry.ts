@@ -127,8 +127,7 @@ export class VehicleRegistry {
     // anything about to be struck by a simulated vehicle leaves its rails first, so impacts carry real mass
     for (const a of inputs.keys())
       for (const b of this.all) {
-        // Trams stay on their rails: a car that runs into one is stopped by it, not turned into a tram-driver.
-        if (b.simulated || b === a || b.kind === 'tram') continue;
+        if (b.simulated || b === a) continue;
         const reach = a.model.half[2] + b.model.half[2] + 0.4 + Math.abs(a.speed) * dt * 3;
         if (
           a.position.distanceToSquared(b.position) < reach * reach &&
