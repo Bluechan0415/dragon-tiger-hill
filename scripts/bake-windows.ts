@@ -424,6 +424,32 @@ function scene(index: number) {
         oval(ink, 34 + i * 47, 142, 16, 16);
         oval(steel, 34 + i * 47, 142, 11, 11);
       }
+    } else if (trade === 'arcade') {
+      // two rows of cabinets, the far one smaller
+      for (const [s, left, base, n] of [
+        [0.68, 8, 128, 9],
+        [1, 6, 182, 6],
+      ])
+        for (let i = 0; i < n; i++) {
+          const x = left + i * (52 * s),
+            top = base - 118 * s;
+          const game = r.pick(['#35d6f2', '#ff4f9a', '#7dff6a', '#ffd23a', '#a77bff']);
+          box(r.pick(['#24306b', '#6b1f3c', '#1d1c28', '#124f55']), x, top, 45 * s, 118 * s, 4);
+          box(game, x + 3 * s, top + 3 * s, 39 * s, 13 * s, 2);
+          box(white, x + 9 * s, top + 8 * s, 27 * s, 3 * s);
+          box(game + '45', x, top + 19 * s, 45 * s, 46 * s, 6);
+          box('#0b1030', x + 5 * s, top + 22 * s, 35 * s, 39 * s, 2);
+          box(game, x + 7 * s, top + 24 * s, 31 * s, 22 * s);
+          box(ink, x + r.int(9, 24) * s, top + 31 * s, 8 * s, 15 * s);
+          box(white, x + r.int(9, 28) * s, top + r.int(26, 40) * s, 6 * s, 6 * s);
+          box(red, x + 8 * s, top + 50 * s, r.int(10, 29) * s, 4 * s);
+          box(steel, x - 2 * s, top + 67 * s, 49 * s, 13 * s, 2);
+          box(ink, x + 11 * s, top + 61 * s, 3 * s, 10 * s);
+          oval(red, x + 12.5 * s, top + 61 * s, 4 * s, 4 * s);
+          for (let b = 0; b < 3; b++) oval(stock[b * 3], x + (25 + b * 7) * s, top + 73 * s, 3 * s, 2.5 * s);
+          box(game, x + 16 * s, top + 91 * s, 4 * s, 9 * s);
+          box(game, x + 25 * s, top + 91 * s, 4 * s, 9 * s);
+        }
     } else if (trade === 'salon') {
       for (const x of [21, 120, 219]) {
         box(white, x, 38, 73, 80, 18);

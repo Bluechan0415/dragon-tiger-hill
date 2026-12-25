@@ -33,6 +33,7 @@ export const DISPLAYS = [
   'fruit',
   'seafood',
   'hardware',
+  'arcade',
 ] as const;
 type Display = (typeof DISPLAYS)[number];
 /** Two arrangements of each trade, followed by the rooms with their own fittings. */
@@ -101,7 +102,7 @@ const DISPLAY_OF: Partial<Record<string, Display>> = {
   hair: 'salon',
   clothes: 'clothes',
   electronics: 'electronics',
-  amusement: 'electronics',
+  amusement: 'arcade',
   garage: 'workshop',
   laundry: 'workshop',
 };
