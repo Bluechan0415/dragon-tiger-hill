@@ -211,6 +211,30 @@ test('a reload after the chase leaves the fight where the van stopped', async ({
   expect(far).toBeLessThan(60);
 });
 
+for (const [kind, street, s] of [
+  ['scooter', 'QRW', 12],
+  ['sedan', 'HIL', 44],
+] as const)
+  test(`a ${kind} still drives after a reload`, async ({ page, play }) => {
+    await ready(play);
+    await page.evaluate(
+      ([k, road, at]) => {
+        const { game, streets } = window;
+        const { x, y, z, tx, tz } = streets.onRoad(road, at, 0);
+        game.player.teleport(x, y, z);
+        game.board(game.vehicleRegistry.spawn(k, x, y, z, Math.atan2(-tx, -tz), true));
+      },
+      [kind, street, s] as const,
+    );
+    await play.run(0.2);
+    await reload(play);
+    // nobody has a hand on the keys yet when the page comes back
+    const from = await play.run(0.1);
+    await page.keyboard.down('KeyW');
+    const to = await play.run(2);
+    expect(Math.hypot(to.x - from.x, to.z - from.z)).toBeGreaterThan(8);
+  });
+
 test('a reload keeps the umbrella in your hand, and a new start keeps it in reach', async ({ page, play }) => {
   await play.open();
   await play.start();

@@ -128,6 +128,8 @@ export class Vehicle {
       { x: 0, y: 0, z: 0, w: 1 },
       true,
     );
+    // it weighs nothing until the first physics step otherwise, and wheels on the ground before that freeze it for good
+    this.body.recomputeMassPropertiesFromColliders();
     if (simulated) this.attachWheels();
     this.remember();
     this.sync();
