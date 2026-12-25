@@ -1,7 +1,7 @@
 /** Settings and progress: Zustand with persistence, validated by Zod on the way in. */
 import { z } from 'zod';
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { FRESH, parseSave, type Save } from '../logic/save';
 import { baseLocale, locales } from '../paraglide/runtime';
@@ -50,6 +50,20 @@ export const useStore = create<Store>()(
     }),
     {
       name: 'dragon-tiger-hill',
+      // a full or blocked store must not stop the game half way through: play goes on, unsaved
+      storage: createJSONStorage(() => ({
+        getItem: (name) => localStorage.getItem(name),
+        setItem: (name, value) => {
+          try {
+            localStorage.setItem(name, value);
+          } catch {
+            // nothing to be done
+          }
+        },
+        removeItem: (name) => {
+          localStorage.removeItem(name);
+        },
+      })),
       partialize: (s) => ({ settings: s.settings, save: s.save }),
       merge: (kept, current) => {
         if (typeof kept !== 'object' || kept === null) return current;

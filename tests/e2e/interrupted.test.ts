@@ -136,3 +136,19 @@ test('a browser that blocks session storage still starts, and can still change g
   // with nowhere to set your place aside, it is the title screen again
   await expect(page.getByRole('button', { name: '開始' })).toBeVisible({ timeout: 120_000 });
 });
+
+test('a full disk does not hold up the next chapter', async ({ page, play }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+  });
+  await ready(play);
+  await page.evaluate(() => {
+    const { director } = window.game;
+    if (director.run && director.mission) director.run = { ...director.run, step: director.mission.steps.length - 1 };
+    director.signal({ type: 'felled', left: 0 });
+  });
+  await play.skipScenes();
+  expect(await play.run(0.1)).toMatchObject({ mission: 'm2' });
+});
