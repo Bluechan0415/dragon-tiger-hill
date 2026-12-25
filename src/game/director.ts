@@ -254,7 +254,7 @@ export class Director {
   get fight() {
     if (this.step?.kind !== 'clear' || this.posted !== this.run?.step) return null;
     const { standing } = this.s.gunmen;
-    return { left: standing.length, boss: standing.some((g) => g.boss) };
+    return { left: standing.length, boss: standing.some((g) => g.boss !== null) };
   }
   /** The crew a reload left standing, until they are back in place. */
   private left: Director['fight'] = null;

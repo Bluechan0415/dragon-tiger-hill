@@ -9,6 +9,7 @@ import type { Firearm } from '../../actors/people/firearm-factory';
 import { type CharacterFlyweight, Person } from '../../actors/people/person';
 import { rng } from '../../core/rng';
 import { type Gun, GUNS, KICK } from '../../logic/arms';
+import type { Boss } from '../../logic/economy';
 import { damp, wrapPi } from '../../logic/math';
 import type { NavigationFacade, Spot } from '../navigation/navigation-facade';
 import type { Ballistics, Mark, Shot } from './ballistics';
@@ -32,13 +33,14 @@ export interface Gunman {
   /** Seconds since going down, or -1 while still on their feet. */
   down: number;
   looted: boolean;
-  boss: boolean;
+  /** Which boss this is, or null for one of the men. */
+  boss: Boss | null;
   /** Crouching behind something, which makes a smaller target. */
   low: boolean;
 }
 const THUGS = ['p2', 'p4', 'p6', 'p8'];
-/** Who leads a crew, and how much each of them takes. */
-const BOSSES = { sung: 420, wat: 600 };
+/** How much each boss takes. */
+const BOSSES: Record<Boss, number> = { sung: 420, wat: 600 };
 const EYES = 1.55;
 /** Metres beyond which a crew stays where it is, or it would follow you all over town. */
 const BEAT = 100;
@@ -64,14 +66,7 @@ export class Gunmen {
   }
 
   /** Posts a crew around a place. The boss, if there is one, brings a better gun and takes far more stopping. */
-  post(
-    at: Spot,
-    count: number,
-    radius: number,
-    armed: readonly Gun[],
-    boss: boolean,
-    who: keyof typeof BOSSES = 'sung',
-  ) {
+  post(at: Spot, count: number, radius: number, armed: readonly Gun[], boss: boolean, who: Boss = 'sung') {
     for (let i = 0; i < count; i++) {
       const lead = boss && i === 0;
       const flyweight = this.flyweights.get(lead ? who : THUGS[i % THUGS.length]);
@@ -102,7 +97,7 @@ export class Gunmen {
         think: this.r.range(0, 1),
         down: -1,
         looted: false,
-        boss: lead,
+        boss: lead ? who : null,
         low: false,
       });
     }

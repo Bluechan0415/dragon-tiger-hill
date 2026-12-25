@@ -267,7 +267,7 @@ test('a reload does not bring back the ones you have beaten', async ({ page, pla
     });
   await page.evaluate(() => {
     const { gunmen } = window.game;
-    const [boss, thug] = gunmen.standing.toSorted((a, b) => Number(b.boss) - Number(a.boss));
+    const [boss, thug] = gunmen.standing.toSorted((a, b) => Number(b.boss !== null) - Number(a.boss !== null));
     for (const g of [boss, thug]) if (g) gunmen.wound(g, 999);
   });
   await play.run(0.2);
