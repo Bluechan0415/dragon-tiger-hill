@@ -157,6 +157,8 @@ export class Traffic {
     for (let i = this.drivers.length - 1; i >= 0; i--) {
       const d = this.drivers[i];
       const gone = Math.hypot(d.x - focus.x, d.z - focus.z) > CAR_REACH + 10 && !d.tram;
+      // nothing left to drive: it rolls to a stop as a physical thing, which is also what lets it burn
+      if (d.car.health <= 0) d.car.release();
       if (gone || d.car.simulated) {
         if (gone && !d.car.pinned && d.car !== player) this.vehicleRegistry.remove(d.car);
         else this.adopt(d.car);

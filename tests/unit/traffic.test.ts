@@ -97,3 +97,30 @@ it('goes round a minibus left standing in its lane', () => {
   expect(nearest).toBeGreaterThan(bus.model.half[0] + car.model.half[0]);
   world.free();
 });
+
+it('stops driving a car that has been shot to pieces', () => {
+  const world = new World({ x: 0, y: 0, z: 0 });
+  const registry = new VehicleRegistry(world, new MeshBasicNodeMaterial(), true);
+  const traffic = new Traffic(registry, new PerspectiveCamera(), 0);
+  const car = registry.spawn('taxi', 0, 0, 0, 0, false);
+  traffic.drivers.push({
+    car,
+    edge: '',
+    s: 0,
+    dir: 1,
+    lane: 0,
+    x: 0,
+    z: 0,
+    heading: 0,
+    v: 8,
+    want: 9,
+    tram: false,
+    bell: 0,
+  });
+  car.health = 0;
+  traffic.update(1 / 60, car.position, null, 0);
+  // simulated is what lets the game set it alight, and nobody drives it any more
+  expect(car.simulated).toBe(true);
+  expect(traffic.drivers.some((d) => d.car === car)).toBe(false);
+  world.free();
+});
