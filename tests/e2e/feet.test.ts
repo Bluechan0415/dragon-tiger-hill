@@ -94,7 +94,8 @@ test('people keep their feet on the ground when they run up a steep street', asy
     const { crowd, navigation, player } = game;
     player.teleport(-10, 21, -160, 0);
     for (let i = 0; i < 30; i++) game.tick(1 / 30);
-    const w = crowd.walks.find((o) => o.dead < 0 && !o.odd);
+    // someone out for a stroll: the odd ones and the smokers have a place of their own to stay at
+    const w = crowd.walks.find((o) => o.dead < 0 && !o.odd && o.smoke === undefined);
     // the pavement of Water Street, from the foot of its steepest part to the top
     const [from, to] = [
       { x: -17.9, y: 14.5, z: -176 },
@@ -102,6 +103,8 @@ test('people keep their feet on the ground when they run up a steep street', asy
     ].map((p) => navigation.stand(p));
     if (!w || !from || !to) throw new Error('nobody to run, or nowhere');
     w.agent.teleport(from);
+    // no stopping for a chat on the way
+    w.still = 0;
     w.scared = 9;
     let off = 0;
     for (let i = 0; i < 120; i++) {
