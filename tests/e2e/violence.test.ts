@@ -110,6 +110,9 @@ test('kicks knock a bystander down first, and kill in the end like anything else
     };
     const kick = () => {
       player.teleport(spot.x, spot.y, spot.z - 1, 0);
+      // on a slope that is a little above the ground, and nobody kicks in mid-air
+      do game.tick(1 / 30);
+      while (!player.grounded);
       press = true;
       for (let i = 0; i < 30; i++) game.tick(1 / 30);
     };
