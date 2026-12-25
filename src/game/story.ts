@@ -97,6 +97,18 @@ export const COURSES: Record<string, readonly (readonly [number, number, number]
   ],
 };
 
+/** Where the pier crew waits for you: behind the crane, the parked van and the red coupe, seen from the west. */
+const PIER = [
+  { x: 31.3, y: 3.2, z: -338.3 },
+  { x: 31.5, y: 3.2, z: -339.9 },
+  { x: 32.2, y: 3.2, z: -331.4 },
+  { x: 32.4, y: 3.2, z: -329.4 },
+  { x: 34.2, y: 3.2, z: -330.4 },
+  { x: 65.5, y: 3.2, z: -331.7 },
+  { x: 65.6, y: 3.2, z: -330.4 },
+  { x: 67.3, y: 3.2, z: -331.1 },
+];
+
 export const MISSIONS: readonly Mission[] = [
   {
     id: 'm1',
@@ -194,7 +206,8 @@ export const MISSIONS: readonly Mission[] = [
       {
         kind: 'clear',
         at: 'pier',
-        count: 6,
+        count: PIER.length,
+        posts: PIER,
         radius: 20,
         armed: ['smg', 'shotgun', 'rifle'],
         gives: 'rifle',

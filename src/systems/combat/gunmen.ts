@@ -70,11 +70,19 @@ export class Gunmen {
   }
 
   /** Posts a crew around a place. The boss, if there is one, brings a better gun and takes far more stopping. */
-  post(at: Spot, count: number, radius: number, armed: readonly Gun[], boss: boolean, who: Boss = 'sung') {
+  post(
+    at: Spot,
+    count: number,
+    radius: number,
+    armed: readonly Gun[],
+    boss: boolean,
+    who: Boss = 'sung',
+    posts: readonly Spot[] = [],
+  ) {
     for (let i = 0; i < count; i++) {
       const lead = boss && i === 0;
       const flyweight = this.flyweights.get(lead ? who : THUGS[i % THUGS.length]);
-      const spot = this.navigation.wander(at, radius) ?? this.navigation.rescue(at);
+      const spot = posts.at(i) ?? this.navigation.wander(at, radius) ?? this.navigation.rescue(at);
       const agent = flyweight && spot ? this.navigation.enter(spot, 3.4, 0.36) : null;
       if (!flyweight || !agent) continue;
       const person = new Person(

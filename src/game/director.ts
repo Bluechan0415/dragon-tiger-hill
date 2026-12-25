@@ -248,7 +248,8 @@ export class Director {
     const { gunmen } = this.s;
     gunmen.clear();
     const count = this.left?.left ?? step.count;
-    gunmen.post(TARGETS[step.at], count, step.radius, step.armed, this.left?.boss ?? step.boss === true);
+    const boss = this.left?.boss ?? step.boss === true;
+    gunmen.post(TARGETS[step.at], count, step.radius, step.armed, boss, 'sung', step.posts);
     if (gunmen.standing.length !== count) return;
     this.posted = this.run.step;
     this.left = null;

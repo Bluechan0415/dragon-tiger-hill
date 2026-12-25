@@ -94,3 +94,27 @@ test('an umbrella does not spoil the aim of a boss, who answers at once', async 
     [null, 'kick', 0, 1.2],
   ]);
 });
+
+test('eight men wait at the pier, each on the deck and behind something solid', async ({ page, play }) => {
+  await ready(play);
+  await play.chapter(4);
+  const crew = await page.evaluate(() => {
+    const { game } = window;
+    const { x, y, z } = game.director.doorstep(4);
+    game.player.teleport(x, y, z);
+    // in place again, and looked at before anybody has moved
+    game.director['posted'] = -1;
+    game.tick(1 / 30);
+    return game.gunmen.standing.map(({ mark }) => {
+      const chest = mark.position.clone().setY(mark.position.y + 1);
+      const way = game.player.position.clone().setY(chest.y).sub(chest).normalize();
+      const wall = game.combat['f'].ballistics.obstacle(chest, way, 4, null);
+      return {
+        deck: Math.abs(mark.position.y - 3.24) < 0.1,
+        covered: wall !== null && wall.distance > 0.3,
+        reached: game.navigation.reaches(mark.position, game.player.position),
+      };
+    });
+  });
+  expect(crew).toEqual(Array.from({ length: 8 }, () => ({ deck: true, covered: true, reached: true })));
+});
