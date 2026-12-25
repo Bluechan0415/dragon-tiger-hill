@@ -6,13 +6,68 @@
 
 An open-world crime story on and around the University of Hong Kong. Kit Mak is an architecture student who drew ventilation plans for a lettuce farm. It turns out to grow cannabis. The dealers want him quiet, the police want him as a witness, and a typhoon is coming. Trouble makes the storm worse. It is spoken in Cantonese, with English in the settings.
 
-![The Main Building from the air](docs/media/title.jpg)
+![The title screen](docs/media/title.webp)
 
-|                                                                   |                                                               |
-| ----------------------------------------------------------------- | ------------------------------------------------------------- |
-| ![Riding past the Main Building at sunset](docs/media/campus.jpg) | ![A green minibus on Queen's Road West](docs/media/night.jpg) |
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/media/campus.webp" alt="The Main Building from the air in evening light"><br>Main Building before sunset</td>
+    <td width="50%" valign="top"><img src="docs/media/main-building-dusk.webp" alt="The Main Building under a pink evening sky"><br>Main Building at dusk</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/media/harbour.webp" alt="The sun setting over the harbour and the cargo pier"><br>Sunset at the cargo pier</td>
+    <td width="50%" valign="top"><img src="docs/media/hillside.webp" alt="Towers among the trees below the hills"><br>Lung Fu Shan in evening light</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/media/night.webp" alt="A green minibus between lit shopfronts at night"><br>A green minibus on Queen's Road West</td>
+    <td width="50%" valign="top"><img src="docs/media/neon-rain.webp" alt="Lit shop signs on a rainy street at night"><br>Shop signs in the rain</td>
+  </tr>
+</table>
 
-[Campus and stations](docs/map-review/campus.webp) · [Streets](docs/map-review/streets.webp) · [Shopfronts](docs/map-review/shops.webp)
+## Places
+
+### Campus and stations
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/media/hung-hing-ying.webp" alt="Hung Hing Ying Building"><br>Hung Hing Ying Building</td>
+    <td width="50%" valign="top"><img src="docs/media/loke-yew-hall.webp" alt="Loke Yew Hall"><br>Loke Yew Hall</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/media/fung-ping-shan.webp" alt="Fung Ping Shan Building"><br>Fung Ping Shan Building</td>
+    <td width="50%" valign="top"><img src="docs/media/hku-station.webp" alt="HKU Station"><br>HKU Station</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/media/sai-ying-pun-station.webp" alt="Sai Ying Pun Station"><br>Sai Ying Pun Station</td>
+  </tr>
+</table>
+
+### Streets
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/media/centre-street.webp" alt="Centre Street"><br>Centre Street</td>
+    <td width="50%" valign="top"><img src="docs/media/water-street.webp" alt="Water Street"><br>Water Street</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/media/third-street.webp" alt="Third Street"><br>Third Street</td>
+    <td width="50%" valign="top"><img src="docs/media/connaught-road-west.webp" alt="Connaught Road West"><br>Connaught Road West</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/media/tram-depot.webp" alt="Tram depot approach"><br>Tram depot approach</td>
+  </tr>
+</table>
+
+### Shopfronts
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/media/des-voeux-road-west.webp" alt="Des Voeux Road West, 13:00"><br>Des Voeux Road West, 13:00</td>
+    <td width="50%" valign="top"><img src="docs/media/queens-road-west.webp" alt="Queen's Road West, 21:00"><br>Queen's Road West, 21:00</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/media/western-district.webp" alt="Western District, 21:00"><br>Western District, 21:00</td>
+  </tr>
+</table>
 
 ## Play
 
@@ -27,9 +82,9 @@ Open `Dragon Tiger Hill.html` in a current browser. The game is a single file an
 | Scope, with the sniper rifle          | Right mouse button or K | Left trigger                         |
 | Throw cash at the police              | V                       | Press right stick, on foot           |
 | Reload                                | R                       | B                                    |
-| Change gun                            | X                       | D-pad up                             |
+| Change gun                            | X or mouse wheel        | D-pad up                             |
 | Throw a grenade                       | B                       | D-pad right                          |
-| Get in, get out, use                  | E                       | Y                                    |
+| Get in, get out, use                  | E or F                  | Y                                    |
 | Take a delivery, start the time trial | E                       | Y                                    |
 | Pick up a fare, in a taxi             | H                       | Press right stick                    |
 | Jump, open umbrella, handbrake        | Space                   | A                                    |
