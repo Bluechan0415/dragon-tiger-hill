@@ -115,13 +115,21 @@ test('whoever is outside or under the city is put back on a street once', async 
 /**
  * One of every fence, railing and low wall: where it stands, which way leads through it, and how far back to start. A low
  * one on a roof may be jumped, because gliding off roofs is part of the game. One marked `vault` has somewhere to stand
- * behind it, so a jump takes you over.
+ * behind it, so a jump takes you over. A car at 20 m/s is meant to go through one marked `breaks`, a slower one not.
  */
 const BARS: Record<
   string,
-  { at: [x: number, y: number, z: number]; way: number; back: number; cars?: boolean; low?: boolean; vault?: boolean }
+  {
+    at: [x: number, y: number, z: number];
+    way: number;
+    back: number;
+    cars?: boolean;
+    low?: boolean;
+    vault?: boolean;
+    breaks?: boolean;
+  }
 > = {
-  'pavement railing': { at: [-350, 4.6, -240.7], way: 0, back: 7, cars: true, vault: true },
+  'pavement railing': { at: [-350, 4.6, -240.7], way: 0, back: 7, cars: true, vault: true, breaks: true },
   'flyover parapet': { at: [0, 0, 0], way: 0, back: 5, cars: true },
   'hillside railing': { at: [0, 0, 0], way: 0, back: 5, cars: true, vault: true },
   'forecourt wall': { at: [98, 55.1, -43.2], way: Math.PI, back: 6, cars: true },
@@ -134,7 +142,7 @@ for (const [name, bar] of Object.entries(BARS))
   test(`nobody gets through the ${name}`, async ({ page, play }) => {
     await begin(play);
     const through = await page.evaluate(
-      ([kind, { at, way, back, cars, low }]) => {
+      ([kind, { at, way, back, cars, low, breaks }]) => {
         const { game, streets } = window;
         const { player, vehicleRegistry, traffic, input } = game;
         traffic.update = () => undefined;
@@ -163,16 +171,22 @@ for (const [name, bar] of Object.entries(BARS))
         for (const how of [
           'run',
           ...(low ? [] : (['jump'] as const)),
-          ...(cars ? (['scooter', 'coupe'] as const) : []),
+          ...(cars ? (['scooter'] as const) : []),
+          // before the fast one, which leaves a gap
+          ...(breaks ? (['slow coupe'] as const) : []),
+          ...(cars ? (['coupe'] as const) : []),
         ] as const) {
           const old = player.leave(() => false);
           if (old) vehicleRegistry.remove(old);
-          const [x, z] = [spot.x - dx * back, spot.z - dz * back];
+          // the slow one gets a short run, as full throttle would soon make it a fast one
+          const [from, speed] = how === 'slow coupe' ? [3.5, 8] : [back, 20];
+          const [x, z] = [spot.x - dx * from, spot.z - dz * from];
           leap = how === 'jump';
           if (how === 'run' || how === 'jump') player.teleport(x, spot.y + 0.3, z, heading);
           else {
-            const car = vehicleRegistry.spawn(how, x, spot.y + 0.3, z, heading, true);
-            car.body.setLinvel({ x: dx * 20, y: 0, z: dz * 20 }, true);
+            const kindOf = how === 'slow coupe' ? 'coupe' : how;
+            const car = vehicleRegistry.spawn(kindOf, x, spot.y + 0.3, z, heading, true);
+            car.body.setLinvel({ x: dx * speed, y: 0, z: dz * speed }, true);
             player.board(car);
           }
           game.rig.snap(player.position, heading);
@@ -191,7 +205,7 @@ for (const [name, bar] of Object.entries(BARS))
       [name, bar] as const,
     );
     for (const [how, metres] of Object.entries(through))
-      if (how === 'jump' && bar.vault) expect(metres, how).toBeGreaterThan(0.5);
+      if ((how === 'jump' && bar.vault) || (how === 'coupe' && bar.breaks)) expect(metres, how).toBeGreaterThan(0.5);
       else expect(metres, how).toBeLessThan(0.5);
   });
 

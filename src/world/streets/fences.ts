@@ -1,5 +1,5 @@
 /** Kerbside railings: each two-metre section is drawn apart from the town, so that one can be broken on its own. */
-import { Group, InstancedMesh, type Material, Matrix4, Mesh, Vector3 } from 'three/webgpu';
+import { type Camera, Group, InstancedMesh, type Material, Matrix4, Mesh, Vector3 } from 'three/webgpu';
 
 import { type FinishOptions, GeometryBuilder, STILL } from '../../core/geometry/geometry-builder';
 import { FENCE, rammed } from '../../logic/fences';
@@ -26,13 +26,21 @@ interface Section {
   struck: number;
 }
 const sections: Section[] = [];
+/** The sections that reach into each square of this many metres, so that a vehicle looks only at those by its nose. */
+const CELL = 8;
+const cells = new Map<number, Section[]>();
+const cell = (x: number, z: number) => Math.floor(x / CELL) * 10_000 + Math.floor(z / CELL);
 let draw: (k: GeometryBuilder) => void;
 
 /** Stands a section two metres long in the builder's current space, along its x axis. */
 export function standFence(k: GeometryBuilder, look: (k: GeometryBuilder) => void) {
   draw = look;
   const box = railing(k.world(-1, 0, 0), k.world(1, 0, 0));
-  sections.push({ box, base: k.m.clone(), mesh: [], at: 0, damage: 0, side: 1, angle: 0, struck: 0 });
+  const one = { box, base: k.m.clone(), mesh: [], at: 0, damage: 0, side: 1, angle: 0, struck: 0 };
+  sections.push(one);
+  const reach = box.hx + 0.2;
+  const near = new Set([-reach, reach].flatMap((dx) => [-reach, reach].map((dz) => cell(box.x + dx, box.z + dz))));
+  for (const key of near) cells.set(key, [...(cells.get(key) ?? []), one]);
 }
 
 export function buildFences(mats: Record<string, Material>, options: FinishOptions, shadows: boolean) {
@@ -116,14 +124,19 @@ function ahead(v: Mover, dt: number) {
     const across = corner === 0 ? 0 : corner === 1 ? -hx : hx;
     const x = v.position.x + v.forward.x * way * long + v.forward.z * across;
     const z = v.position.z + v.forward.z * way * long - v.forward.x * across;
-    for (const one of sections) if (on(one, x, v.position.y, z)) return one;
+    for (const one of cells.get(cell(x, z)) ?? []) if (on(one, x, v.position.y, z)) return one;
   }
   return null;
 }
 
-/** Call before every physics step, so that a section gives way before it can stop what breaks it. */
-export function stepFences(dt: number, movers: readonly Mover[], eye: Vector3, heard: Heard) {
-  let moved = false;
+const view = new Vector3();
+/**
+ * Call before every physics step, so that a section gives way before it can stop what breaks it. Says whether one has
+ * just fallen flat.
+ */
+export function stepFences(dt: number, movers: readonly Mover[], camera: Camera, heard: Heard) {
+  const eye = camera.position;
+  let fell = false;
   for (const v of movers) {
     if (!v.simulated || Math.abs(v.speed) <= FENCE.from) continue;
     const one = ahead(v, dt);
@@ -143,21 +156,22 @@ export function stepFences(dt: number, movers: readonly Mover[], eye: Vector3, h
     if (one.struck > 0) one.struck -= dt;
     if (!one.damage) continue;
     const { x, z } = one.box;
+    // far off and behind the camera, so that nobody sees it stand up
     if (
       Math.hypot(x - eye.x, z - eye.z) > GONE &&
+      camera.getWorldDirection(view).x * (x - eye.x) + view.z * (z - eye.z) < 0 &&
       !movers.some((v) => Math.hypot(x - v.position.x, z - v.position.z) < 5)
     ) {
       one.damage = one.angle = 0;
       one.box.collider?.setEnabled(true);
       lean(one);
-      moved = true;
     } else if (one.damage >= FENCE.health && one.angle < FLAT) {
       one.angle = Math.min(FLAT, one.angle + dt * 4);
       lean(one);
-      moved ||= one.angle === FLAT;
+      fell ||= one.angle === FLAT;
     }
   }
-  return moved;
+  return fell;
 }
 
 /** A bullet's path: every section it passes through takes a little damage, and lets it on. */

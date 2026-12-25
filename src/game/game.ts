@@ -637,10 +637,9 @@ export class Game {
         this.effects.sparks(at);
         this.audio.cue('metal-2', clamp(1 - at.distanceTo(this.player.position) / 60));
       });
-      if (fell) this.world.sky.shadows.expire();
+      if (fell) this.world.sky.shadows.expire(false);
       stepBins(FIXED, this.physics, this.vehicleRegistry.all, this.player.position, this.clatter);
-      if (stepFences(FIXED, this.vehicleRegistry.all, this.player.position, this.clatter))
-        this.world.sky.shadows.expire();
+      if (stepFences(FIXED, this.vehicleRegistry.all, this.camera, this.clatter)) this.world.sky.shadows.expire(false);
       this.physics.timestep = FIXED;
       this.physics.step();
       this.accumulator -= FIXED;

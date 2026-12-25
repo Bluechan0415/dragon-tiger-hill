@@ -44,6 +44,34 @@ test('a roadside railing bends when nudged, breaks one section at speed and is s
     const heading = Math.atan2(nx, nz);
     player.teleport(x - nx * 12, ground + 0.4, z - nz * 12);
     const car = vehicleRegistry.spawn('taxi', x - nx * 4, ground + 0.4, z - nz * 4, heading, true);
+    const read = input.read.bind(input);
+    let [walk, jump] = [false, false];
+    input.read = (riding) => {
+      const intent = read(riding);
+      intent.y = walk ? -1 : 0;
+      intent.pressed.jump = jump;
+      return intent;
+    };
+    /** Walks at the section from the road, and says how far past it that got and whether it was vaulted. */
+    const stroll = (jumping: boolean) => {
+      player.teleport(x - nx * 2, ground + 0.4, z - nz * 2, heading);
+      game.rig.snap(player.position, heading);
+      run(20);
+      walk = true;
+      let [past, vaulted] = [-2, false];
+      for (let i = 0; i < 120; i++) {
+        jump = jumping && i % 30 === 20;
+        run(1);
+        vaulted ||= player['vaulting'] !== null;
+        past = Math.max(past, (player.position.x - x) * nx + (player.position.z - z) * nz);
+      }
+      walk = jump = false;
+      // a late jump further on would still be in the air when the next stroll starts
+      run(60);
+      return { past, vaulted };
+    };
+    const stopped = stroll(false);
+    const over = stroll(true);
     const ram = (speed: number) => {
       car.place(x - nx * 4, ground + 0.4, z - nz * 4, heading);
       run(60);
@@ -53,6 +81,22 @@ test('a roadside railing bends when nudged, breaks one section at speed and is s
     ram(2.5);
     const parked = one.on();
     ram(10);
+    // and then leans on the bent section from a standstill, with the throttle down
+    player.board(car);
+    let short = 9;
+    for (let go = 0; go < 5; go++) {
+      car.place(x - nx * 2.5, ground + 0.4, z - nz * 2.5, heading);
+      walk = true;
+      // much longer and it slides round and drives off along the railing
+      for (let i = 0; i < 240; i++) {
+        run(1);
+        short = Math.min(short, (x - car.position.x) * nx + (z - car.position.z) * nz);
+      }
+      walk = false;
+    }
+    player.leave(() => false);
+    player.teleport(x - nx * 12, ground + 0.4, z - nz * 12);
+    const leant = one.on();
     const nudged = one.on();
     const health = car.health;
     ram(24);
@@ -60,32 +104,39 @@ test('a roadside railing bends when nudged, breaks one section at speed and is s
     const hurt = health - car.health;
     vehicleRegistry.remove(car);
 
-    // on foot, from the road through the gap
-    const read = input.read.bind(input);
-    let walk = false;
-    input.read = (riding) => {
-      const intent = read(riding);
-      intent.y = walk ? -1 : 0;
-      return intent;
+    // on foot again, through the gap: nothing to vault there
+    const gap = stroll(true);
+    // far off it stays down while the camera looks its way, and stands again once it looks away
+    const leave = (look: number) => {
+      player.teleport(x - nx * 120, ground + 30, z - nz * 120, look);
+      game.rig.snap(player.position, look);
+      run(2);
+      return one.on();
     };
-    player.teleport(x - nx * 2, ground + 0.4, z - nz * 2, heading);
-    game.rig.snap(player.position, heading);
-    walk = true;
-    let far = -2;
-    for (let i = 0; i < 120; i++) {
-      run(1);
-      far = Math.max(far, (player.position.x - x) * nx + (player.position.z - z) * nz);
-    }
-    walk = false;
+    const seenFromAfar = leave(heading);
+    const back = leave(heading + Math.PI);
 
-    player.teleport(x - nx * 120, ground + 30, z - nz * 120);
-    run(2);
-    return { parked, nudged, rammed, hurt, far, back: one.on() };
+    // a grenade dropped beside it
+    player.teleport(x - nx * 12, ground + 0.4, z - nz * 12);
+    game.combat['fire'].throw(
+      player.position.clone().set(x - nx, ground + 1, z - nz),
+      player.position.clone().set(0, -1, 0),
+    );
+    run(300);
+    return { parked, nudged, leant, short, rammed, hurt, stopped, over, gap, seenFromAfar, back, blown: !one.on() };
   });
   expect(seen.parked).toBe(true);
   expect(seen.nudged).toBe(true);
+  expect(seen.leant).toBe(true);
+  expect(seen.short).toBeGreaterThan(1.5);
   expect(seen.rammed).toEqual({ one: false, left: true, right: true });
   expect(seen.hurt).toBeGreaterThan(5);
-  expect(seen.far).toBeGreaterThan(0.6);
+  expect(seen.stopped.past).toBeLessThan(0);
+  expect(seen.over.vaulted).toBe(true);
+  expect(seen.over.past).toBeGreaterThan(0.6);
+  expect(seen.gap.vaulted).toBe(false);
+  expect(seen.gap.past).toBeGreaterThan(0.6);
+  expect(seen.seenFromAfar).toBe(false);
   expect(seen.back).toBe(true);
+  expect(seen.blown).toBe(true);
 });

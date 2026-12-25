@@ -131,10 +131,13 @@ export class Shadows {
     this.wide = new Kept(wide, 45);
   }
 
-  /** Something that stands still has come or gone. */
-  expire() {
+  /**
+   * Something that stands still has come or gone. A change close to the player can leave `far` out: redrawing the wide
+   * map stutters, and it catches up the next time it is drawn anyway.
+   */
+  expire(far = true) {
     this.sharp.expire();
-    this.wide.expire();
+    if (far) this.wide.expire();
   }
   update(focus: Vector3, dir: Vector3) {
     // one map a frame, so the two never add up to a stutter
