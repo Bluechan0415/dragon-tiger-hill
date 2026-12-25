@@ -85,20 +85,28 @@ describe('storm', () => {
 
 describe('arrest', () => {
   it('fills only when an officer is close and you are slow', () => {
-    const still = { distance: 1.5, speed: 0, riding: false };
+    const still = { distance: 1.5, speed: 0, riding: false, armed: false };
     expect(arrest(0.2, 0.45, still)).toBeCloseTo(0.3);
     expect(arrest(0.5, 0.11, { ...still, distance: GRAB })).toBeCloseTo(0.4);
-    expect(arrest(0.5, 0.11, { ...still, speed: 2.2 })).toBeCloseTo(0.4);
+    expect(arrest(0.5, 0.11, { ...still, speed: 5 })).toBeCloseTo(0.4);
     expect(arrest(0.2, 0.7, { ...still, riding: true })).toBeCloseTo(0.3);
   });
-  it('gives you more than four seconds to break away, and lets go of someone walking off', () => {
-    const held = { distance: 1, speed: 0, riding: false };
+  it('gives you more than four seconds to break away, and lets go of someone sprinting off', () => {
+    const held = { distance: 1, speed: 0, riding: false, armed: false };
     expect(arrest(0, 4, held)).toBeLessThan(1);
-    expect(arrest(0.9, 1, { ...held, speed: 2.5 })).toBe(0);
+    expect(arrest(0.9, 1, { ...held, speed: 7.8 })).toBe(0);
+  });
+  it('stops a jogger while officers are unarmed, but not one who sprints or drives, nor once they shoot', () => {
+    const jog = { distance: 1, speed: 4.3, riding: false, armed: false };
+    expect(arrest(0.5, 0.45, jog)).toBeCloseTo(0.6);
+    expect(arrest(0.5, 0.11, { ...jog, speed: 7.8 })).toBeCloseTo(0.4);
+    expect(arrest(0.5, 0.11, { ...jog, riding: true })).toBeCloseTo(0.4);
+    expect(arrest(0.5, 0.11, { ...jog, armed: true })).toBeCloseTo(0.4);
+    expect(arrest(0.2, 0.45, { ...jog, armed: true, speed: 2.1 })).toBeCloseTo(0.3);
   });
   it('stays between empty and full', () => {
-    expect(arrest(0.9, 5, { distance: 0, speed: 0, riding: false })).toBe(1);
-    expect(arrest(0.1, 5, { distance: 99, speed: 0, riding: false })).toBe(0);
+    expect(arrest(0.9, 5, { distance: 0, speed: 0, riding: false, armed: false })).toBe(1);
+    expect(arrest(0.1, 5, { distance: 99, speed: 0, riding: false, armed: false })).toBe(0);
   });
   it('agrees with heatLevel at zero', () => {
     expect(heatLevel(0)).toBe(0);

@@ -78,8 +78,14 @@ export function stormFor(points: number, forecast: number): number {
 export const GRAB = 1.9;
 /** Seconds of being held that make an arrest. Getting you out of a car takes longer. */
 const HELD = { foot: 4.5, riding: 7 };
-/** The arrest meter: fills while an officer has hold of you and you are not moving, and empties fast once you break away. */
-export function arrest(meter: number, dt: number, how: { distance: number; speed: number; riding: boolean }): number {
-  const caught = how.distance < GRAB && how.speed < 2.2;
+/** Metres a second from which nobody can hold you. Unarmed officers also stop someone jogging, though not in a vehicle. */
+const AWAY = { armed: 2.2, unarmed: 5 };
+/** The arrest meter: fills while an officer has hold of you and you are slow, and empties fast once you break away. */
+export function arrest(
+  meter: number,
+  dt: number,
+  how: { distance: number; speed: number; riding: boolean; armed: boolean },
+): number {
+  const caught = how.distance < GRAB && how.speed < (how.armed || how.riding ? AWAY.armed : AWAY.unarmed);
   return clamp(meter + (caught ? dt / (how.riding ? HELD.riding : HELD.foot) : -dt / 1.1));
 }

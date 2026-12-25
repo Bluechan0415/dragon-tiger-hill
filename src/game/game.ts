@@ -1246,6 +1246,7 @@ export class Game {
       distance: now.points > 0 ? this.police.nearest : Infinity,
       speed: player.speed,
       riding: v !== null,
+      armed: force.armed,
     });
     const drowned = player.position.y < -1.2;
     // explosions and bullets have already been taken off the stored value

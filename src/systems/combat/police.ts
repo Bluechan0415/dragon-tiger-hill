@@ -318,7 +318,7 @@ export class Police {
           if (spot) g.agent.requestMoveTarget(spot);
         }
       } else g.agent.resetMoveTarget();
-      g.agent.maxSpeed = busy ? (shooting ? 3 : 5.9) : 1.4;
+      g.agent.maxSpeed = busy ? (shooting ? 3 : armed ? 5.9 : 6.8) : 1.4;
     }
     const v = g.agent.velocity();
     const speed = Math.hypot(v.x, v.z);
