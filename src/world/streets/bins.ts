@@ -38,6 +38,9 @@ export function standBin(k: GeometryBuilder, look: (k: GeometryBuilder) => void)
   bins.push({ post: posts[posts.length - 1], base: k.m.clone(), at: bins.length });
 }
 
+/** Where the bins stand. */
+export const binSpots = (): readonly Post[] => bins.map((b) => b.post);
+
 const meshes: InstancedMesh[] = [];
 const scraps: { p: Vector3; v: Vector3; floor: number; turn: number }[] = [];
 let litter: InstancedMesh | null = null;

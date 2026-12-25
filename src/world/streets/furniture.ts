@@ -125,6 +125,8 @@ interface Fitting {
 const SHELTER: Fitting = { draw: shelter, spots: [-3, -2, -1, 0, 1, 2, 3], reach: 1.1 };
 const BIN: Fitting = { draw: litterBin, spots: [0], reach: 0.44 };
 const HYDRANT: Fitting = { draw: firePlug, spots: [0], reach: 0.44 };
+/** Where the bus shelters ended up, as x and z. */
+export const shelters: [number, number][] = [];
 /** Puts something at the kerb if it blocks no junction, crossing, flyover or depot track there. */
 function site(k: GeometryBuilder, r: Road, i: number, side: number, { draw, spots, reach }: Fitting) {
   const [x, y, z] = beside(r, i, side * (r.hw + 0.92), KERB);
@@ -137,6 +139,7 @@ function site(k: GeometryBuilder, r: Road, i: number, side: number, { draw, spot
   k.at(x, y, z, Math.atan2(r.tz[i] * side, -r.tx[i] * side), () => {
     if (draw === litterBin) standBin(k, litterBin);
     else draw(k);
+    if (draw === shelter) shelters.push([x, z]);
     k.at(0, -KERB, 1.76, 0, () => grate(k));
   });
   return true;

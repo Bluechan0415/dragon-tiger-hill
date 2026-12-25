@@ -33,6 +33,7 @@ import { buildBins } from './streets/bins';
 import { buildClosures } from './streets/closures';
 import { buildFences } from './streets/fences';
 import { buildLamps } from './streets/lamps';
+import { buildLitter } from './streets/litter';
 import { pressTerrain } from './streets/press';
 import { buildEdge, buildRoads, buildVerges } from './streets/roads';
 
@@ -100,6 +101,7 @@ export async function buildWorld(
   buildCity(builder, q.trees > 0.5 ? 1 : 0);
   await breathe();
   buildVerges(builder);
+  buildLitter(builder);
   buildEdge(builder);
   buildClosures(builder);
   progress(m.load_main, 0.4);
