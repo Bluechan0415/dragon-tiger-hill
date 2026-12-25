@@ -27,7 +27,7 @@ CodeQL also runs on pushes to any branch (Dependabot's through their pull reques
 
 ## Windows and macOS
 
-`.github/workflows/platforms.yml` is a workflow of its own, so a fault there does not stop the site or a release. On every push, each system runs `bun run check`, `bun run package`, the build for web hosts and its test.
+`.github/workflows/platforms.yml` is a workflow of its own, so a fault there does not stop the site or a release. On every push, each system runs `bun run check`, `bun run package`, the build for web hosts and its test, which on macOS means in Safari's engine.
 
 The tests in this table take up to 15 hours of runners. They run on pull requests, when started by hand, and on a push whose last commit message contains `[platforms]`. Their jobs are in `platforms-long.yml`, so that any other push shows one skipped line for all of them.
 
@@ -59,6 +59,7 @@ Left to Linux:
 | Clipping, crowd, poses               | Positions and angles worked out by the same Chromium engine, whatever it draws on         |
 | Bench                                | A build server has no graphics card, so its times say nothing about these systems         |
 | Playthrough and Lighthouse on macOS  | The same Chromium and software renderer as on Windows, which runs both                    |
+| The web build in Chromium on macOS   | The same engine, service worker and software drawing as on Linux and Windows              |
 | Some Chromium tests on macOS         | Rules, story, driving and pictures drawn on the processor, the same on both other systems |
 
 ## Numbers

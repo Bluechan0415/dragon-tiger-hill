@@ -42,13 +42,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, fetch-depth: 0 }
       - uses: ./.github/actions/setup
-        with: { browser: 'true', browsers: 'chromium webkit' }
+        with: { browser: 'true', browsers: 'webkit' }
       - run: bun run check
       - run: bun run package
         if: '!cancelled()'
       - run: bun run build:web
         if: '!cancelled()'
-      - run: bunx playwright test --project desktop --project webkit
+      # Safari's engine only: the desktop project draws with the same Chromium on the processor as Linux and Windows, and here
+      # it took 20 of this job's 25 minutes
+      - run: bunx playwright test --project webkit
         if: '!cancelled()'
         env: { SITE: web, WEBKIT: '1' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
