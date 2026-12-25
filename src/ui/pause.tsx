@@ -366,7 +366,7 @@ const MARKS = {
 };
 function Outside({ mark, text }: { readonly mark: keyof typeof MARKS; readonly text: string }) {
   return (
-    <p className="flex min-h-13 items-center gap-2.5">
+    <p className="flex items-center gap-2.5">
       <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0 fill-current">
         <path d={MARKS[mark]} />
       </svg>
