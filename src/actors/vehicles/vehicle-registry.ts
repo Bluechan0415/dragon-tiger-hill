@@ -128,18 +128,23 @@ export class VehicleRegistry {
         if (
           a.position.distanceToSquared(b.position) < reach * reach &&
           Math.abs(a.position.y - b.position.y) < 3 &&
-          this.closing(a, b)
+          this.closing(a, b, dt)
         )
           b.release();
       }
   }
 
-  private closing(a: Vehicle, b: Vehicle) {
-    const d = b.position.clone().sub(a.position);
-    const local = d.applyQuaternion(b.rotation.clone().invert());
+  private closing(a: Vehicle, b: Vehicle, dt: number) {
+    const into = b.rotation.clone().invert();
+    const local = b.position.clone().sub(a.position).applyQuaternion(into);
+    // how much of its width and of its length the attacker turns each way, as the other one sees it
+    const nose = a.forward.clone().applyQuaternion(into);
+    const [hx, , hz] = a.model.half;
+    // sideways it has no other warning, so look as far ahead as it slides in three steps
+    const slide = Math.abs(a.velocity.clone().applyQuaternion(into).x) * dt * 3;
     return (
-      Math.abs(local.x) < a.model.half[2] + b.model.half[0] &&
-      Math.abs(local.z) < a.model.half[2] + b.model.half[2] + 0.3
+      Math.abs(local.x) < Math.abs(nose.z) * hx + Math.abs(nose.x) * hz + b.model.half[0] + 0.3 + slide &&
+      Math.abs(local.z) < Math.abs(nose.z) * hz + Math.abs(nose.x) * hx + b.model.half[2] + 0.3
     );
   }
 

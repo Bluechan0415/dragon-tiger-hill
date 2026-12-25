@@ -124,3 +124,37 @@ it('stops driving a car that has been shot to pieces', () => {
   expect(traffic.drivers.some((d) => d.car === car)).toBe(false);
   world.free();
 });
+
+/** A sedan on rails at the origin, and another, simulated, that has it in mind. Says whether the first left its rails. */
+function approach(x: number, z: number, heading: number, speed: number) {
+  const world = new World({ x: 0, y: 0, z: 0 });
+  const registry = new VehicleRegistry(world, new MeshBasicNodeMaterial(), true);
+  const parked = registry.spawn('sedan', 0, 0, 0, 0, false);
+  const car = registry.spawn('sedan', x, 0, z, heading, true);
+  car.body.setLinvel({ x: Math.sin(heading) * speed, y: 0, z: Math.cos(heading) * speed }, true);
+  registry.sync(0, car.position);
+  registry.step(1 / 60, 0, new Map([[car, { throttle: 0, steer: 0, handbrake: false }]]));
+  const released = parked.simulated;
+  world.free();
+  return released;
+}
+
+it('leaves traffic on its rails while a car passes alongside without touching it', () => {
+  expect(approach(2.8, 0, 0, 15)).toBe(false);
+  expect(approach(2.8, 0, Math.PI, 15)).toBe(false);
+});
+
+it('turns traffic physical before a car reaches it, from behind or from the side', () => {
+  expect(approach(0, -4.6, 0, 15)).toBe(true);
+  expect(approach(-3.4, 0, Math.PI / 2, 8)).toBe(true);
+  // sliding sideways into it
+  const world = new World({ x: 0, y: 0, z: 0 });
+  const registry = new VehicleRegistry(world, new MeshBasicNodeMaterial(), true);
+  const parked = registry.spawn('sedan', 0, 0, 0, 0, false);
+  const car = registry.spawn('sedan', -2.3, 0, 0, 0, true);
+  car.body.setLinvel({ x: 10, y: 0, z: 0 }, true);
+  registry.sync(0, car.position);
+  registry.step(1 / 60, 0, new Map([[car, { throttle: 0, steer: 0, handbrake: false }]]));
+  expect(parked.simulated).toBe(true);
+  world.free();
+});
