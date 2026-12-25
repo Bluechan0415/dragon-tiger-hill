@@ -2,7 +2,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 
-import { expect, type Page, test as base } from '@playwright/test';
+import { type Browser, expect, type Page, test as base } from '@playwright/test';
 
 import { paint, scriptId } from '../../scripts/lib/coverage';
 
@@ -141,8 +141,33 @@ export class Play {
 }
 
 /**
+ * Whether a bare page gets the mouse when it asks on a click, which is all the game does. Some engines refuse it without a
+ * window, and then the tests of what happens while the mouse is held need the stand-in.
+ */
+async function givesMouse(browser: Browser) {
+  const page = await browser.newPage();
+  await page.route('http://localhost/mouse', (route) => route.fulfill({ contentType: 'text/html', body: '' }));
+  await page.goto('http://localhost/mouse');
+  await page.evaluate(() => {
+    document.documentElement.style.height = '100%';
+    document.addEventListener('pointerdown', () => void document.documentElement.requestPointerLock());
+  });
+  await page.mouse.click(100, 100);
+  const given = await page
+    .waitForFunction(() => document.pointerLockElement !== null, null, { timeout: 5000 })
+    .then(
+      () => true,
+      () => false,
+    );
+  await page.close();
+  process.stdout.write(`${browser.browserType().name()} ${given ? 'gives' : 'refuses'} a bare page the mouse\n`);
+  return given;
+}
+
+/**
  * On Windows a page that holds the mouse can trap the real cursor of whoever is at the computer, even when the browser has
- * no window. This lock behaves the same for the game and leaves the cursor alone. Other systems, such as CI, use the real one.
+ * no window. This lock behaves the same for the game and leaves the cursor alone. Other systems, such as CI, use the real
+ * one, except where the engine gives it to no page at all.
  */
 function pretendPointerLock() {
   let holder: Element | null = null;
@@ -174,7 +199,14 @@ function pretendPointerLock() {
     );
 }
 
-export const test = base.extend<{ play: Play }>({
+export const test = base.extend<{ play: Play }, { realMouse: boolean }>({
+  realMouse: [
+    async ({ browser }, use) => {
+      // Windows is not asked, as asking is what traps the cursor, and Linux is known to give it
+      await use(process.platform === 'darwin' ? await givesMouse(browser) : process.platform !== 'win32');
+    },
+    { scope: 'worker' },
+  ],
   /** With COVERAGE=1, notes what ran of the game's script for `bun run coverage`. Only Chromium can tell. */
   page: async ({ page, browserName }, use, info) => {
     const measure = process.env['COVERAGE'] === '1' && browserName === 'chromium';
@@ -192,8 +224,8 @@ export const test = base.extend<{ play: Play }>({
       }),
     );
   },
-  play: async ({ page }, use) => {
-    if (process.platform === 'win32') await page.addInitScript(pretendPointerLock);
+  play: async ({ page, realMouse }, use) => {
+    if (!realMouse) await page.addInitScript(pretendPointerLock);
     const faults: string[] = [];
     page.on('pageerror', (e) => faults.push(e.message));
     page.on('console', (m) => {
