@@ -253,9 +253,10 @@ export class Police {
     this.away -= dt;
     if (this.timer < 0) {
       this.timer = 0.4;
-      // nobody new turns up once they have lost you, and officers on foot only come for people on foot
+      // nobody new turns up once they have lost you, and officers on foot only come for a vehicle when they can shoot at it
       const fresh = this.lost < 4 && this.away <= 0;
-      if (fresh && this.living < force.foot && player.mode === 'foot') this.addGuard(player.position);
+      if (fresh && this.living < force.foot && (player.mode === 'foot' || (force.armed && player.vehicle)))
+        this.addGuard(player.position);
       if (fresh && this.units.length < force.cars) this.addUnit(player.position);
     }
     this.settle(dt);
