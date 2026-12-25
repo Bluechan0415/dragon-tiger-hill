@@ -18,7 +18,7 @@ import {
   ROADS,
   STEP,
   naturalHeight,
-  openEnds,
+  atEdge,
   outranks,
   road,
   roadsNear,
@@ -614,30 +614,17 @@ export function buildRoads(k: GeometryBuilder) {
       }
     });
   }
-  // map edge: typhoon road closures, so the world ends for a reason
-  for (const r of ROADS)
-    for (const end of [0, 1]) {
-      const i = end ? r.n - 5 : 4;
-      if (openEnds(r)[end] === (end ? r.n - 1 : 0)) continue;
-      k.at(r.x[i], r.y[i], r.z[i], Math.atan2(r.tx[i], r.tz[i]) + (end ? Math.PI : 0), () => {
-        const n = Math.ceil((r.hw * 2) / 3);
-        for (let q = 0; q < n; q++) {
-          const x = -r.hw + (q + 0.5) * ((r.hw * 2) / n);
-          k.box({ mat: 'prop', c: q % 2 ? hex('#d8452a') : hex('#f1efe8'), a: [0.6, 0, 0, 0] }, x, 0, 0, 2.8, 1.0, 0.7);
-        }
-        const u = signUV('p', 3);
-        k.quad({ mat: 'sign', a: [0, 0, 1.6, 0] }, [-3, 1.5, 0.05], [3, 1.5, 0.05], [3, 3, 0.05], [-3, 3, 0.05], u);
-        for (const s of [-2.8, 2.8]) k.box(post, s, 0, 0, 0.1, 3, 0.1);
-        solid(k, 0, 0, 0, (r.hw + 4) * 2, 6, 1);
-      });
-    }
 }
 
-/** The fence along the edge of the map, from one road closure to the next. Runs after the city, so it can stop at walls. */
+/**
+ * Everything that stands on the edge of the map, where the world stops: a fence, and a typhoon road closure wherever a
+ * street crosses it. Runs after the city, so it can stop at walls.
+ */
 export function buildEdge(k: GeometryBuilder) {
   const steel: Style = { mat: 'prop', c: hex('#55695c'), a: [0.5, 0.6, 0, 0] };
   const [TALL, GAP] = [2.4, 3];
   const { minX, maxX, maxZ } = EDGE;
+  let q = 0;
   for (const [x0, z0, x1, z1] of [
     [minX, -342, minX, maxZ],
     [minX, maxZ, maxX, maxZ],
@@ -651,13 +638,39 @@ export function buildEdge(k: GeometryBuilder) {
     for (let i = 0; i < n; i++) {
       const [a, b] = [post(i), post(i + 1)];
       const [x, z] = [(a[0] + b[0]) / 2, (a[2] + b[2]) / 2];
-      if (roadsNear(x, z, 14).some((q) => q.d < q.road.hw) || FOOTPRINTS.some((f) => clearance(f, x, z) < 0)) continue;
+      // left out only where a building stands across all of it, or a slot beside its wall would show nothing
+      if (FOOTPRINTS.some((f) => clearance(f, a[0], a[2]) < 0 && clearance(f, b[0], b[2]) < 0)) continue;
+      if (roadsNear(x, z, 14).some((near) => near.d < near.road.hw)) {
+        const long = Math.hypot(b[0] - a[0], b[2] - a[2]);
+        const paint: Style = { mat: 'prop', c: q++ % 2 ? hex('#d8452a') : hex('#f1efe8'), a: [0.6, 0, 0, 0] };
+        // just inside the line, so that what stops you is its face
+        k.at(x, groundY(x, z), z, Math.atan2(a[2] - b[2], b[0] - a[0]), () => {
+          k.box(paint, 0, 0, -0.35, long - 0.15, 1, 0.7);
+          solid(k, 0, 0, -0.35, long, 6, 0.7);
+        });
+        continue;
+      }
       k.box(steel, a[0], a[1] - 0.6, a[2], 0.09, TALL + 0.65, 0.09);
       for (const y of [0.25, 0.95, 1.65, TALL])
         k.sheet(steel, lift(a, y - 0.05), lift(b, y - 0.05), lift(b, y), lift(a, y));
       triQuad(lift(a, -0.6), lift(b, -0.6), lift(b, TALL), lift(a, TALL));
     }
   }
+  // and over each closed street, a sign that says why
+  for (const r of ROADS)
+    for (const [end, i] of [
+      [0, atEdge(r, 0, 1)],
+      [r.n - 1, atEdge(r, r.n - 1, -1)],
+    ]) {
+      if (i === end) continue;
+      const x = r.x[i] < minX + STEP ? minX : r.x[i] > maxX - STEP ? maxX : r.x[i];
+      const z = r.z[i] > maxZ - STEP ? maxZ : r.z[i];
+      k.at(x, groundY(x, z), z, x === minX ? Math.PI / 2 : x === maxX ? -Math.PI / 2 : Math.PI, () => {
+        const u = signUV('p', 3);
+        k.quad({ mat: 'sign', a: [0, 0, 1.6, 0] }, [-3, 1.5, 0.4], [3, 1.5, 0.4], [3, 3, 0.4], [-3, 3, 0.4], u);
+        for (const s of [-2.8, 2.8]) k.box(steel, s, 0, 0.35, 0.1, 3, 0.1);
+      });
+    }
 }
 
 /** Paths that must stay clear: both traffic lanes of every street, at bumper and roof height. */

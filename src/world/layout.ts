@@ -380,11 +380,14 @@ export function road(id: string): Road {
   return r;
 }
 
+/** The first sample from `i`, stepping by `way`, that is not outside the map: where a street that leaves it is barred. */
+export const atEdge = (r: Road, i: number, way: 1 | -1): number =>
+  beyond(r.x[i], r.z[i]) > 0.1 ? atEdge(r, i + way, way) : i;
 /** The first and last sample open to traffic. A street that leads off the map stops ten metres short of its barrier. */
-export const openEnds = (r: Road): readonly [number, number] => [
-  beyond(r.x[0], r.z[0]) > 0 ? 9 : 0,
-  beyond(r.x[r.n - 1], r.z[r.n - 1]) > 0 ? r.n - 10 : r.n - 1,
-];
+export const openEnds = (r: Road): readonly [number, number] => {
+  const [a, b] = [atEdge(r, 0, 1), atEdge(r, r.n - 1, -1)];
+  return [a ? a + 5 : 0, b < r.n - 1 ? b - 5 : b];
+};
 
 // Spatial index over road samples
 const makeIndex = (roads: Road[]) => {

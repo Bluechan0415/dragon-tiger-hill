@@ -113,6 +113,106 @@ test('whoever is outside or under the city is put back on a street once', async 
 });
 
 /**
+ * Runs at every street closure, and looks along the whole edge of the map. Where the world stops there has to be
+ * something to see: an edge with nothing drawn on it is an invisible wall.
+ */
+test('the world stops only where something can be seen to stop it', async ({ page, play }) => {
+  await begin(play);
+  const found = await page.evaluate(() => {
+    const { game, streets } = window;
+    const { ROADS, atEdge, EDGE } = streets;
+    const { player, traffic, input } = game;
+    // the sides on land, each with the way out of it
+    const sides = [
+      { axis: 0, at: EDGE.minX, out: -1, from: -342, to: EDGE.maxZ },
+      { axis: 0, at: EDGE.maxX, out: 1, from: -342, to: EDGE.maxZ },
+      { axis: 2, at: EDGE.maxZ, out: 1, from: EDGE.minX, to: EDGE.maxX },
+    ];
+    const near: number[][][] = [];
+    for (const { position, index } of game.survey())
+      for (let t = 0; t < index.length; t += 3) {
+        const tri = [0, 1, 2].map((c) => [0, 1, 2].map((a) => position[index[t + c] * 3 + a]));
+        if (sides.some((s) => tri.some((p) => Math.abs(p[s.axis] - s.at) < 4))) near.push(tri);
+      }
+    /**
+     * Metres from a point on the ground to the first thing drawn, going straight out of one side, at any height a body
+     * has. Each triangle is cut by the upright plane through the point, so a rail of any thinness counts.
+     */
+    const gap = (side: (typeof sides)[number], p: number[]) => {
+      const u = side.axis,
+        v = 2 - u;
+      const [low, high] = [p[1] + 0.2, p[1] + 1.6];
+      let best = Infinity;
+      for (const tri of near) {
+        const cut: number[][] = [];
+        for (let e = 0; e < 3; e++) {
+          const [a, b] = [tri[e], tri[(e + 1) % 3]];
+          if (a[v] > p[v] === b[v] > p[v]) continue;
+          const t = (p[v] - a[v]) / (b[v] - a[v]);
+          cut.push([(a[u] + t * (b[u] - a[u]) - p[u]) * side.out, a[1] + t * (b[1] - a[1])]);
+        }
+        if (cut.length < 2) continue;
+        const [[f0, y0], [f1, y1]] = cut[0][1] < cut[1][1] ? cut : [cut[1], cut[0]];
+        if (y1 < low || y0 > high) continue;
+        for (const y of [Math.max(low, y0), Math.min(high, y1)]) {
+          const far = y1 > y0 ? f0 + ((f1 - f0) * (y - y0)) / (y1 - y0) : Math.min(f0, f1);
+          if (far >= 0 && far < best) best = far;
+        }
+      }
+      return best;
+    };
+    const bare: string[] = [];
+    for (const side of sides)
+      for (let w = side.from + 0.5; w < side.to; w += 1) {
+        const y = side.axis ? streets.groundY(w, side.at) : streets.groundY(side.at, w);
+        /** A point `back` metres inside the edge. */
+        const inside = (back: number) => {
+          const u = side.at - side.out * back;
+          return side.axis ? [w, y, u] : [u, y, w];
+        };
+        const [x, , z] = inside(8);
+        const way = { x: side.axis ? 0 : side.out, y: 0, z: side.axis ? side.out : 0 };
+        // where a body coming from inside is stopped, by the same solids that stop it
+        const solid = streets.castWorld(game.physics, { x, y: y + 0.6, z }, way, 9, 0xffff);
+        if (solid === null) bare.push(`nothing solid at ${x}, ${z}`);
+        // stopped well short, it is by something in the city; at the edge itself, something there has to show it
+        else if (8 - solid < 1 && gap(side, inside(1.5)) > 2.5) bare.push(`${x}, ${z}`);
+      }
+    traffic.update = () => undefined;
+    const read = input.read.bind(input);
+    input.read = (riding) => {
+      const intent = read(riding);
+      intent.y = -1;
+      intent.held.sprint = true;
+      return intent;
+    };
+    const stops: { where: string; short: number; gap: number }[] = [];
+    for (const r of ROADS)
+      for (const way of [1, -1] as const) {
+        const end = way > 0 ? 0 : r.n - 1;
+        const i = atEdge(r, end, way);
+        if (i === end) continue;
+        for (const off of [-r.hw - r.walk / 2, -r.hw / 2, 0, r.hw / 2, r.hw + r.walk / 2]) {
+          const k = i + way * 7;
+          const [x, z] = [r.x[k] - r.tz[k] * off, r.z[k] + r.tx[k] * off];
+          const heading = Math.atan2(-way * r.tx[k], -way * r.tz[k]);
+          player.teleport(x, streets.groundY(x, z) + 0.4, z, heading);
+          game.rig.snap(player.position, heading);
+          for (let t = 0; t < 150; t++) game.tick(1 / 30);
+          const p = player.position;
+          const short = (s: (typeof sides)[number]) => (s.at - (s.axis ? p.z : p.x)) * s.out;
+          const side = sides.toSorted((a, b) => short(a) - short(b))[0];
+          stops.push({ where: `${r.id} ${end} at ${off}`, short: short(side), gap: gap(side, [p.x, p.y, p.z]) });
+        }
+      }
+    return { bare, stops };
+  });
+  expect(found.bare).toEqual([]);
+  expect(found.stops.length).toBeGreaterThan(30);
+  expect(found.stops.filter((s) => s.short > 2 || s.gap > 1)).toEqual([]);
+});
+
+/**
  * One of every fence, railing and low wall: where it stands, which way leads through it, and how far back to start. A low
  * one on a roof may be jumped, because gliding off roofs is part of the game. One marked `vault` has somewhere to stand
  * behind it, so a jump takes you over. A car at 20 m/s is meant to go through one marked `breaks`, a slower one not.

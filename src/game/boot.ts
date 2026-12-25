@@ -8,6 +8,7 @@ import { clamp, wrapPi } from '../logic/math';
 import { flow } from '../state/flow-machine';
 import { Boot, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
+import { atEdge, EDGE, groundY, ROADS } from '../world/layout';
 import { Game } from './game';
 import { keep } from './offline';
 import { watch } from './release';
@@ -15,7 +16,7 @@ import { follow, listen } from './report';
 import { resume } from './resume';
 
 /** The street graph, for the bot that plays the story in the tests. */
-const streets = { directions, onRoad, wrapPi, clamp };
+const streets = { directions, onRoad, wrapPi, clamp, ROADS, atEdge, EDGE, groundY, castWorld };
 export type Streets = typeof streets;
 
 export async function boot(stage: HTMLElement): Promise<Game> {
