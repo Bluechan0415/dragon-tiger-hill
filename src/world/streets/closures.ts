@@ -8,7 +8,7 @@ import { hex, type GeometryBuilder, type Style, type V3 } from '../../core/geome
 import { rng, type Rng } from '../../core/rng';
 import { signUV } from '../buildings/signs';
 import { barrier, solid } from '../colliders';
-import { beyond, CLOSURES, groundY } from '../layout';
+import { beyond, CLOSURES, groundY, road } from '../layout';
 import { fence } from './roads';
 
 type Closure = (typeof CLOSURES)[number];
@@ -122,7 +122,8 @@ function scaffolding(k: GeometryBuilder, r: Rng, half: number) {
 }
 const DEBRIS = [fallenTree, scaffolding];
 
-function closure(k: GeometryBuilder, c: Closure, n: number) {
+/** `edge`: whether the street leaves the map here, so that nothing may get past. */
+function closure(k: GeometryBuilder, c: Omit<Closure, 'i' | 'way'>, n: number, edge = true) {
   const r = rng(1200 + n);
   const { x, z, tx, tz, half } = c;
   /** A point `o` metres along the row from its middle, to the right of whoever faces it, and `d` metres past it. */
@@ -141,17 +142,17 @@ function closure(k: GeometryBuilder, c: Closure, n: number) {
   }
   // nothing gets over the row, however high it comes: the umbrella meets it as it meets the edge of the map
   const [left, right] = [spot(-half), spot(half)];
-  barrier(left, right, -0.5, 250, 0.5, true);
+  if (edge) barrier(left, right, -0.5, 250, 0.5, true);
   // fences from the ends of the row to the edge of the map, so there is no way round
-  for (const end of [-half, half]) {
+  for (const end of edge ? [-half, half] : []) {
     let far = 0;
     while (beyond(spot(end, far)[0], spot(end, far)[2]) < 0 && far < 30) far += 0.25;
     const bays = Math.ceil(far / 3);
     for (let i = 0; i < bays; i++) fence(k, spot(end, (i * far) / bays), spot(end, ((i + 1) * far) / bays));
     if (bays) barrier(spot(end), spot(end, far), -0.5, 250, 0.2, true);
   }
-  // in the lane that comes this way, which is the left one
-  const post = spot(-c.road.hw / 2, -2.2);
+  // in the lane that comes this way, which is the left one; inside the map, clear of where the traffic pulls up
+  const post = spot(-c.road.hw / 2, edge ? -2.2 : -0.45);
   k.at(post[0], post[1], post[2], facing, () => {
     sign(k);
   });
@@ -163,4 +164,8 @@ function closure(k: GeometryBuilder, c: Closure, n: number) {
 
 export function buildClosures(k: GeometryBuilder) {
   for (const [n, c] of CLOSURES.entries()) closure(k, c, n);
+  // Third Street goes on to the west in life, up to Pok Fu Lam Road. The map stops here, so the storm has shut it.
+  const r = road('THI');
+  const [tx, tz] = [-r.tx[0], -r.tz[0]];
+  closure(k, { road: r, x: r.x[0] + tx, z: r.z[0] + tz, tx, tz, half: r.hw + r.walk }, CLOSURES.length, false);
 }
