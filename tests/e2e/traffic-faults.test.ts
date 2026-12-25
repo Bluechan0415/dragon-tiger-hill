@@ -131,3 +131,23 @@ test('a kick cut short by getting into a car does not hold you when you get out'
   });
   expect(busy).toBe(0);
 });
+
+test('the lettering on a scooter rides with its body', async ({ page, play }) => {
+  await bystander(page, play);
+  const rose = await page.evaluate(() => {
+    const { vehicleRegistry } = window.game;
+    const scooter = vehicleRegistry.spawn('scooter', 86, 55.4, -26, 0, true);
+    const lettering = vehicleRegistry['lettering'];
+    if (!lettering) throw new Error('nothing is lettered');
+    const height = () => {
+      lettering.clear();
+      lettering.add(scooter);
+      return lettering['pos'].getY(0);
+    };
+    const before = height();
+    // as when the springs settle and the body is drawn higher than the vehicle's own origin
+    scooter.mesh.position.y += 0.5;
+    return height() - before;
+  });
+  expect(rose).toBeCloseTo(0.5, 3);
+});

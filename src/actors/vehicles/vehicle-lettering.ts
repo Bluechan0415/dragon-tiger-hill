@@ -160,7 +160,7 @@ export class VehicleLettering {
       const offset = across * b.width * Math.sign(b.out);
       if (b.along === undefined) corner.set(offset, b.y + up * b.height, b.out);
       else corner.set(b.out, b.y + up * b.height, b.along - offset);
-      corner.applyQuaternion(car.rotation).add(car.position);
+      corner.applyQuaternion(car.rotation).add(car.mesh.position);
       const at = this.count * 4 + i;
       this.pos.setXYZ(at, corner.x, corner.y, corner.z);
       this.uv.setXY(at, (u + (across > 0 ? w - MARGIN : MARGIN)) / SIZE, (v + (up > 0 ? MARGIN : h - MARGIN)) / SIZE);
