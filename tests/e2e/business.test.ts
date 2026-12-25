@@ -76,6 +76,25 @@ test('the clinic heals for money', async ({ page, play }) => {
   expect(await purse(page)).toMatchObject({ cash: 700, health: 100 });
 });
 
+test('rest mends you only so far, and the clinic or a new chapter does the rest', async ({ page, play }) => {
+  await ready(play);
+  await play.visit('clinic');
+  await page.evaluate(() => {
+    window.game['harm'](60);
+  });
+  expect((await play.run(20)).health).toBe(80);
+  await play.press('enter');
+  await play.press('enter');
+  expect(await purse(page)).toMatchObject({ cash: 700, health: 100 });
+  await play.press('kick');
+  await page.evaluate(() => {
+    window.game['harm'](5);
+  });
+  expect((await play.run(20)).health, 'nothing above the limit is taken away').toBe(95);
+  await play.chapter(1);
+  expect((await play.run(0.1)).health).toBe(100);
+});
+
 test("Esc closes a counter's menu, and a paused game shows none", async ({ page, play }) => {
   await ready(play);
   await play.visit('clinic');

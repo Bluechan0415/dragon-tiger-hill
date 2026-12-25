@@ -39,6 +39,7 @@ import { STATIONS } from '../logic/music';
 import type { Stretch } from '../logic/network';
 import { collect, restock } from '../logic/save';
 import { exposure } from '../logic/shelter';
+import { mend } from '../logic/vitals';
 import { announce } from '../state/events';
 import { flow, phase } from '../state/flow-machine';
 import { keepRecords } from '../state/ledger';
@@ -1239,7 +1240,7 @@ export class Game {
     const drowned = player.position.y < -1.2;
     // explosions and bullets have already been taken off the stored value
     health -= vit.health - (state.get(Vitals)?.health ?? vit.health);
-    if (health < 100 && this.unhurt > 5) health = Math.min(100, health + dt * 9);
+    health = mend(health, this.unhurt, dt);
     U.hurt.value = damp(U.hurt.value, clamp((60 - health) / 60) + held * 0.4, 5, dt);
     const nextVitals = { health: Math.max(0, health), arrest: held };
     if (!unchanged(state.get(Vitals), nextVitals)) state.set(Vitals, nextVitals);

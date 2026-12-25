@@ -25,7 +25,7 @@ import {
 import { gap, ramDamage } from '../logic/ram';
 import { announce } from '../state/events';
 import { flow } from '../state/flow-machine';
-import { Camera35, HeatState, notify, Objective, Prompt, unchanged, world } from '../state/observable-traits';
+import { Camera35, HeatState, notify, Objective, Prompt, unchanged, Vitals, world } from '../state/observable-traits';
 import { earn } from '../state/purse';
 import { useStore } from '../state/settings';
 import type { Gunman, Gunmen } from '../systems/combat/gunmen';
@@ -130,6 +130,7 @@ export class Director {
       this.show();
       return;
     }
+    world.set(Vitals, { health: 100 });
     this.mission = next;
     this.run = begin();
     this.spoken = -1;
