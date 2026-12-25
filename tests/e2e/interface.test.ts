@@ -162,6 +162,15 @@ test('the game starts where the sound never does', async ({ page, play }) => {
   await play.start();
 });
 
+test('the game starts where the sound is refused', async ({ page, play }) => {
+  // as Safari does on a computer with no sound device
+  await page.addInitScript(() => {
+    AudioContext.prototype.resume = () => Promise.reject(new Error('Failed to start the audio device'));
+  });
+  await play.open();
+  await play.start();
+});
+
 test('a lost graphics chip is explained instead of leaving an empty screen', async ({ page, play }) => {
   play.faults = [expect.stringContaining('Device Lost')];
   await page.addInitScript(() => {

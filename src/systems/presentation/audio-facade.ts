@@ -234,7 +234,7 @@ export class AudioFacade {
     };
     window.addEventListener('pointerup', wake);
     window.addEventListener('keydown', wake);
-    await Tone.start();
+    await Tone.start().catch(mute);
     this.ready = true;
     this.engine.connect(this.engineTone);
     this.engineLow.connect(this.engineTone);
