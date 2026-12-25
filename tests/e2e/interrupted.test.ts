@@ -116,3 +116,23 @@ test('a crime that happens while the police move is not written over', async ({ 
   });
   expect(heat).toBe(14);
 });
+
+test('a browser that blocks session storage still starts, and can still change graphics', async ({ page, play }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'sessionStorage', {
+      get: () => {
+        throw new DOMException('blocked', 'SecurityError');
+      },
+    });
+  });
+  await ready(play);
+  await page.evaluate(() => {
+    window.flow.send({ type: 'PAUSE' });
+  });
+  await page.getByRole('tab', { name: '設定' }).click();
+  const again = page.waitForEvent('load');
+  await page.getByRole('radio', { name: '低' }).click();
+  await again;
+  // with nowhere to set your place aside, it is the title screen again
+  await expect(page.getByRole('button', { name: '開始' })).toBeVisible({ timeout: 120_000 });
+});

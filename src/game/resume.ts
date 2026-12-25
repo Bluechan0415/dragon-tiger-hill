@@ -75,16 +75,21 @@ function snapshot(game: Game): Snapshot {
 export function reload(game: Game) {
   const now = phase();
   // only these have a place to come back to; anywhere else the title screen is where you were
-  if (now === 'playing' || now === 'paused') sessionStorage.setItem(KEY, JSON.stringify(snapshot(game)));
+  if (now === 'playing' || now === 'paused')
+    try {
+      sessionStorage.setItem(KEY, JSON.stringify(snapshot(game)));
+    } catch {
+      // storage switched off or full: the new setting still applies, from the title screen
+    }
   location.reload();
 }
 
 /** Reads what was set aside, once. */
 function take(): Snapshot | null {
-  const text = sessionStorage.getItem(KEY);
-  sessionStorage.removeItem(KEY);
-  if (text === null) return null;
   try {
+    const text = sessionStorage.getItem(KEY);
+    sessionStorage.removeItem(KEY);
+    if (text === null) return null;
     return schema.safeParse(JSON.parse(text)).data ?? null;
   } catch {
     return null;
