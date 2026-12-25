@@ -668,6 +668,13 @@ export class Game {
       flow.send({ type: 'PAUSE' });
       return;
     }
+    // with the camera up these two take the picture and nothing else, except that a jump in the air still opens the umbrella
+    const photo = state.get(Camera35)?.active ?? false;
+    const shutter = photo && (intent.pressed.jump || intent.pressed.enter);
+    if (photo) {
+      intent.pressed.enter = false;
+      if (player.grounded) intent.pressed.jump = false;
+    }
     this.businesses.update(dt, intent);
     if (intent.pressed.guide) useStore.getState().set({ guide: !settings.guide });
     // the scope magnifies about four times, so the view turns that much slower
@@ -700,7 +707,6 @@ export class Game {
       });
       this.leap = false;
     });
-    const photo = state.get(Camera35)?.active ?? false;
     // the pad's button for this also changes weapon, which must not happen at the same time
     if (intent.pressed.bribe && !this.player.vehicle && heatLevel(state.get(HeatState)?.points ?? 0)) {
       this.bribe();
@@ -724,7 +730,7 @@ export class Game {
     director.update(dt, this.inputs);
     this.jobs.update(dt, intent);
     this.interact(intent);
-    this.collectables(intent, photo);
+    this.collectables(intent, photo, shutter);
     U.brake.value = damp(U.brake.value, v && (intent.y > 0.1 || intent.held.jump) && v.speed > 1 ? 1 : 0, 14, dt);
     U.speed.value = clamp(player.speed / 45);
     const fast = clamp(player.speed / 42);
@@ -1246,7 +1252,7 @@ export class Game {
     v.place(s.x, s.y + 0.6, s.z, s.heading);
   }
 
-  private collectables(intent: Intent, photo: boolean) {
+  private collectables(intent: Intent, photo: boolean, shutter: boolean) {
     const p = this.player.position;
     const { save, record } = useStore.getState();
     for (const t of this.tigers) {
@@ -1264,7 +1270,7 @@ export class Game {
       const lowered = wanted ? m.photo_raise : blank;
       state.set(Camera35, { active: !photo, hint: photo ? lowered : wanted ? m.photo_farm : m.photo_hint });
     }
-    if (photo && (intent.pressed.jump || intent.pressed.enter)) this.shoot();
+    if (shutter) this.shoot();
   }
   private shoot() {
     U.flash.value = 1.4;
