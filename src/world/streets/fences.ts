@@ -116,10 +116,10 @@ function on({ box, damage }: Section, x: number, y: number, z: number) {
 }
 
 /** The section a vehicle's nose is about to reach: straight ahead first, then at either corner. */
-function ahead(v: Mover, dt: number) {
+function ahead(v: Mover, speed: number, dt: number) {
   const [hx, , hz] = v.model.half;
-  const way = Math.sign(v.speed);
-  const long = hz + Math.abs(v.speed) * dt * 2;
+  const way = Math.sign(speed);
+  const long = hz + Math.abs(speed) * dt * 2;
   for (let corner = 0; corner < 3; corner++) {
     const across = corner === 0 ? 0 : corner === 1 ? -hx : hx;
     const x = v.position.x + v.forward.x * way * long + v.forward.z * across;
@@ -128,6 +128,13 @@ function ahead(v: Mover, dt: number) {
   }
   return null;
 }
+
+/**
+ * For this many seconds after breaking a section, whatever it reaches is judged by the speed it had before. A car is
+ * wider than a section, and would otherwise be stopped by the next one with the speed the first left it.
+ */
+const CRASH = 0.25;
+const crashes = new WeakMap<Mover, { speed: number; left: number }>();
 
 const view = new Vector3();
 /**
@@ -138,16 +145,21 @@ export function stepFences(dt: number, movers: readonly Mover[], camera: Camera,
   const eye = camera.position;
   let fell = false;
   for (const v of movers) {
-    if (!v.simulated || Math.abs(v.speed) <= FENCE.from) continue;
-    const one = ahead(v, dt);
+    const crash = crashes.get(v);
+    if (crash) crash.left -= dt;
+    const again = crash !== undefined && crash.left > 0;
+    const speed = again ? crash.speed : v.speed;
+    if (!v.simulated || Math.abs(speed) <= FENCE.from) continue;
+    const one = ahead(v, speed, dt);
     if (!one || one.struck > 0) continue;
     // only the speed into the railing counts, so scraping along it does little
-    const closing = Math.abs(v.speed * (v.forward.x * Math.sin(one.box.ry) + v.forward.z * Math.cos(one.box.ry)));
+    const closing = Math.abs(speed * (v.forward.x * Math.sin(one.box.ry) + v.forward.z * Math.cos(one.box.ry)));
     const amount = rammed(closing, v.model.wheels.length);
     if (amount <= 0) continue;
     one.struck = 0.5;
-    const along = Math.sign(v.speed);
-    if (!hit(one, amount, v.forward.x * along, v.forward.z * along, heard)) continue;
+    const along = Math.sign(speed);
+    if (!hit(one, amount, v.forward.x * along, v.forward.z * along, heard) || again) continue;
+    crashes.set(v, { speed, left: CRASH });
     // the game reads the lost speed as a crash, and takes it out of the vehicle and whoever is in it
     const { x, y, z } = v.body.linvel();
     v.body.setLinvel({ x: x * 0.6, y, z: z * 0.6 }, true);
