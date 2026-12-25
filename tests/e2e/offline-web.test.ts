@@ -24,6 +24,8 @@ class Host {
   killed = false;
   slow = false;
   broken = false;
+  /** What stands in for the version file: a page, as some hosts answer, or no file at all. */
+  version: 'real' | 'page' | 'missing' = 'real';
   asked: string[] = [];
   url = '';
   private readonly server: Server = createServer();
@@ -54,11 +56,18 @@ class Host {
   }
   private async read(name: string): Promise<Buffer | string> {
     if (this.broken && name === 'manifest.webmanifest') throw new Error('broken');
+    if (this.version === 'missing' && name === 'version.txt') throw new Error('missing');
+    if (this.version === 'page' && name === 'version.txt') return '<!doctype html>';
     if (this.killed && name === 'sw.js') return KILL;
     const body = await readFile(join('dist-web', name));
     if (this.release === 1) return body;
     if (name === 'sw.js') return body.toString().replace(/VERSION = '\w+'/u, `VERSION = 'release${this.release}'`);
-    if (name === 'index.html') return body.toString().replace('<head>', `<head data-release="${this.release}">`);
+    if (name === 'version.txt') return `${this.release}`.padStart(10, '0');
+    if (name === 'index.html')
+      return body
+        .toString()
+        .replace('<head>', `<head data-release="${this.release}">`)
+        .replace(/(?<=name="version" content=")\w+/u, `${this.release}`.padStart(10, '0'));
     return body;
   }
   close() {
@@ -217,4 +226,74 @@ test('a phone saves nothing in a browser tab, only once installed; Data Saver sa
   expect(await open(phone, () => undefined)).toBe(0);
   expect(await open(phone, () => Object.defineProperty(navigator, 'standalone', { value: true }))).toBe(1);
   expect(await open({}, saver)).toBe(0);
+});
+
+test('says once that a newer version is out, and updating keeps your place', async ({ context, page }) => {
+  test.slow();
+  await host.open('/dragon-tiger-hill/');
+  await prepare(context);
+  await page.clock.install();
+  await visit(page);
+  await saved(page);
+  const play = new Play(page);
+  await play.start();
+  await play.skipScenes();
+  await play.run(15);
+  const plate = page.getByText('出咗新版本');
+  const button = page.getByRole('button', { name: '即刻更新' });
+  const asks = () => host.asked.filter((path) => path.endsWith('/version.txt')).length;
+  const minute = async () => {
+    const before = asks();
+    await page.clock.fastForward(60_000);
+    await expect.poll(asks).toBe(before + 1);
+    // the reply has reached the page by the time a later one has
+    await page.evaluate(() => fetch('./manifest.webmanifest').then((reply) => reply.text()));
+    await play.run(2);
+  };
+
+  host.release = 2;
+  host.version = 'missing';
+  await minute();
+  await expect(plate).toBeHidden();
+  host.version = 'page';
+  await minute();
+  await expect(plate).toBeHidden();
+  await page.evaluate(() => window.flow.send({ type: 'PAUSE' }));
+  await expect(button).toBeHidden();
+  await page.evaluate(() => window.flow.send({ type: 'RESUME' }));
+
+  // a gun fired a moment ago is a fight, and the news waits until it is over
+  host.version = 'real';
+  await page.evaluate(() => {
+    window.game.combat.quiet = 0;
+  });
+  await minute();
+  await expect(plate).toBeHidden();
+  await play.run(9);
+  await expect(plate).toBeVisible();
+  await play.run(9);
+  await expect(plate).toBeHidden();
+  await minute();
+  await expect(plate).toBeHidden();
+
+  const place = () => page.evaluate(() => window.game.player.position.toArray());
+  const before = await place();
+  await page.evaluate(() => window.flow.send({ type: 'PAUSE' }));
+  const update = async () => {
+    await Promise.all([page.waitForEvent('load'), button.click()]);
+    await page.waitForFunction(() => 'game' in window, null, { timeout: 120_000 });
+    const after = await place();
+    expect(Math.hypot(...after.map((v, i) => v - (before[i] ?? 0)))).toBeLessThan(0.5);
+  };
+  // a network too slow for the new page gets the old one, which still has the button and does not load itself again
+  host.slow = true;
+  await update();
+  await expect(page.locator('head')).not.toHaveAttribute('data-release');
+  await expect(button).toBeVisible();
+  host.slow = false;
+  host.asked = [];
+  await update();
+  await expect(page.locator('head')).toHaveAttribute('data-release', '2');
+  await expect.poll(asks).toBe(1);
+  await expect(button).toBeHidden();
 });
