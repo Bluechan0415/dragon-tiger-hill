@@ -248,7 +248,6 @@ export class Police {
       g.down -= dt;
       if (g.down < 1.6) g.person.play('rise', 1, 0.1);
       g.person.update(dt);
-      if (g.down <= 0) g.health = 100;
       return false;
     }
     const p = player.position;

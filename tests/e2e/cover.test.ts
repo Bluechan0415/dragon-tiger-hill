@@ -85,3 +85,22 @@ test('a grenade does not jump a thin wall or a ceiling', async ({ page, play }) 
   expect(most[0]).toBeLessThan(0);
   expect(most[1]).toBeLessThan(0);
 });
+
+test('an officer knocked down gets up as hurt as before', async ({ page, play }) => {
+  await ready(play);
+  const got = await page.evaluate(() => {
+    const { game } = window;
+    const { police, player } = game;
+    for (let i = 0; i < 300 && police.guards.length === 0; i++) {
+      game.crime('joyride');
+      game.tick(1 / 30);
+    }
+    const [g] = police.guards;
+    g.agent.teleport({ x: player.position.x - 8, y: player.position.y, z: player.position.z });
+    police.wound(g, 68);
+    police.knock(g);
+    for (let i = 0; i < 180; i++) game.tick(1 / 30);
+    return { up: g.down <= 0, health: g.health };
+  });
+  expect(got).toEqual({ up: true, health: 32 });
+});
