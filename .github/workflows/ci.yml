@@ -75,14 +75,14 @@ jobs:
       - run: docker build .
 
   browser:
-    name: Browser tests ${{ matrix.part }} of 18
+    name: Browser tests ${{ matrix.part }} of 20
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions: { contents: read }
     strategy:
       fail-fast: false
-      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] }
+      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -111,7 +111,7 @@ jobs:
           pactl set-default-sink silent
           echo "with: $(clock)"
       # Firefox opens a window here, as headless it cannot draw with WebGL on Linux
-      - run: xvfb-run -a bun run test:e2e --shard "$PART/18"
+      - run: xvfb-run -a bun run test:e2e --shard "$PART/20"
         env: { PART: '${{ matrix.part }}', COVERAGE: '1' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: 'v8-${{ matrix.part }}', path: reports/v8, if-no-files-found: ignore }
