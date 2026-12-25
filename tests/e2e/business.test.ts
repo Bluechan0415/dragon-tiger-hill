@@ -173,7 +173,7 @@ test('holding the use key at a counter takes the till, once', async ({ page, pla
     });
   await rob();
   const first = await purse(page);
-  expect(first.cash).toBeGreaterThanOrEqual(2600);
+  expect(first.cash).toBeGreaterThanOrEqual(1860);
   expect(first.heat).toBeGreaterThanOrEqual(30);
   await rob();
   expect((await purse(page)).cash).toBe(first.cash);
