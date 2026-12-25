@@ -46,7 +46,9 @@ export interface Driver {
   /** A tram standing at its berth, with the seconds left before it leaves, below nothing while it holds its doors for somebody. */
   dwell?: { stop: TramStop; left: number } | null;
 }
-const MIX: readonly Kind[] = ['taxi', 'taxi', 'taxi', 'sedan', 'sedan', 'minibus', 'minibus', 'van', 'bus', 'coupe'];
+const MIX: readonly Kind[] = ['taxi', 'taxi', 'taxi', 'sedan', 'sedan', 'minibus', 'minibus', 'van', 'bus'];
+/** How often a car in traffic is the fast red coupé, which is a find. */
+const COUPE = 0.01;
 const LIMIT: Record<string, number> = { CRW: 15, DVR: 10, QRW: 10, PFL: 12, UD: 9, FLY: 13, WES: 8, CEN: 8 };
 /** Comfortable deceleration for a tram running up to its stop, in m/s². */
 const TRAM_BRAKE = 2;
@@ -244,7 +246,7 @@ export class Traffic {
     const d = Math.hypot(p.x - focus.x, p.z - focus.z);
     if (d < near || d > CAR_REACH || this.seen(p) || this.drivers.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 14))
       return;
-    const kind = this.r.pick(MIX);
+    const kind = this.r.chance(COUPE) ? 'coupe' : this.r.pick(MIX);
     if (kind === 'bus' && ['WES', 'CEN', 'THI', 'HIL', 'WAT', 'UD'].includes(a.road)) return;
     const heading = Math.atan2(p.tx * dir, p.tz * dir);
     const car = this.vehicleRegistry.spawn(kind, p.x, p.y, p.z, heading, false);
