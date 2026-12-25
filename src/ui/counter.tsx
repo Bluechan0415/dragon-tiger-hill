@@ -23,13 +23,14 @@ export function CounterMenu() {
   return (
     <section
       aria-label={b.name()}
-      className="plate pointer-events-auto absolute top-1/2 left-1/2 max-h-[92dvh] w-[min(24rem,92vw)] -translate-1/2 overflow-auto p-3"
+      className="plate pointer-events-auto absolute top-1/2 left-1/2 max-h-[92dvh] w-[min(24rem,92vw)] -translate-1/2 overflow-auto p-3 short:pointer-coarse:landscape:w-[min(38rem,92vw)]"
     >
       <h2 className="mb-2 flex justify-between gap-4 text-xl font-bold">
         <span>{b.name()}</span>
         <span>{money(game.businesses.cash)}</span>
       </h2>
-      <ul>
+      {/* two abreast on a sideways phone, so the way out needs no scrolling */}
+      <ul className="short:pointer-coarse:landscape:grid short:pointer-coarse:landscape:grid-cols-2 short:pointer-coarse:landscape:gap-x-2">
         {game.businesses.list(counter).map((o, i) => (
           <li key={o.kind === 'heal' ? o.kind : o.gun}>
             <button
