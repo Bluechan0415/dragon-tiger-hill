@@ -334,7 +334,8 @@ test('once the search is over an officer walks off the road, and a patrol car do
       for (let i = 0; i < 200 && !police.guards.length; i++) police['addGuard'](player.position);
       const [g] = police.guards;
       g.agent.teleport(start);
-      for (let i = 0; i < 240; i++) {
+      // 12 s: at 1.4 m/s on a slant to the nearest pavement, 8 s can end short of the kerb
+      for (let i = 0; i < 360; i++) {
         // stay close enough that nobody is taken off the map
         if (police.guards.includes(g)) {
           const q = g.agent.position();
