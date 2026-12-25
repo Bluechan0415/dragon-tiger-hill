@@ -63,7 +63,7 @@ The error of each point is in `map.points`.
 2. Compare what is countable first: floors, bays, towers, roof shape, colours, then what stands on each side.
 3. For routes, compare the order of side streets and junctions with `openstreetmap.json`.
 4. For terrain, compare height differences between two places, not absolute heights.
-5. Preserve the compressed scale. Missions, traffic and the walking map depend on today's positions.
+5. For a small correction, preserve the compressed scale: missions, traffic and the walking map depend on today's positions. `map-task.md` replaces the scale as a whole.
 
 ## Compromises
 
