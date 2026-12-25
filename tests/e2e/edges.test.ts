@@ -460,3 +460,25 @@ test('Space takes you over a pavement railing, however you come at it', async ({
   });
   expect(failed).toEqual([]);
 });
+
+test('an umbrella passes over the wall north of the Main Building, and a walker does not', async ({ play }) => {
+  await begin(play);
+  const reached = await play.page.evaluate(() => {
+    const { game } = window;
+    const { player, input } = game;
+    game.traffic.update = () => undefined;
+    const read = input.read.bind(input);
+    input.read = (riding) => ({ ...read(riding), x: 0, y: -1 });
+    return (['glide', 'foot'] as const).map((mode) => {
+      // heading north, a little above the top of the wall or on the ground before it
+      player.teleport(86, mode === 'glide' ? 56.4 : 55.3, -40.2, Math.PI);
+      game.rig.snap(player.position, Math.PI);
+      player.mode = mode;
+      if (mode === 'glide') player.velocity.set(0, 0, -9);
+      for (let t = 0; t < 45; t++) game.tick(1 / 30);
+      return player.position.z;
+    });
+  });
+  expect(reached[0]).toBeLessThan(-44);
+  expect(reached[1]).toBeGreaterThan(-43.2);
+});

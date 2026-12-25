@@ -93,6 +93,8 @@ export function barrier(
 }
 /** The highest jump clears 1.33 metres and then steps up another 0.42, so railings stop bodies up to here. */
 const REACH = 2.2;
+/** How much of that is above the lowest bars drawn. There is nothing to see there, so an umbrella passes over. */
+export const UNDRAWN = REACH - 0.9;
 /**
  * What stops people and vehicles at a railing. It is taller than the bars, and you can see and shoot through it. Over a
  * solid base, make it 0.2 metres thicker than that base: a capsule finds a foothold on any edge that sticks out.

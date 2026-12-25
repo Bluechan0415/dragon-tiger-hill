@@ -8,6 +8,7 @@ import { fallDamage, glide, type Flight, THROWN } from '../../logic/glide';
 import { damp, wrapPi } from '../../logic/math';
 import type { Mode } from '../../logic/mission-machine';
 import type { Intent } from '../../systems/input/input-adapter';
+import { boxes, UNDRAWN } from '../../world/colliders';
 import type { Vehicle } from '../vehicles/vehicle';
 import type { CharacterFlyweight } from './person';
 import { Person } from './person';
@@ -69,6 +70,10 @@ export class Player {
   private readonly kcc: KinematicCharacterController;
   private readonly canopy: Mesh;
   private air = 0;
+  /** The height above which each railing has nothing drawn. */
+  private readonly undrawn = new Map(
+    boxes.flatMap((b) => (b.soft && b.collider ? [[b.collider.handle, b.y + b.hy - UNDRAWN] as const] : [])),
+  );
   private vaulting: { from: Vector3; to: Vector3; done: number } | null = null;
 
   constructor(
@@ -179,7 +184,14 @@ export class Player {
     }
     const falling = -this.velocity.y;
     const d = this.velocity.clone().multiplyScalar(dt);
-    this.kcc.computeColliderMovement(this.body, d, undefined, groups(GROUP.player, EVERYTHING ^ GROUP.player));
+    // an umbrella passes over what is not drawn of a railing
+    const feet = this.to.y;
+    const over =
+      this.mode === 'glide'
+        ? // Rapier cannot be asked anything from in here, only JavaScript
+          (c: Collider) => feet <= (this.undrawn.get(c.handle) ?? Infinity)
+        : undefined;
+    this.kcc.computeColliderMovement(this.body, d, undefined, groups(GROUP.player, EVERYTHING ^ GROUP.player), over);
     const m = this.kcc.computedMovement();
     const p = this.body.translation();
     this.body.setTranslation({ x: p.x + m.x, y: p.y + m.y, z: p.z + m.z });
