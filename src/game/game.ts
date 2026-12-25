@@ -391,7 +391,7 @@ export class Game {
     for (const [name, x, y, z, ry, clip] of [
       ['lin', cafe.x - 1.6, cafe.y, cafe.z - 0.4, 0.3, 'talkF'],
       ['dot', SPOTS.courtyard.x + 1.5, 55.08, SPOTS.courtyard.z - 1.7, 0.9, 'talkF'],
-      ['bing', -9.8, 11.6, -207.5, -0.8, 'phone'],
+      ['bing', -12, 11.6, -204, 0, 'talkF'],
       ['dot', -36.6, 162.4, 386.5, 2.2, 'look'],
     ] as const) {
       const p = new Person(flyweight(name));
