@@ -286,7 +286,7 @@ export class Game {
     const navigation = await NavigationFacade.load(physics);
     await breathe();
     const guns = createFirearms();
-    const vehicleRegistry = new VehicleRegistry(physics, fading(w.mats['body']), q.lite);
+    const vehicleRegistry = new VehicleRegistry(physics, fading(w.mats['body']), q.lite, fading(w.mats['glass']));
     const player = new Player(physics, flyweight('kit'), w.mats['body']);
     const effects = new Effects();
     scene.add(vehicleRegistry.group, player.group, effects.group);

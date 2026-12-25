@@ -327,10 +327,17 @@ export class Vehicle {
     return met && met.distanceTo(ray.origin);
   }
 
+  /** Takes the see-through windows out, if it has any. The renderer keeps a record of a mesh until told to drop it. */
+  dropGlass() {
+    for (const pane of this.mesh.children) if (pane instanceof Mesh) pane.dispose();
+    this.mesh.clear();
+  }
+
   dispose() {
     if (this.controller) this.world.removeVehicleController(this.controller);
     this.controller = null;
     this.world.removeRigidBody(this.body);
+    this.dropGlass();
     this.mesh.removeFromParent();
     this.mesh.dispose();
   }

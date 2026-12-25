@@ -1,4 +1,4 @@
-import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 /** Vehicle catalogue. Bodies are bevelled extrusions of a side profile, then tapered and crowned like pressed steel. */
 import {
   type BufferGeometry,
@@ -30,6 +30,8 @@ interface Wheel {
 export interface VehicleModel {
   geometry: BufferGeometry;
   wheels: Wheel[];
+  /** Windows that are drawn see-through. The others are painted on the body. */
+  glass?: BufferGeometry;
   tyres: WheelDesign;
   /** Half extents of the collision box and its centre height. */
   half: V3;
@@ -489,6 +491,14 @@ const box = (L: number, W: number, H: number): Pick<VehicleModel, 'half' | 'cent
   centre: (H - 0.45) / 2 + 0.45,
 });
 
+/** Bodywork and cabin apart, because together the many small parts inside would use up the triangles of the bodywork. */
+function harbourGt(lite: boolean): { geometry: BufferGeometry; glass: BufferGeometry } {
+  const [paint, trim, glass] = [carAsset.paint, carAsset.trim, carAsset.glass].map(unpack);
+  const parts = lite ? [simplify(paint, 0.27, 0.01), simplify(trim, 0.27, 0.04)] : [paint, trim];
+  // each renderer reads how much the glass hides and glows from an attribute of its own
+  return { geometry: mergeGeometries(parts), glass: glass.setAttribute('tag', glass.getAttribute('aux')) };
+}
+
 /** Every model, plus a lighter copy of each body for when it is far from the camera. */
 export function createVehicleModels(lite: boolean): Record<Kind, VehicleModel & { far: BufferGeometry }> {
   const light = (m: VehicleModel) => {
@@ -536,7 +546,7 @@ export function createVehicleModels(lite: boolean): Record<Kind, VehicleModel & 
     }),
     coupe: light({
       tyres: 'sport',
-      geometry: unpack(carAsset.car),
+      ...harbourGt(lite),
       wheels: axles([-1.31, 1.49], 0.98, 0.38, 0.27),
       half: [1.02, 0.44, 2.2],
       centre: 0.72,

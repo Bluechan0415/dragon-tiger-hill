@@ -28,6 +28,8 @@ interface Design {
   /** Radius where the tyre meets the rim. */
   rim: number;
   face: Finish;
+  /** The edge of the rim and the middle, where they are not like the rest of the face. */
+  bright?: Finish;
   /** Windows in the face: how many, from which radius to which, and how wide the metal between them is. */
   windows: number;
   inner: number;
@@ -53,7 +55,8 @@ const DESIGNS = {
   },
   sport: {
     rim: 0.74,
-    face: [hex('#5b6166'), 0.26, 0.85],
+    face: [hex('#17181b'), 0.3, 0.5],
+    bright: [hex('#ccd1d5'), 0.18, 0.95],
     windows: 10,
     inner: 0.24,
     outer: 0.68,
@@ -169,7 +172,7 @@ function tyre(k: GeometryBuilder, d: Design, around: number, fine: boolean) {
 function rim(k: GeometryBuilder, d: Design, around: number, open: boolean) {
   turn(
     k,
-    d.face,
+    d.bright ?? d.face,
     [
       [d.rim, 0.42],
       [d.rim + 0.005, 0.46],
@@ -216,7 +219,7 @@ function hub(k: GeometryBuilder, d: Design, from: number, around: number) {
   const base = depth(d, CAP);
   turn(
     k,
-    d.face,
+    d.bright ?? d.face,
     [
       [from, depth(d, from)],
       [lerp(CAP, from, 0.5), depth(d, lerp(CAP, from, 0.5))],

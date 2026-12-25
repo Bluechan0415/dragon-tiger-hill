@@ -50,6 +50,7 @@ export class VehicleRegistry {
     private readonly world: World,
     private readonly material: Material,
     lite: boolean,
+    private readonly glass = material,
   ) {
     this.models = createVehicleModels(lite);
     this.wheelPool = new WheelInstancePool(this.group, material, WHEEL_REACH);
@@ -78,6 +79,8 @@ export class VehicleRegistry {
       slot,
     );
     v.mesh.userData['reach'] = kind === 'tram' ? TRAM_REACH : CAR_REACH;
+    const { glass } = v.model;
+    if (glass) v.mesh.add(Object.assign(new Mesh(glass, this.glass), { userData: v.mesh.userData }));
     this.all.push(v);
     this.group.add(v.mesh);
     return v;
@@ -98,6 +101,7 @@ export class VehicleRegistry {
    */
   wreck(v: Vehicle): { at: Vector3; radius: number } | null {
     v.mesh.material = this.charred;
+    v.dropGlass();
     if (v.model.wheels.length < 4) return null;
     v.lost = Math.floor(Math.random() * v.model.wheels.length);
     const w = v.model.wheels[v.lost];
