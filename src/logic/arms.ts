@@ -117,7 +117,8 @@ export function take(a: Arms, gun: Gun, rounds: number): Arms {
 /** Puts away what you hold and draws the next thing: each gun in turn, then empty hands. */
 export function swap(a: Arms): Arms {
   const own: (Gun | null)[] = [...ORDER.filter((g) => a.loaded[g] !== undefined), null];
-  return { ...a, held: own[(own.indexOf(a.held) + 1) % own.length], reloading: 0, wait: 0.25 };
+  // and what the last shot still has to wait, or putting a gun away and back would work its bolt
+  return { ...a, held: own[(own.indexOf(a.held) + 1) % own.length], reloading: 0, wait: Math.max(a.wait, 0.25) };
 }
 export function reload(a: Arms): Arms {
   const { held } = a;

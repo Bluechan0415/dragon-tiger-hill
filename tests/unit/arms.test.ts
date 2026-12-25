@@ -51,6 +51,12 @@ describe('swapping', () => {
     expect(seen.map((a) => a.held)).toEqual(['pistol', 'smg', null, 'pistol']);
     expect(seen[1].wait).toBeCloseTo(0.25);
   });
+  it('is no way round the wait after a shot', () => {
+    const fired = pull(take(UNARMED, 'sniper', 10), true).arms;
+    const back = swap(swap(fired));
+    expect(back.held).toBe('sniper');
+    expect(pull(settle(back, 0.3), true).result).toBe('wait');
+  });
   it('drops a reload that was under way', () => {
     expect(swap({ ...both, reloading: 1 }).reloading).toBe(0);
     expect(swap(UNARMED).held).toBeNull();
