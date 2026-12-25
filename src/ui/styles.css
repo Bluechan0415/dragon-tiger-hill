@@ -189,7 +189,7 @@
   @media (orientation: landscape) and (max-height: 480px) {
     .touch .notice {
       /* below the top keys, beside the objective and left of the map */
-      top: 4.25rem;
+      top: 4rem;
       left: max(12.25rem, 28vw + 1.5rem);
       right: 9rem;
     }
@@ -197,6 +197,13 @@
   /* news and the walking hint are never said at once */
   .touch:has(.notice .over) .hint {
     display: none;
+  }
+  /* on the narrowest of them the news takes every pixel between the top keys and the map */
+  @media (orientation: landscape) and (max-height: 480px) and (max-width: 600px) {
+    .touch .notice {
+      left: 12rem;
+      right: 7.25rem;
+    }
   }
   .rest {
     position: absolute;

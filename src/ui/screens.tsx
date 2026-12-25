@@ -182,11 +182,13 @@ export function Scene() {
       <div className="h-[8%] bg-black short:hidden" />
       <div className="subtitles clear relative bg-black px-5 pt-4 pb-5 md:px-12 short:flex short:items-end short:gap-6 short:px-6 short:py-2 short:max-[720px]:gap-2 short:max-[720px]:px-4">
         <div aria-live="polite" className="mx-auto min-h-28 w-full max-w-3xl short:min-h-20">
-          <p className="text-lg font-bold" style={{ color: who.color }}>
+          <p className="text-lg font-bold short:mr-3 short:inline" style={{ color: who.color }}>
             {said.phone && <Phone aria-hidden="true" className="mr-2 inline size-4" />}
             {nameOf(who)}
           </p>
-          <p className="mt-1 text-xl leading-snug font-medium md:text-2xl short:text-lg">{said.text()}</p>
+          <p className="mt-1 text-xl leading-snug font-medium md:text-2xl short:inline short:text-lg short:max-[600px]:text-base">
+            {said.text()}
+          </p>
         </div>
         <div className="mx-auto mt-2 flex max-w-3xl shrink-0 justify-end gap-3 short:max-[720px]:gap-2">
           <button
