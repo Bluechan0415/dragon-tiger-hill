@@ -51,6 +51,8 @@ const schema = z.object({
       chapter: count,
       run: z.object({ step: count, elapsed: z.number().min(0), progress: z.number().min(0) }),
       checkpoint: spot.extend({ step: count }),
+      /** Who is left of the crew you are fighting, so that a reload does not stand the others up again. */
+      fight: z.object({ left: count, boss: z.boolean() }).nullable(),
       /** Where the chase ended, once it has. */
       van: spot.nullable(),
     })
@@ -91,6 +93,7 @@ function snapshot(game: Game): Snapshot {
         chapter: MISSIONS.indexOf(mission),
         run,
         checkpoint: director.savedCheckpoint,
+        fight: director.fight,
         van: U.vanStop.value.x < 10000 ? TARGETS['van'] : null,
       },
     job: game.jobs.running,
@@ -157,7 +160,13 @@ export function resume(game: Game) {
   }
   if (story && steps) {
     const run = again ? { step: story.checkpoint.step, elapsed: 0, progress: 0 } : story.run;
-    director.resume(story.chapter, { ...run, status: 'active' }, story.checkpoint, story.van);
+    director.resume(
+      story.chapter,
+      { ...run, status: 'active' },
+      story.checkpoint,
+      story.van,
+      again ? null : story.fight,
+    );
   } else director.start(chapter);
   if (kept.job) game.jobs.restore(kept.job);
   // after the step has been staged, which sets some of these itself

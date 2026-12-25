@@ -236,3 +236,24 @@ test('a reload keeps the taxi fare you are on', async ({ page, play }) => {
   });
   expect(after.stops).toEqual(before);
 });
+
+test('a reload does not bring back the ones you have beaten', async ({ page, play }) => {
+  await ready(play);
+  await play.chapter(4);
+  await play.run(0.3);
+  const left = () =>
+    page.evaluate(() => {
+      const { standing } = window.game.gunmen;
+      return [standing.length, standing.filter((g) => g.boss).length];
+    });
+  await page.evaluate(() => {
+    const { gunmen } = window.game;
+    const [boss, thug] = gunmen.standing.toSorted((a, b) => Number(b.boss) - Number(a.boss));
+    for (const g of [boss, thug]) if (g) gunmen.wound(g, 999);
+  });
+  await play.run(0.2);
+  const before = await left();
+  await reload(play);
+  await play.run(0.3);
+  expect(await left()).toEqual(before);
+});

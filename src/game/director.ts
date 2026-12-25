@@ -132,6 +132,7 @@ export class Director {
     this.run = begin();
     this.spoken = -1;
     this.posted = -1;
+    this.left = null;
     this.checkpoint = { step: 0, ...this.doorstep(index) };
     this.dress();
     notify(next.title);
@@ -143,13 +144,20 @@ export class Director {
     return this.checkpoint;
   }
   /** Picks a chapter up in the middle, with nothing said again. */
-  resume(index: number, run: Run, checkpoint: Director['checkpoint'], van: Director['target']) {
+  resume(
+    index: number,
+    run: Run,
+    checkpoint: Director['checkpoint'],
+    van: Director['target'],
+    fight: Director['fight'],
+  ) {
     const mission = MISSIONS.at(index);
     if (!mission) return;
     this.mission = mission;
     this.run = run;
     this.spoken = run.step;
     this.posted = -1;
+    this.left = fight;
     this.checkpoint = checkpoint;
     if (van) this.park(van);
     this.dress();
@@ -236,9 +244,20 @@ export class Director {
     if (!this.run || this.posted === this.run.step) return;
     const { gunmen } = this.s;
     gunmen.clear();
-    gunmen.post(TARGETS[step.at], step.count, step.radius, step.armed, step.boss === true);
-    if (gunmen.standing.length === step.count) this.posted = this.run.step;
+    const count = this.left?.left ?? step.count;
+    gunmen.post(TARGETS[step.at], count, step.radius, step.armed, this.left?.boss ?? step.boss === true);
+    if (gunmen.standing.length !== count) return;
+    this.posted = this.run.step;
+    this.left = null;
   }
+  /** Who is left of the crew in front of you, or null when there is none in place. */
+  get fight() {
+    if (this.step?.kind !== 'clear' || this.posted !== this.run?.step) return null;
+    const { standing } = this.s.gunmen;
+    return { left: standing.length, boss: standing.some((g) => g.boss) };
+  }
+  /** The crew a reload left standing, until they are back in place. */
+  private left: Director['fight'] = null;
   /** Puts the story objective on the screen and the map, or the invitation to roam once it is over. */
   show() {
     const step = this.step;
@@ -309,6 +328,7 @@ export class Director {
       this.quarry = null;
       this.s.gunmen.clear();
       this.posted = -1;
+      this.left = null;
       this.s.heat(0);
       this.s.clearPolice();
       this.queue = [];
