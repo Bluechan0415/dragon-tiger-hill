@@ -284,6 +284,7 @@ function tower(k: GeometryBuilder, r: Rng, w: number, d: number, floors: number,
     'b',
   );
   k.box(con, 0, pod, 0, w + 0.5, 0.5, d + 0.5);
+  solid(k, 0, pod, 0, w + 0.5, 0.5, d + 0.5);
   const st = (cw: number, ww: number, s: number) => fac(c, seed + s, lit, 0, cw, fh, ww, 1.55),
     W = w * 0.92,
     D = d * 0.92;

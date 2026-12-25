@@ -195,7 +195,7 @@ function entrance(k: GeometryBuilder) {
   k.at(0, 0, 3.2, 0, () => {
     arcade(k, STONE, -7, 7, 0, 0, G, 3, 0.9, 3.1, true);
     for (const s of [-1, 1])
-      k.at(s * 7, 0, -1.6, (s * Math.PI) / 2, () => arcade(k, STONE, -1.6, 1.6, 0, 0, G, 1, 0.8, 3.1));
+      k.at(s * 7, 0, -1.6, (s * Math.PI) / 2, () => arcade(k, STONE, -1.6, 1.6, 0, 0, G, 1, 0.8, 3.1, true));
     k.box(PLASTER, 0, G, -1.6, 14.8, 0.4, 4);
     balustrade(k, -7, 7, G + 0.4, 0.1);
     for (const x of [-6.6, -2.4, 2.4, 6.6]) column(k, x, G + 0.4, -2.4, TOP - G - 0.5, 0.42);

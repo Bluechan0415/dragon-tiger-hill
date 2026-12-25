@@ -6,6 +6,7 @@ import { hex, type GeometryBuilder, type Style } from '../../core/geometry/geome
 import type { Rng } from '../../core/rng';
 import { along, clearOfStory, displayFor, displayIndex, type Front, matchFronts, SHUTTER } from '../../logic/shops';
 import { addLight } from '../atmosphere/lightmap';
+import { solid } from '../colliders';
 import { groundY, roadName, roadsNear } from '../layout';
 import { con, fac, metal } from './facade';
 import { CAFE_SIGN, COPY_SHOP_SIGN, HORIZONTAL, signUV, NEIGHBOURS, TENANTS, VERTICAL, verticalIndex } from './signs';
@@ -220,6 +221,8 @@ function dress(k: GeometryBuilder, b: Bay, display: number, shop?: Tenant | Neig
     signUV('h', id),
   );
   k.box(metal('#33302c'), 0, 3.32, 0.17, w - 0.24, 1.14, 0.34, 'n');
+  // up a steep street the next fascia is at head height
+  solid(k, 0, 3.32, 0.17, w - 0.24, 1.14, 0.34);
   // the door jambs stand out from the glass and leave the pavement free
   for (const x of [-w / 2 + 0.1, w / 2 - 0.1]) k.box({ ...con, c: hex(b.paint) }, x, 0, 0.065, 0.2, 3.31, 0.14, 'tbn');
   if (!branded && b.awning && climb(k, 0, 1.35) < 0.23) {
