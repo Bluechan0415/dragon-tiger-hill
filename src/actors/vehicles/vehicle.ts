@@ -43,8 +43,9 @@ export class Vehicle {
   pinned = false;
   steer = 0;
   slip = 0;
-  /** Largest sudden change of speed this frame: how hard we just hit something. */
+  /** Largest sudden change of speed in any step of this frame: how hard we just hit something. */
   impact = 0;
+  private hardest = 0;
   /** Set once the fuel tank has gone up. */
   burnt = false;
   /** The wheel that has been blown off, or -1. */
@@ -216,7 +217,7 @@ export class Vehicle {
     this.body.setRotation(flat, true);
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
-    this.lastSpeed = 0;
+    this.lastSpeed = this.hardest = 0;
     this.remember();
     this.sync();
   }
@@ -229,8 +230,18 @@ export class Vehicle {
     this.speed = speed;
   }
 
+  /** Notes what the last physics step took off its speed. */
+  private feel() {
+    if (!this.controller) return;
+    const v = this.body.linvel();
+    const total = Math.hypot(v.x, v.y, v.z);
+    this.hardest = Math.max(this.hardest, this.lastSpeed - total);
+    this.lastSpeed = total;
+  }
+
   /** Notes where it stands. Call before every physics step. */
   remember() {
+    this.feel();
     this.before.position.copy(this.body.translation());
     this.before.rotation.copy(this.body.rotation());
     this.rotation.copy(this.before.rotation);
@@ -251,9 +262,9 @@ export class Vehicle {
       this.speed = this.velocity.dot(this.forward);
       const side = Math.abs(this.velocity.x * this.forward.z - this.velocity.z * this.forward.x);
       this.slip = damp(this.slip, side, 10, dt);
-      const total = this.velocity.length();
-      this.impact = Math.max(0, this.lastSpeed - total);
-      this.lastSpeed = total;
+      this.feel();
+      this.impact = this.hardest;
+      this.hardest = 0;
     }
     this.roll += this.speed * dt;
     if (dt <= 0) return;

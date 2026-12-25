@@ -137,3 +137,24 @@ describe('braking from 54 km/h', () => {
     }
   });
 });
+
+describe('several physics steps in one drawn frame', () => {
+  beforeAll(() => init());
+  it('counts the hardest knock of any step, not only what is left of it at the end', () => {
+    const { v } = track('sedan');
+    const speed = (z: number) => {
+      v.body.setLinvel({ x: 0, y: 0, z }, true);
+      v.remember();
+    };
+    speed(20);
+    v.sync();
+    speed(5);
+    speed(12);
+    v.sync();
+    expect(v.impact).toBeCloseTo(15, 3);
+    // and only once
+    v.remember();
+    v.sync();
+    expect(v.impact).toBe(0);
+  });
+});
