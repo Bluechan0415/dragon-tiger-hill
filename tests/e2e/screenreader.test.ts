@@ -12,7 +12,7 @@ test('a phone call says that it is one', async ({ page, play }) => {
   await page.evaluate(() => {
     window.game.director.say('m1d');
   });
-  await expect(page.locator('[aria-live]').filter({ hasText: '講緊電話' })).toBeVisible();
+  await expect(page.locator('[aria-live]').filter({ hasText: '電話嗰頭' })).toBeVisible();
 });
 
 test('the choice is announced and takes the keyboard, without a key answering it', async ({ page, play }) => {
