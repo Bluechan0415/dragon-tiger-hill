@@ -16,7 +16,7 @@ An open-world crime story on and around the University of Hong Kong. Kit Mak is 
 
 ## Play
 
-Open `Dragon Tiger Hill.html` in a current browser. The game is a single file and works offline. It uses WebGPU if the browser supports it, and WebGL 2 otherwise. Add `?webgl` to the address to force WebGL 2. The hosted versions count visits with [GoatCounter](https://www.goatcounter.com/), without cookies; the single file does not.
+Open `Dragon Tiger Hill.html` in a current browser. The game is a single file and works offline. It uses WebGPU if the browser supports it, and WebGL 2 otherwise. Add `?webgl` to the address to force WebGL 2.
 
 |                                       | Keyboard and mouse      | Gamepad                              |
 | ------------------------------------- | ----------------------- | ------------------------------------ |
