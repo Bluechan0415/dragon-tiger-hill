@@ -1244,7 +1244,11 @@ export class Game {
     this.police.surrender(car);
     this.traffic.adopt(car);
     this.player.board(car);
-    this.director.signal({ type: 'entered', vehicle: car.kind });
+    const { step, props } = this.director;
+    // a named vehicle is the one parked for the story, not any other of its kind, unless that one has been wrecked
+    const own = step?.kind === 'enter' ? props.get(step.vehicle) : undefined;
+    if (!own || own === car || own.health <= 0 || !this.vehicleRegistry.has(own))
+      this.director.signal({ type: 'entered', vehicle: car.kind });
     notify(() => nameOf(car.model));
   }
   private holdMouse() {

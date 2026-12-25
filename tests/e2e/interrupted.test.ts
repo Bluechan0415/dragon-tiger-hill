@@ -152,3 +152,22 @@ test('a full disk does not hold up the next chapter', async ({ page, play }) => 
   await play.skipScenes();
   expect(await play.run(0.1)).toMatchObject({ mission: 'm2' });
 });
+
+test('only the parked story vehicle counts, not another of its kind', async ({ page, play }) => {
+  await ready(play);
+  await play.chapter(4);
+  const steps = await page.evaluate(() => {
+    const { game } = window;
+    const { director, player, vehicleRegistry } = game;
+    const step = director.mission?.steps.findIndex((s) => s.kind === 'enter') ?? -1;
+    if (director.run) director.run = { ...director.run, step };
+    const { x, y, z } = player.position;
+    game.board(vehicleRegistry.spawn('coupe', x + 3, y, z, 0, true));
+    const wrong = (director.run?.step ?? 0) - step;
+    player.leave(() => false);
+    const car = director.props.get('coupe');
+    if (car) game.board(car);
+    return [wrong, (director.run?.step ?? 0) - step];
+  });
+  expect(steps).toEqual([0, 1]);
+});
