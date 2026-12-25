@@ -147,7 +147,6 @@ export function signUV(
   if (kind === 'look') {
     w = 512;
     h = 256;
-    x = (i % 2) * 512;
     y = 1280;
   }
   if (kind === 'slow') {
@@ -262,21 +261,16 @@ export async function signAtlas() {
       }
     });
     // road legends — the pavement still tells you which way to look
-    const legends = [
-      { zh: '望右', en: 'LOOK RIGHT', dir: 1 },
-      { zh: '望左', en: 'LOOK LEFT', dir: -1 },
-    ];
-    for (const [i, { zh, en, dir }] of legends.entries()) {
-      const [x, y, w, h] = rect(signUV('look', i));
+    {
+      const [x, y, w, h] = rect(signUV('look'));
       g.clearRect(x, y, w, h);
       g.fillStyle = '#e9e7dd';
       g.font = `900 120px "Chiron Hei HK", sans-serif`;
-      g.fillText(zh, x + w / 2, y + 74);
+      g.fillText('望右', x + w / 2, y + 74);
       g.font = `700 62px "Barlow Semi Condensed", sans-serif`;
-      g.fillText(en, x + w / 2, y + 166);
+      g.fillText('LOOK RIGHT', x + w / 2, y + 166);
       g.save();
       g.translate(x + w / 2, y + 222);
-      g.scale(dir, 1);
       g.fillRect(-150, -8, 260, 16);
       g.beginPath();
       g.moveTo(150, 0);

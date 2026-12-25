@@ -500,14 +500,19 @@ export function buildRoads(k: GeometryBuilder) {
         z0 = dir * 6.4,
         L = 2.1;
       const paint: Style = { mat: 'decal', a: [1, 0, 0, 0] };
-      if (r0.chance(0.5)) {
-        const X = -dir * r.hw * 0.5;
-        const w = -dir * 1.5;
-        const near = z0 - dir * L;
-        const far = z0 + dir * L;
+      // paint runs straight, so round a bend it would leave its lane
+      const end = c + dir * 4;
+      if (r0.chance(0.5) && r.tx[c] * r.tx[end] + r.tz[c] * r.tz[end] > 0.95) {
+        // in one lane, not on the line between two
+        const X = -dir * r.hw * (r.lanes === 4 ? 0.75 : 0.5);
+        const w = dir * 1.5;
+        // read from the lane it is in, by whoever drives up to the crossing
+        const near = z0 + dir * L;
+        const far = z0 - dir * L;
         lay(paint, [X - w, X + w], [near, far], 0.03, u);
       }
-      // painted at the kerb, read by whoever is stepping off it
+      // painted at the kerb, read by whoever is stepping off it. Traffic keeps left, so the near lane of a two-way
+      // street comes from the right on both sides
       for (const s of [-1, 1]) {
         if (r.walk && r.y[c - 2] === r.y[c + 2]) {
           const [x, , z] = at(r, c, -s * (r.hw + 0.62));
@@ -517,7 +522,7 @@ export function buildRoads(k: GeometryBuilder) {
         const x1 = s * (r.hw - 1.35);
         const z = s * 1.05;
         const [y0, y1] = [rise(z) + 0.045, rise(-z) + 0.045];
-        k.quad(paint, [x0, y0, z], [x0, y1, -z], [x1, y1, -z], [x1, y0, z], signUV('look', s > 0 ? 0 : 1));
+        k.quad(paint, [x0, y0, z], [x0, y1, -z], [x1, y1, -z], [x1, y0, z], signUV('look'));
       }
     });
   }
