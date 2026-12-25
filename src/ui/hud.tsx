@@ -17,6 +17,7 @@ import {
   Notice,
   Objective,
   Prompt,
+  Release,
   Ride,
   Vitals,
   Weapon,
@@ -283,6 +284,7 @@ export function BossTags() {
 
 export function Announcement() {
   const n = useTrait(world, Notice);
+  const update = useTrait(world, Release)?.shown;
   const tone = n?.tone === 'good' ? 'text-[#7fe3bb]' : n?.tone === 'bad' ? 'text-[#ff9a86]' : 'text-sodium';
   return (
     <div aria-live="polite" className="flex justify-center">
@@ -291,6 +293,11 @@ export function Announcement() {
           <p className={`font-display text-2xl text-balance md:text-4xl ${tone}`}>{n.title()}</p>
           <p className="mt-1 text-lg font-semibold text-balance">{n.body()}</p>
         </div>
+      )}
+      {update && !n?.title() && (
+        <p className="plate max-w-md px-3 py-1 text-center text-lg leading-tight font-bold text-balance">
+          {m.update_notice()}
+        </p>
       )}
     </div>
   );

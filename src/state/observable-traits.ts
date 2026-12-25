@@ -31,6 +31,8 @@ export const Camera35 = trait({ active: false, hint: () => blank });
 /** The open menu of a business. An empty id means none. `sold` changes with every purchase, to redraw it. */
 export const Counter = trait({ id: '', at: 0, sold: 0 });
 export const Notice = trait({ title: () => blank, body: () => blank, tone: 'info', seconds: 0 });
+/** A newer version of the game: whether there is one, and whether the notice about it is up. */
+export const Release = trait({ newer: false, shown: false });
 export const Boot = trait({ label: () => m.load_signal, amount: 0 });
 /** A loading message, which can be asked for in either language. */
 export type Label = typeof m.load_signal;
@@ -49,6 +51,7 @@ export const world = createWorld(
   Atlas,
   Counter,
   Notice,
+  Release,
   Boot,
 );
 

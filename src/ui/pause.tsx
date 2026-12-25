@@ -10,7 +10,7 @@ import { isLocale, LANGUAGES, locales, m, nameOf, percent } from '../i18n';
 import type { Text } from '../logic/mission-machine';
 import { completion } from '../logic/save';
 import { flow } from '../state/flow-machine';
-import { Objective, world } from '../state/observable-traits';
+import { Objective, Release, world } from '../state/observable-traits';
 import { type Settings, useStore } from '../state/settings';
 import { useGame } from './context';
 import { canFill, fill, isTouch, unfill, useFullscreen } from './fullscreen';
@@ -506,6 +506,24 @@ const escape = (e: KeyboardEvent) => {
   resume();
 };
 
+/** Only while a newer version is known. The page never loads it by itself. */
+export function UpdateButton() {
+  const game = useGame();
+  if (!useTrait(world, Release)?.newer) return null;
+  return (
+    <button
+      type="button"
+      data-cuelume-tap
+      className="plate plain shrink-0 text-lg"
+      onClick={() => {
+        reload(game);
+      }}
+    >
+      {m.update_now()}
+    </button>
+  );
+}
+
 export function PauseMenu() {
   const goal = useTrait(world, Objective)?.text();
   return (
@@ -522,7 +540,10 @@ export function PauseMenu() {
               <Dialog.Title className="font-display text-3xl md:text-4xl">{m.paused()}</Dialog.Title>
               {goal && <p className="mt-1 font-semibold">{goal}</p>}
             </div>
-            <Dialog.Close className="arrow shrink-0 text-lg">{m.resume()}</Dialog.Close>
+            <div className="flex flex-row-reverse flex-wrap gap-3">
+              <Dialog.Close className="arrow shrink-0 text-lg">{m.resume()}</Dialog.Close>
+              <UpdateButton />
+            </div>
           </header>
           <Tabs.Root defaultValue="map" className="mt-5">
             <Tabs.List aria-label={m.menu()} className="flex overflow-x-auto border-b-[3px] border-soot">

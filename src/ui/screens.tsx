@@ -13,7 +13,7 @@ import { useGame } from './context';
 import { canFill, fill, isTouch, needsHomeScreen } from './fullscreen';
 import { Key } from './key';
 import { LanguageButton } from './language-button';
-import { Sheet } from './pause';
+import { Sheet, UpdateButton } from './pause';
 import { ProblemReport } from './problem';
 
 /** Puts the keyboard on the main action when a screen opens. */
@@ -171,6 +171,7 @@ export function Title() {
         <Sheet page="controls" />
         <Sheet page="options" />
         <LanguageButton />
+        <UpdateButton />
       </div>
       <HomeTip />
     </main>

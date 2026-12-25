@@ -160,6 +160,8 @@
   "lost_title": "Picture lost",
   "lost_body": "Your device took back its graphics memory, usually because another app needed it. Your completed chapters are saved, so reload to carry on. If it keeps happening, switch Graphics to Low in the pause menu.",
   "reload": "Reload",
+  "update_notice": "New version out. Pause to update; your progress is kept.",
+  "update_now": "Update now",
   "report_copy": "Copy problem report",
   "report_about": "Something wrong? Copy this and paste it to whoever makes the game. It does not say who you are.",
   "report_copied": "Copied. Now paste it into a chat.",

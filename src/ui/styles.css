@@ -181,7 +181,7 @@
       left: 1rem;
       right: 8rem;
     }
-    .touch:has(.notice .over) .goal {
+    .touch:has(.notice :is(.over, .plate)) .goal {
       display: none;
     }
   }
@@ -195,7 +195,7 @@
     }
   }
   /* news and the walking hint are never said at once */
-  .touch:has(.notice .over) .hint {
+  .touch:has(.notice :is(.over, .plate)) .hint {
     display: none;
   }
   /* on the narrowest of them the news takes every pixel between the top keys and the map */

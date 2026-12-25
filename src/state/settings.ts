@@ -23,6 +23,8 @@ const stored = z.object({
   tip: z.boolean().catch(true),
   /** Whether the stick on a touch screen has been used. Until then the game says where it is. */
   walked: z.boolean().catch(false),
+  /** The newer version the player has been told about. */
+  told: z.string().catch(''),
 });
 export type Settings = z.infer<typeof stored>;
 const DEFAULTS = stored.parse({});

@@ -10,6 +10,7 @@ import { Boot, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
 import { Game } from './game';
 import { keep } from './offline';
+import { watch } from './release';
 import { follow, listen } from './report';
 import { resume } from './resume';
 
@@ -31,6 +32,7 @@ export async function boot(stage: HTMLElement): Promise<Game> {
   flow.send({ type: 'READY' });
   resume(game);
   void keep();
+  watch(game);
   if (query.has('e2e')) Object.assign(window, { game, flow, streets });
   else game.loop();
   return game;
