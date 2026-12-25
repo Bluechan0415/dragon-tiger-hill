@@ -9,8 +9,10 @@ import type { Game } from '../game/game';
 import { JOB_STARTS } from '../game/jobs';
 import { TARGETS, TIGERS } from '../game/story';
 import { m, nameOf } from '../i18n';
+import { heatLevel } from '../logic/heat';
+import { busy } from '../logic/jobs';
 import { clearOfMarks, openAt } from '../logic/shops';
-import { Atlas, world } from '../state/observable-traits';
+import { Atlas, HeatState, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
 import { BUSINESSES } from '../systems/economy/businesses';
 import { FOOTPRINTS } from '../world/buildings/city';
@@ -90,6 +92,15 @@ function stamp(
   g.restore();
 }
 
+/** The side jobs worth a mark: those on offer now, and the counter where a running delivery is called off. */
+function jobStarts({ director, jobs }: Game) {
+  // the rule of `Jobs.free`, without which no job is offered
+  const free = !busy(director.mission, director.run?.step ?? 0) && heatLevel(world.get(HeatState)?.points ?? 0) === 0;
+  return (['delivery', 'race', 'taxi'] as const).filter((kind) =>
+    jobs.running ? kind === 'delivery' && jobs.running.kind === 'food' : free,
+  );
+}
+
 interface View {
   /** Canvas pixels for each metre of ground, the angle the map is turned by, and canvas pixels for each CSS pixel. */
   k: number;
@@ -132,7 +143,7 @@ function drawMap(
     stamp(g, MARKS[mark], { x, z }, view, { large, ...(colour && { colour }) });
   };
   for (const b of BUSINESSES) put(b.trade, b.x, b.z);
-  for (const kind of ['delivery', 'race', 'taxi'] as const) put(kind, JOB_STARTS[kind].x, JOB_STARTS[kind].z);
+  for (const kind of jobStarts(game)) put(kind, JOB_STARTS[kind].x, JOB_STARTS[kind].z);
   // jade tigers still to be found show once they are close
   const { tigers } = useStore.getState().save;
   const at = game.player.position;
@@ -265,7 +276,7 @@ const wholeMap = (game: Game, zoomed: boolean) => (el: HTMLCanvasElement) => {
       // sizes are in CSS pixels, so names stay readable however small the map is shown
       const { target } = game.director;
       const cafe = TARGETS['cafe'];
-      const fixed = [...BUSINESSES, ...Object.values(JOB_STARTS), cafe];
+      const fixed = [...BUSINESSES, ...jobStarts(game).map((kind) => JOB_STARTS[kind]), cafe];
       // the markers that move: the gang, the police and the next objective
       const moving = [
         ...game.gunmen.standing.map((s) => s.person.root.position),
