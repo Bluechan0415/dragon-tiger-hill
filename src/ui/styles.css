@@ -441,3 +441,14 @@
     border-left: 0;
   }
 }
+/* Large news on a short sideways phone reaches the way out of a stuck vehicle. Not in a layer, to beat the type classes. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .touch .notice p:first-child {
+    font-size: 1.25rem;
+    line-height: 1.4;
+  }
+  .touch .notice p + p {
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+}
