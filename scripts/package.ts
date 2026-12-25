@@ -15,6 +15,9 @@ await $`git clone --quiet --no-hardlinks . ${copy}`;
 await $`git remote remove origin`.cwd(copy);
 await $`git gc --quiet --aggressive --prune=now`.cwd(copy);
 const commits = (await $`git rev-list --count HEAD`.cwd(copy).text()).trim();
-await $`zip -qr ${`${NAME}.zip`} ${NAME}`.cwd('release');
+// Windows has no zip, but its own tar writes one; the tar that comes with Git cannot
+const zip =
+  process.platform === 'win32' ? [`${process.env['SystemRoot']}\\System32\\tar.exe`, '-a', '-cf'] : ['zip', '-qr'];
+await $`${zip} ${`${NAME}.zip`} ${NAME}`.cwd('release');
 await rm(copy, { recursive: true });
 process.stdout.write(`release/Dragon Tiger Hill.html\nrelease/${NAME}.zip, with ${commits} commits\n`);
