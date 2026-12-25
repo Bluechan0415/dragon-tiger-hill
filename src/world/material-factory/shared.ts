@@ -6,7 +6,6 @@ import {
   fract,
   fwidth,
   hash,
-  instanceIndex,
   max,
   min,
   mix,
@@ -44,7 +43,8 @@ export const swayed = (weight: Nd) => {
       .mul(U.gust.mul(2.4).add(1.1))
       .add(positionLocal.x.mul(0.4))
       .add(positionLocal.y.mul(0.5))
-      .add(float(instanceIndex).mul(1.7)),
+      // where the leaf stands, not the tree's place in the list of near trees, which changes as you walk
+      .add(positionLocal.z.mul(0.3)),
   );
   return positionLocal.add(
     vec3(U.wind.x, U.gust.mul(-0.12), U.wind.y)
