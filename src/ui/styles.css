@@ -157,7 +157,7 @@
   }
   .touch .foot {
     bottom: 0.75rem;
-    inset-inline: calc(var(--key) + var(--thumb) + 2rem);
+    inset-inline: calc(2 * var(--thumb) + 2rem);
   }
   @media (max-width: 640px) {
     .touch .notice {
@@ -172,6 +172,26 @@
     .touch .foot {
       bottom: 11.5rem;
       inset-inline: 1rem;
+    }
+  }
+  /* A short upright phone has no room for news further down, so it takes the objective's place while it lasts. */
+  @media (orientation: portrait) and (max-height: 700px) {
+    .touch .notice {
+      top: 8.5rem;
+      left: 1rem;
+      right: 8rem;
+    }
+    .touch:has(.notice .over) .goal {
+      visibility: hidden;
+    }
+  }
+  /* On a short sideways phone news in large type would cover the sights and whoever is talking to you. */
+  @media (orientation: landscape) and (max-height: 480px) {
+    .touch .notice {
+      /* below the top keys, beside the objective and left of the map */
+      top: 4.25rem;
+      left: max(12.25rem, 28vw + 1.5rem);
+      right: 9rem;
     }
   }
   /* The title paintings. Each drifts in for its third of the round, and fades into the next. */
@@ -441,14 +461,24 @@
     border-left: 0;
   }
 }
-/* Large news on a short sideways phone reaches the way out of a stuck vehicle. Not in a layer, to beat the type classes. */
-@media (orientation: landscape) and (max-height: 480px) {
+/* News in large type would cover the sights or a way out on a short phone. Not in a layer, to beat the type classes. */
+@media (orientation: portrait) and (max-height: 700px) {
   .touch .notice p:first-child {
     font-size: 1.25rem;
     line-height: 1.4;
   }
   .touch .notice p + p {
     font-size: 1rem;
+    line-height: 1.35;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .touch .notice p:first-child {
+    font-size: 1.125rem;
     line-height: 1.3;
+  }
+  .touch .notice p + p {
+    font-size: 0.875rem;
+    line-height: 1.2;
   }
 }

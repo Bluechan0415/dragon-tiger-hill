@@ -326,7 +326,7 @@ function Photographing() {
 function Acting() {
   return (
     <>
-      <div className="absolute top-17 left-4 max-w-[28vw] max-[700px]:top-34 portrait:max-w-[55vw]">
+      <div className="goal absolute top-17 left-4 max-w-[28vw] max-[700px]:top-34 portrait:max-w-[55vw]">
         <Goal />
       </div>
       <Sights />
@@ -335,7 +335,7 @@ function Acting() {
         <WeaponKey />
         <div className="flex flex-col items-end gap-2">
           <Wallet />
-          <Compass size="size-28 short:size-24" />
+          <Compass size="size-28 short:size-24 max-[340px]:size-24" />
           <Pace short />
         </div>
       </div>
