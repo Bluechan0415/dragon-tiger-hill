@@ -23,6 +23,8 @@ export interface Gunman {
   heading: number;
   /** Seconds you have been in plain sight. */
   seen: number;
+  /** Whether they have you in view now, which is also whether no wall is between you. */
+  sighted: boolean;
   /** Seconds until the next shot. */
   wait: number;
   /** Shots left in this burst. */
@@ -93,6 +95,7 @@ export class Gunmen {
         most: health,
         heading: this.r.range(0, 6.28),
         seen: 0,
+        sighted: false,
         wait: this.r.range(0.8, 2),
         burst: 0,
         plan: 'hold',
@@ -192,6 +195,7 @@ export class Gunmen {
     const { root } = g.person;
     root.position.set(p.x, damp(root.position.y, this.navigation.floor(p), 14, dt), p.z);
     const sees = mark.alive && this.sees(g, mark);
+    g.sighted = sees;
     g.seen = sees ? g.seen + dt : Math.max(0, g.seen - dt);
     g.think -= dt;
     if (g.think <= 0) {

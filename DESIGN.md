@@ -23,7 +23,7 @@ Type is Barlow Semi Condensed for the interface, chosen because it descends from
 - No blur, no gradients behind text during play, no coloured glow except on the LED digits.
 - During play, the signal badge landing is the one moment of unprompted motion.
 - The sights are four soot-edged ticks that turn `taxi` red over someone who can be hit. The gun and its rounds sit bottom right, in the same type as the speed.
-- A boss has a small plate over his head with his name and a `taxi` red bar of health. It never covers the sights or other text.
+- A boss has only his name over his head, small and light with a soft dark edge and no plate, and once hurt a thin `taxi` red line of health. It shows when he is close or the sights are near him, fades with distance, hides behind walls, and never covers the sights or other text.
 - Touch targets sit inside the safe area and are at least 48px with 8px between them. The two under the thumb are 64 to 76px, depending on screen height.
 - On a phone, the map stays in its corner and everything else makes room for it. At most four keys sit under the right thumb: two large ones at the edge, each with a small one beside it. Anything seldom needed sits along the top left, and getting on or in uses the plate in the middle.
 - Each phone key shows an icon and a word unless the icon is clear on its own, as with pause. A key is shown only while it does something.

@@ -13,7 +13,8 @@ const face = (page: Page, who: 'sung' | 'wat') =>
     player.teleport(98, 55.2, -36, Math.PI / 2);
     rig.snap(player.position, Math.PI / 2);
     gunmen.post({ x: 103, y: 55.05, z: -36 }, 1, 0.5, ['pistol'], true, name);
-    gunmen['step'] = () => undefined;
+    gunmen['reposition'] = () => undefined;
+    gunmen['fire'] = () => undefined;
     for (let i = 0; i < 20; i++) game.tick(1 / 30);
   }, who);
 
@@ -165,6 +166,34 @@ test('a boss has his name over his head, until he falls or a wall stands between
   await expect(tag).toHaveCSS('opacity', '1');
   await expect(tag).toBeInViewport();
   await expect(page.locator('[data-boss=wat]')).toHaveCSS('opacity', '0');
+  // the line of health waits for him to be hurt
+  const health = tag.locator('span');
+  await expect(health).toBeHidden();
+  await page.evaluate(() => {
+    const { game } = window;
+    game.gunmen.wound(game.gunmen.standing[0], 40);
+    game.tick(1 / 30);
+  });
+  await expect(health).toBeVisible();
+
+  // far off he is named only while the sights are on him
+  const stand = (x: number) =>
+    page.evaluate((at) => {
+      const { game } = window;
+      game.player.teleport(at, 55.2, -36, Math.PI / 2);
+      game.rig.snap(game.player.position, Math.PI / 2);
+      for (let i = 0; i < 20; i++) game.tick(1 / 30);
+    }, x);
+  await stand(73);
+  await expect(tag).toHaveCSS('opacity', '0');
+  await page.evaluate(() => {
+    window.game.combat.give('pistol', 12);
+    window.game.combat.draw('pistol');
+    window.game.rig.level();
+    for (let i = 0; i < 10; i++) window.game.tick(1 / 30);
+  });
+  await expect(tag).not.toHaveCSS('opacity', '0');
+  await stand(98);
 
   await page.evaluate(() => {
     const { game } = window;

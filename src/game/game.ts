@@ -166,7 +166,7 @@ export class Game {
     readonly cast: Map<string, CharacterFlyweight>,
     private readonly pedestrians: PedestrianBatch,
     private readonly contactShadowPool: ContactShadowPool,
-    private readonly ballistics: Ballistics,
+    ballistics: Ballistics,
     guns: ReturnType<typeof createFirearms>,
   ) {
     this.gore = new Gore(navigation);
@@ -1039,16 +1039,16 @@ export class Game {
       );
     }
   }
-  /** Where a boss's name goes on screen, from -1 to 1, and how clearly it shows: not at all behind a wall or far away. */
-  nameplate({ person: { root }, low }: Gunman) {
+  /** Where a boss's name goes on screen, from -1 to 1, whether he is close, and how strongly it shows: not behind a wall. */
+  nameplate({ person: { root }, low, sighted }: Gunman) {
     const { camera, player } = this;
     const top = root.position.clone().setY(root.position.y + (low ? 1.5 : 2.05));
     // a scope brings him closer
     const away = (top.distanceTo(camera.position) * camera.fov) / 58;
     const { x, y, z } = top.project(camera);
-    const mark = { position: root.position, speed: 0, alive: true, vehicle: player.vehicle };
-    const seen = z < 1 && Math.abs(x) < 1 && away < 80 && this.ballistics.showing(camera.position, mark).length > 0;
-    return { x, y, clear: seen ? clamp((80 - away) / 20) : 0 };
+    const seen = sighted && z < 1 && Math.abs(x) < 1;
+    const near = root.position.distanceTo(player.position) < 25;
+    return { x, y, near, clear: seen ? clamp(1 - (away - 12) / 40, 0.45, 1) : 0 };
   }
   /** Officers who have died drop rounds too. */
   private frisk() {

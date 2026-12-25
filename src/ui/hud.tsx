@@ -232,36 +232,51 @@ export function Crosshair() {
   );
 }
 
-/** Keeps a boss's plate over his head, above the sights, and out of sight where it would cover anything else on screen. */
+/** Keeps a boss's name over his head, above the sights, and out of sight where it would cover anything else on screen. */
 const hang = (game: Game, who: Boss) => (el: HTMLParagraphElement) => {
+  const line = el.querySelector('span');
   const bar = el.querySelector('i');
-  return game.onDisplay(() => {
-    const boss = game.gunmen.standing.find((g) => g.boss === who);
+  const find = () => game.gunmen.standing.find((g) => g.boss === who);
+  let [half, tall] = [0, 0];
+  let taken: DOMRect[] = [];
+  // reading the page can lay it out again, so that is done ten times a second rather than every frame
+  const measure = game.onDisplay(() => {
+    if (!find()) return;
+    [half, tall] = [el.offsetWidth / 2, el.offsetHeight];
+    taken = Array.from(document.querySelectorAll('#ui :is(.over, .plate, output, button):not([data-boss])'), (other) =>
+      other.getBoundingClientRect(),
+    );
+  }, 10);
+  const follow = game.onDisplay(() => {
+    const boss = find();
     const at = boss ? game.nameplate(boss) : null;
     if (!boss || !at?.clear) {
       el.style.opacity = '0';
       return;
     }
-    const [half, tall] = [el.offsetWidth / 2, el.offsetHeight];
     const middle = ((1 + at.x) * innerWidth) / 2;
-    let foot = Math.max(tall + 8, ((1 - at.y) * innerHeight) / 2 - 6);
+    const head = ((1 - at.y) * innerHeight) / 2;
+    let foot = Math.max(tall + 8, head - 6);
     const s = game.combat.sight;
     const [across, down] = [((1 + s.x) * innerWidth) / 2, ((1 - s.y) * innerHeight) / 2];
+    const aimed = s.shown && Math.hypot(middle - across, head - down) < innerHeight * 0.15;
     if (s.shown && Math.abs(middle - across) < half + 20 && foot > down - 20 && foot - tall < down + 20)
       foot = down - 20;
-    const covers = Array.from(
-      document.querySelectorAll('#ui :is(.over, .plate:not([data-boss]), output, button)'),
-    ).some((other) => {
-      const b = other.getBoundingClientRect();
+    const covers = taken.some((b) => {
       const level = b.left < middle + half && b.right > middle - half;
       return b.width > 0 && level && b.top < foot && b.bottom > foot - tall;
     });
-    el.style.opacity = covers ? '0' : String(at.clear);
+    el.style.opacity = covers || !(at.near || aimed) ? '0' : String(at.clear);
     el.style.transform = `translate(${middle - half}px, ${foot - tall}px)`;
+    if (line) line.style.visibility = boss.health < boss.most ? 'visible' : 'hidden';
     if (bar) bar.style.transform = `scaleX(${boss.health / boss.most})`;
   });
+  return () => {
+    measure();
+    follow();
+  };
 };
-/** Who the boss is and how much he has left. A photograph is taken without it. */
+/** Who the boss is, and once he is hurt how much he has left. A photograph is taken without it. */
 export function BossTags() {
   const game = useGame();
   if (useTrait(world, Camera35)?.active) return null;
@@ -272,10 +287,10 @@ export function BossTags() {
       aria-hidden="true"
       data-boss={who}
       translate="no"
-      className="plate fixed top-0 left-0 px-2 pb-1 text-center text-base leading-tight font-bold whitespace-nowrap opacity-0 transition-opacity duration-150"
+      className="over fixed top-0 left-0 text-center text-sm leading-tight font-semibold whitespace-nowrap opacity-0 transition-opacity duration-150"
     >
       {nameOf(CAST[who])}
-      <span className="mt-0.5 block h-1.5 min-w-16 bg-soot">
+      <span className="invisible mx-auto mt-0.5 block h-0.5 w-12 bg-soot/70">
         <i className="block h-full origin-left bg-taxi" />
       </span>
     </p>
