@@ -14,9 +14,10 @@ buildCity(new GeometryBuilder(), 1);
 buildFurniture(new GeometryBuilder());
 const k = new GeometryBuilder(0);
 buildLitter(k);
-const dropped = Array.from(k.drawn()).flatMap(([, g]) =>
+const corners = Array.from(k.drawn()).flatMap(([, g]) =>
   Array.from({ length: g.count }, (_, i) => ({ x: g.p[i * 3], y: g.p[i * 3 + 1], z: g.p[i * 3 + 2] })),
 );
+const dropped = [...new Map(corners.map((c) => [`${c.x.toFixed(1)} ${c.z.toFixed(1)}`, c])).values()];
 // the campus and its drives lie south of Bonham Road; west of it Smithfield and Pokfield Road climb as far
 const onCampus = ({ x, z }: { x: number; z: number }) =>
   (x > -330 && z > -50) || ['UD', 'EGD', 'HAT'].includes(roadsNear(x, z, 30)[0]?.road.id ?? '');
