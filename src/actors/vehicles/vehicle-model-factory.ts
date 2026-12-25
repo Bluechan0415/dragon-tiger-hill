@@ -9,13 +9,14 @@ import {
   Shape,
   SphereGeometry,
   Vector2,
-  Vector3,
 } from 'three/webgpu';
 
 import carAsset from '../../assets/car.json';
 import { unpack } from '../../core/geometry/baked';
-import { hex, GeometryBuilder, type RGB, type Style, type V3 } from '../../core/geometry/geometry-builder';
+import { GeometryBuilder, type Style, type V3 } from '../../core/geometry/geometry-builder';
 import { simplify } from '../../core/geometry/lod';
+import { beam, body, CHROME, GLASS, HEAD, PLATE_F, PLATE_R, sweep, TAIL, TRIM } from './coachwork';
+import { TAXI, taxi } from './taxi-model';
 import type { WheelDesign } from './wheel-factory';
 
 export const KINDS = ['taxi', 'sedan', 'coupe', 'patrol', 'van', 'minibus', 'bus', 'tram', 'scooter'] as const;
@@ -29,9 +30,9 @@ interface Wheel {
 }
 export interface VehicleModel {
   geometry: BufferGeometry;
-  wheels: Wheel[];
   /** Windows that are drawn see-through. The others are painted on the body. */
   glass?: BufferGeometry;
+  wheels: Wheel[];
   tyres: WheelDesign;
   /** Half extents of the collision box and its centre height. */
   half: V3;
@@ -46,19 +47,7 @@ export interface VehicleModel {
   grip: number;
 }
 
-const body = (c: string | RGB, rough = 0.3, metal = 0, glow = 0, lamp = 0): Style => ({
-  mat: 'body',
-  c: typeof c === 'string' ? hex(c) : c,
-  a: [rough, metal, glow, lamp],
-});
-const GLASS = body('#10181c', 0.08, 0.1);
-const TRIM = body('#15181a', 0.75, 0.1);
-const CHROME = body('#c9ced0', 0.18, 0.95);
-const HEAD = body('#fff3d8', 0.2, 0, 7, 4);
-const TAIL = body('#ff1f12', 0.3, 0, 1, 1);
 const AMBER = body('#ff9a1f', 0.3, 0, 0.8, 4);
-const PLATE_F = body('#f1efe2', 0.4, 0, 0.25);
-const PLATE_R = body('#f0c419', 0.4, 0, 0.35);
 const at = (x: number, y: number, z: number) => new Matrix4().makeTranslation(x, y, z);
 const axles = (zs: readonly number[], x: number, r: number, w: number): Wheel[] =>
   zs.flatMap((z) => [-1, 1].map((s): Wheel => ({ x: s * x, y: r, z, r, w })));
@@ -102,22 +91,18 @@ function hull(
   }
   return toCreasedNormals(g, 0.55);
 }
-/** Where the bodywork ends at a given distance from the centre line, matching the taper in `hull`. */
-const sweep = (h: number, width: number, nose: number) => (x: number) => h - nose * 0.99 * ((2 * x) / width) ** 2;
 /** Round wheel-arch cut into the lower edge of a profile. */
 const arch = (z: number, y: number, r: number): [number, number][] =>
   Array.from({ length: 11 }, (_, i) => {
     const a = Math.PI - (i / 10) * Math.PI;
     return [z + Math.cos(a) * r, Math.max(y, 0.34 + Math.sin(a) * r)];
   });
-function beam(k: GeometryBuilder, s: Style, a: V3, b: V3, w: number) {
-  const [p, q] = [new Vector3(...a), new Vector3(...b)];
-  const len = p.distanceTo(q);
-  const m = new Matrix4().lookAt(p, q, new Vector3(1, 0, 0)).setPosition(p.clone().add(q).multiplyScalar(0.5));
-  const g = new CylinderGeometry(w / 2, w / 2, len, 6).rotateX(Math.PI / 2);
-  k.add(s, g, m);
-}
 const finish = (k: GeometryBuilder) => k.geo('body', 0, 0).build();
+function taxiBody() {
+  const k = new GeometryBuilder(0);
+  taxi(k);
+  return finish(k);
+}
 
 interface CarSpec {
   L: number;
@@ -130,10 +115,6 @@ interface CarSpec {
   axle: [number, number];
   wheel: number;
   paint: string;
-  top?: string;
-  bumper?: string;
-  /** How far the corners sweep back. Lower is boxier. */
-  nose?: number;
 }
 function car(o: CarSpec, extra?: (k: GeometryBuilder) => void): { geometry: BufferGeometry; wheels: Wheel[] } {
   const k = new GeometryBuilder(0);
@@ -141,7 +122,8 @@ function car(o: CarSpec, extra?: (k: GeometryBuilder) => void): { geometry: Buff
   const low = 0.26;
   const r = o.wheel + 0.07;
   const paint = body(o.paint, 0.26, 0.15);
-  const nose = o.nose ?? 0.24;
+  // how far the corners sweep back
+  const nose = 0.24;
   const end = sweep(h, o.W, nose);
   const lower: [number, number][] = [
     [-h + 0.12, low],
@@ -165,10 +147,9 @@ function car(o: CarSpec, extra?: (k: GeometryBuilder) => void): { geometry: Buff
     [o.rear[1], o.belt - 0.05],
   ];
   k.add(GLASS, hull(cab, o.W - 0.16, 0.04, 0.3, o.belt, 0.05));
-  const roofC = o.top ? body(o.top, 0.28, 0.3) : paint;
   const w = (o.W - 0.16) * (1 - (o.roof - o.belt) * 0.3);
   k.add(
-    roofC,
+    paint,
     hull(
       [
         [o.screen[1] + 0.05, o.roof - 0.07],
@@ -185,12 +166,12 @@ function car(o: CarSpec, extra?: (k: GeometryBuilder) => void): { geometry: Buff
   );
   for (const s of [-1, 1]) {
     const [bx, tx] = [s * (o.W / 2 - 0.09), s * (w / 2)];
-    beam(k, roofC, [bx, o.belt - 0.03, o.screen[0]], [tx, o.roof - 0.04, o.screen[1]], 0.075);
-    beam(k, roofC, [bx, o.belt - 0.03, o.rear[1]], [tx, o.roof - 0.04, o.rear[0]], 0.11);
+    beam(k, paint, [bx, o.belt - 0.03, o.screen[0]], [tx, o.roof - 0.04, o.screen[1]], 0.075);
+    beam(k, paint, [bx, o.belt - 0.03, o.rear[1]], [tx, o.roof - 0.04, o.rear[0]], 0.11);
     const mid = (o.screen[1] + o.rear[0]) / 2 + 0.04;
     beam(k, TRIM, [bx + s * 0.005, o.belt - 0.03, mid], [tx, o.roof - 0.05, mid], 0.07);
     k.box(TRIM, s * (o.W / 2 + 0.005), low - 0.02, 0, 0.05, 0.1, o.axle[0] - o.axle[1] - r * 2);
-    if (!o.top) k.box(paint, s * (o.W / 2 + 0.09), o.belt + 0.02, o.screen[0] - 0.12, 0.2, 0.12, 0.1);
+    k.box(paint, s * (o.W / 2 + 0.09), o.belt + 0.02, o.screen[0] - 0.12, 0.2, 0.12, 0.1);
     k.box(CHROME, s * (o.W / 2 - 0.005), o.belt - 0.16, mid - 0.2, 0.03, 0.025, 0.16);
     for (const z of [mid, o.screen[0] - 0.06, o.rear[1] + 0.35])
       k.box(TRIM, s * (o.W / 2 - 0.008), low + 0.1, z, 0.012, o.belt - low - 0.16, 0.012);
@@ -209,10 +190,7 @@ function car(o: CarSpec, extra?: (k: GeometryBuilder) => void): { geometry: Buff
       [s * (h + 0.055), low + 0.17],
       [s * (h - 0.22), low + 0.17],
     ];
-    k.add(
-      o.bumper ? body(o.bumper, 0.6) : paint,
-      hull(s > 0 ? strip : strip.toReversed(), o.W + 0.03, nose, 0, 9, 0.04),
-    );
+    k.add(paint, hull(s > 0 ? strip : strip.toReversed(), o.W + 0.03, nose, 0, 9, 0.04));
   }
   for (const y of [0.25, 0.21, 0.17]) k.box(CHROME, 0, o.hood - y, h + 0.016, o.W * 0.44, 0.014, 0.012);
   k.box(TRIM, 0, o.belt - 0.02, -h + 0.52, o.W - 0.34, 0.012, 0.014);
@@ -469,23 +447,6 @@ const SEDAN: CarSpec = {
   paint: '#6d7478',
 };
 
-/** The upright, square-shouldered saloon that nearly every Hong Kong taxi has been since the nineties. */
-const CAB: CarSpec = {
-  L: 4.69,
-  W: 1.7,
-  hood: 0.93,
-  belt: 0.99,
-  roof: 1.53,
-  screen: [0.98, 0.46],
-  rear: [-1.02, -1.4],
-  axle: [1.38, -1.32],
-  wheel: 0.32,
-  paint: '#b81a12',
-  top: '#c4c8c6',
-  nose: 0.1,
-  bumper: '#23282a',
-};
-
 const box = (L: number, W: number, H: number): Pick<VehicleModel, 'half' | 'centre'> => ({
   half: [W / 2, (H - 0.45) / 2, L / 2],
   centre: (H - 0.45) / 2 + 0.45,
@@ -519,17 +480,8 @@ export function createVehicleModels(lite: boolean): Record<Kind, VehicleModel & 
   };
   return {
     taxi: light({
-      ...car(CAB, (k) => {
-        k.box(TRIM, 0, 1.54, 0, 0.68, 0.025, 0.19);
-        k.box(body('#fff6c8', 0.4, 0, 1.2, 4), 0, 1.555, 0, 0.56, 0.14, 0.17);
-        for (const side of [-1, 1]) {
-          k.box(TRIM, side * 0.851, 0.49, 0, 0.02, 0.045, 1.89);
-          k.box(CHROME, side * 0.849, 0.83, 0.06, 0.035, 0.03, 0.17);
-          k.box(TRIM, side * 0.848, 0.94, -0.24, 0.026, 0.03, 2.25);
-          beam(k, TRIM, [side * 0.8, 0.71, 1.61], [side * 0.88, 0.99, 1.63], 0.037);
-          k.box(TRIM, side * 0.88, 0.97, 1.62, 0.15, 0.095, 0.09);
-        }
-      }),
+      geometry: taxiBody(),
+      wheels: axles(TAXI.axle, TAXI.W / 2 - 0.12, TAXI.wheel, 0.2),
       ...saloon,
       name: 'Red Taxi',
       zh: '紅的',

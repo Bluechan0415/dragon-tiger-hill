@@ -23,8 +23,6 @@ interface Sign {
   ground: string;
 }
 const SIGNS = {
-  taxiRoof: { text: 'TAXI', ink: '#a21610', ground: '#fffae3' },
-  taxiDoor: { text: '的士 TAXI', ink: '#ffffff', ground: '#b81a12' },
   police: { text: '警察 POLICE', ink: '#163083', ground: '#ffffff' },
   minibus: { text: '公共小型巴士 19 座位', ink: '#ffffff', ground: '#177145' },
   kennedyTown: { text: '堅尼地城', ink: '#ffdd8b', ground: '#14130f' },
@@ -32,10 +30,60 @@ const SIGNS = {
   saiYingPun: { text: '西營盤', ink: '#ffbd4c', ground: '#14130f' },
   university: { text: '香港大學', ink: '#ffbd4c', ground: '#14130f' },
 } satisfies Record<string, Sign>;
-type SignName = keyof typeof SIGNS;
-const SIGN_CELLS: Record<string, Cell> = Object.fromEntries(
-  Object.keys(SIGNS).map((name, i): [string, Cell] => [name, [(i % 4) * 256, 896 + Math.floor(i / 4) * 64, 256, 64]]),
-);
+/** What a taxi has painted or stuck on: on nothing, so what is behind shows round the letters. */
+const TAXI_SIGNS = {
+  taxiRoof: (g) => {
+    g.fillStyle = '#b5140f';
+    g.font = '700 58px "Barlow Semi Condensed"';
+    g.fillText('TAXI', 106, 34, 180);
+    g.font = '700 30px "Chiron Hei HK"';
+    g.fillText('的', 226, 18);
+    g.fillText('士', 226, 47);
+  },
+  taxiDoor: (g) => {
+    g.fillStyle = '#fff';
+    g.font = '700 31px "Barlow Semi Condensed", "Chiron Hei HK"';
+    g.fillText('的士', 44, 17);
+    g.fillText('TAXI', 44, 48);
+  },
+  /** The green plate that says how many passengers it may carry. */
+  taxiSeats: (g) => {
+    g.fillStyle = '#fff';
+    g.beginPath();
+    g.ellipse(52, 60, 51, 58, 0, Math.PI, 0);
+    g.fill();
+    g.fillStyle = '#0c6b43';
+    g.beginPath();
+    g.ellipse(52, 58, 48, 54, 0, Math.PI, 0);
+    g.fill();
+    g.fillStyle = '#fff';
+    g.font = '700 15px "Barlow Semi Condensed"';
+    g.fillText('TAXI', 52, 15);
+    g.fillText('SEATS', 52, 50);
+    g.font = '700 24px "Barlow Semi Condensed"';
+    g.fillText('4', 52, 33);
+  },
+  /** The disc behind the windscreen that says it is for hire. */
+  taxiFlag: (g) => {
+    g.fillStyle = '#e0241b';
+    g.beginPath();
+    g.arc(31, 32, 29, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#fff';
+    g.font = '700 24px "Barlow Semi Condensed"';
+    g.fillText('TAXI', 31, 33);
+  },
+} satisfies Record<string, (g: CanvasRenderingContext2D) => void>;
+type SignName = keyof typeof SIGNS | keyof typeof TAXI_SIGNS;
+const SIGN_CELLS: Record<string, Cell> = {
+  ...Object.fromEntries(
+    Object.keys(SIGNS).map((name, i): [string, Cell] => [name, [(i % 4) * 256, 896 + Math.floor(i / 4) * 64, 256, 64]]),
+  ),
+  taxiRoof: [512, 960, 256, 64],
+  taxiDoor: [768, 960, 88, 64],
+  taxiSeats: [856, 960, 104, 64],
+  taxiFlag: [960, 960, 62, 64],
+};
 function plateCell(kind: Kind, slot: number): Cell {
   const grid = (columns: number, top: number, w: number, h: number): Cell => [
     (slot % columns) * w,
@@ -71,6 +119,14 @@ const atlas = () =>
       g.font = '700 46px "Barlow Semi Condensed", "Chiron Hei HK"';
       g.fillText(text, x + w / 2, y + h / 2, w - 14);
     }
+    for (const [name, draw] of Object.entries(TAXI_SIGNS)) {
+      const [x, y, w, h] = SIGN_CELLS[name];
+      g.clearRect(x, y, w, h);
+      g.save();
+      g.translate(x, y);
+      draw(g);
+      g.restore();
+    }
   });
 
 /** A flat board on the outside of a vehicle, in metres from the middle of its floor. */
@@ -80,6 +136,10 @@ interface Board {
   y: number;
   width: number;
   height: number;
+  /** On the front or the rear: how far to the left of the car its middle is. */
+  shift?: number;
+  /** How far it leans back for every metre it goes up. */
+  lean?: number;
   /** On a side: how far towards the front its middle is. Left out for a board on the front or the rear. */
   along?: number;
 }
@@ -88,7 +148,7 @@ const plates = (front: Mount, rear: Mount): readonly Board[] =>
   [front, rear].map(([out, y]) => ({ out, y, width: 0.51, height: 0.12 }));
 /** The plate on the rear of anything but a tram is yellow. */
 const PLATES: Record<Kind, readonly Board[]> = {
-  taxi: plates([2.421, 0.37], [-2.381, 0.565]),
+  taxi: plates([2.423, 0.425], [-2.381, 0.725]),
   sedan: plates([2.386, 0.37], [-2.346, 0.565]),
   patrol: plates([2.386, 0.37], [-2.346, 0.565]),
   coupe: plates([2.422, 0.414], [-1.945, 0.545]),
@@ -102,8 +162,11 @@ const both = (sign: SignName, board: Board): readonly (readonly [SignName, Board
   [1, -1].map((side) => [sign, { ...board, out: side * board.out }] as const);
 const LETTERING: Partial<Record<Kind, readonly (readonly [SignName, Board])[]>> = {
   taxi: [
-    ...both('taxiRoof', { out: 0.091, y: 1.62, width: 0.54, height: 0.135 }),
-    ...both('taxiDoor', { out: 0.861, y: 0.68, width: 0.65, height: 0.185, along: 0.32 }),
+    ...both('taxiRoof', { out: 0.0735, y: 1.61, width: 0.5, height: 0.12, lean: 0.27 }),
+    ...both('taxiDoor', { out: 0.856, y: 0.7, width: 0.235, height: 0.17, along: -0.5 }),
+    ['taxiSeats', { out: 2.38, y: 0.545, width: 0.25, height: 0.15, shift: -0.56 }],
+    ['taxiSeats', { out: -2.337, y: 0.73, width: 0.25, height: 0.15, shift: 0.44 }],
+    ['taxiFlag', { out: 0.875, y: 1.12, width: 0.11, height: 0.069, shift: 0.13, lean: 1.27 }],
   ],
   patrol: both('police', { out: 0.884, y: 0.669, width: 0.76, height: 0.18, along: 0.35 }),
   bus: [['saiYingPun', { out: 5.451, y: 2.37, width: 2.12, height: 0.46 }]],
@@ -113,8 +176,8 @@ const LETTERING: Partial<Record<Kind, readonly (readonly [SignName, Board])[]>> 
   ],
 };
 const TRAM_BLIND: Board = { out: 4.15, y: 3.89, width: 1.38, height: 0.31 };
-/** A taxi carries the most: two plates and four signs. */
-const MAX = PLATE_COUNT * 6;
+/** A taxi carries the most: two plates and seven signs. */
+const MAX = PLATE_COUNT * 9;
 const CORNERS = [
   [-0.5, -0.5],
   [0.5, -0.5],
@@ -141,7 +204,12 @@ export class VehicleLettering {
     g.setAttribute('uv', this.uv);
     g.setAttribute('color', this.tint);
     g.setIndex(Array.from({ length: MAX * 6 }, (_, i) => 4 * Math.floor(i / 6) + [0, 1, 2, 0, 2, 3][i % 6]));
-    const material = new MeshBasicNodeMaterial({ map: atlas(), vertexColors: true });
+    const material = new MeshBasicNodeMaterial({
+      map: atlas(),
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+    });
     this.mesh = new Mesh(g, material);
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
@@ -158,7 +226,12 @@ export class VehicleLettering {
       const [across, up] = CORNERS[i];
       // seen from outside, a board on the rear or the right runs the other way
       const offset = across * b.width * Math.sign(b.out);
-      if (b.along === undefined) corner.set(offset, b.y + up * b.height, b.out);
+      if (b.along === undefined)
+        corner.set(
+          offset + (b.shift ?? 0),
+          b.y + up * b.height,
+          b.out - Math.sign(b.out) * up * b.height * (b.lean ?? 0),
+        );
       else corner.set(b.out, b.y + up * b.height, b.along - offset);
       corner.applyQuaternion(car.rotation).add(car.mesh.position);
       const at = this.count * 4 + i;
