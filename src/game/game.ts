@@ -488,7 +488,7 @@ export class Game {
       [128, -40.5, Math.PI / 2, 'taxi'],
       [70, -40.6, Math.PI / 2, 'sedan'],
       [160, 26, 0, 'sedan'],
-      [157, 18, 0, 'coupe'],
+      [157, 18, 0, 'sedan'],
       [30, -330, 0.3, 'van'],
       [-62, 352, 1.4, 'sedan'],
     ] as const) {
