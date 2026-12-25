@@ -51,9 +51,18 @@ it('joins the library, Knowles and K.K. Leung terraces to the driveway with walk
     const landing = boxes.find((b) => Math.abs(b.x - x) < b.hx && b.z - b.hz === z);
     if (!landing) throw new Error('Missing landing');
     expect(landing.y + landing.hy).toBeCloseTo(y);
-    const start = tri.v.findIndex((v, i) => i % 3 === 0 && v === x + 5 && tri.v[i + 2] === 48);
-    expect(start).toBeGreaterThanOrEqual(0);
-    expect(tri.v.slice(start, start + 12)).toEqual([x + 5, 55.07, 48, x - 5, 55.07, 48, x - 5, y, z, x + 5, y, z]);
+    // the ramp runs half a tread ahead of the noses, from the driveway up to the landing
+    const corner = (h: number, along: number) =>
+      tri.v.some(
+        (v, i) =>
+          i % 3 === 0 &&
+          Math.abs(v - x - 5) < 1e-6 &&
+          Math.abs(tri.v[i + 1] - h) < 1e-6 &&
+          Math.abs(tri.v[i + 2] - along) < 0.02,
+      );
+    const half = (z - 48) / Math.round((y - 55.07) / 0.17) / 2;
+    expect(corner(55.07, 48 - half)).toBe(true);
+    expect(corner(y, z)).toBe(true);
   }
 });
 

@@ -7,7 +7,7 @@ import { CylinderGeometry, ExtrudeGeometry, Matrix4, Shape, Vector2 } from 'thre
 
 import { hex, type GeometryBuilder } from '../../core/geometry/geometry-builder';
 import { addLight } from '../atmosphere/lightmap';
-import { ramp, roundPost, solid } from '../colliders';
+import { roundPost, solid } from '../colliders';
 import {
   arcade,
   balustrade,
@@ -75,6 +75,7 @@ function courtyard(k: GeometryBuilder, [x0, x1, z0, z1]: Rect, seed: number) {
     });
   }
   k.box({ mat: 'walk', c: [1.15, 1.08, 1] }, cx, 0.02, cz, x1 - x0, 0.05, z1 - z0, 'b');
+  solid(k, cx, -0.5, cz, x1 - x0, 0.57, z1 - z0);
   for (const [dx, dz] of [
     [-1, -1],
     [1, -1],
@@ -83,7 +84,8 @@ function courtyard(k: GeometryBuilder, [x0, x1, z0, z1]: Rect, seed: number) {
   ]) {
     k.box(PLASTER, cx + dx * 4.6, 0, cz + dz * 3.7, 4.2, 0.66, 3);
     k.box({ mat: 'terrain' }, cx + dx * 4.6, 0.5, cz + dz * 3.7, 3.7, 0.24, 2.5);
-    solid(k, cx + dx * 4.6, 0, cz + dz * 3.7, 4.2, 0.72, 3);
+    solid(k, cx + dx * 4.6, 0, cz + dz * 3.7, 4.2, 0.66, 3);
+    solid(k, cx + dx * 4.6, 0.5, cz + dz * 3.7, 3.7, 0.24, 2.5);
   }
   if (seed === 0) {
     // the fountain court
@@ -217,7 +219,10 @@ function entrance(k: GeometryBuilder) {
       [-2.6, G - 0.05, 0.34],
       uv,
     );
-    for (let i = 0; i < 3; i++) k.box(PLASTER, 0, 0, 0.9 + (2 - i) * 0.38, 15.4, 0.05 + i * 0.05, 0.4);
+    for (let i = 0; i < 3; i++) {
+      k.box(PLASTER, 0, 0, 0.9 + (2 - i) * 0.38, 15.4, 0.05 + i * 0.05, 0.4);
+      solid(k, 0, 0, 0.9 + (2 - i) * 0.38, 15.4, 0.05 + i * 0.05, 0.4);
+    }
   });
 }
 
@@ -233,6 +238,7 @@ function hallStairs(k: GeometryBuilder, back: number) {
   const [length, z] = [start - back, (start + back) / 2];
   // the hall in front of the stairs, with rooms above it
   k.box({ mat: 'tile' }, 0, 0.02, (start + 0.4) / 2, HALL * 2, 0.05, 0.4 - start, 'b');
+  solid(k, 0, -0.5, (start + 0.4) / 2, HALL * 2, 0.57, 0.4 - start);
   k.box(BRICK, 0, G, start / 2, 9, TOP - G, -start, 'b');
   solid(k, 0, G, start / 2, 9, TOP - G, -start);
   k.box(PLASTER, 0, G - 0.25, start / 2, HALL * 2, 0.3, -start);
@@ -242,6 +248,7 @@ function hallStairs(k: GeometryBuilder, back: number) {
     const x = ((HALL + edge) / 2) * side;
     const post = side * (edge + 0.2);
     k.box({ mat: 'tile' }, x, 0.02, z, HALL - edge, 0.05, length, 'b');
+    solid(k, x, -0.5, z, HALL - edge, 0.57, length);
     k.box(PLASTER, x, G - 0.25, z, HALL - edge, 0.3, length);
     k.box(PLASTER, side * (edge + 0.18), G, z, 0.36, 3.1, length);
     solid(k, side * (edge + 0.18), G, z, 0.36, 3.1, length);
@@ -258,7 +265,6 @@ function hallStairs(k: GeometryBuilder, back: number) {
     new ExtrudeGeometry(wedge, { depth: width - 0.04, bevelEnabled: false }),
     new Matrix4().makeRotationY(Math.PI / 2).setPosition(0.02 - edge, 0, start),
   );
-  ramp(...k.world(0, 0.07, start), ...k.world(0, rise, end), edge);
   // the landing
   k.box(STONE, 0, 0, (end + back) / 2, width, rise, end - back);
   solid(k, 0, 0, (end + back) / 2, width, rise, end - back);
@@ -309,9 +315,10 @@ export function mainBuilding(k: GeometryBuilder) {
       const [a, b] = m(x0, x1);
       const [cx, cz, w, d] = [(a + b) / 2, (z0 + z1) / 2, b - a, z1 - z0];
       k.box({ mat: 'tile' }, cx, 0.02, cz, w, 0.05, d, 'b');
+      solid(k, cx, -0.5, cz, w, 0.57, d);
       for (const y of [G - 0.2, F1 - 0.2, TOP - 0.1]) k.box(PLASTER, cx, y, cz, w, 0.3, d);
       for (const y of [G + 0.1, F1 + 0.1]) k.box({ mat: 'tile' }, cx, y, cz, w, 0.03, d, 'b');
-      solid(k, cx, TOP - 0.1, cz, w, 0.4, d);
+      solid(k, cx, TOP - 0.1, cz, w, 0.3, d);
     }
   }
   block(k, [-39, 39, -62, rear], 0, TOP, false);

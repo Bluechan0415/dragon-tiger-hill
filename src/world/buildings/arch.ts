@@ -10,8 +10,15 @@ import {
   Vector2,
 } from 'three/webgpu';
 
-import { hex, type GeometryBuilder, type RGB, type Style } from '../../core/geometry/geometry-builder';
-import { railing, roundPost, solid } from '../colliders';
+import {
+  hex,
+  type GeometryBuilder,
+  type RGB,
+  type Style,
+  type V3,
+  type V4,
+} from '../../core/geometry/geometry-builder';
+import { railing, ramp, roundPost, solid, triQuad } from '../colliders';
 import { fac } from './facade';
 
 export const STONE: Style = { mat: 'stone' };
@@ -149,6 +156,8 @@ export function cornice(k: GeometryBuilder, x0: number, x1: number, y: number, z
     [0.76, 0.12, 0.8],
   ])
     k.box(PLASTER, mid, y + dy * scale, z + (d * scale) / 2 - 0.1, len + d * scale, h * scale, d * scale + 0.2);
+  // someone coming down on the roof lands on the ledge, not in it
+  solid(k, mid, y, z + 0.4 * scale - 0.1, len + 0.8 * scale, 0.88 * scale, 0.8 * scale + 0.2);
 }
 
 /** Octagonal lantern with columns, dome and finial — the turrets of the Main Building. */
@@ -183,18 +192,23 @@ export function hipRoof(k: GeometryBuilder, x0: number, x1: number, z0: number, 
   const alongX = x1 - x0 > z1 - z0;
   const half = Math.min(x1 - x0, z1 - z0) / 2;
   const run = Math.hypot(half, rise);
+  /** One slope of the roof, which someone can land on from the air. */
+  const slope = (p: V3, q: V3, r: V3, t: V3, uv: V4) => {
+    k.quad(s, p, q, r, t, uv);
+    triQuad(k.world(...p), k.world(...q), k.world(...r), k.world(...t));
+  };
   if (alongX) {
     const zc = (z0 + z1) / 2;
-    k.quad(s, [x0, y, z1], [x1, y, z1], [x1 - half, y + rise, zc], [x0 + half, y + rise, zc], [0, 0, x1 - x0, run]);
-    k.quad(s, [x1, y, z0], [x0, y, z0], [x0 + half, y + rise, zc], [x1 - half, y + rise, zc], [0, 0, x1 - x0, run]);
-    k.quad(s, [x1, y, z1], [x1, y, z0], [x1 - half, y + rise, zc], [x1 - half, y + rise, zc], [0, 0, z1 - z0, run]);
-    k.quad(s, [x0, y, z0], [x0, y, z1], [x0 + half, y + rise, zc], [x0 + half, y + rise, zc], [0, 0, z1 - z0, run]);
+    slope([x0, y, z1], [x1, y, z1], [x1 - half, y + rise, zc], [x0 + half, y + rise, zc], [0, 0, x1 - x0, run]);
+    slope([x1, y, z0], [x0, y, z0], [x0 + half, y + rise, zc], [x1 - half, y + rise, zc], [0, 0, x1 - x0, run]);
+    slope([x1, y, z1], [x1, y, z0], [x1 - half, y + rise, zc], [x1 - half, y + rise, zc], [0, 0, z1 - z0, run]);
+    slope([x0, y, z0], [x0, y, z1], [x0 + half, y + rise, zc], [x0 + half, y + rise, zc], [0, 0, z1 - z0, run]);
   } else {
     const xc = (x0 + x1) / 2;
-    k.quad(s, [x1, y, z1], [x1, y, z0], [xc, y + rise, z0 + half], [xc, y + rise, z1 - half], [0, 0, z1 - z0, run]);
-    k.quad(s, [x0, y, z0], [x0, y, z1], [xc, y + rise, z1 - half], [xc, y + rise, z0 + half], [0, 0, z1 - z0, run]);
-    k.quad(s, [x0, y, z1], [x1, y, z1], [xc, y + rise, z1 - half], [xc, y + rise, z1 - half], [0, 0, x1 - x0, run]);
-    k.quad(s, [x1, y, z0], [x0, y, z0], [xc, y + rise, z0 + half], [xc, y + rise, z0 + half], [0, 0, x1 - x0, run]);
+    slope([x1, y, z1], [x1, y, z0], [xc, y + rise, z0 + half], [xc, y + rise, z1 - half], [0, 0, z1 - z0, run]);
+    slope([x0, y, z0], [x0, y, z1], [xc, y + rise, z1 - half], [xc, y + rise, z0 + half], [0, 0, z1 - z0, run]);
+    slope([x0, y, z1], [x1, y, z1], [xc, y + rise, z1 - half], [xc, y + rise, z1 - half], [0, 0, x1 - x0, run]);
+    slope([x1, y, z0], [x0, y, z0], [xc, y + rise, z0 + half], [xc, y + rise, z0 + half], [0, 0, x1 - x0, run]);
   }
 }
 
@@ -214,6 +228,10 @@ export function steps(k: GeometryBuilder, w: number, rise: number, run: number, 
       k.quad(stripe, [-edge, top, front], [edge, top, front], [edge, top, front - 0.06], [-edge, top, front - 0.06]);
     }
   }
+  // half a tread ahead of the noses, so that no foot is more than half a riser off the tread it stands on
+  const half = run / n / 2;
+  ramp(...k.world(0, 0, half), ...k.world(0, rise, half - run), w / 2);
+  ramp(...k.world(0, rise, half - run), ...k.world(0, rise, -run), w / 2);
   for (const q of [-1, 1]) {
     const x = q * (w / 2 + 0.06);
     for (let i = 0; i <= 3; i++) k.box(IRON, x, (rise * i) / 3, (-run * i) / 3, 0.06, 1, 0.06);
@@ -259,7 +277,8 @@ export function modern(k: GeometryBuilder, o: ModernSpec) {
   }
   k.box(body, 0, base, 0, o.w, o.h - base, o.d, base ? '' : 'b');
   k.box({ mat: 'concrete', c: [0.95, 0.95, 0.93] }, 0, o.h, 0, o.w + 0.5, 1, o.d + 0.5);
-  k.box({ mat: 'terrain' }, 0, o.h + 0.6, 0, o.w - 1.4, 0.45, o.d - 1.4);
+  // 2 cm over the solid roof below: any more and feet sink into the grass
+  k.box({ mat: 'terrain' }, 0, o.h + 0.6, 0, o.w - 1.4, 0.42, o.d - 1.4);
   k.box(CONCRETE, o.w * 0.2, o.h + 1, 0, o.w * 0.24, 3.4, o.d * 0.4);
   solid(k, 0, base, 0, o.w, o.h + 1 - base, o.d);
   solid(k, o.w * 0.2, o.h + 1, 0, o.w * 0.24, 3.4, o.d * 0.4);

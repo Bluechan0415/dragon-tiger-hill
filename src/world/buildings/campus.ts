@@ -40,8 +40,8 @@ export const SPOTS = {
   courtyard: { x: 117.1, y: 55, z: -8.75 },
   lilyPond: { x: 14, y: 60, z: 88 },
   liftBase: { x: -204, y: 58, z: 59.2 },
-  liftRoof: { x: -213, y: 104.6, z: 84 },
-  farm: { x: -213, y: 104.2, z: 105 },
+  liftRoof: { x: -213, y: 105.14, z: 84 },
+  farm: { x: -213, y: 105.02, z: 105 },
   mtr: { x: -58, y: 56, z: -22 },
   mtrSaiYingPun: { x: 316, y: 12.2, z: -181 },
   mtrPier: { x: 12, y: 3.8, z: -324 },
@@ -104,6 +104,7 @@ function hungHingYing(k: GeometryBuilder) {
     solid(k, 0, 0, 2.8, 9.6, 5.32, 3.6);
     k.box(paint('#452618'), 0, 0.16, 4.65, 2.1, 3.35, 0.16);
     k.box(STONE, 0, 0.02, 5.1, 4.2, 0.16, 1.4);
+    solid(k, 0, 0.02, 5.1, 4.2, 0.16, 1.4);
     for (const s of [-1, 1]) {
       k.box(BRICK, s * 2.48, 0, 4.55, 0.85, 4.2, 0.6);
       column(k, s * 1.78, 0.18, 5.24, 3.94, 0.29);
@@ -146,6 +147,13 @@ function museum(k: GeometryBuilder) {
     k.box(paint('#452718'), 0, 0, 10.12, 2.1, 2.5, 0.12);
     const pediment = new Shape([new Vector2(-4.8, 0), new Vector2(4.8, 0), new Vector2(0, 1.65)]);
     k.add(STONE, new ExtrudeGeometry(pediment, { depth: 0.55, bevelEnabled: false }), move(0, 12.56, 9.85));
+    for (const [from, to] of [
+      [-4.8, 0],
+      [0, 4.8],
+    ]) {
+      const [y0, y1] = [12.56 + 1.65 * (1 - Math.abs(from) / 4.8), 12.56 + 1.65 * (1 - Math.abs(to) / 4.8)];
+      triQuad(k.world(from, y0, 10.4), k.world(to, y1, 10.4), k.world(to, y1, 9.85), k.world(from, y0, 9.85));
+    }
     k.quad(
       { mat: 'sign', a: [0, 0, 0.7, 0] },
       [-2, 2.6, 10.21],
@@ -162,7 +170,6 @@ function museum(k: GeometryBuilder) {
     k.box(PLASTER, 0, 4.5, 8.6, 14.2, 0.64, 2.6);
     for (const x of [-6, 6]) k.box(PLASTER, x, 5, 9, 0.65, 41, 0.5);
     k.at(0, 0, 11, 0, () => steps(k, 8, 1.7, 4, STONE));
-    ramp(...k.world(0, 0, 11), ...k.world(0, 1.7, 7), 4);
     k.box(STONE, 0, 0, 6.2, 8, 1.7, 1.6);
     solid(k, 0, 0, 6.2, 8, 1.7, 1.6);
   });
@@ -288,12 +295,14 @@ const green = (shade: number): Style => ({
 
 /** What Kit's ventilation drawings turned into: planters under pink lamps, fed by a run of ducting. */
 function rooftopFarm(k: GeometryBuilder) {
-  const y = 104;
+  const y = 105.02;
   const tray = paint('#22282a', 0.7);
   const duct = paint('#b9c0c2', 0.35, 0.8);
   const lamp: Style = { mat: 'neon', c: hex('#ff5fd2'), a: [0, 0, 5, 0] };
   for (const x of [-223, -217.5, -208.5, -203])
     for (const z of [96, 102.5, 109, 115.5]) {
+      // the tower's plant room stands here
+      if (x > -210 && z < 108) continue;
       k.box(tray, x, y, z, 1.5, 0.75, 4.4);
       solid(k, x, y, z, 1.5, 0.95, 4.4);
       for (let q = 0; q < 6; q++) {
@@ -358,7 +367,9 @@ function centennial(k: GeometryBuilder) {
   k.box(fac([0.5, 0.52, 0.5], 0.95, 0.95, 1, 2, 5, 1.94, 4.6), -213, 58, 68, 128, 5, 8, 'tb');
   solid(k, -213, 58, 68, 128, 5, 8);
   k.box(CONCRETE, -213, 63, 68, 130, 0.5, 11);
+  solid(k, -213, 63, 68, 130, 0.5, 11);
   k.box({ mat: 'terrain' }, -213, 63.4, 68, 126, 0.25, 8);
+  solid(k, -213, 63.4, 68, 126, 0.25, 8);
   for (let x = -270; x <= -156; x += 9.5) {
     if (Math.abs(x + 213) > 30) {
       k.add(CONCRETE, new CylinderGeometry(0.35, 0.35, 5, 10), move(x, 60.5, 72));
@@ -367,10 +378,10 @@ function centennial(k: GeometryBuilder) {
     addLight(x, 61, 9, '#fff0d2', 0.55);
   }
   // launch deck on the middle tower
-  k.box(paint('#2f3a38', 0.8), -213, 104.55, 84, 14, 0.14, 12);
+  k.box(paint('#2f3a38', 0.8), -213, 105, 84, 14, 0.14, 12);
   for (const x of [-219.5, -206.5])
-    k.box({ mat: 'neon', c: hex('#54ffd0'), a: [0, 0, 5, 0] }, x, 104.72, 84, 0.14, 0.06, 11.6);
-  solid(k, -213, 104.2, 84, 14, 0.42, 12);
+    k.box({ mat: 'neon', c: hex('#54ffd0'), a: [0, 0, 5, 0] }, x, 105.17, 84, 0.14, 0.06, 11.6);
+  solid(k, -213, 104.72, 84, 14, 0.42, 12);
   rooftopFarm(k);
   // lift lobby
   k.at(-204, 58, 62, Math.PI, () => {
@@ -401,7 +412,6 @@ function forecourts(k: GeometryBuilder) {
     [178, 4, 11],
   ]) {
     k.at(x, 55.07, 48, Math.PI, () => steps(k, 10, rise, run - 0.01, paving));
-    ramp(x, 55.07, 48, x, 55.07 + rise, 48 + run, 5);
   }
 }
 
@@ -425,10 +435,14 @@ function streetAndPond(k: GeometryBuilder) {
     railing([left, 55, -43.2], [right, 55, -43.2], 0.7);
   }
   ramp(144, 54.7, -36, 137.6, 55.05, -36, 7.5);
+  // drawn as well, or a walker on it stands on air
+  k.quad({ mat: 'paver' }, [144, 54.7, -28.5], [144, 54.7, -43.5], [137.6, 55.05, -43.5], [137.6, 55.05, -28.5]);
   k.box({ mat: 'paver' }, 154, 54.22, 4, 18, 0.85, 66, 'b');
   solid(k, 154, 54.4, 4, 18, 0.67, 66);
   k.box({ mat: 'paver', c: [0.9, 0.95, 0.98] }, -16, 59.22, 88, 60, 0.85, 24, 'b');
+  solid(k, -16, 59.4, 88, 60, 0.67, 24);
   k.box({ mat: 'paver', c: [0.95, 0.95, 1] }, -213, 57.22, 62, 160, 0.85, 11, 'b');
+  solid(k, -213, 57.4, 62, 160, 0.67, 11);
   // covered walkway down University Street
   for (let x = -200; x <= 20; x += 11) {
     for (const z of [35, 39.4]) {
@@ -442,9 +456,7 @@ function streetAndPond(k: GeometryBuilder) {
   k.box(paint('#cfd6d2', 0.35, 0.5), -90, 59.46, 37.2, 226, 0.14, 6);
   // grand stair up to Sun Yat-sen Place and the Lily Pond
   k.at(8, 56, 66.4, Math.PI, () => steps(k, 14, 4.05, 9, { mat: 'walk', c: [1.06, 1, 0.9] }));
-  ramp(8, 56, 65.8, 8, 60.1, 75.4, 7);
   k.at(-146, 56, 51.5, Math.PI, () => steps(k, 10, 2.05, 5.2, { mat: 'walk', c: [1.06, 1, 0.9] }));
-  ramp(-146, 56, 51, -146, 58.08, 56.8, 5.8);
   // pond
   const stone: Style = { mat: 'rubble', c: [1.1, 1.08, 1.02] };
   const [px, pz, rx, rz] = [22, 100, 15, 9];
@@ -472,7 +484,7 @@ function streetAndPond(k: GeometryBuilder) {
     const pad = new CylinderGeometry(size, size, 0.02, 12, 1, false, 0.3, 5.7);
     const spin = new Matrix4()
       .makeRotationY(r.range(0, 6))
-      .setPosition(px + Math.cos(a) * d * rx, 60.34 + i * 0.0006, pz + Math.sin(a) * d * rz);
+      .setPosition(px + Math.cos(a) * d * rx, 60.34 + (i % 12) * 0.0008, pz + Math.sin(a) * d * rz);
     k.add(paint(r.pick(['#2f6a35', '#3e7c3c', '#245a34']), 0.5), pad, spin);
     if (i % 5 === 0)
       k.add(
@@ -537,7 +549,7 @@ function battery(k: GeometryBuilder) {
             solid(k, 0, 0, 0, 0.9, 1.5, 1.64);
           });
         }
-        roundPost(k, 0, 0, 0, 2.4, 0.5);
+        roundPost(k, 0, 0, 0, 2.3, 0.5);
         k.add(old, new CylinderGeometry(2.3, 2.5, 0.5, 24), move(0, 0.25, 0));
         k.add(
           paint('#4a3a2c', 0.7, 0.6),
