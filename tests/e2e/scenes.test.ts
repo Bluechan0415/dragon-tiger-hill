@@ -1,4 +1,6 @@
 /** What the camera shows while people talk, and where a chapter picked up from the title leaves you. */
+import type { InstancedMesh } from 'three/webgpu';
+
 import { expect, type Play, test } from './play';
 
 const carryOn = async (play: Play, chapter: number) => {
@@ -32,7 +34,7 @@ test("chapter three shows Uncle Bing's face, not the inside of a shop", async ({
   expect(away, 'metres from the camera to Bing').toBeGreaterThan(1.5);
 });
 
-test('chapter four opens clear of the goal light', async ({ page, play }) => {
+test('chapter four opens clear of the goal light, and Kit clear of the bushes', async ({ page, play }) => {
   await carryOn(play, 3);
   const beacon = () =>
     page.evaluate(() => {
@@ -44,6 +46,24 @@ test('chapter four opens clear of the goal light', async ({ page, play }) => {
   expect(await beacon(), 'the column would fill the picture').toBe(false);
   await play.skipScenes();
   expect(await beacon()).toBe(true);
+  const plants = await page.evaluate(() => {
+    const { player, effects } = window.game;
+    const meshes = effects.group.parent
+      ?.getObjectsByProperty('isInstancedMesh', true)
+      .filter((o): o is InstancedMesh => 'instanceMatrix' in o);
+    let found = 0;
+    for (const o of meshes ?? []) {
+      // the flat squares are the soft shadows under Kit's feet
+      if (o.parent === effects.group || o.geometry.getAttribute('position').count <= 4) continue;
+      for (let i = 0; i < o.count; i++) {
+        const [x, y, z] = o.instanceMatrix.array.slice(i * 16 + 12, i * 16 + 15);
+        if (Math.hypot(x - player.position.x, z - player.position.z) < 1.2 && Math.abs(y - player.position.y) < 0.5)
+          found++;
+      }
+    }
+    return found;
+  });
+  expect(plants).toBe(0);
 });
 
 test('the camera films whoever speaks, and stays on Kit for a phone call', async ({ page, play }) => {

@@ -198,7 +198,10 @@ function plant(density: number) {
     }
   // Clear the paved approaches after planting, preserving the random sequence for the rest of the grove.
   plants.shrub = plants.shrub.filter(
-    ({ x, z }) => !(x > 66 && x < 191 && z > 35 && z < 65) && !(x > 192 && x < 236 && z > -8 && z < 10),
+    ({ x, z }) =>
+      !(x > 66 && x < 191 && z > 35 && z < 65) &&
+      !(x > 192 && x < 236 && z > -8 && z < 10) &&
+      !(x > -209 && x < -199 && z > 54 && z < 60),
   );
   // The retaining wall drops to pavement height at Water Street. Leave the junction
   // open so low branches don't cover the pedestrian crossing or the follow camera.
