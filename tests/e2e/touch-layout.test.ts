@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './play';
-import { faults, look, TOUCH } from './screens';
+import { faults, look, notch, TOUCH } from './screens';
 
 /** Every gun is empty, which brings up the longest announcement there is. */
 const spend = (page: Page) =>
@@ -141,25 +141,7 @@ test('nothing sits under the notch or the home bar', async ({ page, play, browse
   await play.start();
   await play.skipScenes();
   const insets = { top: 0, left: 59, right: 59, bottom: 21 };
-  if (browserName === 'chromium') {
-    const phone = await page.context().newCDPSession(page);
-    await phone.send('Emulation.setSafeAreaInsetsOverride', { insets });
-  } else {
-    // only Chromium can fake a notch: elsewhere the rules that ask for one are given its size
-    const rewritten = await page.evaluate((size) => {
-      let count = 0;
-      for (const style of document.querySelectorAll('style'))
-        style.textContent = style.textContent.replaceAll(
-          /env\(safe-area-inset-(top|right|bottom|left)[^)]*\)/gu,
-          (_, side: keyof typeof size) => {
-            count += 1;
-            return `${size[side]}px`;
-          },
-        );
-      return count;
-    }, insets);
-    expect(rewritten).toBeGreaterThan(0);
-  }
+  await notch(page, browserName, insets);
   await page.evaluate(() => {
     window.game.combat.give('pistol', 40);
   });
@@ -168,7 +150,28 @@ test('nothing sits under the notch or the home bar', async ({ page, play, browse
   expect((await faults(page, { left: 59, right: 59, bottom: 21 })).wrong).toEqual([]);
 });
 
-test('starting fills the screen, and the key to do so is there only when it does not', async ({ page, play }) => {
+/** Safari's engine without a window does not fill the screen. This does what the game would see of one that does. */
+function pretendFullscreen() {
+  let full: Element | null = null;
+  const change = (to: Element | null) => {
+    full = to;
+    document.dispatchEvent(new Event('fullscreenchange'));
+    return Promise.resolve();
+  };
+  Object.defineProperty(Document.prototype, 'fullscreenEnabled', { get: () => true });
+  Object.defineProperty(Document.prototype, 'fullscreenElement', { get: () => full });
+  Element.prototype.requestFullscreen = function request() {
+    return change(this);
+  };
+  Document.prototype.exitFullscreen = () => change(null);
+}
+
+test('starting fills the screen, and the key to do so is there only when it does not', async ({
+  page,
+  play,
+  browserName,
+}) => {
+  if (browserName === 'webkit') await page.addInitScript(pretendFullscreen);
   const full = () => page.evaluate(() => document.fullscreenElement !== null);
   await play.open();
   await play.start();

@@ -36,6 +36,17 @@ CodeQL also runs on pushes to any branch (Dependabot's through their pull reques
 
 The Safari projects run only with `WEBKIT=1`, as in `WEBKIT=1 bun run test:e2e --project webkit`.
 
+Chromium draws on the processor with SwiftShader, and on Windows with WARP, which comes with Direct3D.
+
+Where a system or engine cannot do a thing, its test checks what the game asked of it instead:
+
+| Where                           | Instead                                                                                       |
+| ------------------------------- | --------------------------------------------------------------------------------------------- |
+| Safari's engine on a Mac        | Option+Tab reaches the buttons, as Tab passes over them there                                 |
+| Safari's engine, an iPhone      | A stand-in fills the screen, so a real refusal or grant of full screen is not seen            |
+| Engines without a notch to fake | The rules that ask for the notch are given its size                                           |
+| A server with no sound device   | The level the music is set to is read, as it does not move there, and nothing hears it played |
+
 Left to Linux:
 
 | Left out                             | Why the result cannot differ                                                              |

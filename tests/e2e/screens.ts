@@ -41,6 +41,29 @@ export interface Insets {
   bottom?: number;
 }
 
+/** Gives the page a notch and a home bar. */
+export async function notch(page: Page, browserName: string, insets: Insets) {
+  if (browserName === 'chromium') {
+    const phone = await page.context().newCDPSession(page);
+    await phone.send('Emulation.setSafeAreaInsetsOverride', { insets });
+    return;
+  }
+  // only Chromium can fake a notch: elsewhere the rules that ask for one are given its size
+  const rewritten = await page.evaluate((size) => {
+    let count = 0;
+    for (const style of document.querySelectorAll('style'))
+      style.textContent = style.textContent.replaceAll(
+        /env\(safe-area-inset-(top|right|bottom|left)[^)]*\)/gu,
+        (_, side: keyof Insets) => {
+          count += 1;
+          return `${size[side] ?? 0}px`;
+        },
+      );
+    return count;
+  }, insets);
+  expect(rewritten).toBeGreaterThan(0);
+}
+
 /** Everything that can be read or pressed in the layer on top, and what is wrong with where it is. */
 export const faults = (page: Page, insets: Insets = {}) =>
   page.evaluate(({ top = 0, left = 0, right = 0, bottom = 0 }) => {
@@ -324,6 +347,8 @@ export async function counters(page: Page, play: Play, locale: Locale, sizes: re
   await page.keyboard.down('KeyM');
   await play.run(0.1);
   await page.keyboard.up('KeyM');
+  // on a slow machine the map can come after the first size has been measured
+  await expect(page.getByRole('dialog')).toBeVisible();
   await look(page, play, 'large map', sizes, [say('關閉', 'Close')]);
   await page.getByRole('button', { name: say('放大睇舖名', 'Zoom in for shop names') }).dispatchEvent('click');
   await look(page, play, 'large map zoomed in', sizes);

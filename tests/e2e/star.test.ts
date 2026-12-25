@@ -6,7 +6,9 @@ test('the objective star stays on its target when you are close to it', async ({
   await play.start();
   await play.skipScenes();
   const off = await starOff(page);
-  for (const by of off) expect(by).toBeLessThan(2);
+  // `starOff` counts the canvas's own pixels, of which the map has up to two for each CSS pixel
+  const dense = await page.evaluate(() => Math.min(2, devicePixelRatio));
+  for (const by of off) expect(by / dense).toBeLessThan(2);
 });
 
 test('the objective star stays on its target on the large map, zoomed in too', async ({ page, play }) => {

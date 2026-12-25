@@ -15,7 +15,11 @@ test('a phone call says that it is one', async ({ page, play }) => {
   await expect(page.locator('[aria-live]').filter({ hasText: '電話嗰頭' })).toBeVisible();
 });
 
-test('the choice is announced and takes the keyboard, without a key answering it', async ({ page, play }) => {
+test('the choice is announced and takes the keyboard, without a key answering it', async ({
+  page,
+  play,
+  browserName,
+}) => {
   await enter(play);
   await play.reachChoice();
   const choice = page.getByRole('dialog');
@@ -24,7 +28,8 @@ test('the choice is announced and takes the keyboard, without a key answering it
   await page.keyboard.press('Enter');
   await page.keyboard.press('Space');
   await expect(choice).toBeVisible();
-  await page.keyboard.press('Tab');
+  // Safari on a Mac passes over buttons unless Option is held
+  await page.keyboard.press(browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
   await expect(choice.getByRole('button').first()).toBeFocused();
 });
 

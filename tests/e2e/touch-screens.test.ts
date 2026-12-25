@@ -1,22 +1,21 @@
 /** Phones and tablets, upright and on their side: the notch, the home bar and the goal star. */
 import { inOrder, test } from './play';
-import { look, starOnSpot } from './screens';
+import { look, notch, starOnSpot } from './screens';
 
 // phones draw two or three pixels for each CSS pixel, and canvases sized for one show it
 test.use({ deviceScaleFactor: 3, actionTimeout: 30_000 });
 test.slow();
 
-test('menus and keys stay clear of a notch and the home bar', async ({ page, play }) => {
+test('menus and keys stay clear of a notch and the home bar', async ({ page, play, browserName }) => {
   await play.speak('en-HK', 1_234_567);
   await play.open();
-  const phone = await page.context().newCDPSession(page);
   await inOrder(
     [
       [[390, 844], { top: 59, bottom: 34 }],
       [[844, 390], { left: 59, right: 59, bottom: 21 }],
     ] as const,
     async ([size, insets]) => {
-      await phone.send('Emulation.setSafeAreaInsetsOverride', { insets });
+      await notch(page, browserName, insets);
       await page.evaluate(() => window.game.begin());
       await play.skipScenes();
       await page.evaluate(() => {
