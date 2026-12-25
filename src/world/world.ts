@@ -75,7 +75,7 @@ export async function buildWorld(
   q: Quality,
   progress: (label: Label, amount: number) => void,
 ): Promise<World> {
-  progress(m.load_bricks, 0.08);
+  progress(m.load_bricks, 0.1);
   await breathe();
   const sun = new DirectionalLight(0xffffff, 3);
   const lamps = { sun, wide: new DirectionalLight(), movers: q.movers ? new DirectionalLight() : null };
@@ -90,16 +90,16 @@ export async function buildWorld(
     }));
   const root = new Group();
   const builder = new GeometryBuilder();
-  progress(m.load_roads, 0.22);
+  progress(m.load_roads, 0.17);
   await breathe();
   buildRoads(builder);
-  progress(m.load_city, 0.36);
+  progress(m.load_city, 0.22);
   await breathe();
   buildCity(builder, q.trees > 0.5 ? 1 : 0);
   await breathe();
   buildVerges(builder);
   buildEdge(builder);
-  progress(m.load_main, 0.5);
+  progress(m.load_main, 0.4);
   await breathe();
   buildCampus(builder);
   await breathe();
@@ -128,11 +128,11 @@ export async function buildWorld(
     Object.assign(still, { updateMatrixWorld: () => undefined });
     settle(still);
   }
-  progress(m.load_hill, 0.64);
+  progress(m.load_hill, 0.41);
   await breathe();
   const grove = lite ? new Grove(gfx.renderer, mats, q.trees, lite.leaves, lite.impostor) : null;
   root.add(grove ? grove.group : buildNature(mats, q.trees));
-  progress(m.load_harbour, 0.74);
+  progress(m.load_harbour, 0.45);
   await breathe();
   commitLights(FOOTPRINTS);
   await breathe();

@@ -57,8 +57,15 @@ export function Loading() {
         aria-label={`${m.loading({}, ZH)} ${m.loading({}, EN)}`}
         max={1}
         value={boot?.amount ?? 0}
-        className="meter mt-8 block w-full"
+        className="sr-only"
       />
+      {/* each step says where it will end, and the slow glide there goes on while the step holds up the page */}
+      <div aria-hidden data-loading-bar className="meter mt-8 w-full">
+        <div
+          className="h-full origin-left bg-sodium motion-safe:transition-transform motion-safe:duration-[8s] motion-safe:ease-out"
+          style={{ transform: `scaleX(${boot?.amount ?? 0})` }}
+        />
+      </div>
       <p className="mt-3 text-lg">
         <span lang="zh-Hant-HK" className="block">
           {boot?.label({}, ZH)}…

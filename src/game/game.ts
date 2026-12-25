@@ -271,10 +271,10 @@ export class Game {
     const scene = new Scene();
     const w = await buildWorld(scene, gfx, q, progress);
     syncTargets();
-    progress(m.load_physics, 0.8);
+    progress(m.load_physics, 0.47);
     await breathe();
     const physics = await createPhysics();
-    progress(m.load_people, 0.88);
+    progress(m.load_people, 0.58);
     await breathe();
     const { cast, clothe } = await loadCharacterFlyweights(w.person, q.lite);
     const flyweight = (n: string): CharacterFlyweight => {
@@ -348,7 +348,7 @@ export class Game {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) flow.send({ type: 'PAUSE' });
     });
-    progress(m.load_ready, 0.96);
+    progress(m.load_ready, 0.99);
     await breathe();
     // one of everybody, so that no face is new to the graphics chip when it comes round a corner
     const everyone = [...cast.values()].map((l) => new Person(l));
