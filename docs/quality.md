@@ -29,7 +29,7 @@ CodeQL also runs on pushes to any branch (Dependabot's through their pull reques
 
 `.github/workflows/platforms.yml` is a workflow of its own, so a fault there does not stop the site or a release. On every push, each system runs `bun run check`, `bun run package`, the build for web hosts and its test.
 
-The tests in this table take up to 15 hours of runners. They run on pull requests, when started by hand, and on a push whose last commit message contains `[platforms]`.
+The tests in this table take up to 15 hours of runners. They run on pull requests, when started by hand, and on a push whose last commit message contains `[platforms]`. Their jobs are in `platforms-long.yml`, so that any other push shows one skipped line for all of them.
 
 | System  | Also runs                                                                                                                                 |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |

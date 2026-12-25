@@ -11,34 +11,6 @@ defaults:
   run: { shell: bash }
 
 jobs:
-  build-windows:
-    name: Windows build
-    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[platforms]')
-    runs-on: windows-latest
-    timeout-minutes: 15
-    permissions: { contents: read }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - uses: ./.github/actions/setup
-      - run: bun run build
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: page-windows, path: dist, if-no-files-found: error }
-
-  build-macos:
-    name: macOS build
-    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[platforms]')
-    runs-on: macos-latest
-    timeout-minutes: 15
-    permissions: { contents: read }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - uses: ./.github/actions/setup
-      - run: bun run build
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: page-macos, path: dist, if-no-files-found: error }
-
   check-windows:
     name: Windows checks and builds
     runs-on: windows-latest
@@ -83,94 +55,8 @@ jobs:
         if: '!success()'
         with: { name: web-report-macos, path: reports/e2e-html, if-no-files-found: ignore }
 
-  browser-windows:
-    name: Windows browser tests ${{ matrix.part }} of 12
-    needs: build-windows
-    runs-on: windows-latest
-    timeout-minutes: 35
+  long:
+    name: Long tests
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[platforms]')
     permissions: { contents: read }
-    strategy:
-      fail-fast: false
-      max-parallel: 4
-      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - uses: ./.github/actions/setup
-        with: { browser: 'true', browsers: 'chromium firefox' }
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: page-windows, path: dist }
-      - run: bun run test:e2e --shard "$PART/12"
-        env: { PART: '${{ matrix.part }}' }
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: '!success()'
-        with: { name: 'windows-report-${{ matrix.part }}', path: reports/e2e-html, if-no-files-found: ignore }
-
-  world-windows:
-    name: Windows ${{ matrix.part }}
-    needs: build-windows
-    runs-on: windows-latest
-    timeout-minutes: 30
-    permissions: { contents: read }
-    strategy:
-      fail-fast: false
-      matrix: { part: [playthrough, lighthouse] }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - uses: ./.github/actions/setup
-        with: { browser: 'true', browsers: 'chromium' }
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: page-windows, path: dist }
-      - run: bun run "$PART"
-        env: { PART: '${{ matrix.part }}' }
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: '!success()'
-        with: { name: 'windows-report-${{ matrix.part }}', path: reports, if-no-files-found: ignore }
-
-  browser-macos:
-    name: macOS Safari and Firefox tests ${{ matrix.part }} of 12
-    needs: build-macos
-    runs-on: macos-latest
-    timeout-minutes: 40
-    permissions: { contents: read }
-    strategy:
-      fail-fast: false
-      max-parallel: 3
-      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - uses: ./.github/actions/setup
-        with: { browser: 'true', browsers: 'firefox webkit' }
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: page-macos, path: dist }
-      - run: bun run test:e2e --project webkit --project iphone --project firefox --shard "$PART/12"
-        env: { PART: '${{ matrix.part }}', WEBKIT: '1' }
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: '!success()'
-        with: { name: 'macos-report-${{ matrix.part }}', path: reports/e2e-html, if-no-files-found: ignore }
-
-  chromium-macos:
-    name: macOS Chromium tests ${{ matrix.part }} of 3
-    needs: build-macos
-    runs-on: macos-latest
-    timeout-minutes: 35
-    permissions: { contents: read }
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix: { part: [1, 2, 3] }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - uses: ./.github/actions/setup
-        with: { browser: 'true', browsers: 'chromium' }
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: page-macos, path: dist }
-      # only what the system can change: sound, keys, the clipboard, fonts and layout. It draws on the processor, as on Linux.
-      - run: bun run test:e2e interface accessibility touch --project desktop --project phone --shard "$PART/3"
-        env: { PART: '${{ matrix.part }}' }
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: '!success()'
-        with: { name: 'macos-chromium-report-${{ matrix.part }}', path: reports/e2e-html, if-no-files-found: ignore }
+    uses: ./.github/workflows/platforms-long.yml
