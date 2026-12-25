@@ -119,7 +119,9 @@ function drawMap(
   const view = { k: size.width / zoom, turn, px };
   const large = names !== undefined;
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.clearRect(0, 0, size.width, size.height);
+  // the land past the edge of the sheet
+  g.fillStyle = '#1c2b29';
+  g.fillRect(0, 0, size.width, size.height);
   g.translate(size.width / 2, size.height / 2);
   g.rotate(turn);
   g.scale(view.k, view.k);
