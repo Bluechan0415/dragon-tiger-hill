@@ -8,14 +8,14 @@ export const SIGNALS = [0, 1, 3, 8, 9, 10] as const;
 export type Signal = (typeof SIGNALS)[number];
 const THRESHOLDS = [0, 8, 26, 48, 70, 90] as const;
 const STORM = [0, 0.14, 0.4, 0.68, 0.86, 1] as const;
-/** Officers dispatched on foot and by car at each level. */
+/** Officers dispatched on foot and by car at each level, and how well they shoot. Below signal 8 that is only at the gang. */
 const FORCE = [
-  { foot: 0, cars: 0 },
-  { foot: 2, cars: 0 },
-  { foot: 2, cars: 1 },
-  { foot: 3, cars: 2 },
-  { foot: 3, cars: 3 },
-  { foot: 4, cars: 4 },
+  { foot: 0, cars: 0, skill: 0.42 },
+  { foot: 2, cars: 0, skill: 0.42 },
+  { foot: 2, cars: 1, skill: 0.42 },
+  { foot: 3, cars: 2, skill: 0.55 },
+  { foot: 3, cars: 3, skill: 0.65 },
+  { foot: 4, cars: 4, skill: 0.65 },
 ] as const;
 
 export const CRIMES = {

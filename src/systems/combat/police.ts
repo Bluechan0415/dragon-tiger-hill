@@ -25,6 +25,8 @@ export interface Force {
   foot: number;
   cars: number;
   armed: boolean;
+  /** How well they shoot, from 0 to 1. */
+  skill: number;
 }
 
 export interface Guard extends Fighter {
@@ -336,7 +338,7 @@ export class Police {
     g.wait -= dt;
     if (shooting && g.seen > 0.9 && g.wait < 0) {
       g.wait = this.r.range(0.9, 1.9);
-      this.shoot(g, foe ?? player);
+      this.shoot(g, foe ?? player, force.skill);
     }
     if (g.sees && Math.abs(at.y - player.position.y) < 2.4)
       this.nearest = Math.min(this.nearest, Math.hypot(player.position.x - at.x, player.position.z - at.z));
@@ -366,9 +368,9 @@ export class Police {
     g.aside = 2;
     g.beat = null;
   }
-  private shoot(g: Guard, mark: Mark) {
+  private shoot(g: Guard, mark: Mark, skill: number) {
     const mates = this.guards.filter((o) => o.down <= 0);
-    const shot = this.ballistics.fire(g.person, mark, { gun: 'pistol', seconds: g.seen, skill: 0.42, mates }, this.r);
+    const shot = this.ballistics.fire(g.person, mark, { gun: 'pistol', seconds: g.seen, skill, mates }, this.r);
     if (shot) this.onShot(shot);
     else g.blocked = 1.5;
   }

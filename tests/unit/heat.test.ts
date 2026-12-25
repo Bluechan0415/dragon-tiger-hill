@@ -40,6 +40,9 @@ describe('signals', () => {
     const totals = [0, 8, 26, 48, 70, 90].map((p) => forceFor(p).foot + forceFor(p).cars);
     expect(totals).toEqual([0, 2, 3, 5, 6, 8]);
   });
+  it('sends better shots from signal 9', () => {
+    expect([48, 70, 90].map((p) => forceFor(p).skill)).toEqual([0.55, 0.65, 0.65]);
+  });
 });
 
 describe('offending and cooling', () => {
