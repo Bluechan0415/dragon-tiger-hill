@@ -89,7 +89,8 @@ test('every jade tiger is fair: a way in wide enough to walk, and a glimpse of i
             y: a.y + ((b.y - a.y) * s) / long,
             z: a.z + ((b.z - a.z) * s) / long,
           };
-          const floor = map.floor(p);
+          // the straight line between two corners cuts through a terrace, so the height comes from the walking map
+          const floor = map.floor({ ...p, y: map.stand(p)?.y ?? p.y });
           const side = (k: number) =>
             sight.obstacle(at(p.x, floor + 1, p.z), at((-(b.z - a.z) / long) * k, 0, ((b.x - a.x) / long) * k), 4, null)
               ?.distance ?? 4;
