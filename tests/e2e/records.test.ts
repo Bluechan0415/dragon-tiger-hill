@@ -104,10 +104,11 @@ test('only what you blow up or run over is yours', async ({ page, play }) => {
       const { game } = window;
       const { combat, crowd, player } = game;
       const { x, y, z } = player.position;
-      const w = crowd.walks.find((o) => o.dead < 0);
-      if (!w) throw new Error('Nobody is about');
       const car = game.vehicleRegistry.spawn('sedan', x + 14, y + 0.3, z, 0, true);
       for (let i = 0; i < 20; i++) game.tick(1 / 30);
+      // picked only now: someone far off and out of sight may have gone home during those ticks
+      const w = crowd.walks.find((o) => o.dead < 0);
+      if (!w) throw new Error('Nobody is about');
       const { root } = w.person;
       w.agent.teleport({ x: car.position.x + 2.5, y, z: car.position.z });
       root.position.set(car.position.x + 2.5, y, car.position.z);
