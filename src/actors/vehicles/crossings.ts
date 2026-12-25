@@ -1,4 +1,4 @@
-/** The ways over the junctions: an arc from lane to lane that each kind of vehicle can drive. */
+/** The ways over the junctions: an arc from lane to lane that each kind of vehicle can drive, and which of them meet. */
 import { clamp, lerp, smooth, wrapPi } from '../../logic/math';
 import { road, STEP } from '../../world/layout';
 import { NET, onRoad } from './road-network';
@@ -13,7 +13,18 @@ const FINE = 0.5;
 /** Furthest the front wheels of traffic turn, in radians. */
 export const LOCK = 0.7;
 
+/** Where a vehicle stands or will stand. */
+export interface Pose {
+  x: number;
+  y: number;
+  z: number;
+  heading: number;
+}
 export interface Way {
+  /** Two vehicles with the same way follow each other. */
+  id: string;
+  half: Vehicle['model']['half'];
+  node: string;
   /** Where the middle of the vehicle is on either road at the start and at the end, in samples. */
   from: number;
   to: number;
@@ -24,6 +35,9 @@ export interface Way {
   points: { x: number; z: number }[];
   /** The most speed at each of those points that leaves room to brake for the rest. */
   pace: number[];
+  poses: Pose[];
+  /** For every way that crosses this one, how far along here a vehicle has to be to have left it, in metres. */
+  met: Map<string, number>;
 }
 
 /** Metres before the middle of a junction where a road is clear of the other streets there. */
@@ -52,12 +66,38 @@ export function laneOf(edge: string) {
   return q.elevated ? -Math.abs(lane) : lane;
 }
 
+/** Whether two vehicles would touch, one at each place. */
+export function overlap(p: Pose, [aw, , al]: Way['half'], q: Pose, [bw, , bl]: Way['half']) {
+  const [dx, dz, turn] = [q.x - p.x, q.z - p.z, q.heading - p.heading];
+  if (Math.abs(p.y - q.y) > 3 || Math.hypot(dx, dz) > al + bl + aw + bw) return false;
+  const [c, s, room] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn)), 0.25];
+  const ahead = (h: number) => Math.abs(dx * Math.sin(h) + dz * Math.cos(h));
+  const aside = (h: number) => Math.abs(dx * Math.cos(h) - dz * Math.sin(h));
+  return (
+    ahead(p.heading) < al + bl * c + bw * s + room &&
+    aside(p.heading) < aw + bl * s + bw * c + room &&
+    ahead(q.heading) < bl + al * c + aw * s + room &&
+    aside(q.heading) < bw + al * s + aw * c + room
+  );
+}
+
+/** How far along `a` a vehicle has to be before one on the way `b` can come. */
+export function met(a: Way, b: Way): number {
+  let far = a.met.get(b.id);
+  if (far === undefined) {
+    const last = a.poses.findLastIndex((p) => b.poses.some((q) => overlap(p, a.half, q, b.half)));
+    far = last < 0 ? -Infinity : ((last + 1) / (a.poses.length - 1)) * a.length;
+    a.met.set(b.id, far);
+  }
+  return far;
+}
+
 const ways = new Map<string, Way>();
 /** The way of a vehicle in `lane` from one street into the next. */
 export function wayOver(car: Vehicle, edge: string, turn: string, lane: number): Way {
   const id = `${car.kind} ${edge} ${turn} ${lane}`;
   let way = ways.get(id);
-  if (!way) ways.set(id, (way = survey(car, edge, turn, lane)));
+  if (!way) ways.set(id, (way = survey(id, car, edge, turn, lane)));
   return way;
 }
 
@@ -66,7 +106,7 @@ const widen = (a: number, b: number, reach: number) =>
   // the smaller solution of (a - s)² + (b - s)² = reach²
   clamp((a + b - Math.sqrt(Math.max(0, 2 * reach ** 2 - (a - b) ** 2))) / 2, 0, 4);
 
-function survey(car: Vehicle, edge: string, turn: string, lane: number): Way {
+function survey(id: string, car: Vehicle, edge: string, turn: string, lane: number): Way {
   const [a, b] = [NET.getEdgeAttributes(edge), NET.getEdgeAttributes(turn)];
   const [da, db] = [Math.sign(a.to - a.from), Math.sign(b.to - b.from)];
   const [hx, , hz] = car.model.half;
@@ -132,18 +172,33 @@ function survey(car: Vehicle, edge: string, turn: string, lane: number): Way {
     if (u > length) return second(end + u - length);
     return pointOn({ points }, u);
   };
-  const facing = (u: number) => {
+  const pose = (u: number): Pose => {
     const [f, r] = [at(u + axles), at(u - axles)];
-    return Math.atan2(f.x - r.x, f.z - r.z);
+    const y = u < middle ? first(start + u).y : second(u - middle).y;
+    return { x: (f.x + r.x) / 2, y, z: (f.z + r.z) / 2, heading: Math.atan2(f.x - r.x, f.z - r.z) };
   };
+  const count = Math.ceil(length / 1.5);
+  const poses = Array.from({ length: count + 1 }, (_, i) => pose((i / count) * length));
   const pace = points.map((_, i) => {
-    const bend = Math.abs(wrapPi(facing(i * FINE + 1) - facing(i * FINE - 1))) / 2;
+    const bend = Math.abs(wrapPi(pose(i * FINE + 1).heading - pose(i * FINE - 1).heading)) / 2;
     return Math.sqrt(cornering(car) / Math.max(bend, 0.001));
   });
   for (let i = pace.length - 2; i >= 0; i--)
     pace[i] = Math.min(pace[i], Math.sqrt(pace[i + 1] ** 2 + 2 * BRAKE * FINE));
   const [from, to] = [a.to + (da * start) / STEP, b.from + (db * end) / STEP];
-  return { from, to, length, middle, points, pace };
+  return {
+    id,
+    half: car.model.half,
+    node: NET.target(edge),
+    from,
+    to,
+    length,
+    middle,
+    points,
+    pace,
+    poses,
+    met: new Map(),
+  };
 }
 
 /** The point `u` metres along the arc of a way. */

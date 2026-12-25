@@ -7,7 +7,7 @@ import { heard, pullOver } from '../../logic/horn';
 import { clamp, damp, lerp, wrapPi } from '../../logic/math';
 import { turns } from '../../logic/network';
 import { groundY, road, STEP } from '../../world/layout';
-import { cornering, laneOf, LINES, LOCK, paceAt, paceOn, pointOn, type Way, wayOver } from './crossings';
+import { cornering, laneOf, LINES, LOCK, met, overlap, paceAt, paceOn, pointOn, type Way, wayOver } from './crossings';
 import { NET, onRoad } from './road-network';
 import {
   TRAM_DWELL,
@@ -50,6 +50,9 @@ export interface Driver {
   turn?: string;
   way?: Way | null;
   gone?: number;
+  /** Whether that way is its own, or it waits at the line for the others to be out of it. */
+  claimed?: boolean;
+  held?: boolean;
   /** How far it is beside its lane, to the left of itself, and how steeply it steers there: metres for each metre. */
   aside?: number;
   slant?: number;
@@ -89,6 +92,8 @@ const back = (from: string, onto: string) => {
   const [p, q] = [onRoad(a.road, a.to, 0), onRoad(b.road, b.from, 0)];
   return (p.tx * q.tx + p.tz * q.tz) * Math.sign(a.to - a.from) * Math.sign(b.to - b.from) < -0.9;
 };
+/** The stretches of the tramway between two junctions. */
+const TRAMWAY = NET.edges().filter((e) => NET.getEdgeAttribute(e, 'road') === 'DVR');
 const exits = Object.fromEntries(
   NET.edges().map((edge) => {
     const onward = turns(NET, edge, open).filter((e) => !back(edge, e));
@@ -233,6 +238,8 @@ export class Traffic {
     near.v = 0;
     near.want = 7.5;
     near.pass = null;
+    near.way = null;
+    near.claimed = false;
     near.waited = 0;
     near.dwell = berth ? { stop: berth, left: TRAM_DWELL } : null;
     near.bell = this.r.range(9, 24);
@@ -331,6 +338,8 @@ export class Traffic {
     if (this.drivers.some((o) => o.tram && o.dir !== d.dir && Math.abs(o.s - d.s) * STEP < 12)) return;
     d.dir = d.dir === 1 ? -1 : 1;
     d.lane = -d.lane;
+    d.way = null;
+    d.claimed = false;
     d.waited = 0;
     const p = onRoad('DVR', d.s, d.lane);
     [d.x, d.z, d.v] = [p.x, p.z, 0];
@@ -354,6 +363,10 @@ export class Traffic {
     this.onBell(d.car.position);
   }
 
+  /** How much higher the road may be where the other one is: these streets are steep. */
+  private slope(a: Vehicle, b: Vehicle) {
+    return 0.3 * Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z);
+  }
   private driving(car: Vehicle) {
     return this.drivers.some((o) => o.car === car);
   }
@@ -434,11 +447,27 @@ export class Traffic {
         if (most < v) [v, blocker] = [most, car];
       }
     };
+    const apart = new Set<Vehicle>();
+    if (d.claimed)
+      for (const o of this.drivers) {
+        if (o.way?.node !== d.way?.node) continue;
+        // whoever has another way, or waits for its own, is not in this one, whatever the nose points at
+        if (o.claimed ? o.way?.id !== d.way?.id : o.held && o.edge !== d.edge) apart.add(o.car);
+        // and round a corner the one in front is not straight ahead
+        const gap = (o.gone ?? 0) - (d.gone ?? 0);
+        if (o.claimed && o.way?.id === d.way?.id && gap > 0)
+          v = Math.min(v, Math.max(0, gap - o.car.model.half[2] - d.car.model.half[2] - 2) * 0.9);
+      }
     for (const o of this.vehicleRegistry.all)
-      if (o !== d.car && o !== d.pass?.car && Math.abs(o.position.y - d.car.position.y) < 3)
+      if (
+        o !== d.car &&
+        o !== d.pass?.car &&
+        !apart.has(o) &&
+        Math.abs(o.position.y - d.car.position.y) < 3 + this.slope(o, d.car)
+      )
         // room to steer out, behind something that may never move
         avoid(o.position.x, o.position.z, o.model.half[2], this.driving(o) ? 2 : 3 + d.car.wheelbase * 1.6, o);
-    v = Math.min(v, this.bend(d));
+    v = Math.min(v, this.bend(d), this.giveWay(d));
     if (d.pass) v = Math.min(v, 4);
     if (!player && Math.abs(focus.y - d.car.position.y) < 3) avoid(focus.x, focus.z, 0.6);
     const next = d.tram ? [] : exits[d.edge][d.car.kind === 'bus' ? 'bus' : 'car'];
@@ -455,7 +484,7 @@ export class Traffic {
         return;
       }
     }
-    d.waited = (blocker || left < 2) && d.v < 0.5 ? (d.waited ?? 0) + dt : 0;
+    d.waited = (blocker || left < 2 || (d.held && !d.tram)) && d.v < 0.5 ? (d.waited ?? 0) + dt : 0;
     if (blocker && d.waited > 4 && !d.tram && !this.driving(blocker)) d.pass = this.wayRound(d, blocker);
     if (d.waited > 15 && !this.seen(d.car.position, d.tram ? TRAM_REACH : undefined)) {
       if (d.tram) this.turnTram(d);
@@ -475,7 +504,7 @@ export class Traffic {
       this.berth(d, stop, dt);
       return;
     }
-    if (d.way) this.cross(d, d.way, d.v * dt);
+    if (d.way && !d.tram) this.cross(d, d.way, d.v * dt);
     else d.s += (d.dir * d.v * dt) / STEP;
     let id = 'DVR';
     if (d.tram) {
@@ -503,6 +532,43 @@ export class Traffic {
     const pace = paceOn(NET.getEdgeAttribute(d.edge, 'road'), d.s, d.dir, cornering(d.car));
     return d.way ? Math.min(pace, paceAt(d.way, d.gone ?? 0)) : pace;
   }
+  /** Nobody goes out into a junction before the way over it is clear. @returns the most speed that leaves, in m/s */
+  private giveWay(d: Driver): number {
+    if (d.tram) {
+      const on = (e: string) => {
+        const { from, to } = NET.getEdgeAttributes(e);
+        return (to - from) * d.dir > 0 && (d.s - from) * d.dir >= 0 && (to - d.s) * d.dir > 0;
+      };
+      const edge = d.way ? undefined : TRAMWAY.find((e) => on(e));
+      const next =
+        edge && TRAMWAY.find((e) => NET.source(e) === NET.target(edge) && NET.target(e) !== NET.source(edge));
+      if (edge && next) d.way = wayOver(d.car, edge, next, d.lane);
+      if (d.way) d.gone = (d.s - d.way.from) * d.dir * STEP;
+      if (d.way && (d.gone ?? 0) > d.way.length) {
+        d.way = null;
+        d.claimed = false;
+      }
+    }
+    const { way, gone = 0 } = d;
+    // trams ask sooner, which gives them the right of way
+    if (!way || d.claimed || -gone > (d.tram ? 25 : 4 + d.v * 1.2)) return Infinity;
+    // but not before they have called at a stop on this side
+    const stop = d.tram ? nextTramStop(d.s, d.dir, 0) : null;
+    if (stop && (stop.s - way.from) * d.dir * STEP < way.middle) return Infinity;
+    d.claimed = this.clear(d, way);
+    d.held = !d.claimed;
+    return d.claimed ? Infinity : Math.max(0, -gone * 0.9);
+  }
+  /** Whether everyone with a way over the same junction is out of this one, and nobody stands in it. */
+  private clear(d: Driver, way: Way) {
+    return this.drivers.every((o) => {
+      if (o === d) return true;
+      if (o.claimed && o.way?.node === way.node) return o.way.id === way.id || (o.gone ?? 0) > met(o.way, way);
+      if (o.v > 3 || Math.hypot(o.x - way.poses[0].x, o.z - way.poses[0].z) > way.length + 10) return true;
+      const at = { x: o.x, y: o.car.position.y, z: o.z, heading: o.heading };
+      return !way.poses.some((p) => overlap(p, way.half, at, o.car.model.half));
+    });
+  }
   /** Goes on along the way over a junction, into the next street. */
   private cross(d: Driver, way: Way, far: number) {
     const gone = (d.gone = (d.gone ?? 0) + far);
@@ -520,6 +586,7 @@ export class Traffic {
     if (gone >= way.length) {
       d.s = way.to + (d.dir * (gone - way.length)) / STEP;
       d.way = null;
+      d.claimed = false;
     } else if (d.turn) d.s = gone < 0 ? way.from + (d.dir * gone) / STEP : lerp(way.from, to, gone / way.middle);
     else d.s = lerp(from, way.to, (gone - way.middle) / (way.length - way.middle));
   }

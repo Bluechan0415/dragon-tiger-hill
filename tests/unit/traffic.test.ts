@@ -2,7 +2,7 @@ import { init, World } from '@dimforge/rapier3d-compat';
 import { MeshBasicNodeMaterial, PerspectiveCamera } from 'three/webgpu';
 import { beforeAll, expect, it, vi } from 'vitest';
 
-import { laneOf, LOCK, wayOver } from '../../src/actors/vehicles/crossings';
+import { laneOf, LOCK, overlap, wayOver } from '../../src/actors/vehicles/crossings';
 import { NET, onRoad } from '../../src/actors/vehicles/road-network';
 import { type Driver, Traffic } from '../../src/actors/vehicles/traffic';
 import { VehicleRegistry } from '../../src/actors/vehicles/vehicle-registry';
@@ -202,5 +202,42 @@ it.each([
   expect(middle).toBeLessThan(most);
   expect(middle).toBeGreaterThan(3);
   expect(1 / sharpest).toBeGreaterThan(d.car.wheelbase / Math.tan(LOCK));
+  world.free();
+});
+
+const place = (d: Driver) => ({ x: d.x, y: d.car.position.y, z: d.z, heading: d.heading });
+
+it('lets one after the other over a junction, and the tram first', () => {
+  const world = new World({ x: 0, y: 0, z: 0 });
+  const registry = new VehicleRegistry(world, new MeshBasicNodeMaterial(), true);
+  const traffic = new Traffic(registry, new PerspectiveCamera(), 0);
+  const [tram] = traffic.drivers;
+  traffic.drivers.length = 1;
+  Object.assign(tram, { s: 208, v: 7.5 });
+  const cars = [
+    drive(traffic, registry, 'taxi', street('WAT', 'QRW', 'DVR'), 50),
+    drive(traffic, registry, 'bus', street('WAT', 'CRW', 'DVR'), 50),
+    drive(traffic, registry, 'taxi', street('DVR', 'HIL', 'WAT'), 60),
+  ];
+  // up in the air, or they would brake for whoever is there
+  const focus = cars[0].car.position.clone().setY(60);
+  let [touching, first] = [0, ''];
+  const over = new Set<Driver>();
+  for (let i = 0; i < 60 * 40; i++) {
+    traffic.update(1 / 60, focus, null, 0);
+    world.step();
+    registry.sync(1 / 60, focus);
+    for (const a of [tram, ...cars])
+      for (const b of cars)
+        if (a !== b && overlap(place(a), a.car.model.half, place(b), b.car.model.half)) touching += 1;
+    for (const d of [tram, ...cars])
+      if (d.claimed && !over.has(d)) {
+        first ||= d.car.kind;
+        over.add(d);
+      }
+  }
+  expect(touching).toBe(0);
+  expect(first).toBe('tram');
+  expect(over.size).toBe(4);
   world.free();
 });
