@@ -75,7 +75,7 @@ test('language can be switched mid-game and is remembered', async ({ page, play 
   await page.getByRole('tab', { name: '設定' }).click();
   await page.getByRole('radio', { name: 'English' }).click();
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
-  await expect(page.getByText("Ride Auntie Lin's scooter")).toBeVisible();
+  await expect(page.getByText("Ride Auntie Lin's delivery scooter")).toBeVisible();
   await play.open();
   await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
 });
