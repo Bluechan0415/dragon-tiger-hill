@@ -184,3 +184,16 @@ test('an officer cannot see you, or your money, through a van', async ({ page, p
   });
   expect(got).toEqual({ behind: [false, false], open: [true, true] });
 });
+
+test('the camera in a conversation stays this side of a van', async ({ page, play }) => {
+  await ready(play);
+  const gap = await page.evaluate(() => {
+    const { game } = window;
+    const { player, vehicleRegistry, rig, camera } = game;
+    const face = player.position.clone().setY(player.position.y + 1.36);
+    const van = vehicleRegistry.spawn('van', face.x - 3, player.position.y, face.z, 0, true);
+    rig.film(face.clone().setX(face.x - 6), face, 36);
+    return camera.position.x - van.position.x;
+  });
+  expect(gap).toBeGreaterThan(0.9);
+});
