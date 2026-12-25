@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { GUNS, take, UNARMED } from '../../src/logic/arms';
-import { expected, HEAL, offers, purse, takings } from '../../src/logic/economy';
+import { expected, HEAL, offers, purse, spoils, takings } from '../../src/logic/economy';
 import { CRIMES, signalFor } from '../../src/logic/heat';
 
 const arms = take(UNARMED, 'pistol', 12);
@@ -82,5 +82,21 @@ describe('robberies', () => {
 describe('a pedestrian', () => {
   it('has $5 to $30 on them, in fives', () => {
     expect([purse(0), purse(0.5), purse(0.999)]).toEqual([5, 20, 30]);
+  });
+});
+
+describe('a fallen boss', () => {
+  it('leaves money, a quarter more or less, and arms, AP Wat more than Sung', () => {
+    expect([0, 0.5, 1].map((c) => spoils('sung', false, c).cash)).toEqual([560, 750, 940]);
+    expect([0, 0.5, 1].map((c) => spoils('wat', false, c).cash)).toEqual([1130, 1500, 1880]);
+    expect(spoils('sung', false, 0).arms).toEqual([['grenade', 2]]);
+    expect(spoils('wat', false, 0).arms).toEqual([
+      ['sniper', 10],
+      ['grenade', 2],
+    ]);
+  });
+  it('leaves $300 more for a sniper rifle you already have', () => {
+    expect(spoils('wat', true, 0.5).cash).toBe(1800);
+    expect(spoils('sung', true, 0.5).cash).toBe(750);
   });
 });

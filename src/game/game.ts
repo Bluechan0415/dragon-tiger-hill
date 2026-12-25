@@ -1,6 +1,15 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 /** Wires every system together and runs the frame loop. */
-import { InstancedMesh, Matrix4, Mesh, PerspectiveCamera, Quaternion, Scene, Vector3 } from 'three/webgpu';
+import {
+  CylinderGeometry,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  PerspectiveCamera,
+  Quaternion,
+  Scene,
+  Vector3,
+} from 'three/webgpu';
 
 import { createFirearms } from '../actors/people/firearm-factory';
 import { PedestrianBatch } from '../actors/people/pedestrian-batch';
@@ -19,7 +28,7 @@ import { blank, gunName, m, money, nameOf } from '../i18n';
 import { dry, type Gun, GUNS, KICK, ORDER, rounds, steady, UNARMED } from '../logic/arms';
 import { asking } from '../logic/bribe';
 import { DEADLY, meet } from '../logic/collision';
-import { purse } from '../logic/economy';
+import { type Boss, LEADERS, purse, spoils } from '../logic/economy';
 import { clearance } from '../logic/footprint';
 import { arrest, cool, type Crime, eased, forceFor, GRAB, heatLevel, offend, stormFor } from '../logic/heat';
 import { clamp, damp } from '../logic/math';
@@ -58,7 +67,14 @@ import { NavigationFacade, type Spot } from '../systems/navigation/navigation-fa
 import { AudioFacade, STATIONS } from '../systems/presentation/audio-facade';
 import { CameraRig } from '../systems/presentation/camera';
 import { ContactShadowPool } from '../systems/presentation/contact-shadow-pool';
-import { Effects, GROW_LAMP, PLAIN, tigerColumn, tigerGeometry } from '../systems/presentation/effects';
+import {
+  Effects,
+  GROW_LAMP,
+  holdallGeometry,
+  PLAIN,
+  tigerColumn,
+  tigerGeometry,
+} from '../systems/presentation/effects';
 import { Gore } from '../systems/presentation/gore';
 import { ROOFS } from '../world/atmosphere/lightmap';
 import { SPOTS } from '../world/buildings/campus';
@@ -76,6 +92,9 @@ import { Wat } from './wat';
 
 const FIXED = 1 / 60;
 const UP = new Vector3(0, 1, 0);
+/** Seconds a boss's bundle stays, and then for as long as you are within so many metres. */
+const STAY = 300;
+const BESIDE = 60;
 /** A vehicle going faster than this, in m/s, cannot be got into. */
 const SLOW = 3;
 /** How far a spot is from the bodywork of a vehicle, in metres, or how far inside as a negative number. */
@@ -117,6 +136,8 @@ export class Game {
   private lift = 0;
   private fadeAt = 0;
   private afterFade: (() => void) | null = null;
+  /** What each boss leaves beside him when he falls, and how long it has lain there. */
+  readonly bundles = new Map<Boss, { mesh: Mesh; age: number }>();
   private readonly tigers: { mesh: Mesh; index: number }[] = [];
   private gpsTimer = 0;
   private tock = 0;
@@ -222,6 +243,15 @@ export class Game {
       shootFences(from, to, this.clatter);
     };
     gunmen.onShot = answer;
+    gunmen.onFall = (who, { person: { root }, heading }) => {
+      const { x, y, z } = root.position;
+      const chest = new Vector3(x, y + 1, z);
+      // on whichever side of him has room
+      const side = [2, -2]
+        .map((d) => navigation.stand({ x: x + Math.cos(heading) * d, y, z: z - Math.sin(heading) * d }))
+        .find((s) => s && ballistics.open(chest, new Vector3(s.x, s.y + 1, s.z)));
+      this.leave(who, side ?? { x, y, z });
+    };
     police.onShot = answer;
     this.crowd.stages = Object.values(TARGETS);
     police.round = (at, beat) => this.crowd.round(at, beat);
@@ -409,6 +439,16 @@ export class Game {
       mesh.position.set(...p);
       this.scene.add(mesh);
       this.tigers.push({ mesh, index });
+    }
+    const holdall = holdallGeometry();
+    for (const who of LEADERS) {
+      const mesh = new Mesh(holdall, body);
+      mesh.castShadow = true;
+      const column = new CylinderGeometry(0.2, 0.4, 4.5, 12, 1, true).translate(0, 2.25, 0);
+      mesh.add(new Mesh(column, this.effects.beacon.material));
+      mesh.visible = false;
+      this.scene.add(mesh);
+      this.bundles.set(who, { mesh, age: 0 });
     }
     // the regulars: people with somewhere to be in the story
     const cafe = TARGETS['cafe'];
@@ -742,6 +782,7 @@ export class Game {
     this.footsteps(dt);
     this.unwedge(dt, intent);
     this.loot(intent.pressed.fire);
+    this.unpack(dt);
     this.score();
     this.traffic.update(dt, player.position, v, U.storm.value);
     this.crowd.update(dt, player.position, this.vehicleRegistry.all, v, U.storm.value);
@@ -938,10 +979,9 @@ export class Game {
       g.looted = true;
       const had = this.combat.arms.loaded[g.gun] !== undefined;
       this.combat.give(g.gun, Math.round(GUNS[g.gun].magazine * 1.5));
-      if (g.boss) this.combat.give('grenade', 2);
       this.audio.cue('rack', 0.7);
       const { save, record } = useStore.getState();
-      record({ cash: save.cash + (g.boss ? 2000 : 80) });
+      record({ cash: save.cash + 80 });
       if (!had) notify(() => m.picked_up({ gun: gunName(g.gun) }), blank, 'good');
       else notify(() => m.picked_rounds({ count: Math.round(GUNS[g.gun].magazine * 1.5) }), blank, 'good');
       this.keepGuns();
@@ -956,6 +996,46 @@ export class Game {
     if (this.director.step?.kind !== 'clear') return;
     if (out && left) this.effects.hover(left.person.root.position, 0.9);
     else this.effects.mark(null, 0);
+  }
+  /** Puts what a boss had on him on the ground. */
+  leave(who: Boss, at: Spot) {
+    const bundle = this.bundles.get(who);
+    if (!bundle) return;
+    bundle.mesh.position.set(at.x, this.navigation.floor(at), at.z);
+    bundle.mesh.visible = true;
+    bundle.age = 0;
+  }
+  /** Walk over what a boss left to take it. */
+  private unpack(dt: number) {
+    const p = this.player.position;
+    for (const [who, bundle] of this.bundles) {
+      const { mesh } = bundle;
+      if (!mesh.visible) continue;
+      bundle.age += dt;
+      const away = mesh.position.distanceTo(p);
+      if (bundle.age > STAY && away > BESIDE && !this.gunmen.watched(mesh.position)) mesh.visible = false;
+      // left for a moment to be seen, however close you stood
+      if (away > 1.3 || bundle.age < 1 || this.player.vehicle) continue;
+      mesh.visible = false;
+      const had = this.combat.arms.loaded.sniper !== undefined;
+      const { cash, arms } = spoils(who, had, Math.random());
+      for (const [gun, count] of arms) this.combat.give(gun, count);
+      this.keepGuns();
+      this.audio.cue('rack', 0.7);
+      const { save, record } = useStore.getState();
+      record({ cash: save.cash + cash });
+      const named = ([gun, count]: (typeof arms)[number]) =>
+        gun === 'grenade'
+          ? `${gunName(gun)} ×${count}`
+          : had
+            ? m.picked_rounds({ count })
+            : m.picked_up({ gun: gunName(gun) });
+      notify(
+        () => m.picked_cash({ sum: money(cash) }),
+        () => arms.map(named).join(' + '),
+        'good',
+      );
+    }
   }
   /** Where a boss's name goes on screen, from -1 to 1, and how clearly it shows: not at all behind a wall or far away. */
   nameplate({ person: { root }, low }: Gunman) {

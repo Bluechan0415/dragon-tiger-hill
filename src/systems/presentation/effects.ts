@@ -111,6 +111,19 @@ export function tigerGeometry() {
   return k.geo('body', 0, 0).build();
 }
 
+/** A packed holdall, for what a boss leaves behind. */
+export function holdallGeometry() {
+  const k = new GeometryBuilder(0);
+  const cloth: Style = { mat: 'body', c: hex('#8a5a24'), a: [0.7, 0, 0, 0] };
+  const strap: Style = { ...cloth, c: hex('#15120f') };
+  k.box(cloth, 0, 0, 0, 0.76, 0.32, 0.36);
+  k.box(cloth, 0, 0.32, 0, 0.68, 0.05, 0.24);
+  for (const s of [-0.2, 0.2]) k.box(strap, s, 0, 0, 0.05, 0.385, 0.375);
+  k.box(strap, 0, 0.45, 0, 0.35, 0.03, 0.05);
+  for (const s of [-0.16, 0.16]) k.box(strap, s, 0.36, 0, 0.03, 0.1, 0.05);
+  return k.geo('body', 0, 0).build();
+}
+
 const PUFFS = 64;
 const TRACERS = 28;
 interface Puff {

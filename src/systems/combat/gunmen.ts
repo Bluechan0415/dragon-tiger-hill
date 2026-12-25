@@ -48,6 +48,8 @@ const BEAT = 100;
 export class Gunmen {
   readonly list: Gunman[] = [];
   onShot: (s: Shot) => void = () => undefined;
+  /** A boss has gone down. */
+  onFall: (who: Boss, g: Gunman) => void = () => undefined;
   /** Whether the player would see someone there vanish. */
   watched: (at: Vector3) => boolean = () => false;
   private readonly r = rng(66);
@@ -114,6 +116,7 @@ export class Gunmen {
     g.person.aim = 0;
     g.person.play(this.r.chance(0.5) ? 'fallA' : 'fallB', 1, 0.08);
     this.navigation.leave(g.agent);
+    if (g.boss) this.onFall(g.boss, g);
     return true;
   }
   /** Whoever a kick would hit: the closest in reach. */
