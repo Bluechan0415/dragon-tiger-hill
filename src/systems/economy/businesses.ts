@@ -241,7 +241,7 @@ export class Businesses {
     notify(m.robbed_title, () => m.robbed_body({ sum: money(taken) }), 'bad');
   }
 
-  /** Stick or W and S, or the D-pad, choose; E or Space buys; Q or R closes. */
+  /** Stick or W and S, or the D-pad, choose; E or Space buys; Q, R or Esc closes. */
   private steer(intent: Intent) {
     const { pressed } = intent;
     const lean = Math.abs(intent.y) > 0.5 ? Math.sign(intent.y) : 0;
@@ -251,7 +251,7 @@ export class Businesses {
     const at = ((state.get(Counter)?.at ?? 0) + step + count) % count;
     state.set(Counter, { at });
     if (pressed.enter || pressed.jump) this.buy(at);
-    if (pressed.kick || pressed.radio) this.close();
+    if (pressed.kick || pressed.radio || pressed.map) this.close();
     // nothing else gets through while the menu is up
     Object.assign(intent, { x: 0, y: 0, lookX: 0, lookY: 0, gas: 0 });
     for (const key of BUTTONS) if (key !== 'map') intent.held[key] = intent.pressed[key] = false;

@@ -38,12 +38,14 @@ function Veil() {
 function Playing({ starting }: { readonly starting: Promise<Game> }) {
   const game = use(starting);
   const locale = useStore((s) => s.settings.locale);
-  const Screen = SCREENS[useSelector(flow, (s) => s.value)];
+  const phase = useSelector(flow, (s) => s.value);
+  const Screen = SCREENS[phase];
   return (
     <GameContext value={game}>
       <Veil />
       <Screen key={locale} />
-      <CounterMenu key={`counter-${locale}`} />
+      {/* a counter's menu waits behind the pause page, which switching to another app opens */}
+      {phase === 'playing' && <CounterMenu key={`counter-${locale}`} />}
     </GameContext>
   );
 }

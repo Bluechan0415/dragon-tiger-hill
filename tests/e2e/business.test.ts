@@ -76,6 +76,22 @@ test('the clinic heals for money', async ({ page, play }) => {
   expect(await purse(page)).toMatchObject({ cash: 700, health: 100 });
 });
 
+test("Esc closes a counter's menu, and a paused game shows none", async ({ page, play }) => {
+  await ready(play);
+  await play.visit('clinic');
+  await play.press('enter');
+  const menu = page.getByRole('region', { name: /Ping On/u });
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Escape');
+  expect(await play.run(0.1)).toMatchObject({ phase: 'playing' });
+  await expect(menu).toBeHidden();
+  await play.press('enter');
+  await page.evaluate(() => {
+    window.flow.send({ type: 'PAUSE' });
+  });
+  await expect(menu).toBeHidden();
+});
+
 test('each counter lists its own goods, and greys out what you can no longer pay for', async ({ page, play }) => {
   await ready(play);
   await play.visit('clinic');

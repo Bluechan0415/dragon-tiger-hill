@@ -748,7 +748,8 @@ export class Game {
   private play(dt: number, intent: Intent) {
     const { player, rig, director } = this;
     const { settings } = useStore.getState();
-    if (intent.pressed.map) {
+    // a counter's menu takes Esc for itself, to close
+    if (intent.pressed.map && !state.get(Counter)?.id) {
       flow.send({ type: 'PAUSE' });
       return;
     }
