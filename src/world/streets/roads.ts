@@ -334,6 +334,8 @@ function hillside(k: GeometryBuilder, r: Road, s: number) {
         (A + B) / 2 + 0.6,
       ]);
       both(coping, lift(w1, B), lift(w0, A), lift(q0, A), lift(q1, B), [0, 0, STEP, 0.5]);
+      // a low wall can be stepped onto
+      triQuad(lift(w1, B), lift(w0, A), lift(q0, A), lift(q1, B));
       both(rubble, lift(q1, B), lift(q0, A), lift(q0, A - 2.4), lift(q1, B - 2.4), [r.s[i + 1], 2.4, r.s[i], 0]);
       triQuad(lift(w0, -0.6), lift(w1, -0.6), lift(w1, B), lift(w0, A));
       triQuad(lift(q0, A - 2.4), lift(q1, B - 2.4), lift(q1, B), lift(q0, A));

@@ -94,12 +94,12 @@ function mark(k: GeometryBuilder, st: Style, x: number, z: number, y: number, w:
 /** In local crossing coordinates: a strip of warning tiles and ribs pointing across the street. */
 export function tactile(k: GeometryBuilder, x: number) {
   mark(k, yellow, x, 0, KERB + 0.02, 0.68, 2.64);
-  for (let i = -4; i <= 4; i++) mark(k, cream, x, i * 0.29, KERB + 0.036, 0.54, 0.059);
+  for (let i = -4; i <= 4; i++) mark(k, cream, x, i * 0.29, KERB + 0.028, 0.54, 0.059);
 }
 
 function grate(k: GeometryBuilder) {
   mark(k, IRON, 0, 0, 0.02, 0.7, 0.43);
-  for (let i = -3; i <= 3; i++) mark(k, silver, i * 0.09, 0, 0.036, 0.036, 0.37);
+  for (let i = -3; i <= 3; i++) mark(k, silver, i * 0.09, 0, 0.028, 0.036, 0.37);
 }
 
 /** Whether nothing solid stands within `reach` metres of a spot, up to the height of a shelter. */

@@ -3,7 +3,7 @@ import { CatmullRomCurve3, CylinderGeometry, Matrix4, Vector3 } from 'three/webg
 
 import { hex, type GeometryBuilder, type Style, type V3 } from '../../core/geometry/geometry-builder';
 import { clamp } from '../../core/rng';
-import { railing, roundPost, solid } from '../colliders';
+import { railing, roundPost, solid, triQuad } from '../colliders';
 import { KERB, road, roadsNear, type Road } from '../layout';
 import { beside, inDepotMouth } from './beside';
 
@@ -65,7 +65,7 @@ function siding(k: GeometryBuilder, points: number[][]) {
     if (!b) break;
     for (const s of [-1, 1]) {
       const d = s * 0.53;
-      k.quad(steel, a(d - 0.055, 0.051), a(d + 0.055, 0.051), b(d + 0.055, 0.051), b(d - 0.055, 0.051));
+      k.quad(steel, a(d - 0.055, 0.025), a(d + 0.055, 0.025), b(d + 0.055, 0.025), b(d - 0.055, 0.025));
     }
     wire(k, a(0, WIRE), b(0, WIRE));
   }
@@ -103,7 +103,9 @@ function depot(k: GeometryBuilder) {
     }
   // a short ramp from the road up to the yard
   k.quad(concrete, [-343, 4.435, -255], [-318, 4.435, -255], [-318, 4.595, -258], [-343, 4.595, -258]);
+  triQuad([-343, 4.435, -255], [-318, 4.435, -255], [-318, 4.595, -258], [-343, 4.595, -258]);
   k.box(concrete, -330.5, 4.4, -258.5, 25, 0.195, 1);
+  solid(k, -330.5, 4.4, -258.5, 25, 0.195, 1);
   siding(k, [
     [-302, -251.5],
     [-318, -253],
@@ -153,10 +155,12 @@ function flight(k: GeometryBuilder, r: Road, i: number, below: boolean, above: b
 }
 /** Where the outer handrail and the posts of the roof stand. */
 const RAIL = 3.61;
-/** Stairs on the west side and the escalator on the east side. The street below them is what people really walk on. */
+/** Stairs on the west side and the escalator on the east side. People walk a ramp through the middle of the treads. */
 function treads(k: GeometryBuilder, at: Slope, rise: number, run: number) {
   const count = Math.ceil(rise / 0.17);
   const depth = run / count;
+  const up = 0.035 + rise / (2 * count);
+  triQuad(at(0, -4.4, up), at(1, -4.4, up), at(1, 3.58, up), at(0, 3.58, up));
   for (let j = 0; j < count; j++) {
     const [x, y, z] = at((j + 0.5) / count, 0, 0.035 + rise / (2 * count));
     k.box(concrete, x - 1.65, y - 0.32, z, 5.5, 0.32, depth, 'b');
