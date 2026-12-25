@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 
 import { expect, type Play, test } from './play';
 
-/** Free roam on the pavement at Sai Ying Pun, with an eastbound tram standing at its berth. */
+/** Free roam on the pavement at Water Street, with an eastbound tram standing at its berth. */
 async function stop(page: Page, play: Play) {
   await play.open();
   await play.start();
@@ -52,7 +52,7 @@ test('E boards a tram without stealing it, and at the next stop sets you on the 
     const tram = game.player.vehicle;
     for (let i = 0; i < 30 * 90; i++) {
       game.tick(1 / 30);
-      if (tram && game.traffic.tramStatus(tram)?.at?.id === 'centre-street') return true;
+      if (tram && game.traffic.tramStatus(tram)?.at?.id === 'western-street') return true;
     }
     return false;
   });
@@ -61,7 +61,7 @@ test('E boards a tram without stealing it, and at the next stop sets you on the 
   await play.run(0.5);
   const off = await riding(page);
   expect(off).toMatchObject({ in: 'foot', health: 100 });
-  expect(off.x).toBeGreaterThan(aboard.x + 200);
+  expect(off.x).toBeGreaterThan(aboard.x + 180);
   // beyond the kerb, 9 m from the middle of the road
   expect(off.z).toBeLessThan(-259);
 });

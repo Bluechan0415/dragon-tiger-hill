@@ -27,18 +27,18 @@ beforeAll(async () => {
 
 it('finds the next stop strictly ahead in each direction', () => {
   expect(nextTramStop(0, 1)?.id).toBe('kennedy-town');
-  expect(nextTramStop(17, 1)?.id).toBe('shek-tong-tsui');
+  expect(nextTramStop(17, 1)?.id).toBe('whitty-street-depot');
   expect(nextTramStop(16.64, 1)?.id).toBe('kennedy-town');
-  expect(nextTramStop(16.7, 1)?.id).toBe('shek-tong-tsui');
+  expect(nextTramStop(16.7, 1)?.id).toBe('whitty-street-depot');
   expect(nextTramStop(459, 1)).toBeNull();
-  expect(nextTramStop(458.6, 1)?.id).toBe('sheung-wan');
+  expect(nextTramStop(458.6, 1)?.id).toBe('western-market');
 
-  expect(nextTramStop(100, -1)?.id).toBe('shek-tong-tsui');
+  expect(nextTramStop(100, -1)?.id).toBe('whitty-street-depot');
   expect(nextTramStop(79, -1)?.id).toBe('kennedy-town');
-  expect(nextTramStop(79.36, -1)?.id).toBe('shek-tong-tsui');
+  expect(nextTramStop(79.36, -1)?.id).toBe('whitty-street-depot');
   expect(nextTramStop(79.3, -1)?.id).toBe('kennedy-town');
   expect(nextTramStop(17, -1)).toBeNull();
-  expect(tramStopAt(253, 0.35)?.id).toBe('sai-ying-pun');
+  expect(tramStopAt(253, 0.35)?.id).toBe('water-street');
   expect(tramStopAt(253.4, 0.35)).toBeNull();
 });
 
@@ -69,10 +69,10 @@ it('brakes at a berth, holds its doors for someone there, but not for ever', () 
   const traffic = new Traffic(registry, camera, 0);
   const tram = traffic.drivers.find((d) => d.tram && d.dir === -1 && d.s === 170);
   if (!tram) throw new Error('Missing westbound tram');
-  const stop = TRAM_STOPS.find((s) => s.id === 'sai-ying-pun');
-  if (!stop) throw new Error('Missing Sai Ying Pun stop');
+  const stop = TRAM_STOPS.find((s) => s.id === 'water-street');
+  if (!stop) throw new Error('Missing Water Street stop');
 
-  // Bring this tram up to its approach to Sai Ying Pun, travelling west at its full line speed.
+  // Bring this tram up to its approach to Water Street, travelling west at its full line speed.
   tram.s = 270;
   tram.v = tram.want = 7.5;
   tram.dwell = null;
@@ -100,7 +100,7 @@ it('brakes at a berth, holds its doors for someone there, but not for ever', () 
 
   expect(traffic.tramStatus(tram.car)).toMatchObject({
     at: null,
-    next: { id: 'sai-ying-pun' },
+    next: { id: 'water-street' },
     terminus: false,
     destination: { id: 'kennedy-town' },
   });
@@ -116,7 +116,7 @@ it('brakes at a berth, holds its doors for someone there, but not for ever', () 
   expect(tram.s).toBe(stop.s);
   expect(tram.v).toBe(0);
   expect(tram.car.speed).toBe(0);
-  expect(dwell()?.stop.id).toBe('sai-ying-pun');
+  expect(dwell()?.stop.id).toBe('water-street');
   expect(dwell()?.left).toBe(TRAM_DWELL);
   expect(speeds.every((v) => v >= 0 && v <= tram.want)).toBe(true);
   const slowing = speeds.findIndex((v) => v < tram.want - 0.1);
@@ -127,8 +127,8 @@ it('brakes at a berth, holds its doors for someone there, but not for ever', () 
   expect(tram.bell).toBeGreaterThan(0);
   expect(tram.bell).toBeLessThanOrEqual(24);
   expect(traffic.tramStatus(tram.car)).toMatchObject({
-    at: { id: 'sai-ying-pun' },
-    next: { id: 'shek-tong-tsui' },
+    at: { id: 'water-street' },
+    next: { id: 'whitty-street-depot' },
     terminus: false,
     destination: { id: 'kennedy-town' },
   });
@@ -137,13 +137,13 @@ it('brakes at a berth, holds its doors for someone there, but not for ever', () 
   const platform = tramPlatform(stop, tram.dir);
   focus.set(platform.x, platform.y, platform.z);
   for (let i = 0; i < (TRAM_DWELL + TRAM_HOLD - 1) * 60; i++) tick();
-  expect(dwell()?.stop.id).toBe('sai-ying-pun');
+  expect(dwell()?.stop.id).toBe('water-street');
   expect(tram.s).toBe(stop.s);
   expect(tram.v).toBe(0);
   const boarding = traffic.boardable(focus);
   expect(boarding?.car).toBe(tram.car);
-  expect(boarding?.stop.id).toBe('sai-ying-pun');
-  expect(boarding?.next?.id).toBe('shek-tong-tsui');
+  expect(boarding?.stop.id).toBe('water-street');
+  expect(boarding?.next?.id).toBe('whitty-street-depot');
   expect(traffic.boardable(at(stop.s - 4))?.car).not.toBe(tram.car);
 
   // Somebody who just stands there cannot keep the line waiting, and once they are aboard it goes at once.
@@ -193,7 +193,7 @@ it('reports a tram resting at the end of the line as a terminus', () => {
     at: null,
     next: null,
     terminus: true,
-    destination: { id: 'sheung-wan' },
+    destination: { id: 'western-market' },
   });
   world.free();
 });
@@ -229,7 +229,7 @@ it('lets a person board a stopped tram away from a berth and restores a saved tr
     stop: { id: withoutStop?.id },
     next: { id: withoutStop?.id },
   });
-  expect(traffic.tramStatus(tram.car)).toMatchObject({ at: null, next: { id: 'sai-ying-pun' }, terminus: false });
+  expect(traffic.tramStatus(tram.car)).toMatchObject({ at: null, next: { id: 'water-street' }, terminus: false });
   tram.car.speed = 1.2;
   expect(traffic.boardable(beside)).toBeNull();
   tram.car.speed = 0;
@@ -267,7 +267,7 @@ it('restores a tram saved at a berth with its dwell and stop status intact', () 
   const camera = new PerspectiveCamera();
   camera.position.set(0, 80, 0);
   const traffic = new Traffic(registry, camera, 0);
-  const stop = TRAM_STOPS.find((s) => s.id === 'centre-street');
+  const stop = TRAM_STOPS.find((s) => s.id === 'western-street');
   if (!stop) throw new Error('Missing Centre Street stop');
   const saved = onRoad('DVR', stop.s, -1.5);
   const restored = traffic.restoreTram(saved, Math.PI / 2);
@@ -278,12 +278,12 @@ it('restores a tram saved at a berth with its dwell and stop status intact', () 
   expect(driver.dir).toBe(1);
   expect(driver.lane).toBe(-1.5);
   expect(driver.v).toBe(0);
-  expect(driver.dwell).toMatchObject({ stop: { id: 'centre-street' }, left: TRAM_DWELL });
+  expect(driver.dwell).toMatchObject({ stop: { id: 'western-street' }, left: TRAM_DWELL });
   expect(traffic.tramStatus(restored)).toMatchObject({
-    at: { id: 'centre-street' },
-    next: { id: 'sheung-wan' },
+    at: { id: 'western-street' },
+    next: { id: 'western-market' },
     terminus: false,
-    destination: { id: 'sheung-wan' },
+    destination: { id: 'western-market' },
   });
   const p = onRoad('DVR', stop.s, -1.5);
   expect(driver.x).toBeCloseTo(p.x, 5);
