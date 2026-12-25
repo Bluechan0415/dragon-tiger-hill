@@ -1,4 +1,4 @@
-/** Who sits in the cars: the player, with every limb inside. */
+/** Who sits in the cars: the player with every limb inside, and somebody at the wheel of whatever else drives past. */
 import { BufferAttribute, BufferGeometry, DoubleSide, Ray, Vector3 } from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 
@@ -58,3 +58,45 @@ for (const kind of ['taxi', 'sedan', 'coupe', 'patrol', 'van', 'minibus', 'bus']
     expect(body.length).toBeGreaterThan(3000);
     expect(out).toEqual([]);
   });
+
+test('cars that drive have a driver, and parked or stolen ones do not', async ({ play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  const seen = await play.page.evaluate(() => {
+    const { game } = window;
+    const { mesh } = game.pedestrians;
+    game.player.teleport(60, 12.6, -190, 0);
+    const [busy, empty, police] = (['taxi', 'sedan', 'patrol'] as const).map((kind, i) =>
+      game.vehicleRegistry.spawn(kind, 50 + i * 9, 12.6, -186, 1.57, true),
+    );
+    busy.occupied = true;
+    police.occupied = true;
+    /** The shape of whoever is drawn in the seat of a car, or null. */
+    const driver = (car: typeof busy) => {
+      const at = car.mesh.matrixWorld.clone();
+      const root = car.mesh.clone(false);
+      car.carry(root);
+      for (let i = 0; i < mesh.instanceCount; i++)
+        if (
+          mesh.getVisibleAt(i) &&
+          root.position.distanceTo(root.up.clone().setFromMatrixPosition(mesh.getMatrixAt(i, at))) < 0.05
+        )
+          return mesh.getGeometryIdAt(i);
+      return null;
+    };
+    const look = () => {
+      for (let i = 0; i < 20; i++) game.tick(1 / 30);
+      game.rig.snap(game.player.position, 0);
+      game.tick(1 / 30);
+      return [busy, empty, police].map(driver);
+    };
+    const before = look();
+    const later = look();
+    game.player.board(busy);
+    return { before, later, stolen: look() };
+  });
+  expect(seen.before).toEqual([expect.any(Number), null, expect.any(Number)]);
+  expect(seen.later, 'the same person stays at the wheel').toEqual(seen.before);
+  expect(seen.stolen[0]).toBeNull();
+});

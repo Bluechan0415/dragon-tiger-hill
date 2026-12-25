@@ -1,5 +1,5 @@
 /**
- * Everyone who only walks by, in one draw for the picture and one for the shadows. Each person is still posed by their
+ * Everyone who only walks or drives by, in one draw for the picture and one for the shadows. Each person is still posed by their
  * own `Person`, so they move exactly like the player does; their bones share one texture instead of having one each.
  */
 import {
@@ -31,7 +31,7 @@ import {
 
 import { MOVING } from '../../core/geometry/geometry-builder';
 import { fading } from '../../core/rendering/detail';
-import { type CharacterFlyweight, CROWD, type Person, PERSON_REACH } from './person';
+import { type CharacterFlyweight, CROWD, OFFICERS, type Person, PERSON_REACH } from './person';
 import { BONES } from './skeleton';
 
 /** Texels in a row, four for each bone. Every person has a row. */
@@ -75,7 +75,7 @@ export class PedestrianBatch {
     const material = Object.assign(clothe(varying(attribute('layer', 'float')).add(0.5)), {
       positionNode: posed(this.bones),
     });
-    const looks = CROWD.flatMap((name) => cast.get(name) ?? []);
+    const looks = [...CROWD, ...OFFICERS].flatMap((name) => cast.get(name) ?? []);
     const bodies = looks.flatMap(({ geometry, far, layer }) => [geometry, far].map((body) => ({ body, layer })));
     const total = (count: (g: BufferGeometry) => number) => bodies.reduce((sum, { body }) => sum + count(body), 0);
     this.mesh = new BatchedMesh(

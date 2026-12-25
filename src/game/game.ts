@@ -15,6 +15,7 @@ import { createFirearms } from '../actors/people/firearm-factory';
 import { PedestrianBatch } from '../actors/people/pedestrian-batch';
 import { loadCharacterFlyweights, type CharacterFlyweight, Person, PERSON_REACH } from '../actors/people/person';
 import { Player } from '../actors/people/player';
+import { Drivers } from '../actors/vehicles/drivers';
 import { directions } from '../actors/vehicles/road-network';
 import { Traffic } from '../actors/vehicles/traffic';
 import type { Controls, Vehicle } from '../actors/vehicles/vehicle';
@@ -173,7 +174,8 @@ export class Game {
     readonly input: InputAdapter,
     readonly physics: Awaited<ReturnType<typeof createPhysics>>,
     readonly cast: Map<string, CharacterFlyweight>,
-    private readonly pedestrians: PedestrianBatch,
+    readonly pedestrians: PedestrianBatch,
+    private readonly drivers: Drivers,
     private readonly contactShadowPool: ContactShadowPool,
     ballistics: Ballistics,
     guns: ReturnType<typeof createFirearms>,
@@ -330,7 +332,8 @@ export class Game {
     const effects = new Effects();
     scene.add(vehicleRegistry.group, player.group, effects.group);
     const contactShadowPool = new ContactShadowPool(w.mats['contactShadow']);
-    const pedestrians = new PedestrianBatch(cast, clothe, q.people);
+    const pedestrians = new PedestrianBatch(cast, clothe, q.people + q.cars);
+    const drivers = new Drivers(cast);
     scene.add(contactShadowPool.mesh, pedestrians.mesh);
     const camera = new PerspectiveCamera(60, 1, 0.3, 5200);
     const ballistics = new Ballistics(physics, vehicleRegistry);
@@ -363,6 +366,7 @@ export class Game {
       physics,
       cast,
       pedestrians,
+      drivers,
       contactShadowPool,
       ballistics,
       guns,
@@ -1511,6 +1515,7 @@ export class Game {
     crowd.scoped = this.combat.scoped;
     pedestrians.mesh.userData['reach'] = this.combat.scoped ? undefined : PERSON_REACH;
     for (const w of crowd.walks) pedestrians.add(w.person);
+    this.drivers.show(vehicleRegistry.all, player.vehicle, eye, U.reach.value, pedestrians);
     pedestrians.commit();
     if (!player.vehicle) {
       player.person.root.updateWorldMatrix(true, true);

@@ -4,7 +4,7 @@ import type { CrowdAgent } from 'recast-navigation';
 import { BoxGeometry, type Material, Matrix4, Mesh, type Scene, Vector3 } from 'three/webgpu';
 
 import type { Firearm } from '../../actors/people/firearm-factory';
-import { type CharacterFlyweight, Person } from '../../actors/people/person';
+import { type CharacterFlyweight, OFFICERS, Person } from '../../actors/people/person';
 import type { Player } from '../../actors/people/player';
 import { directions, NET, onRoad } from '../../actors/vehicles/road-network';
 import type { Controls, Vehicle } from '../../actors/vehicles/vehicle';
@@ -185,7 +185,7 @@ export class Police {
     const d = this.r.range(24, 40);
     const near = { x: p.x + Math.sin(a) * d, y: p.y, z: p.z + Math.cos(a) * d };
     const at = this.navigation.stand(near);
-    const flyweight = this.flyweights.get(this.r.pick(['guard1', 'guard2']));
+    const flyweight = this.flyweights.get(this.r.pick(OFFICERS));
     if (!flyweight || !at || !this.navigation.reaches(at, p)) return;
     const agent = this.navigation.enter(at, 5.9, 0.36);
     if (!agent) return;
