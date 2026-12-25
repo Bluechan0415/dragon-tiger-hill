@@ -176,7 +176,7 @@ export function buildLitter(k: GeometryBuilder) {
         const walk = () => side * d.range(r.hw + 0.25, verge(r) - 0.15);
         for (let n = d.int(0, 2); n > 0; n--) {
           const size = d.range(0.06, 0.11);
-          flat(k, GUM, r, i + d(), walk(), size, size, d(), 0.008);
+          flat(k, GUM, r, i + d(), walk(), size, size, d(), 0.014);
         }
         if ((i + side) % gap === 0) {
           const s = i + d();
