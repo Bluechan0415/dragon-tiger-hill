@@ -25,7 +25,7 @@ Shop names and logos are trade marks of their owners, shown only to depict the r
 
 The two game centres come from [HKBCC's list of game centre licences](https://hkbcc.com/shop-finder/%E9%81%8A%E6%88%B2%E6%A9%9F%E4%B8%AD%E5%BF%83/%E4%B8%AD%E8%A5%BF%E5%8D%80/), which uses government data of 5 December 2026. Sands Street and Belcher's Street are not in the game, so both stand at the west end of Queen's Road West.
 
-The posters on them show Salt from maimai DX. Salt and maimai DX are © SEGA and are not covered by this project's AGPL licence. `references/research/shops/marks/salt.webp` is a render of a 3D fan page of unknown origin. `scripts/bake-marks.ts` turns it into `src/assets/shops/poster.webp`.
+The posters on them show Salt from maimai DX. Salt and maimai DX © SEGA. `scripts/bake-marks.ts` turns `references/research/shops/marks/salt.webp` into `src/assets/shops/poster.webp`.
 
 ## Assets
 
