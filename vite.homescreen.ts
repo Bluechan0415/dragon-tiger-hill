@@ -13,11 +13,11 @@ const manifest = {
   name: '龍虎山 Dragon Tiger Hill',
   short_name: '龍虎山',
   lang: 'zh-Hant-HK',
-  id: './',
   start_url: './',
   scope: './',
   display: 'fullscreen',
   orientation: 'landscape',
+  launch_handler: { client_mode: 'focus-existing' }, // opening it again must not reload a mission
   background_color: '#15120f',
   theme_color: '#15120f',
   icons: [icon(192), icon(512), { ...icon(512), purpose: 'maskable' }],
