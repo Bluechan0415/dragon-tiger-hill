@@ -126,35 +126,27 @@ it('stops driving a car that has been shot to pieces', () => {
 });
 
 /** A sedan on rails at the origin, and another, simulated, that has it in mind. Says whether the first left its rails. */
-function approach(x: number, z: number, heading: number, speed: number) {
-  const world = new World({ x: 0, y: 0, z: 0 });
-  const registry = new VehicleRegistry(world, new MeshBasicNodeMaterial(), true);
+function approach(registry: VehicleRegistry, x: number, z: number, heading: number, vx: number, vz: number) {
   const parked = registry.spawn('sedan', 0, 0, 0, 0, false);
   const car = registry.spawn('sedan', x, 0, z, heading, true);
-  car.body.setLinvel({ x: Math.sin(heading) * speed, y: 0, z: Math.cos(heading) * speed }, true);
+  car.body.setLinvel({ x: vx, y: 0, z: vz }, true);
   registry.sync(0, car.position);
   registry.step(1 / 60, 0, new Map([[car, { throttle: 0, steer: 0, handbrake: false }]]));
   const released = parked.simulated;
-  world.free();
+  registry.remove(parked);
+  registry.remove(car);
   return released;
 }
 
-it('leaves traffic on its rails while a car passes alongside without touching it', () => {
-  expect(approach(2.8, 0, 0, 15)).toBe(false);
-  expect(approach(2.8, 0, Math.PI, 15)).toBe(false);
-});
-
-it('turns traffic physical before a car reaches it, from behind or from the side', () => {
-  expect(approach(0, -4.6, 0, 15)).toBe(true);
-  expect(approach(-3.4, 0, Math.PI / 2, 8)).toBe(true);
-  // sliding sideways into it
+it('turns traffic physical just before a car reaches it, and not for one passing alongside', () => {
   const world = new World({ x: 0, y: 0, z: 0 });
   const registry = new VehicleRegistry(world, new MeshBasicNodeMaterial(), true);
-  const parked = registry.spawn('sedan', 0, 0, 0, 0, false);
-  const car = registry.spawn('sedan', -2.3, 0, 0, 0, true);
-  car.body.setLinvel({ x: 10, y: 0, z: 0 }, true);
-  registry.sync(0, car.position);
-  registry.step(1 / 60, 0, new Map([[car, { throttle: 0, steer: 0, handbrake: false }]]));
-  expect(parked.simulated).toBe(true);
+  // alongside, the same way and the other way
+  expect(approach(registry, 2.8, 0, 0, 0, 15)).toBe(false);
+  expect(approach(registry, 2.8, 0, Math.PI, 0, -15)).toBe(false);
+  // from behind, nose first into its side, and sliding sideways into it
+  expect(approach(registry, 0, -4.6, 0, 0, 15)).toBe(true);
+  expect(approach(registry, -3.4, 0, Math.PI / 2, 8, 0)).toBe(true);
+  expect(approach(registry, -2.3, 0, 0, 10, 0)).toBe(true);
   world.free();
 });
