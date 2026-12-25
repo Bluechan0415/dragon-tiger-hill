@@ -30,7 +30,7 @@ Use these before you write another one. All of them except `bun run references` 
 | Whether pedestrians jump, get lost or pace up and down                | `bun run crowd`                                                    |
 | What the real places look like, to compare the map with them          | `bun run references`, see `references/README.md`                   |
 
-To compare with an older version, build it in a `git worktree` and pass its page with `--page`. Results so far, and what was tried, are in [performance](docs/performance.md).
+To compare with an older version, build it in a `git worktree` and pass its page with `--page`. How to measure, the known limits and what was tried are in [performance](docs/performance.md).
 
 After changing streets, buildings or anything solid, rebuild the map that people walk on: `bun run build && bun run navigation && bun run build`. A browser test fails if you forget.
 
