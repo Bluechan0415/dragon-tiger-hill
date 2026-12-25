@@ -357,7 +357,9 @@ for (let t = 0; t < signs.owner.length; t++) {
   away.copy(lowest).addScaledVector(n, 0.05);
   away.y += 6;
   const street = reach(paving.bvh, away, DOWN, 8.2);
-  if (street) report('low', 'sign over a street', lowest, 6 - street.distance);
+  // nobody can walk into a sign flat against a solid wall, but it can still be buried
+  const flat = reach(physical, away.copy(lowest).addScaledVector(n, 0.05), n.negate(), 0.25);
+  if (street && (!flat || street.distance < 6)) report('low', 'sign over a street', lowest, 6 - street.distance);
 }
 /** The steepest ground a walker gets up, as in player.ts. */
 const CLIMB = Math.cos(0.95);
