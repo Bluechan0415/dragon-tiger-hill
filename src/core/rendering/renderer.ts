@@ -23,6 +23,7 @@ import {
   LinearSRGBColorSpace,
   Mesh,
   NoToneMapping,
+  type Object3D,
   PCFShadowMap,
   type PerspectiveCamera,
   RenderPipeline,
@@ -145,9 +146,13 @@ export class Graphics {
   /**
    * Draws everything once, wherever it is, while the loading screen is still up. Shaders are compiled and geometry is
    * uploaded then, instead of in the middle of a ride. A handful of pixels is enough, so it is quick on any machine.
+   *
+   * Shaders are slow to compile on some chips, so they are drawn one material at a time, with a `breathe` between.
+   * `redraw` asks for the kept shadow maps again, which would otherwise hold the casters of one slice only.
    */
-  async warm(scene: Scene, camera: PerspectiveCamera) {
+  async warm(scene: Scene, camera: PerspectiveCamera, redraw: () => void, breathe: () => Promise<void>) {
     const undo: (() => void)[] = [];
+    const slices = new Map<unknown, Object3D[]>();
     scene.traverse((o) => {
       const { visible, frustumCulled } = o;
       const count = o instanceof InstancedMesh ? o.count : 0;
@@ -158,13 +163,41 @@ export class Graphics {
         if (range === 0 && o instanceof Mesh) o.geometry.setDrawRange(0, 0);
       });
       Object.assign(o, { visible: true, frustumCulled: false });
+      if ('material' in o) {
+        const slice = slices.get(o.material);
+        if (slice) slice.push(o);
+        else slices.set(o.material, [o]);
+      }
       if (o instanceof InstancedMesh) o.count = Math.max(1, count);
       if (range === 0 && o instanceof Mesh) o.geometry.setDrawRange(0, 6);
     });
-    this.renderer.setSize(64, 36, false);
-    if (this.direct) await this.renderer.compileAsync(scene, camera);
-    this.render();
+    const draw = async () => {
+      // every time, as turning the phone between two slices sets the full size again
+      this.renderer.setSize(64, 36, false);
+      if (this.direct) await this.renderer.compileAsync(scene, camera);
+      redraw();
+      this.render();
+    };
+    // not `visible`, which would hide the children too. The shadow cameras go by layer as well.
+    const layers = [...slices.values()].flat().map((o) => [o, o.layers.mask] as const);
+    for (const [o] of layers) o.layers.mask = 0;
+    let since = performance.now();
+    // first with nothing in it, for the sky and the shaders that finish the picture
+    const each = async (slice: Object3D[]) => {
+      for (const [o, mask] of layers) o.layers.mask = slice.includes(o) ? mask : 0;
+      await draw();
+      // most are done in no time, and waiting a frame after each would add up
+      if (performance.now() - since < 50) return;
+      await breathe();
+      since = performance.now();
+    };
+    await [[], ...slices.values()].reduce((before, slice) => before.then(() => each(slice)), Promise.resolve());
+    // all of it at once, for whatever only shows up in company
+    for (const [o, mask] of layers) o.layers.mask = mask;
+    await draw();
     for (const back of undo) back();
+    redraw();
+    this.render();
     this.resize(camera);
   }
 

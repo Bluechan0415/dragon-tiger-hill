@@ -46,10 +46,27 @@ export interface World {
   scenery(): Mesh[];
 }
 const NO_CAST = new Set(['road', 'walk', 'decal', 'neon', 'glass', 'terrain', 'tile', 'paver', 'sign']);
-/** Lets the browser draw the loading bar. */
+/** Lets the browser paint the loading screen before the next long piece of work. */
 export const breathe = () =>
   new Promise<void>((done) => {
-    setTimeout(done, 0);
+    // unlike a timer, a posted message is not held back for a second in a hidden tab
+    const { port1, port2 } = new MessageChannel();
+    port1.addEventListener('message', () => {
+      port1.close();
+      done();
+    });
+    port1.start();
+    const go = () => {
+      port2.postMessage(null);
+    };
+    if (document.hidden) {
+      go();
+      return;
+    }
+    // asked for from inside the frame, so it arrives once that frame is on the screen
+    requestAnimationFrame(go);
+    // the tab may be hidden before the frame comes, and then none does
+    setTimeout(go, 250);
   });
 
 export async function buildWorld(
@@ -79,24 +96,30 @@ export async function buildWorld(
   progress(m.load_city, 0.36);
   await breathe();
   buildCity(builder, q.trees > 0.5 ? 1 : 0);
+  await breathe();
   buildVerges(builder);
   buildEdge(builder);
   progress(m.load_main, 0.5);
   await breathe();
   buildCampus(builder);
+  await breathe();
   pressTerrain(builder.drawn());
+  await breathe();
   commitRoofs(builder.drawn());
+  await breathe();
   const town = builder.finish(mats, {
     cast: (name) => q.shadows > 0 && !NO_CAST.has(name),
     reach: lite ? { 0: 55, 1: 190 } : { 0: 160, 1: 520 },
     ...(lite ? { packingStrategy: lite.packingStrategy, cell: 1.6 } : { cell: 1.1 }),
   });
+  await breathe();
   const loose = lite ? { packingStrategy: lite.packingStrategy } : {};
   const bins = buildBins(mats, loose, q.shadows > 0);
   const fences = buildFences(mats, loose, q.shadows > 0);
   root.add(buildLamps(mats, loose, q.shadows > 0), bins, fences);
   const detail = new Detail();
   detail.collect(town);
+  await breathe();
   const land = buildTerrain(mats['terrain']);
   root.add(town, land);
   // eight hundred things that never move need not be asked where they are in every frame
@@ -112,10 +135,12 @@ export async function buildWorld(
   progress(m.load_harbour, 0.74);
   await breathe();
   commitLights(FOOTPRINTS);
+  await breathe();
   const harbour = new Harbour(mats, noise, lite);
   const weather = new Weather({ rain: q.rain, splash: q.splash, debris: q.debris });
   root.add(harbour.group, weather.group);
   scene.add(root);
+  await breathe();
   const sky = new Sky(gfx.renderer, lamps, scene, noise, q);
   sky.update(new Vector3(98, 55, -40), true);
   const focus = (eye: Vector3) => {

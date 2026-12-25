@@ -143,6 +143,11 @@ export class Shadows {
     if (far) this.wide.expire();
     else this.later = 30;
   }
+  /** Has both kept maps drawn again by the next frame, where they are. */
+  redraw() {
+    this.sharp.light.shadow.needsUpdate = true;
+    this.wide.light.shadow.needsUpdate = true;
+  }
   update(focus: Vector3, dir: Vector3) {
     // one map a frame, so the two never add up to a stutter
     if (this.sharp.refresh(focus, dir)) centre.value.copy(focus);

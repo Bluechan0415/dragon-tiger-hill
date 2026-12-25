@@ -272,15 +272,19 @@ export class Game {
     const w = await buildWorld(scene, gfx, q, progress);
     syncTargets();
     progress(m.load_physics, 0.8);
+    await breathe();
     const physics = await createPhysics();
     progress(m.load_people, 0.88);
+    await breathe();
     const { cast, clothe } = await loadCharacterFlyweights(w.person, q.lite);
     const flyweight = (n: string): CharacterFlyweight => {
       const l = cast.get(n);
       if (!l) throw new Error(`No look ${n}`);
       return l;
     };
+    await breathe();
     const navigation = await NavigationFacade.load(physics);
+    await breathe();
     const guns = createFirearms();
     const vehicleRegistry = new VehicleRegistry(physics, fading(w.mats['body']), q.lite);
     const player = new Player(physics, flyweight('kit'), w.mats['body']);
@@ -291,6 +295,7 @@ export class Game {
     scene.add(contactShadowPool.mesh, pedestrians.mesh);
     const camera = new PerspectiveCamera(60, 1, 0.3, 5200);
     const ballistics = new Ballistics(physics, vehicleRegistry);
+    await breathe();
     const game = new Game(
       scene,
       camera,
@@ -349,10 +354,18 @@ export class Game {
     const everyone = [...cast.values()].map((l) => new Person(l));
     for (const p of everyone) scene.add(p.root);
     game.tick(1 / 60);
+    await breathe();
     for (const p of everyone) pedestrians.add(p);
     pedestrians.commit();
     pedestrians.mesh.perObjectFrustumCulled = false;
-    await gfx.warm(scene, camera);
+    await gfx.warm(
+      scene,
+      camera,
+      () => {
+        w.sky.shadows.redraw();
+      },
+      breathe,
+    );
     pedestrians.mesh.perObjectFrustumCulled = true;
     for (const p of everyone) p.dispose();
     progress(m.load_ready, 1);
