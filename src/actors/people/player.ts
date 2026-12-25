@@ -279,12 +279,7 @@ export class Player {
       this.heading = v.heading;
       const open = v.kind === 'scooter';
       this.person.root.visible = true;
-      const [sx, sy, sz] = v.model.seat;
-      root.position
-        .set(sx, sy - (open ? 0.12 : 0.42), sz)
-        .applyQuaternion(v.rotation)
-        .add(v.chassis);
-      root.quaternion.copy(v.rotation);
+      v.carry(root);
       this.person.play(open ? 'ride' : 'drive', 1, 0.05);
     } else {
       root.visible = true;

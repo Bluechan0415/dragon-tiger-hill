@@ -128,6 +128,26 @@ const RIDING: Partial<Record<BoneName, readonly number[]>> = {
   footR: [-0.085347, 0.180122, 0.007018, 0.97991],
   toeR: [0, 0, 0, 1],
 };
+/**
+ * In the seat of a car: leaning back, legs out in front and hands on a wheel. The recorded pose sits on a chair, with the
+ * lower legs straight down, and in a car they came out through the floor.
+ */
+const DRIVING: typeof RIDING = {
+  hips: [-0.237703, 0, 0, 0.971338],
+  neck: [0.039989, 0, 0, 0.9992],
+  head: [-0.01, 0, 0, 0.99995],
+  armL: [0.075927, 0.633094, 0.273015, -0.72034],
+  armR: [-0.137293, 0.709933, 0.217957, 0.65547],
+  legL: [-0.723757, 0.108847, -0.010328, 0.681338],
+  shinL: [0.556789, 0.021478, 0.013922, 0.83026],
+  footL: [0.185853, -0.111897, 0.071368, 0.973573],
+  toeL: [0, 0, 0, 1],
+  legR: [-0.723757, -0.108847, 0.010328, 0.681338],
+  shinR: [0.556789, -0.021478, -0.013922, 0.83026],
+  footR: [0.185853, 0.111897, -0.071368, 0.973573],
+  toeR: [0, 0, 0, 1],
+};
+const RECAST: Partial<Record<ClipName, typeof RIDING>> = { ride: RIDING, drive: DRIVING };
 
 function buildClip(name: ClipName): AnimationClip {
   const c = motion[name];
@@ -142,8 +162,7 @@ function buildClip(name: ClipName): AnimationClip {
         times,
         times.flatMap(
           (_, f) =>
-            (name === 'ride' && RIDING[b]) ||
-            Array.from(rot.subarray((f * BONES.length + i) * 4, (f * BONES.length + i) * 4 + 4)),
+            RECAST[name]?.[b] || Array.from(rot.subarray((f * BONES.length + i) * 4, (f * BONES.length + i) * 4 + 4)),
         ),
       ),
   );

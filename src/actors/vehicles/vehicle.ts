@@ -7,7 +7,17 @@ import {
   type RigidBody,
   type World,
 } from '@dimforge/rapier3d-compat';
-import { Box3, type BufferGeometry, type Material, Matrix4, Mesh, Quaternion, Ray, Vector3 } from 'three/webgpu';
+import {
+  Box3,
+  type BufferGeometry,
+  type Material,
+  Matrix4,
+  Mesh,
+  type Object3D,
+  Quaternion,
+  Ray,
+  Vector3,
+} from 'three/webgpu';
 
 import { MOVING } from '../../core/geometry/geometry-builder';
 import { EVERYTHING, GROUP, groups } from '../../core/physics';
@@ -27,7 +37,11 @@ const REST = 0.3;
 const CLEARANCE = 0.5;
 const [m4, wheelLocal, spin, scale] = [new Matrix4(), new Matrix4(), new Matrix4(), new Matrix4()];
 const UP = new Vector3(0, 1, 0);
+const SIDEWAYS = new Vector3(1, 0, 0);
 const flat = new Quaternion();
+/** What rests on the seat, in the space of the body: the hips of a driver, and the shoes of a rider, who sits lower. */
+const DRIVER = new Vector3(0, 0.518, -0.261);
+const RIDER = new Vector3(0, 0.12, 0);
 
 export class Vehicle {
   readonly mesh: Mesh;
@@ -288,6 +302,18 @@ export class Vehicle {
     const at = this.position.clone();
     if (this.model.wheels.length !== 2) return at;
     return at.addScaledVector(UP.clone().applyQuaternion(this.rotation), this.sole);
+  }
+
+  /** Seats somebody, whose feet are at the origin of `root`, in the pose that goes with this vehicle. */
+  carry(root: Object3D) {
+    const { seat, recline = 0, wheels } = this.model;
+    root.quaternion.copy(this.rotation).multiply(flat.setFromAxisAngle(SIDEWAYS, -recline));
+    root.position
+      .copy(wheels.length === 2 ? RIDER : DRIVER)
+      .applyQuaternion(root.quaternion)
+      .negate()
+      .add(new Vector3(...seat).applyQuaternion(this.rotation))
+      .add(this.chassis);
   }
 
   /** How the ground below it tilts. That is how a car tilts too, but a scooter also leans, which its shadow must not. */

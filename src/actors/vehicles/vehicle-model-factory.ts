@@ -37,7 +37,9 @@ export interface VehicleModel {
   /** Half extents of the collision box and its centre height. */
   half: V3;
   centre: number;
+  /** Where the driver's hips go, on the right, and how far the seat leans back beyond that of a saloon, in radians. */
   seat: V3;
+  recline?: number;
   name: string;
   zh: string;
   mass: number;
@@ -474,7 +476,7 @@ export function createVehicleModels(lite: boolean): Record<Kind, VehicleModel & 
     tyres: 'road' as const,
     half: [0.87, 0.5, 2.3] as V3,
     centre: 0.78,
-    seat: [-0.36, 0.02, 0.05] as V3,
+    seat: [-0.36, 0.41, -0.21] as V3,
     mass: 1350,
     grip: 2.1,
   };
@@ -502,7 +504,8 @@ export function createVehicleModels(lite: boolean): Record<Kind, VehicleModel & 
       wheels: axles([-1.31, 1.49], 0.98, 0.38, 0.27),
       half: [1.02, 0.44, 2.2],
       centre: 0.72,
-      seat: [-0.36, -0.12, -0.1],
+      seat: [-0.52, 0.27, -0.02],
+      recline: 0.3,
       mass: 1250,
       name: 'Harbour GT',
       zh: '海港 GT',
@@ -541,7 +544,7 @@ export function createVehicleModels(lite: boolean): Record<Kind, VehicleModel & 
         service: 'van',
       }),
       ...box(4.9, 1.9, 2.15),
-      seat: [-0.42, 0.34, 1.05],
+      seat: [-0.42, 0.9, 0.79],
       mass: 1900,
       name: 'White Van',
       zh: '白色 van 仔',
@@ -564,7 +567,7 @@ export function createVehicleModels(lite: boolean): Record<Kind, VehicleModel & 
         service: 'minibus',
       }),
       ...box(6.6, 2.05, 2.65),
-      seat: [-0.5, 0.5, 2],
+      seat: [-0.5, 1, 1.74],
       mass: 2600,
       name: 'Green Minibus',
       zh: '綠 van',
@@ -586,7 +589,7 @@ export function createVehicleModels(lite: boolean): Record<Kind, VehicleModel & 
         service: 'bus',
       }),
       ...box(10.8, 2.5, 4.3),
-      seat: [-0.6, 0.4, 4.3],
+      seat: [-0.6, 0.9, 4.04],
       mass: 6800,
       name: 'Double-decker',
       zh: '雙層巴士',
@@ -608,7 +611,7 @@ export function createVehicleModels(lite: boolean): Record<Kind, VehicleModel & 
         service: 'tram',
       }),
       ...box(8.2, 1.98, 4.15),
-      seat: [-0.3, 0.5, 3.2],
+      seat: [-0.3, 0.9, 2.94],
       mass: 7200,
       name: 'Tram',
       zh: '電車',
