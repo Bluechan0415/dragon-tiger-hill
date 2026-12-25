@@ -43,9 +43,12 @@ async function away(page: Page, play: Play) {
 
 test('E boards a tram without stealing it, and at the next stop sets you on the pavement', async ({ page, play }) => {
   await stop(page, play);
+  const cash = () => page.evaluate(() => window.game.businesses.cash);
+  const before = await cash();
   await play.press('enter');
   const aboard = await riding(page);
   expect(aboard).toMatchObject({ in: 'tram', heat: 0 });
+  expect(await cash()).toBe(before - 5);
   await expect(page.getByRole('region', { name: '電車' })).toBeVisible();
   const there = await page.evaluate(() => {
     const { game } = window;
@@ -64,6 +67,14 @@ test('E boards a tram without stealing it, and at the next stop sets you on the 
   expect(off.x).toBeGreaterThan(aboard.x + 140);
   // beyond the kerb, 9 m from the middle of the road
   expect(off.z).toBeLessThan(-259);
+});
+
+test('a tram does not take somebody who cannot pay the fare', async ({ page, play }) => {
+  await play.speak('yue-HK', 4);
+  await stop(page, play);
+  await play.press('enter');
+  expect(await riding(page)).toMatchObject({ in: 'foot' });
+  expect(await page.evaluate(() => window.game.businesses.cash)).toBe(4);
 });
 
 test('E jumps off a tram on the move', async ({ page, play }) => {

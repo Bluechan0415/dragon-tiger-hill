@@ -30,7 +30,7 @@ import { blank, gunName, m, money, nameOf } from '../i18n';
 import { dry, GRAZE, type Gun, GUNS, KICK, ORDER, rounds, steady, UNARMED } from '../logic/arms';
 import { asking } from '../logic/bribe';
 import { DEADLY, meet } from '../logic/collision';
-import { type Boss, LEADERS, purse, spoils } from '../logic/economy';
+import { type Boss, FARE, LEADERS, purse, spoils } from '../logic/economy';
 import { clearance } from '../logic/footprint';
 import { jumpDamage } from '../logic/glide';
 import { arrest, cool, type Crime, eased, forceFor, GRAB, heatLevel, offend, SIGNALS, stormFor } from '../logic/heat';
@@ -1361,8 +1361,15 @@ export class Game {
         : STOPS.findIndex((s) => atExit(s.at));
     if (tram && player.mode === 'foot') {
       const destination = tram.next;
-      prompt = destination ? () => m.board_tram({ stop: nameOf(destination) }) : m.board_tram_here;
-      if (intent.pressed.enter && player.grounded && !player.thrown) this.board(tram.car);
+      const price = money(FARE);
+      prompt = () => (destination ? m.board_tram({ stop: nameOf(destination), price }) : m.board_tram_here({ price }));
+      if (intent.pressed.enter && player.grounded && !player.thrown) {
+        if (useStore.getState().save.cash < FARE) notify(m.tram_ride, m.claim_poor, 'bad');
+        else {
+          spend(FARE, 'tram');
+          this.board(tram.car);
+        }
+      }
     } else if (car && player.mode === 'foot') {
       prompt = () => (car.occupied ? m.enter_borrow : m.enter_vehicle)({ vehicle: nameOf(car.model) });
       // the press that got you out, or one made while being thrown off, must not put you in the next vehicle

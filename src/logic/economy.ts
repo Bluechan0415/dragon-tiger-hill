@@ -7,6 +7,8 @@ export type Trade = 'dealer' | 'clinic' | 'shop';
 const ROUNDS: Record<Gun, number> = { pistol: 80, smg: 150, shotgun: 150, rifle: 220, sniper: 250, grenade: 200 };
 const PIECE: Record<Gun, number> = { pistol: 600, smg: 2500, shotgun: 3000, rifle: 6000, sniper: 9000, grenade: 200 };
 export const HEAL = 300;
+/** What a ride on a tram costs, however far. */
+export const FARE = 5;
 
 export type Offer = { price: number; ok: boolean } & (
   | { kind: 'rounds' | 'gun'; gun: Gun; count: number }
