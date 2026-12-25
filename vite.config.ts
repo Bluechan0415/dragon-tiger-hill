@@ -47,6 +47,7 @@ const config = (web: boolean): UserConfig => ({
   build: {
     target: 'es2022',
     outDir: web ? 'dist-web' : 'dist',
+    sourcemap: web, // the single page would lose its map as soon as it is moved
     assetsInlineLimit: web ? 0 : 100_000_000,
     chunkSizeWarningLimit: 20_000,
     cssCodeSplit: false,
