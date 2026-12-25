@@ -30,6 +30,7 @@ const ON: Record<Expense, Text> = {
   doctor: m.rec_on_doctor,
   bribe: m.rec_on_bribe,
   fine: m.rec_on_fine,
+  claim: m.rec_on_claim,
 };
 
 /** A row for something with many kinds, which is left out while there is none of it. */

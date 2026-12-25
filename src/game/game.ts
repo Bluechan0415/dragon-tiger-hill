@@ -89,6 +89,7 @@ import { JUNCTIONS } from '../world/streets/junctions';
 import { stepLamps } from '../world/streets/lamps';
 import { lanes } from '../world/streets/roads';
 import { breathe, buildWorld, type World } from '../world/world';
+import { Accidents } from './accidents';
 import { Director } from './director';
 import { Jobs } from './jobs';
 import { Odometer } from './odometer';
@@ -414,6 +415,7 @@ export class Game {
   readonly businesses: Businesses;
   readonly jobs = new Jobs(this);
   readonly wat = new Wat(this);
+  readonly accidents = new Accidents(this);
   private readonly odometer = new Odometer();
 
   private populate(body: Parameters<typeof tigerMesh>[0], flyweight: (n: string) => CharacterFlyweight) {
@@ -805,6 +807,7 @@ export class Game {
     // down or nicked: nothing more is paid, reached or boarded
     if (phase() === 'down') return;
     director.update(dt, this.inputs);
+    this.accidents.update(dt, intent);
     this.jobs.update(dt, intent);
     this.wat.update(dt);
     this.interact(intent);
@@ -1237,6 +1240,7 @@ export class Game {
     const { how } = flow.getSnapshot().context;
     this.businesses.close();
     this.jobs.drop();
+    this.accidents.drop();
     const { cash } = useStore.getState().save;
     spend(cash - Math.round(cash * 0.9), how === 'nicked' ? 'fine' : 'doctor');
     state.set(HeatState, { points: 0, unseen: 0 });
@@ -1307,7 +1311,7 @@ export class Game {
         );
       }
       if (intent.pressed.recover || v.position.y < -1) this.recover(v);
-      state.set(Prompt, { text: blank });
+      state.set(Prompt, { text: this.accidents.prompt() ?? blank });
       return;
     }
     if (intent.pressed.kick) this.kick();
@@ -1350,7 +1354,7 @@ export class Game {
           player.teleport(next.at.x, next.at.y + 0.3, next.at.z);
         });
     }
-    prompt = this.jobs.prompt() ?? this.businesses.prompt() ?? prompt;
+    prompt = this.accidents.prompt() ?? this.jobs.prompt() ?? this.businesses.prompt() ?? prompt;
     const unarmed = dry(this.combat.arms);
     const nextPrompt = held
       ? { text: m.kick_free, kick: true }

@@ -32,6 +32,7 @@ export const CRIMES = {
   safe: 40,
   vault: 50,
   bribe: 14,
+  claim: 9,
 } as const;
 export type Crime = keyof typeof CRIMES;
 

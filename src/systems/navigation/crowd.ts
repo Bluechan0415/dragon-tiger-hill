@@ -101,6 +101,8 @@ export interface Walk {
   scared: number;
   /** Seconds left of getting out of the way of a horn. */
   hurry?: number;
+  /** Staging an accident: they go where that takes them, and stay until it is over. */
+  claim?: boolean;
   pace: number;
   health: number;
   /** Seconds since dying, or -1 while alive. The dead have left the walking crowd. */
@@ -347,6 +349,7 @@ export class Crowd {
         (d > FAR + 25 && !(this.scoped && this.noticed(p.x, p.y, p.z))) ||
         // Let someone knocked over finish getting up and running away, even out of shot.
         (w.down <= 0 &&
+          !w.claim &&
           w.scared <= 0 &&
           d > NEAR &&
           !this.noticed(p.x, p.y, p.z) &&
@@ -406,8 +409,11 @@ export class Crowd {
       if (Math.abs(c.position.y - p.y) > 3) continue;
       const along = dx * c.forward.x + dz * c.forward.z;
       const across = dx * c.forward.z - dz * c.forward.x;
+      // whoever means to be hit does not get out of the way, and only your own real speed makes it real
+      if (w.claim && (c !== driven || Math.abs(c.speed) <= DEADLY)) continue;
       // the player's vehicle is noticed from further off than one that keeps to its lane
-      const met = w.down <= 0 ? meet(along, across, c.speed, c.model.half, c === driven ? 9 : undefined) : null;
+      const met =
+        w.down <= 0 || w.claim ? meet(along, across, c.speed, c.model.half, c === driven ? 9 : undefined) : null;
       // traffic keeps to its lane and never knocks anyone down
       const struck = met === 'hit' && (c.simulated || c === driven);
       if (struck && Math.abs(c.speed) > DEADLY) {
@@ -436,7 +442,7 @@ export class Crowd {
     }
     const goal = this.map[w.at];
     // the fright is over: off the road again, the way anyone would go
-    if (w.scared <= 0 && w.agent.queryFilterType === ANYWHERE) {
+    if (w.scared <= 0 && !w.claim && w.agent.queryFilterType === ANYWHERE) {
       w.agent.queryFilterType = ON_FOOT;
       if (w.still <= 0) this.go(w);
     }
@@ -445,7 +451,7 @@ export class Crowd {
     if (w.still > 0) {
       w.still -= dt;
       if (w.still <= 0) this.go(w);
-    } else if (arrived && !w.resume && w.scared <= 0 && !w.hurry) {
+    } else if (arrived && !w.resume && w.scared <= 0 && !w.hurry && !w.claim) {
       // most people walk straight on; some stop first, and the odd ones whatever the weather
       const show = w.odd && w.odd !== 'jogger' && !this.stages.some((s) => Math.hypot(s.x - p.x, s.z - p.z) < 14);
       if (goal && this.r.chance(show ? 0.8 : 0.3 * (1 - storm))) {
@@ -457,7 +463,7 @@ export class Crowd {
     // a jogger will not be overtaken
     const racing = w.odd === 'jogger' && threats.some((c) => Math.hypot(c.position.x - p.x, c.position.z - p.z) < 18);
     const stride = racing ? 6.5 : w.odd === 'jogger' ? 3.2 : w.pace + storm * 1.5;
-    w.agent.maxSpeed = w.down > 0 || w.still > 0 ? 0.01 : running ? 5.2 : w.hurry ? 3.4 : stride;
+    w.agent.maxSpeed = w.down > 0 || w.still > 0 ? 0.01 : running ? 5.2 : w.claim ? 4 : w.hurry ? 3.4 : stride;
     const v = w.agent.velocity();
     const speed = Math.hypot(v.x, v.z);
     if (speed > 0.25) w.heading += wrapPi(Math.atan2(v.x, v.z) - w.heading) * Math.min(1, dt * 6);

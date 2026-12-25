@@ -354,6 +354,7 @@
   "rec_on_doctor": "睇醫生",
   "rec_on_bribe": "茶錢",
   "rec_on_fine": "罰款",
+  "rec_on_claim": "畀人碰瓷",
   "rec_bought": "幫襯咗幾多次",
   "rec_robbed": "打劫咗幾多次",
   "rec_bribe_taken": "差人收咗茶錢",
@@ -478,5 +479,13 @@
   "fact_centennial": "為咗慶祝港大百周年起嘅，低層係畀學生溫書嘅地方，天台就做咗綠化花園。",
   "fact_flyover": "1981 年 8 月 18 日啟用，條高架橋貼住兩邊嘅民居大廈，喺中間彎彎曲曲咁穿過去。",
   "fact_battery": "1901 年動工，1905 年起好，本來係用嚟守住維港西面條水道；到 1913 年啲大炮已經搬晒走。",
-  "fact_harbour": "以前由西面出入維港嘅帆船同渡輪，會望住本部大樓個鐘樓嚟認路。"
+  "fact_harbour": "以前由西面出入維港嘅帆船同渡輪，會望住本部大樓個鐘樓嚟認路。",
+  "claim_title": "「哎呀！撞親我啦！」",
+  "claim_body": "「唔俾{sum}，我唔起身㗎！」",
+  "claim_pay": "俾佢{sum}",
+  "claim_poor": "你身上唔夠錢。",
+  "claim_paid": "「咁先啱嘅，多謝晒老細！」",
+  "claim_quit": "「算啦算啦，當我冇講過…」",
+  "claim_reported": "佢報咗警喇",
+  "claim_reported_body": "「有架車撞咗我，仲走咗去呀！」"
 }

@@ -19,7 +19,7 @@ export type Blow = 'kick' | 'umbrella';
 type Weapon = Gun | Blow | 'vehicle';
 export const SOURCES = ['mission', 'job', 'robbery', 'loot', 'tiger', 'photo'] as const;
 export type Source = (typeof SOURCES)[number];
-export const EXPENSES = ['arms', 'doctor', 'bribe', 'fine'] as const;
+export const EXPENSES = ['arms', 'doctor', 'bribe', 'fine', 'claim'] as const;
 export type Expense = (typeof EXPENSES)[number];
 type Errand = 'food' | 'race' | 'fare';
 

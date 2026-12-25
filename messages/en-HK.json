@@ -354,6 +354,7 @@
   "rec_on_doctor": "Doctors",
   "rec_on_bribe": "Tea money",
   "rec_on_fine": "Fines",
+  "rec_on_claim": "Staged accidents",
   "rec_bought": "Purchases",
   "rec_robbed": "Shops robbed",
   "rec_bribe_taken": "Bribes taken",
@@ -478,5 +479,13 @@
   "fact_centennial": "Built for the university's centenary, with student study spaces below and landscaped gardens on the roof.",
   "fact_flyover": "Opened on 18 August 1981, this unusually high flyover threads right between the surrounding apartment blocks.",
   "fact_battery": "Built between 1901 and 1905 to defend the western approach to Victoria Harbour; its guns were removed by 1913.",
-  "fact_harbour": "Sailing junks and ferries entering western Victoria Harbour once used the Main Building clock tower as a navigation mark."
+  "fact_harbour": "Sailing junks and ferries entering western Victoria Harbour once used the Main Building clock tower as a navigation mark.",
+  "claim_title": "“Aiyah! You hit me!”",
+  "claim_body": "“I'm not getting up without {sum}!”",
+  "claim_pay": "Give them {sum}",
+  "claim_poor": "You haven't got that much on you.",
+  "claim_paid": "“Now that's more like it. Thanks, boss!”",
+  "claim_quit": "“All right, all right, forget I said anything…”",
+  "claim_reported": "They've called the police",
+  "claim_reported_body": "“A car hit me and drove off!”"
 }
