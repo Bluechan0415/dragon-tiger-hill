@@ -11,6 +11,7 @@ describe('saves', () => {
       tigers: [1, 4],
       photos: ['lily'],
       guns: ['pistol' as const],
+      armour: 32,
       ending: 'court' as const,
       records: { 'killed.officer': 2, fired: 31 },
     };
@@ -35,6 +36,10 @@ describe('saves', () => {
     // a broken value costs only itself
     const broken = { ...save, heat: 'hot', shut: { exchange: -1 }, rounds: 7 };
     expect(parseSave(JSON.stringify(broken))).toEqual({ ...save, heat: 0, shut: {}, rounds: {} });
+  });
+  it('goes without armour, and loses nothing else, when an older or broken save has none it can use', () => {
+    for (const armour of [undefined, 51, -1, 'steel'])
+      expect(parseSave(JSON.stringify({ ...FRESH, cash: 900, armour }))).toEqual({ ...FRESH, cash: 900 });
   });
   it('starts a broken count from zero and keeps the rest, and never loses the story to it', () => {
     const played = { ...FRESH, chapter: 3, cash: 900 };

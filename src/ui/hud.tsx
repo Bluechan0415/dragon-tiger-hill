@@ -9,7 +9,7 @@ import { clock } from '../logic/daylight';
 import { type Boss, LEADERS } from '../logic/economy';
 import { heatLevel, signalFor } from '../logic/heat';
 import type { Text } from '../logic/mission-machine';
-import { MENDS } from '../logic/vitals';
+import { ARMOUR, MENDS } from '../logic/vitals';
 import {
   Counter,
   Camera35,
@@ -110,18 +110,31 @@ export function Arrest() {
 
 export function Compass({ size, children }: { readonly size: string; readonly children?: ReactNode }) {
   const health = useTrait(world, Vitals)?.health ?? 100;
+  const armour = useStore((s) => s.save.armour);
   const ring = health < 35 ? 'var(--color-taxi)' : '#39b98c';
   return (
     <div className="flex items-end gap-4">
-      <div
-        className={`${size} rounded-full p-[5px]`}
-        style={{
-          // the light notch is as far as health comes back by itself
-          background: `conic-gradient(transparent ${MENDS * 3.6 - 2}deg, var(--color-enamel) 0 ${MENDS * 3.6 + 2}deg, transparent 0), conic-gradient(${ring} ${health * 3.6}deg, var(--color-soot) 0)`,
-        }}
-      >
-        <OpenMap />
-        <span className="sr-only">{m.health({ percent: percent(health / 100) })}</span>
+      <div className="relative">
+        {armour > 0 && (
+          <div
+            className="absolute -inset-1.5 rounded-full"
+            style={{
+              // dark towards the middle, to keep the two rings apart
+              background: `radial-gradient(closest-side, var(--color-soot) calc(100% - 4px), transparent 0), conic-gradient(#8fc1ea ${(armour / ARMOUR) * 360}deg, var(--color-soot) 0)`,
+            }}
+          />
+        )}
+        <div
+          className={`${size} relative rounded-full p-[5px]`}
+          style={{
+            // the light notch is as far as health comes back by itself
+            background: `conic-gradient(transparent ${MENDS * 3.6 - 2}deg, var(--color-enamel) 0 ${MENDS * 3.6 + 2}deg, transparent 0), conic-gradient(${ring} ${health * 3.6}deg, var(--color-soot) 0)`,
+          }}
+        >
+          <OpenMap />
+          <span className="sr-only">{m.health({ percent: percent(health / 100) })}</span>
+          {armour > 0 && <span className="sr-only">{`${m.armour()} ${percent(armour / ARMOUR)}`}</span>}
+        </div>
       </div>
       {children}
     </div>

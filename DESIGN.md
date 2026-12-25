@@ -22,7 +22,7 @@ Type is Barlow Semi Condensed for the interface, chosen because it descends from
 - A plate has a 3px soot border, a 3px radius and no shadow.
 - No blur, no gradients behind text during play, no coloured glow except on the LED digits.
 - During play, the signal badge landing is the one moment of unprompted motion.
-- The ring round the small map is your health, `taxi` red when low. The `enamel` notch on it is as far as health comes back by itself.
+- The ring round the small map is your health, `taxi` red when low. The `enamel` notch on it is as far as health comes back by itself. Body armour is a thinner steel-blue ring outside it, there only while some is left.
 - The sights are four soot-edged ticks that turn `taxi` red over someone who can be hit. The gun and its rounds sit bottom right, in the same type as the speed.
 - A boss has only his name over his head, small and light with a soft dark edge and no plate, and once hurt a thin `taxi` red line of health. It shows when he is close or the sights are near him, fades with distance, hides behind walls, and never covers the sights or other text.
 - Touch targets sit inside the safe area and are at least 48px with 8px between them. The two under the thumb are 64 to 76px, depending on screen height.

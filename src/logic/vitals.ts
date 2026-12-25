@@ -1,4 +1,4 @@
-/** What time gives back of your health. */
+/** What time gives back of your health, and what armour keeps. */
 
 /** Health comes back by itself only this far. The clinic, a respawn and a new chapter give all of it. */
 export const MENDS = 80;
@@ -6,3 +6,11 @@ export const MENDS = 80;
 /** Health after resting for `dt` more seconds, when the last wound was `unhurt` seconds ago. */
 export const mend = (health: number, unhurt: number, dt: number) =>
   unhurt > 5 && health < MENDS ? Math.min(MENDS, health + dt * 9) : health;
+
+/** What new body armour stops before it is worn out. */
+export const ARMOUR = 50;
+/** What a bullet or a blast leaves of the armour and of the health behind it. */
+export function absorb(armour: number, health: number, amount: number) {
+  const stopped = Math.min(armour, amount);
+  return { armour: armour - stopped, health: Math.max(0, health - (amount - stopped)) };
+}

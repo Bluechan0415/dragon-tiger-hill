@@ -10,6 +10,7 @@ import { isTouch } from './fullscreen';
 
 const label = (o: Offer) => {
   if (o.kind === 'heal') return m.counter_heal();
+  if (o.kind === 'armour') return m.armour();
   const what = { gun: gunName(o.gun), count: o.count };
   if (o.gun === 'grenade') return `${what.gun} × ${what.count}`;
   return o.kind === 'gun' ? m.counter_gun(what) : m.counter_rounds(what);
@@ -32,7 +33,7 @@ export function CounterMenu() {
       {/* two abreast on a sideways phone, so the way out needs no scrolling */}
       <ul className="short:pointer-coarse:landscape:grid short:pointer-coarse:landscape:grid-cols-2 short:pointer-coarse:landscape:gap-x-2">
         {game.businesses.list(counter).map((o, i) => (
-          <li key={o.kind === 'heal' ? o.kind : o.gun}>
+          <li key={'gun' in o ? o.gun : o.kind}>
             <button
               type="button"
               aria-current={counter?.at === i}

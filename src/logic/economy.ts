@@ -1,31 +1,35 @@
 /** Prices, what each invented counter will sell you, and how long a hold-up takes. No rendering. */
 import { type Arms, type Gun, GUNS, ORDER, room } from './arms';
 import { clamp } from './math';
+import { ARMOUR } from './vitals';
 
 export type Trade = 'dealer' | 'clinic' | 'shop';
 /** One lot of rounds, which is a magazine, and a gun, which comes with two of them. */
 const ROUNDS: Record<Gun, number> = { pistol: 80, smg: 150, shotgun: 150, rifle: 220, sniper: 250, grenade: 200 };
 const PIECE: Record<Gun, number> = { pistol: 600, smg: 2500, shotgun: 3000, rifle: 6000, sniper: 9000, grenade: 200 };
 export const HEAL = 300;
+export const VEST = 800;
 /** What a ride on a tram costs, however far. */
 export const FARE = 5;
 
 export type Offer = { price: number; ok: boolean } & (
   | { kind: 'rounds' | 'gun'; gun: Gun; count: number }
   | { kind: 'heal' }
+  | { kind: 'armour' }
 );
 /** What a counter lists. `ok` is false for what you cannot pay for or have no use or room for. */
-export function offers(trade: Trade, how: { arms: Arms; health: number; cash: number }): Offer[] {
-  const { arms, health, cash } = how;
+export function offers(trade: Trade, how: { arms: Arms; health: number; armour: number; cash: number }): Offer[] {
+  const { arms, health, armour, cash } = how;
   if (trade === 'clinic') return [{ kind: 'heal', price: HEAL, ok: cash >= HEAL && health < 100 }];
   if (trade === 'shop') return [];
-  return ORDER.map((gun): Offer => {
+  const guns = ORDER.map((gun): Offer => {
     // grenades are sold one at a time, whether or not you have had one before
     const owned = gun === 'grenade' || arms.loaded[gun] !== undefined;
     const price = owned ? ROUNDS[gun] : PIECE[gun];
     const count = GUNS[gun].magazine * (owned ? 1 : 2);
     return { kind: owned ? 'rounds' : 'gun', gun, count, price, ok: cash >= price && room(arms, gun) >= count };
   });
+  return [...guns, { kind: 'armour', price: VEST, ok: cash >= VEST && armour < ARMOUR }];
 }
 
 /** Seconds a counter has to be threatened before the till is handed over. */

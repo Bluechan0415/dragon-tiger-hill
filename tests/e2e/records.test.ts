@@ -60,7 +60,7 @@ test('kills, money and distance are counted, survive a reload and can be read in
   await play.press('enter');
   await page.evaluate(() => {
     const { businesses } = window.game;
-    businesses.buy(businesses.list().findIndex((o) => o.kind !== 'heal' && o.gun === 'grenade'));
+    businesses.buy(businesses.list().findIndex((o) => 'gun' in o && o.gun === 'grenade'));
     businesses.close();
   });
   await page.reload();

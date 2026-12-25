@@ -39,7 +39,7 @@ import { STATIONS } from '../logic/music';
 import type { Stretch } from '../logic/network';
 import { collect, restock } from '../logic/save';
 import { exposure } from '../logic/shelter';
-import { mend } from '../logic/vitals';
+import { absorb, ARMOUR, mend } from '../logic/vitals';
 import { announce } from '../state/events';
 import { flow, phase } from '../state/flow-machine';
 import { keepRecords } from '../state/ledger';
@@ -226,6 +226,7 @@ export class Game {
       riding: () => player.vehicle !== null,
       arms: () => this.combat.arms,
       health: () => state.get(Vitals)?.health ?? 0,
+      armour: () => useStore.getState().save.armour,
       cash: () => useStore.getState().save.cash,
       give: (gun, count) => {
         this.combat.give(gun, count);
@@ -233,6 +234,9 @@ export class Game {
       },
       heal: () => {
         state.set(Vitals, { health: 100 });
+      },
+      protect: () => {
+        useStore.getState().record({ armour: ARMOUR });
       },
       threatening: (at) => {
         const to = at.clone().sub(camera.position).normalize();
@@ -891,12 +895,14 @@ export class Game {
     this.report(dt);
   }
 
-  /** Takes health away and says so. */
-  private harm(amount: number) {
+  /** Takes health away and says so. Armour goes first, except in a fall. */
+  private harm(amount: number, worn = useStore.getState().save.armour) {
     if (amount <= 0) return;
     const vit = state.get(Vitals);
     if (!vit) return;
-    state.set(Vitals, { health: Math.max(0, vit.health - amount) });
+    const { armour, health } = absorb(worn, vit.health, amount);
+    if (armour !== worn) useStore.getState().record({ armour });
+    state.set(Vitals, { health });
     this.unhurt = 0;
     // whoever is being hurt needs to see what by
     closeAtlas();
@@ -1350,7 +1356,7 @@ export class Game {
         }
         v.occupied = v.kind === 'tram';
         if (pain > 0) announce({ type: 'fell', damage: pain });
-        this.harm(pain);
+        this.harm(pain, 0);
       }
       if (intent.pressed.horn && player.driving) this.honk(v);
       else if (intent.pressed.horn) this.audio.dingDing(1);

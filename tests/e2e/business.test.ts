@@ -120,11 +120,40 @@ test('each counter lists its own goods, and greys out what you can no longer pay
   await play.visit('dealer');
   await play.press('enter');
   const goods = page.getByRole('region', { name: /Uncle Ha/u }).getByRole('listitem');
-  await expect(goods).toHaveCount(6);
+  await expect(goods).toHaveCount(7);
   const pistol = goods.first().getByRole('button');
   await pistol.click();
   await expect(pistol).toHaveText(/rounds/u);
   await expect(goods.nth(1).getByRole('button')).toHaveAttribute('aria-disabled', 'true');
+});
+
+test('armour from the dealer takes bullets before health does, but not a fall', async ({ page, play }) => {
+  await ready(play);
+  await play.visit('dealer');
+  await play.press('enter');
+  const vest = page.getByRole('button', { name: /Body armour/u });
+  await vest.click();
+  await expect(vest).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByText('Body armour 100%')).toBeAttached();
+  expect((await purse(page)).cash).toBe(200);
+  await play.press('kick');
+  const hurt = (amount: number, worn?: number) =>
+    page.evaluate(
+      ([n, w]) => {
+        window.game['harm'](n, w);
+      },
+      [amount, worn] as const,
+    );
+  await hurt(30);
+  expect((await purse(page)).health).toBe(100);
+  await expect(page.getByText('Body armour 40%')).toBeAttached();
+  await hurt(7, 0);
+  expect((await purse(page)).health).toBe(93);
+  const kept = await page.evaluate(() => localStorage.getItem('dragon-tiger-hill'));
+  expect(kept, 'what is left goes into the save').toContain('"armour":20');
+  await hurt(25);
+  expect((await purse(page)).health).toBe(88);
+  await expect(page.getByText(/Body armour \d/u)).toHaveCount(0);
 });
 
 test('holding the use key at a counter takes the till, once', async ({ page, play }) => {

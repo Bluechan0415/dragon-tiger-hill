@@ -139,9 +139,12 @@ export interface Customer {
   riding(): boolean;
   arms(): Arms;
   health(): number;
+  armour(): number;
   cash(): number;
   give(gun: Gun, rounds: number): void;
   heal(): void;
+  /** Puts on new body armour. */
+  protect(): void;
   /** A menu has opened or closed. */
   browsing(): void;
   /** A gun is up and pointed this way. */
@@ -180,7 +183,7 @@ export class Businesses {
   list(open = state.get(Counter)): Offer[] {
     const b = BUSINESSES.find((o) => o.id === open?.id);
     const { customer: c } = this;
-    return b ? offers(b.trade, { arms: c.arms(), health: c.health(), cash: c.cash() }) : [];
+    return b ? offers(b.trade, { arms: c.arms(), health: c.health(), armour: c.armour(), cash: c.cash() }) : [];
   }
   close() {
     state.set(Counter, { id: '', at: 0 });
@@ -192,14 +195,17 @@ export class Businesses {
     spend(offer.price, offer.kind === 'heal' ? 'doctor' : 'arms');
     announce({ type: 'bought', what: offer.kind });
     if (offer.kind === 'heal') this.customer.heal();
+    else if (offer.kind === 'armour') this.customer.protect();
     else this.customer.give(offer.gun, offer.count);
     state.set(Counter, { sold: (state.get(Counter)?.sold ?? 0) + 1 });
     const what =
       offer.kind === 'heal'
         ? m.counter_healed
-        : offer.kind === 'rounds'
-          ? () => m.picked_rounds({ count: offer.count })
-          : () => m.picked_up({ gun: gunName(offer.gun) });
+        : offer.kind === 'armour'
+          ? m.counter_armoured
+          : offer.kind === 'rounds'
+            ? () => m.picked_rounds({ count: offer.count })
+            : () => m.picked_up({ gun: gunName(offer.gun) });
     notify(what, () => money(-offer.price), 'good');
   }
 

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { type Gun, GUNS, ORDER } from './arms';
 import { SHUT } from './economy';
 import type { Records } from './records';
+import { ARMOUR } from './vitals';
 
 const schema = z.object({
   version: z.literal(2),
@@ -18,6 +19,8 @@ const schema = z.object({
   guns: z.array(z.enum(ORDER)).default([]),
   // saves from before the count was kept go on getting four
   grenades: z.int().min(0).default(4),
+  /** What is left of your body armour. */
+  armour: z.number().min(0).max(ARMOUR).catch(0),
   ending: z.enum(['court', 'harbour']).nullable().default(null),
   /** Best time for the scooter time trial, in seconds. */
   trial: z.number().positive().nullable().default(null),
@@ -36,6 +39,7 @@ export const FRESH: Save = {
   photos: [],
   guns: [],
   grenades: 4,
+  armour: 0,
   ending: null,
   trial: null,
   records: {},

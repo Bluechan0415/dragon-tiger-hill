@@ -40,7 +40,7 @@ export type GameEvent =
   | { type: 'fell'; damage: number }
   | { type: 'earned'; from: Source; amount: number }
   | { type: 'spent'; on: Expense; amount: number }
-  | { type: 'bought'; what: 'gun' | 'rounds' | 'heal' }
+  | { type: 'bought'; what: 'gun' | 'rounds' | 'heal' | 'armour' }
   | { type: 'robbed'; shop: string; haul: Haul }
   | { type: 'bribed'; taken: boolean }
   | { type: 'signalled'; signal: Signal }
