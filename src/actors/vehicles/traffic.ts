@@ -3,6 +3,7 @@ import type { PerspectiveCamera, Vector3 } from 'three/webgpu';
 
 import { noticed } from '../../core/rendering/detail';
 import { rng } from '../../core/rng';
+import { heard, pullOver } from '../../logic/horn';
 import { clamp, damp, wrapPi } from '../../logic/math';
 import { turns } from '../../logic/network';
 import { groundY, openEnds, road, STEP } from '../../world/layout';
@@ -28,6 +29,9 @@ interface Driver {
   waited?: number;
   /** The way round a vehicle that will not move: which lane, past which sample, and what is being passed. */
   pass?: { lane: number; end: number; car: Vehicle } | null;
+  /** Seconds left of being hooted at, and the lane pulled into for it, if there was room. */
+  urged?: number;
+  over?: number | null;
 }
 const MIX: readonly Kind[] = ['taxi', 'taxi', 'taxi', 'sedan', 'sedan', 'minibus', 'minibus', 'van', 'bus', 'coupe'];
 const LIMIT: Record<string, number> = { CRW: 15, DVR: 10, QRW: 10, PFL: 12, UD: 9, FLY: 13, WES: 8, CEN: 8 };
@@ -193,8 +197,8 @@ export class Traffic {
   private driving(car: Vehicle) {
     return this.drivers.some((o) => o.car === car);
   }
-  /** A strip of carriageway beside a vehicle in the way, with nothing else in it, or null to go on waiting. */
-  private wayRound(d: Driver, blocker: Vehicle): Driver['pass'] {
+  /** Looks along and across the street from where a driver is, to find strips of carriageway with nothing in them. */
+  private survey(d: Driver) {
     const id = NET.getEdgeAttribute(d.edge, 'road');
     const [hx, , hz] = d.car.model.half;
     const p = onRoad(id, d.s, 0);
@@ -204,29 +208,54 @@ export class Traffic {
     const wide = (o: Vehicle) =>
       Math.abs(o.forward.x * p.tx + o.forward.z * p.tz) * o.model.half[0] +
       Math.abs(o.forward.x * p.tz - o.forward.z * p.tx) * o.model.half[2];
+    const empty = (lane: number, far: number, but?: Vehicle) =>
+      this.vehicleRegistry.all.every(
+        (o) =>
+          o === d.car ||
+          o === but ||
+          Math.abs(aside(o) - lane) > hx + wide(o) + 0.2 ||
+          along(o) < -hz - 3 ||
+          along(o) > far + 15,
+      );
+    return { id, hx, hz, along, aside, wide, empty };
+  }
+  /** A strip of carriageway beside a vehicle in the way, with nothing else in it, or null to go on waiting. */
+  private wayRound(d: Driver, blocker: Vehicle): Driver['pass'] {
+    const { id, hx, hz, along, aside, wide, empty } = this.survey(d);
     const far = along(blocker) + blocker.model.half[2] + hz + 3;
     const free = [-1, 1]
       .map((side) => aside(blocker) + side * (wide(blocker) + hx + 0.5))
-      .filter(
-        (lane) =>
-          Math.abs(lane) + hx < road(id).hw &&
-          this.vehicleRegistry.all.every(
-            (o) =>
-              o === d.car ||
-              o === blocker ||
-              Math.abs(aside(o) - lane) > hx + wide(o) + 0.2 ||
-              along(o) < -hz - 3 ||
-              along(o) > far + 15,
-          ),
-      )
+      .filter((lane) => Math.abs(lane) + hx < road(id).hw && empty(lane, far, blocker))
       .toSorted((a, b) => Math.abs(a - d.lane) - Math.abs(b - d.lane));
     return free.length ? { lane: free[0], end: d.s + (d.dir * far) / STEP, car: blocker } : null;
+  }
+
+  /** Computer-driven cars ahead and going your way pull over if there is room, and otherwise get a move on. */
+  honk(from: Vehicle) {
+    for (const d of this.drivers) {
+      const { x: fx, z: fz } = from.forward;
+      if (d.tram || Math.abs(d.car.position.y - from.position.y) > 3) continue;
+      if (!heard(d.x - from.position.x, d.z - from.position.z, fx, fz)) continue;
+      if (Math.sin(d.heading) * fx + Math.cos(d.heading) * fz < 0.5) continue;
+      // asked again while still at it, a driver carries on
+      if (!d.urged) {
+        const { id, hx, empty } = this.survey(d);
+        const to = pullOver(d.lane, hx, road(id).hw);
+        d.over = to !== null && empty(to, 10) ? to : null;
+      }
+      d.urged = 6;
+      // no sitting and waiting behind whatever is in the way
+      d.waited = Math.max(d.waited ?? 0, 4);
+    }
   }
 
   private step(d: Driver, dt: number, focus: Vector3, player: Vehicle | null) {
     const [fx, fz] = [Math.sin(d.heading), Math.cos(d.heading)];
     const reach = 5 + d.v * 1.15 + d.car.model.half[2];
-    let v = d.want;
+    d.urged = Math.max(0, (d.urged ?? 0) - dt);
+    if (!d.urged) d.over = null;
+    // out of the way slowly enough to be passed, or briskly on if there is nowhere to pull in
+    let v = d.over ? Math.min(d.want, 3) : d.urged ? d.want * 1.35 : d.want;
     let blocker: Vehicle | undefined;
     const avoid = (x: number, z: number, r: number, gap = 2, car?: Vehicle) => {
       const [dx, dz] = [x - d.x, z - d.z];
@@ -278,6 +307,7 @@ export class Traffic {
       if (next.length && (a.to - d.s) * d.dir <= 0) {
         d.edge = this.r.pick(next);
         d.pass = null;
+        d.over = null;
         const b = NET.getEdgeAttributes(d.edge);
         id = b.road;
         d.s = b.from;
@@ -289,7 +319,7 @@ export class Traffic {
       }
     }
     if (d.pass && (d.s - d.pass.end) * d.dir > 0) d.pass = null;
-    const own = d.pass?.lane ?? d.lane;
+    const own = d.pass?.lane ?? d.over ?? d.lane;
     // pursue a point a little way down the lane, like a driver does; this rounds every corner naturally
     const look = 3.4 + d.v * 0.42;
     const t = onRoad(id, d.s + (d.dir * look) / STEP, own);

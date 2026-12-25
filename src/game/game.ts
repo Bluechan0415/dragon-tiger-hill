@@ -1284,7 +1284,6 @@ export class Game {
     let prompt = blank;
     if (player.vehicle) {
       const v = player.vehicle;
-      if (intent.pressed.horn) announce({ type: 'honked', kind: v.kind });
       if (intent.pressed.enter && Math.abs(v.speed) < 9) {
         player.leave(
           (x, z) =>
@@ -1297,7 +1296,7 @@ export class Game {
         );
         v.occupied = false;
       }
-      if (intent.pressed.horn) this.audio.honk(v.model.mass > 2400);
+      if (intent.pressed.horn) this.honk(v);
       if (intent.pressed.radio) {
         this.audio.tune(this.audio.station + 1);
         const s = STATIONS[this.audio.station];
@@ -1401,6 +1400,12 @@ export class Game {
     if (!own || own === car || own.health <= 0 || !this.vehicleRegistry.has(own))
       this.director.signal({ type: 'entered', vehicle: car.kind });
     notify(() => nameOf(car.model));
+  }
+  private honk(v: Vehicle) {
+    announce({ type: 'honked', kind: v.kind });
+    this.audio.honk(v.model.mass > 2400);
+    this.crowd.honk(v);
+    this.traffic.honk(v);
   }
   private holdMouse() {
     if (flow.getSnapshot().value === 'playing' && !state.get(Counter)?.id && !state.get(Atlas)?.open)

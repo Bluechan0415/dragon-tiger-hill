@@ -10,6 +10,7 @@ import type { Vehicle } from '../../actors/vehicles/vehicle';
 import { noticed } from '../../core/rendering/detail';
 import { rng } from '../../core/rng';
 import { cornerRound, DEADLY, meet, pushOut } from '../../logic/collision';
+import { heard } from '../../logic/horn';
 import { damp, wrapPi } from '../../logic/math';
 import { BEAT, type Oddity, oddity, ROUTINES } from '../../logic/oddity';
 import { stroll, type Way, ways } from '../../logic/stroll';
@@ -98,6 +99,8 @@ export interface Walk {
   still: number;
   down: number;
   scared: number;
+  /** Seconds left of getting out of the way of a horn. */
+  hurry?: number;
   pace: number;
   health: number;
   /** Seconds since dying, or -1 while alive. The dead have left the walking crowd. */
@@ -254,6 +257,28 @@ export class Crowd {
     }
   }
 
+  /** Whoever is out on the road ahead of a horn makes for the nearest pavement, and waits there a moment. */
+  honk(from: Vehicle) {
+    const { x: fx, z: fz } = from.forward;
+    for (const w of this.walks) {
+      if (w.dead >= 0 || w.down > 0 || w.scared > 0 || (w.hurry ?? 0) > 0) continue;
+      const p = w.agent.position();
+      if (Math.abs(p.y - from.position.y) > 3 || !heard(p.x - from.position.x, p.z - from.position.z, fx, fz)) continue;
+      const near = roadsNear(p.x, p.z, 12).find((n) => n.d < n.road.hw && Math.abs(n.y - p.y) < 3);
+      if (!near) continue;
+      const { road, i, side } = near;
+      const [tx, tz] = [road.tx[i], road.tz[i]];
+      // straight across to their side of the street, level with where they are
+      const out = side * (road.hw + Math.max(road.walk * 0.55, 0.8)) - side * near.across;
+      const kerb = this.navigation.stand({ x: p.x - tz * out, y: p.y, z: p.z + tx * out });
+      if (!kerb) continue;
+      w.hurry = 4;
+      w.still = 0;
+      w.resume = null;
+      w.agent.requestMoveTarget(kerb);
+    }
+  }
+
   /** Keeps a person out of every vehicle, and leads one whose way goes through one round its corners. */
   private clear(w: Walk, p: Spot, cars: readonly Vehicle[]) {
     let near = false;
@@ -375,6 +400,7 @@ export class Crowd {
   ) {
     w.down -= dt;
     w.scared -= dt;
+    w.hurry = Math.max(0, (w.hurry ?? 0) - dt);
     for (const c of threats) {
       const [dx, dz] = [p.x - c.position.x, p.z - c.position.z];
       if (Math.abs(c.position.y - p.y) > 3) continue;
@@ -419,7 +445,7 @@ export class Crowd {
     if (w.still > 0) {
       w.still -= dt;
       if (w.still <= 0) this.go(w);
-    } else if (arrived && !w.resume && w.scared <= 0) {
+    } else if (arrived && !w.resume && w.scared <= 0 && !w.hurry) {
       // most people walk straight on; some stop first, and the odd ones whatever the weather
       const show = w.odd && w.odd !== 'jogger' && !this.stages.some((s) => Math.hypot(s.x - p.x, s.z - p.z) < 14);
       if (goal && this.r.chance(show ? 0.8 : 0.3 * (1 - storm))) {
@@ -431,7 +457,7 @@ export class Crowd {
     // a jogger will not be overtaken
     const racing = w.odd === 'jogger' && threats.some((c) => Math.hypot(c.position.x - p.x, c.position.z - p.z) < 18);
     const stride = racing ? 6.5 : w.odd === 'jogger' ? 3.2 : w.pace + storm * 1.5;
-    w.agent.maxSpeed = w.down > 0 || w.still > 0 ? 0.01 : running ? 5.2 : stride;
+    w.agent.maxSpeed = w.down > 0 || w.still > 0 ? 0.01 : running ? 5.2 : w.hurry ? 3.4 : stride;
     const v = w.agent.velocity();
     const speed = Math.hypot(v.x, v.z);
     if (speed > 0.25) w.heading += wrapPi(Math.atan2(v.x, v.z) - w.heading) * Math.min(1, dt * 6);
