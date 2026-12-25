@@ -33,3 +33,26 @@ test('a patrol car that cannot see you cannot arrest you', async ({ page, play }
   });
   expect(near).toEqual([false, true]);
 });
+
+test('a wall keeps off a blast and a fire', async ({ page, play }) => {
+  await ready(play);
+  const got = await page.evaluate(() => {
+    const { game } = window;
+    const { gunmen, player, combat } = game;
+    const spot = { x: 80, y: 55.05, z: 8 };
+    gunmen.post(spot, 1, 0.5, ['pistol'], false);
+    const [g] = gunmen.list;
+    player.teleport(79, 55.05, 8);
+    g.person.root.position.set(spot.x, spot.y, spot.z);
+    /** What a blast and then a fire cost the man and you, going off at `z`. */
+    const cost = (z: number) => {
+      const [his, yours] = [g.health, game.stats().health];
+      const at = g.person.root.position.clone().set(79, 55.2, z);
+      combat.explode(at);
+      combat['scorch']({ p: at, radius: 9, left: 1, mine: false, over: 0 });
+      return [his - g.health, yours - game.stats().health].map((n) => n > 0);
+    };
+    return { behind: cost(0), open: cost(5) };
+  });
+  expect(got).toEqual({ behind: [false, false], open: [true, true] });
+});

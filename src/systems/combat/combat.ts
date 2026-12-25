@@ -367,11 +367,14 @@ export class Combat {
     this.f.blasted(at);
     this.fire.fireball(at);
     this.f.gore.scorch(at.clone().setY(this.f.ballistics.floor(at) + 0.2), car ? 10 : 6);
+    // from a little above where it went off, so that a kerb is not a wall
+    const heart = at.clone().setY(at.y + 0.4);
+    const reached = (p: Vector3, up: number) => this.f.ballistics.open(heart, p.clone().setY(p.y + up));
     const force = (p: Vector3) => Math.max(0, 1 - p.distanceTo(at) / 8.5) * 150;
     /** Whether the blast killed them. */
     const caught = (person: Person, wound: (amount: number) => boolean) => {
       const pain = force(person.root.position);
-      if (pain <= 0) return false;
+      if (pain <= 0 || !reached(person.root.position, 1.1)) return false;
       const chest = person.root.position.clone().setY(person.root.position.y + 1.1);
       const out = chest.clone().sub(at).normalize();
       this.f.gore.spray(chest, out, 10);
@@ -390,14 +393,15 @@ export class Combat {
     }
     for (const v of this.f.cars.all) {
       const pain = force(v.position);
-      if (v === car || pain <= 0 || !v.simulated) continue;
+      if (v === car || pain <= 0 || !v.simulated || !reached(v.position, v.model.centre)) continue;
       if (mine) this.holed.add(v);
       v.health = Math.max(0, v.health - pain * 0.4);
       this.f.struck(v, pain * 0.2);
     }
     for (const g of police.guards) if (caught(g.person, (n) => police.wound(g, n)) && mine) this.f.crime('murder');
     for (const w of crowd.walks) if (caught(w.person, (n) => crowd.wound(w, n)) && mine) this.f.crime('murder');
-    if (!player.vehicle) this.f.hurt(force(player.position) * 0.6);
+    const pain = player.vehicle ? 0 : force(player.position);
+    if (pain > 0 && reached(player.position, 1.1)) this.f.hurt(pain * 0.6);
   }
 
   /** What a patch of fire does to everything standing in it. */
@@ -405,11 +409,13 @@ export class Combat {
     const { gunmen, police, player, crowd } = this.f;
     const inside = (at: Vector3, reach = radius) =>
       Math.abs(at.y - p.y) < 2 && Math.hypot(at.x - p.x, at.z - p.z) < reach;
+    const heart = p.clone().setY(p.y + 0.5);
+    const reached = (to: Vector3, up: number) => this.f.ballistics.open(heart, to.clone().setY(to.y + up));
     const murder = (killed: boolean) => {
       if (killed && mine) this.f.crime('murder');
     };
     const catches = (person: Person, hurt: () => void) => {
-      if (!inside(person.root.position)) return;
+      if (!inside(person.root.position) || !reached(person.root.position, 1.1)) return;
       hurt();
       this.fire.burn(person, hurt);
     };
@@ -423,8 +429,9 @@ export class Combat {
         murder(crowd.wound(w, 6, false));
       });
     for (const v of this.f.cars.all)
-      if (v.simulated && inside(v.position, radius + v.model.half[2] * 0.5)) v.health = Math.max(0, v.health - 2);
-    if (!player.vehicle && inside(player.position)) this.f.hurt(5);
+      if (v.simulated && inside(v.position, radius + v.model.half[2] * 0.5) && reached(v.position, v.model.centre))
+        v.health = Math.max(0, v.health - 2);
+    if (!player.vehicle && inside(player.position) && reached(player.position, 1.1)) this.f.hurt(5);
   }
 
   private frame(gun: Gun, at: Vector3, camera: PerspectiveCamera) {

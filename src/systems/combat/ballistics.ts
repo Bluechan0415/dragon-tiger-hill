@@ -55,6 +55,12 @@ export class Ballistics {
     const d = dir.length();
     return d <= short || this.obstacle(from, dir.divideScalar(d), d - short, own) === null;
   }
+  /** Whether the scenery leaves a blast or a fire a way to a body. Vehicles are no shelter from either. */
+  open(from: Vector3, to: Vector3) {
+    const dir = to.clone().sub(from);
+    const d = dir.length();
+    return d < 0.1 || castWorld(this.world, from, dir.divideScalar(d), d) === null;
+  }
   /** The parts of someone that can be hit from a point. */
   showing(from: Vector3, { position, vehicle }: Mark): Vector3[] {
     return PARTS.map((h) => position.clone().setY(position.y + h)).filter((p) => this.clear(from, p, 0.25, vehicle));
