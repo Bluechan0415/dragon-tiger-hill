@@ -533,7 +533,7 @@ export function buildRoads(k: GeometryBuilder) {
     if (near.some((n) => n.road.id !== 'HIL' && n.d < n.road.hw + 1)) continue;
     k.at(x, 0, z, a, () => {
       if (near.some((n) => n.road.id === 'HIL')) {
-        for (const s of [-1, 1]) {
+        const legs = [-1, 1].map((s) => {
           let X = s * 6.3;
           // the flyover drifts across Hill Road lower down, so a leg steps outwards until it is off the carriageway
           while (
@@ -544,9 +544,12 @@ export function buildRoads(k: GeometryBuilder) {
           const b = terrainY(x + Math.cos(a) * X, z - Math.sin(a) * X) - 1;
           k.box(con, X, b, 0, 1.3, top - b, 1.5);
           solid(k, X, b, 0, 1.3, top - b, 1.5);
-        }
-        k.box(con, 0, top - 1.2, 0, 14, 1.2, 1.7);
-        solid(k, 0, top - 1.2, 0, 14, 1.2, 1.7);
+          return X;
+        });
+        // the cap reaches as far as the legs have stepped, or one stands beside it holding nothing
+        const [mid, span] = [(legs[0] + legs[1]) / 2, legs[1] - legs[0] + 1.4];
+        k.box(con, mid, top - 1.2, 0, span, 1.2, 1.7);
+        solid(k, mid, top - 1.2, 0, span, 1.2, 1.7);
       } else {
         const b = terrainY(x, z) - 1.5;
         k.add(
