@@ -97,7 +97,7 @@ export const VERTICAL: SignDef[] = HANGING.map((id, i) => {
 /** The place of a shop in `VERTICAL`, or -1 if it only has a fascia. */
 export const verticalIndex = (id: number) => HANGING.indexOf(id);
 /** Cells kept for each kind of sign. */
-const ROOM = { fascias: 640, hanging: 176 };
+const ROOM = { fascias: 640, hanging: 144 };
 if (HORIZONTAL.length > ROOM.fascias || VERTICAL.length > ROOM.hanging) throw new Error('Sign atlas full');
 
 const PLATES: SignDef[] = [
@@ -116,9 +116,12 @@ const WIDTH = 2048;
 const HEIGHT = 4096;
 /**
  * The part of the atlas a sign is painted on, as a UV rectangle. From the top: 128 fascias, plates and road legends,
- * clock and 48 blades, then smaller fascias and the remaining blades.
+ * clock and 48 blades, then smaller fascias, the remaining blades and a poster.
  */
-export function signUV(kind: 'v' | 'h' | 'p' | 'look' | 'clock' | 'slow', i = 0): [number, number, number, number] {
+export function signUV(
+  kind: 'v' | 'h' | 'p' | 'look' | 'clock' | 'slow' | 'poster',
+  i = 0,
+): [number, number, number, number] {
   let x = 0,
     y = 0,
     w = 0,
@@ -153,6 +156,11 @@ export function signUV(kind: 'v' | 'h' | 'p' | 'look' | 'clock' | 'slow', i = 0)
     x = 1024;
     y = 1280;
   }
+  if (kind === 'poster') {
+    w = 384;
+    h = 256;
+    y = 3840;
+  }
   if (kind === 'clock') {
     w = 512;
     h = 512;
@@ -165,6 +173,7 @@ export function signUV(kind: 'v' | 'h' | 'p' | 'look' | 'clock' | 'slow', i = 0)
 const rect = (uv: number[]) => [uv[0] * WIDTH, uv[3] * HEIGHT, (uv[2] - uv[0]) * WIDTH, (uv[1] - uv[3]) * HEIGHT];
 export async function signAtlas() {
   const sheet = await createImageBitmap(await attachment('shops/marks.webp'));
+  const poster = await createImageBitmap(await attachment('shops/poster.webp'));
   const atlas = canvas(WIDTH, HEIGHT, (g) => {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
@@ -181,6 +190,7 @@ export async function signAtlas() {
       g.strokeStyle = '#fffdf5';
       g.strokeText(t, x, y);
     };
+    g.drawImage(poster, 0, 3840);
     VERTICAL.forEach((s, i) => {
       const [x, y, w, h] = rect(signUV('v', i));
       g.fillStyle = s.bg;
@@ -313,5 +323,6 @@ export async function signAtlas() {
     }
   });
   sheet.close();
+  poster.close();
   return atlas;
 }

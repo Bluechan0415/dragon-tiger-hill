@@ -414,3 +414,27 @@ test('a moon shadow on an unlit slope is dark but not black', async ({ page, pla
   expect(seen.noon).toBe(1);
   expect(seen.green).toBeGreaterThan(13);
 });
+
+for (const tier of TIERS)
+  test(`the game centre shows its poster of Salt, ${tier}`, async ({ page, play }) => {
+    await roam(page, play, tier);
+    const violet = await page.evaluate(async () => {
+      const { game } = window;
+      game.player.teleport(-409, 12.3, -198, 3.14);
+      for (let i = 0; i < 9; i++) {
+        game.world.sky.minutes = 22 * 60;
+        game.tick(1 / 30);
+      }
+      game.camera.position.set(-412.7, 13.9, -198.4);
+      game.camera.lookAt(-412.7, 13.9, -200.8);
+      game.camera.updateMatrixWorld();
+      const data = await window.snap();
+      // the hair, in the middle of the poster, is the only violet on the street
+      const middle = [...data.keys()].filter(
+        (i) => i % 4 === 0 && Math.abs(((i / 4) % 480) - 240) < 30 && Math.abs(i / 4 / 480 - 135) < 30,
+      );
+      return middle.filter((i) => data[i] > data[i + 1] + 8 && data[i + 2] > data[i] + 8).length / middle.length;
+    });
+    await page.screenshot({ path: `reports/salt-${tier}.png` });
+    expect(violet).toBeGreaterThan(0.1);
+  });

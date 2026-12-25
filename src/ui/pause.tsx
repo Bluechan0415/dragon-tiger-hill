@@ -433,6 +433,7 @@ const CREDITS: readonly Text[] = [
   m.credits_car,
   m.credits_map,
   m.credits_trees,
+  m.credits_poster,
   m.credits_surfaces,
   m.credits_music,
   m.credits_sounds,

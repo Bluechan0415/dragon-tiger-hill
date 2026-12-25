@@ -247,3 +247,19 @@ await Bun.write(output + '/marks.json', JSON.stringify(rows, null, 2) + '\n');
 await sharp(Buffer.from(sheet))
   .webp({ lossless: true })
   .toFile(output + '/marks.webp');
+/** The poster at the game centres, turned on its side to fit the sign atlas. */
+const salt = await sharp('references/research/shops/marks/salt.webp').resize(256).png().toBuffer();
+const outlined = (letters: string, y: number, size: number, fill: string) =>
+  type(letters, 128, y, size, fill, 'Arial Black').replace(
+    '<text',
+    '<text stroke="#fff" stroke-width="7" paint-order="stroke"',
+  );
+const poster = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="256" height="384">
+<linearGradient id="sky" x2="1" y2="1"><stop stop-color="#a9e2ff"/><stop offset=".5" stop-color="#dcebff"/><stop offset="1" stop-color="#d6c6ff"/></linearGradient>
+<rect width="256" height="384" fill="url(#sky)"/><image y="26" width="256" height="358" xlink:href="data:image/png;base64,${salt.toString('base64')}"/>
+${outlined('maimai DX', 44, 36, '#4a7fe0')}${outlined('Salt', 366, 72, '#5b7fe6')}</svg>`;
+const upright = await sharp(Buffer.from(poster)).png().toBuffer();
+await sharp(upright)
+  .rotate(90)
+  .webp({ quality: 90 })
+  .toFile(output + '/poster.webp');

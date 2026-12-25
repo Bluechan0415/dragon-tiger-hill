@@ -92,6 +92,7 @@ it('keeps neon, fascia, transport and road lettering in separate atlas cells', (
     signUV('look', 1),
     signUV('clock'),
     signUV('slow'),
+    signUV('poster'),
   ];
   for (const [i, [a, b, c, d]] of cells.entries()) {
     expect(a >= 0 && b <= 1 && c <= 1 && d >= 0 && a < c && d < b).toBe(true);

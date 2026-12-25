@@ -186,6 +186,25 @@ function stock(k: GeometryBuilder, b: Bay, tenant: Tenant | Neighbour) {
     }
   }
 }
+/** Salt of maimai DX, on a lightbox against the glass of a game centre. */
+function poster(k: GeometryBuilder, b: Bay, { en }: Tenant, { opens, duration }: Hours) {
+  const w = en === 'GAMEZONE' ? 1.4 : 1;
+  const [low, high, z] = [2.85 - 1.5 * w, 2.85, 0.08];
+  const left = 0.3 - b.width / 2;
+  const right = left + w;
+  k.box(metal('#dfe6f5'), left + w / 2, low - 0.04, z / 2 - 0.01, w + 0.08, high - low + 0.08, z, 'n');
+  // the picture lies on its side in the atlas
+  k.quad(
+    { mat: 'sign', a: [opens, 0, 0.45, duration] },
+    [right, low, z],
+    [right, high, z],
+    [left, high, z],
+    [left, low, z],
+    signUV('poster'),
+  );
+  const [x, , y] = k.world(left + w / 2, 0, 0.8);
+  addLight(x, y, 5, '#b9c8ff', 0.15);
+}
 /** Draws one bay in its own frame, with the glass at z = 0. */
 function dress(k: GeometryBuilder, b: Bay, display: number, shop?: Tenant | Neighbour) {
   const id = b.invented ?? shop?.id;
@@ -230,6 +249,7 @@ function dress(k: GeometryBuilder, b: Bay, display: number, shop?: Tenant | Neig
     k.sheet(cloth, [-edge, 2.85, 1.35], [edge, 2.85, 1.35], [edge, 3.28, 0.23], [-edge, 3.28, 0.23]);
   }
   if (shop) stock(k, b, shop);
+  if (real && shop.category === 'amusement') poster(k, b, shop, hours);
   const blade =
     b.blade ?? (!branded && (!real || id % 2) ? undefined : { h: 4.4, out: 0.8, flick: 0, low: 5, depth: 1.4 });
   if (blade) hang(k, ry, id, hours, blade);
