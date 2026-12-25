@@ -242,6 +242,7 @@ export class Game {
       level: () => heatLevel(state.get(HeatState)?.points ?? 0),
       robbery: (haul) => {
         this.crime(haul);
+        this.keep();
         this.audio.scream();
       },
     });
@@ -391,7 +392,12 @@ export class Game {
     };
     // a phone has no captured mouse to lose, so switching to another app has to pause by itself
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) flow.send({ type: 'PAUSE' });
+      if (!document.hidden) return;
+      flow.send({ type: 'PAUSE' });
+      game.keep();
+    });
+    window.addEventListener('pagehide', () => {
+      game.keep();
     });
     progress(m.load_ready, 0.99);
     await breathe();
@@ -535,6 +541,8 @@ export class Game {
     this.combat.arms = UNARMED;
     for (const t of this.tigers) t.mesh.visible = !save.tigers.includes(t.index);
     for (const gun of save.guns) this.combat.give(gun, restock(save, gun));
+    state.set(HeatState, { points: save.heat, unseen: 0 });
+    for (const [id, left] of Object.entries(save.shut)) this.businesses.shut.set(id, left);
     const start = Math.min(save.chapter, 5);
     if (start >= 1 && start < 5) {
       const at = this.director.doorstep(start);
@@ -1110,7 +1118,16 @@ export class Game {
   private spent = false;
   private keepGuns() {
     const own: Gun[] = ORDER.filter((x) => this.combat.arms.loaded[x] !== undefined);
-    useStore.getState().record({ guns: own, grenades: rounds(this.combat.arms, 'grenade') });
+    const left = Object.fromEntries(own.map((x) => [x, rounds(this.combat.arms, x)]));
+    useStore.getState().record({ guns: own, grenades: rounds(this.combat.arms, 'grenade'), rounds: left });
+  }
+  /** Saves what a reload of the page would otherwise undo. */
+  private keep() {
+    // at the title nothing has been taken out of the save yet
+    if (phase() === 'title' || phase() === 'loading') return;
+    this.keepGuns();
+    const heat = state.get(HeatState)?.points ?? 0;
+    useStore.getState().record({ heat, shut: Object.fromEntries(this.businesses.shut) });
   }
   /** Chooses the music. */
   private score() {
@@ -1259,6 +1276,7 @@ export class Game {
     const share = lossShare(heatLevel(state.get(HeatState)?.points ?? 0));
     spend(cash - Math.round(cash * (1 - share)), how === 'nicked' ? 'fine' : 'doctor');
     state.set(HeatState, { points: 0, unseen: 0 });
+    this.keep();
     state.set(Vitals, { health: 100, arrest: 0 });
     this.unhurt = 99;
     this.police.clear();

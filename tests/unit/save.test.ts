@@ -26,6 +26,16 @@ describe('saves', () => {
     expect(restock(parseSave(JSON.stringify({ ...old, grenades: 2 })), 'grenade')).toBe(2);
     expect(restock(old, 'pistol')).toBeGreaterThan(4);
   });
+  it('keeps the signal, the shut shops and your rounds across a reload', () => {
+    const save = { ...FRESH, guns: ['pistol' as const], heat: 70, shut: { exchange: 600 }, rounds: { pistol: 3 } };
+    const back = parseSave(JSON.stringify(save));
+    expect(back).toEqual(save);
+    expect(restock(back, 'pistol')).toBe(3);
+    expect(restock({ ...back, rounds: { pistol: 0 } }, 'pistol')).toBe(0);
+    // a broken value costs only itself
+    const broken = { ...save, heat: 'hot', shut: { exchange: -1 }, rounds: 7 };
+    expect(parseSave(JSON.stringify(broken))).toEqual({ ...save, heat: 0, shut: {}, rounds: {} });
+  });
   it('starts a broken count from zero and keeps the rest, and never loses the story to it', () => {
     const played = { ...FRESH, chapter: 3, cash: 900 };
     const kept = (records: unknown) => parseSave(JSON.stringify({ ...played, records }));
