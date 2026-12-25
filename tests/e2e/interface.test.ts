@@ -201,13 +201,30 @@ test('the problem report is copied, stays small, and remembers the visit before'
   play,
   browserName,
 }) => {
+  // Safari's engine hands a script nothing from the clipboard without a tap, so there it is pasted in, as a player would
+  const paste = async () => {
+    await page.getByRole('dialog').evaluate((dialog) => {
+      const box = document.createElement('textarea');
+      box.setAttribute('aria-label', 'pasted');
+      dialog.append(box);
+      box.focus();
+    });
+    await page.keyboard.press('ControlOrMeta+V');
+    const box = page.getByRole('textbox', { name: 'pasted' });
+    await expect(box).not.toHaveValue('');
+    const text = await box.inputValue();
+    await box.evaluate((el) => {
+      el.remove();
+    });
+    return text;
+  };
   // Firefox knows no such permission, and its settings for the tests allow this already
   if (browserName === 'chromium') await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   const copy = async () => {
     await page.getByRole('button', { name: '設定' }).click();
     await page.getByRole('button', { name: '複製錯誤報告' }).click();
     await expect(page.getByText('已經複製咗')).toBeVisible();
-    const text = await page.evaluate(() => navigator.clipboard.readText());
+    const text = browserName === 'webkit' ? await paste() : await page.evaluate(() => navigator.clipboard.readText());
     // Windows ends lines its own way on the clipboard
     return text.replaceAll('\r\n', '\n');
   };
