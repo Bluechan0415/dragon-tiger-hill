@@ -1,11 +1,11 @@
 name: Platforms
 # The same game on Windows and macOS. Kept apart from CI, so that it does not stop publishing until it has proved reliable.
-# docs/quality.md says what is left to Linux alone, and why.
+# docs/quality.md says what is left to Linux alone, and why. A push runs the two check jobs only: the browser jobs take up
+# to 15 hours of runners, so they wait for a pull request, a start by hand, or [platforms] in the last commit's message.
 on:
   push: { branches-ignore: ['dependabot/**'] }
   pull_request:
   workflow_dispatch:
-  schedule: [{ cron: '11 5 * * 1' }]
 permissions: {}
 defaults:
   run: { shell: bash }
@@ -13,6 +13,7 @@ defaults:
 jobs:
   build-windows:
     name: Windows build
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[platforms]')
     runs-on: windows-latest
     timeout-minutes: 15
     permissions: { contents: read }
@@ -26,6 +27,7 @@ jobs:
 
   build-macos:
     name: macOS build
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[platforms]')
     runs-on: macos-latest
     timeout-minutes: 15
     permissions: { contents: read }
