@@ -4,7 +4,7 @@ import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import babel from '@rolldown/plugin-babel';
 import tailwind from '@tailwindcss/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
-import { defineConfig, type UserConfig } from 'vite';
+import { defineConfig, type Plugin, type UserConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
 import { version } from './package.json';
@@ -20,6 +20,25 @@ function facts(): string {
     return version;
   }
 }
+
+/** Counts visits to the hosted game with the script and the GoatCounter account of eric15342335.github.io. It sets no cookies. */
+const visits: Plugin = {
+  name: 'visits',
+  transformIndexHtml: () => [
+    {
+      tag: 'script',
+      attrs: {
+        async: true,
+        fetchpriority: 'low',
+        'data-goatcounter': 'https://eric310.goatcounter.com/count',
+        // Cloudflare serves the game from `/`, which that account already uses for the home page of the other site
+        'data-goatcounter-settings': JSON.stringify({ path: '/dragon-tiger-hill/' }),
+        src: 'https://eric15342335.github.io/lib/count.js',
+      },
+      injectTo: 'head',
+    },
+  ],
+};
 
 // One command, one file: every script, style, font and the Rapier WASM are inlined.
 // `--mode web` leaves them as separate files, because web hosts limit the size of each one.
@@ -42,6 +61,7 @@ const config = (web: boolean): UserConfig => ({
       web,
     ),
     web && homescreen(),
+    web && visits,
     !web && viteSingleFile({ removeViteModuleLoader: true }),
   ],
   build: {
