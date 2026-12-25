@@ -42,6 +42,14 @@ it('finds the next stop strictly ahead in each direction', () => {
   expect(tramStopAt(253.4, 0.35)).toBeNull();
 });
 
+it('leaves the last berth room for a queued tram when a tram is turning at either terminal', () => {
+  for (const dir of [1, -1] as const) {
+    const end = dir > 0 ? TRAM_STOPS[TRAM_STOPS.length - 1] : TRAM_STOPS[0];
+    // 8.2 m of tram plus the 2 m gap the traffic keeps at a standstill.
+    expect(Math.abs(tramTerminalS(dir) - end.s) * STEP).toBeGreaterThanOrEqual(8.2 + 2);
+  }
+});
+
 it('puts each platform on the stopping side, outside shelter collisions', () => {
   const r = road('DVR');
   for (const stop of TRAM_STOPS) {
