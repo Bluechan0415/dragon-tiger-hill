@@ -348,3 +348,27 @@ test('says once that a newer version is out, and updating keeps your place', asy
   await expect.poll(asks).toBe(1);
   await expect(button).toBeHidden();
 });
+
+test('keeps the news of a newer version clear of the keys on a small phone', async ({ browser }) => {
+  test.slow();
+  await host.open('/dragon-tiger-hill/');
+  const context = await browser.newContext({
+    ...devices['Pixel 7'],
+    viewport: { width: 320, height: 568 },
+    serviceWorkers: 'block',
+  });
+  await prepare(context);
+  const page = await context.newPage();
+  await page.route('**/version.txt', (route) => route.fulfill({ body: '0000000002' }));
+  const play = new Play(page);
+  await play.speak('en-HK');
+  await visit(page);
+  await page.evaluate(() => window.game.begin());
+  await play.skipScenes();
+  const plate = page.getByText('New version');
+  await appears(play, plate);
+  const news = await plate.boundingBox();
+  const key = await page.getByRole('button', { name: 'Switch weapon' }).boundingBox();
+  expect((key?.x ?? 0) - ((news?.x ?? 0) + (news?.width ?? 0))).toBeGreaterThanOrEqual(8);
+  await context.close();
+});

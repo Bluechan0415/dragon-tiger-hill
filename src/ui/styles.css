@@ -505,6 +505,11 @@
     font-size: 1rem;
     line-height: 1.35;
   }
+  /* the weapon key with its name on reaches further in than the map above it */
+  .touch .notice .plate {
+    max-width: 9rem;
+    margin-right: auto;
+  }
 }
 @media (orientation: landscape) and (max-height: 480px) {
   .touch .notice p:first-child {
