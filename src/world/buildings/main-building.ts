@@ -206,6 +206,8 @@ function entrance(k: GeometryBuilder) {
     cornice(k, -7.4, 7.4, TOP, -2.2, 1.15);
     const ped = new Shape([new Vector2(-7.6, 0), new Vector2(7.6, 0), new Vector2(0, 3)]);
     k.add(PLASTER, new ExtrudeGeometry(ped, { depth: 0.7, bevelEnabled: false }), move(0, TOP + 1.1, -2.7));
+    // the lettering shows mirrored from behind, so the plate has a backing
+    k.box(PLASTER, 0, G - 0.95, 0.27, 5.2, 0.9, 0.1);
     const uv = signUV('p', 1);
     k.quad(
       { mat: 'sign', a: [0, 0, 0.9, 0] },

@@ -370,3 +370,23 @@ test('everyone keeps the gaps in their own hair', async ({ page, play }) => {
   });
   expect(Math.max(...lowest)).toBeLessThan(115);
 });
+
+test('the Main Building plate does not read backwards from inside its arcade', async ({ page, play }) => {
+  await roam(page, play, 'medium');
+  const black = await page.evaluate(async () => {
+    const { game } = window;
+    game.camera.position.set(98, 56.7, -28.4);
+    game.camera.lookAt(98, 59.9, -31.5);
+    game.camera.updateMatrixWorld();
+    const data = await window.snap();
+    // the middle of the arch top, where the black board and its mirrored name showed against the sky
+    return [...data.keys()].filter(
+      (i) =>
+        i % 4 === 0 &&
+        Math.abs(((i / 4) % 480) - 240) < 40 &&
+        Math.abs(i / 4 / 480 - 140) < 6 &&
+        Math.max(data[i], data[i + 1], data[i + 2]) < 40,
+    ).length;
+  });
+  expect(black).toBe(0);
+});
