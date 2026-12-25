@@ -604,8 +604,8 @@ export function createVehicleModels(lite: boolean): Record<Kind, VehicleModel & 
       mass: 2600,
       name: 'Green Minibus',
       zh: '綠 van',
-      power: 15_500,
-      top: 40,
+      power: 12_500,
+      top: 34,
       grip: 2.1,
     }),
     bus: light({
