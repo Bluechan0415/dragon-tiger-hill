@@ -127,6 +127,8 @@ const ASTRAY = 27;
 /** The most a street may rise over the eight metres around a new shop. */
 const LEVEL = 2.1;
 const HOUSE = { w: 5.2, d: 5 };
+/** The top of its one storey, above the pavement. */
+const ROOF = 4.56;
 /** Builds one shallow shop beside a street, if there is room for it. */
 function shophouse(k: GeometryBuilder, r: Road, i: number, side: number) {
   const { w, d } = HOUSE;
@@ -143,7 +145,7 @@ function shophouse(k: GeometryBuilder, r: Road, i: number, side: number) {
     k.box(metal('#496566'), 0, 4.3, 0, w + 0.1, 0.26, d + 0.25);
     solid(k, 0, -3, 0, w, 7.56, d);
   });
-  FOOTPRINTS.push({ x, z, w, d, h: 4.56, ry });
+  FOOTPRINTS.push({ x, z, w, d, h: ROOF, ry });
   const { id } = roadName(r, i);
   bays.push({
     road: id,
@@ -156,6 +158,7 @@ function shophouse(k: GeometryBuilder, r: Road, i: number, side: number) {
     width: w,
     paint: '#c3bcae',
     awning: '#166050',
+    roof: ROOF,
   });
   return true;
 }
