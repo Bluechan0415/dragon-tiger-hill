@@ -727,6 +727,8 @@ export class Game {
     this.crowd.update(dt, player.position, this.vehicleRegistry.all, v, U.storm.value);
     this.ram(v);
     this.justice(dt, hurt);
+    // down or nicked: nothing more is paid, reached or boarded
+    if (phase() === 'down') return;
     director.update(dt, this.inputs);
     this.jobs.update(dt, intent);
     this.interact(intent);

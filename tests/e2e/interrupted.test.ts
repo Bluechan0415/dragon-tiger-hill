@@ -45,3 +45,18 @@ test('asking to be unstuck while a failed mission fades still restarts it', asyn
   await play.run(1.5);
   expect(await page.evaluate(() => window.game.director.run?.status)).toBe('active');
 });
+
+test('nothing is boarded on the frame that you go down', async ({ page, play }) => {
+  await ready(play);
+  await page.evaluate(() => {
+    const { game } = window;
+    const { x, y, z } = game.player.position;
+    game.vehicleRegistry.spawn('sedan', x + 2, y + 0.2, z, 0, true);
+  });
+  await play.run(1);
+  await page.evaluate(() => {
+    window.game['harm'](1000);
+  });
+  await press(play, 'enter');
+  expect(await play.run(0)).toMatchObject({ phase: 'down', mode: 'foot' });
+});
