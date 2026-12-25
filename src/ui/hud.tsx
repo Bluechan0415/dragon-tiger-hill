@@ -342,7 +342,13 @@ function Guide() {
   const guns = weapon?.owned ?? 0;
   // empty hands with a gun in the pocket need the key too, to get it back out
   const armed: readonly (readonly [string, Text])[] = [
-    ...(weapon?.gun ? ([['R', m.pad_reload]] as const) : []),
+    ...(weapon?.gun
+      ? ([
+          [m.key_click(), m.do_fire],
+          [m.key_rclick(), m.do_aim],
+          ['R', m.pad_reload],
+        ] as const)
+      : []),
     ...(guns > 1 || (guns === 1 && !weapon?.gun) ? ([['X', m.do_swap]] as const) : []),
   ];
   const hunted = heatLevel(useTrait(world, HeatState)?.points ?? 0) > 0;
@@ -358,7 +364,7 @@ function Guide() {
     <dl
       aria-label={m.guide()}
       // a short screen has no room for the guide and a use prompt at once, so the guide gives way
-      className={`over absolute top-1/2 right-6 -translate-y-1/2 space-y-1.5 text-base font-semibold short:gap-x-4 short:gap-y-1.5 short:space-y-0 short:grid-cols-2 ${asking ? 'short:hidden' : 'short:grid'}`}
+      className={`over absolute top-1/2 right-6 -translate-y-1/2 space-y-1.5 text-base font-semibold [@media(max-height:700px)]:space-y-0.5 [@media(max-height:700px)]:text-sm short:gap-x-4 short:gap-y-1.5 short:space-y-0 short:grid-cols-2 ${asking ? 'short:hidden' : 'short:grid'}`}
     >
       {all.map(([key, label]) => (
         <div key={key} className="flex flex-row-reverse items-center gap-3">

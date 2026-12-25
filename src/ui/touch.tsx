@@ -33,6 +33,7 @@ import { m } from '../i18n';
 import { GUNS, ORDER } from '../logic/arms';
 import { heatLevel } from '../logic/heat';
 import { HeatState, Atlas, Camera35, Prompt, Ride, Stance, Weapon, world } from '../state/observable-traits';
+import { useStore } from '../state/settings';
 import { type Button, touch } from '../systems/input/input-adapter';
 import { canFill, fill, useFullscreen } from './fullscreen';
 import {
@@ -306,6 +307,8 @@ const stick = (zone: HTMLDivElement) => {
     const f = Math.min(1, e.data.force);
     touch.x = e.data.vector.x * f;
     touch.y = -e.data.vector.y * f;
+    const { settings, set } = useStore.getState();
+    if (!settings.walked) set({ walked: true });
   });
   s.on('end', rest);
   return () => {
@@ -314,6 +317,13 @@ const stick = (zone: HTMLDivElement) => {
   };
 };
 
+/** Said until the player has walked once. Nothing else on the screen shows that a thumb can. */
+function WalkHint() {
+  const walked = useStore((s) => s.settings.walked);
+  const riding = useTrait(world, Ride)?.kind;
+  if (walked || riding) return null;
+  return <p className="hint over text-center text-base font-bold">{m.walk_hint()}</p>;
+}
 /** Composing a picture leaves no room for anything else. */
 function Photographing() {
   return (
@@ -345,6 +355,7 @@ function Acting() {
         <Announcement />
       </div>
       <div className="foot absolute flex flex-col items-center justify-end gap-2">
+        <WalkHint />
         <PhotoHint />
         <Arrest />
         <StuckPlate />
@@ -362,7 +373,10 @@ export function TouchPlay() {
   if (useTrait(world, Atlas)?.open) return <QuickMap />;
   return (
     <div className="touch">
-      <div ref={stick} className="pointer-events-auto absolute bottom-0 left-0 h-[52%] w-[44%] touch-none" />
+      <div ref={stick} className="stick pointer-events-auto absolute bottom-0 left-0 h-[52%] w-[44%] touch-none">
+        {/* where a thumb can go, until one does */}
+        <span aria-hidden="true" className="rest" />
+      </div>
       {photo ? <Photographing /> : <Acting />}
       <div className="absolute top-3 left-4">
         <Strip />

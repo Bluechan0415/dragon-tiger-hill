@@ -330,8 +330,49 @@ const KEYS: readonly (readonly [Text, Text, Text])[] = [
   [m.do_next, m.key_next, m.gp_y],
   [m.do_skip, keys('X'), m.gp_up],
 ];
-function Controls() {
+const TOUCH: readonly (readonly [Text, Text])[] = [
+  [m.do_move, m.touch_left],
+  [m.do_look, m.touch_right],
+  [m.do_fire, m.touch_fire],
+  [m.do_jump, m.touch_jump],
+  [m.do_enter, m.touch_plate],
+  [m.do_swap, m.touch_swap],
+  [m.do_map, m.touch_map],
+  [m.do_pause, m.touch_pause],
+  [m.do_kick, m.touch_key],
+  [m.do_sprint, m.touch_key],
+  [m.do_reload, m.touch_key],
+  [m.do_grenade, m.touch_key],
+  [m.do_bribe, m.touch_key],
+  [m.do_camera, m.touch_key],
+];
+function TouchControls() {
   return (
+    <table className="mb-8 w-full max-w-2xl text-left">
+      <thead>
+        <tr className="border-b-[3px] border-soot">
+          {[m.col_action(), m.col_touch()].map((h) => (
+            <th key={h} scope="col" className="pb-1.5">
+              {h}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {TOUCH.map(([action, how]) => (
+          <tr key={action()} className="border-b border-soot/20">
+            <th scope="row" className="py-1.5 pr-4 font-medium">
+              {action()}
+            </th>
+            <td className="font-bold">{how()}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+function Controls() {
+  const keyboard = (
     <table className="w-full max-w-2xl text-left">
       <thead>
         <tr className="border-b-[3px] border-soot">
@@ -354,6 +395,13 @@ function Controls() {
         ))}
       </tbody>
     </table>
+  );
+  // a finger's way of doing things comes first where there are fingers
+  return (
+    <>
+      {isTouch && <TouchControls />}
+      {keyboard}
+    </>
   );
 }
 

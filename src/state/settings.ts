@@ -21,6 +21,8 @@ const stored = z.object({
   guide: z.boolean().catch(true),
   /** How to get full screen on an iPhone, until it has been read. */
   tip: z.boolean().catch(true),
+  /** Whether the stick on a touch screen has been used. Until then the game says where it is. */
+  walked: z.boolean().catch(false),
 });
 export type Settings = z.infer<typeof stored>;
 const DEFAULTS = stored.parse({});

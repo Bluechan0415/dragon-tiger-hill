@@ -194,6 +194,26 @@
       right: 9rem;
     }
   }
+  /* news and the walking hint are never said at once */
+  .touch:has(.notice .over) .hint {
+    display: none;
+  }
+  .rest {
+    position: absolute;
+    bottom: 1.25rem;
+    left: 1.25rem;
+    width: 5.5rem;
+    height: 5.5rem;
+    border: 3px solid var(--color-enamel);
+    border-radius: 50%;
+    background: rgb(21 18 15 / 0.25);
+    box-shadow: inset 0 0 0 2px var(--color-soot);
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .stick:has(.joystick) .rest {
+    display: none;
+  }
   /* The title paintings. Each drifts in for its third of the round, and fades into the next. */
   .backdrop {
     position: absolute;
