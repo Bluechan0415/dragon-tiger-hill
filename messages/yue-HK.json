@@ -141,7 +141,7 @@
   "board_tram": "搭電車去{stop}",
   "board_tram_here": "上電車",
   "tram_off": "喺{stop}落車",
-  "tram_end": "總站到喇，落車",
+  "tram_end": "到總站喇，落車",
   "tram_title": "叮叮！",
   "tram_next": "下一站：{stop}",
   "tram_at": "而家喺{stop}",
