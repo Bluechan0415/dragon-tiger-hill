@@ -7,7 +7,7 @@
  *   blocked   does anything solid stand in a traffic lane or on the mission routes?
  *   hole      looking around from the road, is the nearest face one that points away, and so is not drawn?
  *   snag      does an invisible collision shape stand in a lane, where a car would stop dead?
- *   uneven    is the ground you stand on more than a step above or below the paving you see?
+ *   uneven    where the walking map goes, is the floor you see more than 3 cm above or below the one you stand on?
  *   gap       is there a street or pavement with nothing laid on it?
  *   float     does paving end in mid-air, with no side below its edge?
  *   inside    does paving run on into a building?
@@ -147,21 +147,6 @@ for (let t = 0; t < cover.owner.length; t++) {
           y: q.y,
           z: q.z,
           by: ground.distance - 1.6,
-        });
-      const floor = physical.raycastFirst(ray, DoubleSide);
-      const step = floor ? 1.6 - floor.distance : -9;
-      // a bench or planter standing on the paving is drawn at the height it is felt, which is fine
-      const top = built.bvh.raycastFirst(ray, DoubleSide);
-      const furniture = floor && top && Math.abs(top.distance - floor.distance) < 0.35;
-      // the Main Building's upper floor has no stairs, so nobody ever stands on it
-      if (Math.abs(step) > 0.3 && !furniture && !(cover.owner[t] === 'tile' && q.y > 60))
-        found.push({
-          kind: 'uneven',
-          what: `${cover.owner[t]} against its collision`,
-          x: q.x,
-          y: q.y,
-          z: q.z,
-          by: step,
         });
       ray.origin.y = q.y + 0.05;
       for (const hit of built.bvh.raycast(ray, DoubleSide, 0, 0.1)) {
@@ -438,6 +423,71 @@ for (let t = 0; t < triangles.length; t += 3) {
         .addScaledVector(c, v);
       if (closed(q.x, q.z) || (small && !reach(land.bvh, away.copy(q).setY(q.y + 1), DOWN, 2.5))) continue;
       walkers.set(`${Math.round(q.x / 3)}|${Math.round(q.y / 2)}|${Math.round(q.z / 3)}`, q.clone());
+    }
+}
+// every floor in the walking map, roofs too: what is drawn there against what the feet rest on
+// water is glass that is stood on
+const seenFloor = join((name) => name === 'glass' || !SOFT.has(name));
+const stood = new Set<string>();
+/** The first drawn face down a ray that looks up: the underside of something overhead is not a floor. */
+const surfaceAt = (down: Ray) =>
+  seenFloor.bvh
+    .raycast(down, DoubleSide, 0, 3)
+    .filter((hit) => (hit.face?.normal.y ?? 0) > 0.5)
+    .toSorted((l, r) => l.distance - r.distance)
+    .at(0);
+for (let t = 0; t < triangles.length; t += 3) {
+  const [p0, p1, p2] = [0, 1, 2].map((k) => new Vector3().fromArray(ground, triangles[t + k] * 3));
+  const steps = Math.max(1, Math.ceil(Math.max(p0.distanceTo(p1), p0.distanceTo(p2), p1.distanceTo(p2)) / 0.75));
+  for (let i = 0; i < steps; i++)
+    for (let j = 0; j < steps - i; j++) {
+      const [u, v] = [(i + 0.33) / steps, (j + 0.33) / steps];
+      q.copy(p0)
+        .multiplyScalar(1 - u - v)
+        .addScaledVector(p1, u)
+        .addScaledVector(p2, v);
+      const key = `${Math.round(q.x * 2)}|${Math.round(q.y)}|${Math.round(q.z * 2)}`;
+      if (closed(q.x, q.z) || stood.has(key)) continue;
+      stood.add(key);
+      const under = reach(physical, away.copy(q).setY(q.y + 0.5), DOWN, 1.2);
+      if (!under?.face) continue;
+      const floorY = under.point.y;
+      // nobody stands inside something solid: looking up from there, the first face met looks away
+      const lid = reach(physical, away.copy(q).setY(floorY + 0.05), UP, 300);
+      if ((lid?.face?.normal.y ?? -1) > 0) continue;
+      // a flight of steps is walked as a smooth ramp, half a riser (8.5 cm) above and below its treads, and a hillside
+      // or a ramp is drawn in facets that are not the ones it is felt with
+      const limit = Math.abs(under.face.normal.y) < 0.995 ? 0.1 : 0.03;
+      // the first face down from knee height that looks up: the underside of something overhead is not a floor
+      ray.origin.set(q.x, floorY + 0.7, q.z);
+      ray.direction.copy(DOWN);
+      const top = surfaceAt(ray);
+      // a floor with nothing at all drawn near it is an invisible platform, which is another kind of fault
+      if (!top) continue;
+      const by = top.point.y - floorY;
+      // a rail, a bar or a flower stem is no floor: a floor is still there a hand's breadth to every side
+      const narrow = [
+        [0.1, 0],
+        [-0.1, 0],
+        [0, 0.1],
+        [0, -0.1],
+      ].some(([dx, dz]) => {
+        ray.origin.set(q.x + dx, floorY + 0.7, q.z + dz);
+        const beside = surfaceAt(ray);
+        // where a flat floor with the same tilt would be
+        const { x, y, z } = top.face?.normal ?? UP;
+        return !beside || Math.abs(beside.point.y - (top.point.y - (x * dx + z * dz) / y)) > 0.02;
+      });
+      if (narrow) continue;
+      if (Math.abs(by) > limit)
+        found.push({
+          kind: 'uneven',
+          what: `${seenFloor.owner[top.faceIndex ?? 0]} against its collision`,
+          x: q.x,
+          y: floorY,
+          z: q.z,
+          by,
+        });
     }
 }
 const WAYS = Array.from(
