@@ -56,3 +56,32 @@ test('a wall keeps off a blast and a fire', async ({ page, play }) => {
   });
   expect(got).toEqual({ behind: [false, false], open: [true, true] });
 });
+
+test('a grenade does not jump a thin wall or a ceiling', async ({ page, play }) => {
+  await ready(play);
+  const most = await page.evaluate(() => {
+    const { game } = window;
+    const { fire } = game.combat;
+    const from = game.player.position.clone().setY(60);
+    fire.onBoom = () => undefined;
+    /** How far a grenade thrown along an axis gets past a sheet 0.25 m ahead. */
+    const past = (axis: 'x' | 'y') => {
+      const sheet = from[axis] + 0.25;
+      fire['ballistics'].obstacle = (at, dir, range) => {
+        const distance = (sheet - at[axis]) / dir[axis];
+        return dir[axis] !== 0 && distance >= 0 && distance <= range ? { distance, car: null } : null;
+      };
+      fire.throw(from, from.clone().set(Number(axis === 'x'), Number(axis === 'y'), 0));
+      const [bomb] = fire.bombs;
+      let top = -Infinity;
+      while (fire.bombs.length) {
+        fire['fly'](1 / 30, null);
+        top = Math.max(top, bomb.mesh.position[axis] - sheet);
+      }
+      return top;
+    };
+    return [past('x'), past('y')];
+  });
+  expect(most[0]).toBeLessThan(0);
+  expect(most[1]).toBeLessThan(0);
+});

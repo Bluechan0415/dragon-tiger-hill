@@ -21,6 +21,7 @@ import type { Effects } from '../presentation/effects';
 import type { Ballistics } from './ballistics';
 
 const DOWN = new Vector3(0, -1, 0);
+const UP = new Vector3(0, 1, 0);
 const PATCHES = 10;
 const TONGUES = 10;
 const ALIGHT = 8;
@@ -123,14 +124,29 @@ export class Explosives {
       b.fuse -= dt;
       b.v.y -= 9.8 * dt;
       const across = Math.hypot(b.v.x, b.v.z);
-      if (across > 0.1 && this.ballistics.obstacle(at, this.s.set(b.v.x / across, 0, b.v.z / across), 0.2, own))
+      // each ray reaches as far as this frame's movement, or a fast grenade is through the wall before it looks
+      const wall =
+        across > 0.1
+          ? this.ballistics.obstacle(
+              at,
+              this.s.set(b.v.x / across, 0, b.v.z / across),
+              Math.max(0.2, across * dt + 0.11),
+              own,
+            )
+          : null;
+      if (wall) {
+        at.addScaledVector(this.s, Math.max(0, wall.distance - 0.11));
         b.v.multiply(this.s.set(-0.3, 1, -0.3));
-      const floor = b.v.y < 0 ? this.ballistics.obstacle(at, DOWN, 0.12 - b.v.y * dt, own) : null;
+      }
+      at.x += b.v.x * dt;
+      at.z += b.v.z * dt;
+      const up = b.v.y > 0;
+      const floor = this.ballistics.obstacle(at, up ? UP : DOWN, 0.12 + Math.abs(b.v.y) * dt, own);
       if (floor) {
-        at.y -= floor.distance - 0.11;
+        at.y += (up ? 1 : -1) * (floor.distance - 0.11);
         b.v.set(b.v.x * 0.6, -b.v.y * 0.3, b.v.z * 0.6);
       }
-      at.addScaledVector(b.v, dt);
+      at.y += b.v.y * dt;
       if (b.fuse > 0) continue;
       this.group.remove(b.mesh);
       this.bombs.splice(i, 1);
