@@ -17,9 +17,15 @@ export class Play {
 
   async open(query = '?webgl&e2e') {
     await this.page.goto(`./${query}`);
-    await this.page.waitForFunction(() => 'game' in window || document.querySelector('[role=alert]'), null, {
-      timeout: 120_000,
-    });
+    try {
+      await this.page.waitForFunction(() => 'game' in window || document.querySelector('[role=alert]'), null, {
+        timeout: 120_000,
+      });
+    } catch (error) {
+      // how far it got tells a slow machine from a stuck one; a page too busy to say runs the test out of time instead
+      const bar = await this.page.evaluate(() => document.querySelector('progress')?.value);
+      throw new Error(`Still loading at ${bar}: ${await this.page.locator('#ui').innerText()}`, { cause: error });
+    }
     // a game that could not start says why, which beats running out of time
     await expect(this.page.getByRole('alert')).toBeHidden();
   }

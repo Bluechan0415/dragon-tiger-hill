@@ -340,6 +340,8 @@ test('the loading screen says what it is doing in both languages', async ({ page
     document.fonts.load = () => new Promise<FontFace[]>(() => undefined);
   });
   await page.goto('./?webgl&e2e');
+  // says what the screen does show, should the line be missing
+  await expect(page.locator('#ui')).toContainText('載入天氣系統…');
   await expect(page.getByText('載入天氣系統…')).toBeVisible();
   await expect(page.getByText('Loading weather…')).toBeVisible();
   await expect(page.getByRole('progressbar', { name: '載入中 Loading' })).toBeVisible();
