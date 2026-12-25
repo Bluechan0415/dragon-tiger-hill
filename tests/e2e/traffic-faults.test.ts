@@ -74,3 +74,17 @@ test('being put somewhere else folds the umbrella', async ({ page, play }) => {
   });
   expect(open).toBe(false);
 });
+
+test('a kick cut short by getting into a car does not hold you when you get out', async ({ page, play }) => {
+  await bystander(page, play);
+  const busy = await page.evaluate(() => {
+    const { game } = window;
+    const car = game.vehicleRegistry.spawn('taxi', 86, 55.4, -26, 0, true);
+    game.player.act('kick', 0.6);
+    game.player.board(car);
+    for (let i = 0; i < 120; i++) game.tick(1 / 60);
+    game.player.leave(() => false);
+    return game.player.busy;
+  });
+  expect(busy).toBe(0);
+});

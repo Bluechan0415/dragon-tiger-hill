@@ -104,6 +104,8 @@ export class Player {
   board(v: Vehicle) {
     this.vehicle = v;
     this.mode = 'vehicle';
+    // the ride takes over from a kick or a knock, and step() does not count it down behind a wheel
+    this.busy = 0;
     this.body.setEnabled(false);
     this.canopy.visible = false;
   }
