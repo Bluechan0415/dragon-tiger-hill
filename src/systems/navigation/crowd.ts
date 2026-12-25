@@ -15,7 +15,7 @@ import { BEAT, type Oddity, oddity, ROUTINES } from '../../logic/oddity';
 import { stroll, type Way, ways } from '../../logic/stroll';
 import { beyond, KERB, ROADS, roadsNear } from '../../world/layout';
 import { JUNCTIONS } from '../../world/streets/junctions';
-import type { NavigationFacade, Spot } from './navigation-facade';
+import { ANYWHERE, type NavigationFacade, ON_FOOT, type Spot } from './navigation-facade';
 
 /** Places on campus worth walking to. Streets are added from the road survey. */
 const CAMPUS: readonly Spot[] = [
@@ -181,13 +181,13 @@ export class Crowd {
     )
       return;
     const flyweight = this.flyweights.get(this.r.pick(CROWD));
-    const from = this.navigation.wander({ x, y, z }, 1.6);
+    const from = this.navigation.wander({ x, y, z }, 1.6, true);
     const pace = this.r.range(1.05, 1.55);
     // two people in the same spot are shoved apart in a single frame, which looks like a jump
     if (!from) return;
     if (this.walks.some(({ person: { root } }) => Math.hypot(root.position.x - from.x, root.position.z - from.z) < 1))
       return;
-    const agent = flyweight ? this.navigation.enter(from, pace) : null;
+    const agent = flyweight ? this.navigation.enter(from, pace, undefined, ON_FOOT) : null;
     if (!flyweight || !agent) return;
     const person = new Person(flyweight);
     person.root.position.set(from.x, this.navigation.floor(from), from.z);
@@ -232,7 +232,7 @@ export class Crowd {
     w.from = w.at;
     w.at = to;
     const way = this.map[to];
-    w.agent.requestMoveTarget(this.navigation.wander(way, 1.4) ?? way);
+    w.agent.requestMoveTarget(this.navigation.wander(way, 1.4, true) ?? way);
   }
   /** Everyone within earshot of a gunshot or crash runs the other way. */
   scare(x: number, y: number, z: number, radius: number) {
@@ -242,6 +242,8 @@ export class Crowd {
       const d = Math.hypot(p.x - x, p.z - z);
       if (d > radius || Math.abs(p.y - y) > 12) continue;
       w.scared = 7 + this.r.range(0, 4);
+      // whoever runs for their life runs straight across
+      w.agent.queryFilterType = ANYWHERE;
       w.still = 0;
       const k = 26 / Math.max(d, 1);
       w.resume = null;
@@ -396,6 +398,7 @@ export class Crowd {
       } else if (met && w.scared < 1.5) {
         // jump sideways, out of the car's path
         w.scared = 2.4;
+        w.agent.queryFilterType = ANYWHERE;
         w.still = 0;
         const side = Math.sign(across) || 1;
         const safe = this.navigation.wander(
@@ -406,6 +409,11 @@ export class Crowd {
       }
     }
     const goal = this.map[w.at];
+    // the fright is over: off the road again, the way anyone would go
+    if (w.scared <= 0 && w.agent.queryFilterType === ANYWHERE) {
+      w.agent.queryFilterType = ON_FOOT;
+      if (w.still <= 0) this.go(w);
+    }
     const there = w.agent.target();
     const arrived = Math.hypot(p.x - there.x, p.z - there.z) < 0.9;
     if (w.still > 0) {

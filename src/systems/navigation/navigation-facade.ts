@@ -18,6 +18,15 @@ export interface Footing extends Spot {
 }
 /** How far someone gets, in metres, before the ground under them is looked at again. */
 const PACE = 0.2;
+/** What the baked map calls a carriageway away from any crossing. */
+export const ROAD_AREA = 1;
+export const ROAD_FLAG = 3;
+/** How many times further a metre of carriageway seems to someone who would sooner cross at the bars. */
+const DREAD = 12;
+/** The crowd's filters: one for whoever goes the shortest way, one for people out walking, one for choosing where to. */
+export const ANYWHERE = 0;
+export const ON_FOOT = 1;
+const OFF_ROAD = 2;
 const REACH = { x: 2.5, y: 3, z: 2.5 };
 const DOWN = { x: 0, y: -1, z: 0 };
 
@@ -31,6 +40,9 @@ export class NavigationFacade {
   ) {
     this.query = new NavMeshQuery(mesh);
     this.crowd = new Crowd(mesh, { maxAgents: 160, maxAgentRadius: 0.6 });
+    this.crowd.getFilter(ON_FOOT).setAreaCost(ROAD_AREA, DREAD);
+    // shares no bit with a pavement, which has flag 1 only
+    this.crowd.getFilter(OFF_ROAD).excludeFlags = 2;
   }
   static async load(world: PhysicsWorld): Promise<NavigationFacade> {
     const [data] = await Promise.all([attachment('navigation/mesh.bin').then((b) => b.arrayBuffer()), init()]);
@@ -81,9 +93,13 @@ export class NavigationFacade {
     return null;
   }
   /** Somewhere reachable within `radius` metres. Detour may answer with a spot further off, so it is asked again. */
-  wander(p: Spot, radius: number): Spot | null {
+  wander(p: Spot, radius: number, paved = false): Spot | null {
+    const filter = paved ? this.crowd.getFilter(OFF_ROAD) : undefined;
     for (let tries = 0; tries < 6; tries++) {
-      const { success, randomPoint: q } = this.query.findRandomPointAroundCircle(p, radius, { halfExtents: REACH });
+      const { success, randomPoint: q } = this.query.findRandomPointAroundCircle(p, radius, {
+        halfExtents: REACH,
+        ...(filter && { filter }),
+      });
       if (success && Math.hypot(q.x - p.x, q.z - p.z) <= radius && beyond(q.x, q.z) < -1) return q;
     }
     const near = this.stand(p);
@@ -99,7 +115,7 @@ export class NavigationFacade {
     const end = this.path(from, to).at(-1);
     return end !== undefined && Math.hypot(end.x - to.x, end.z - to.z) < 2.5;
   }
-  enter(p: Spot, speed: number, radius = 0.34): CrowdAgent | null {
+  enter(p: Spot, speed: number, radius = 0.34, filter = ANYWHERE): CrowdAgent | null {
     const at = this.stand(p);
     return at
       ? this.crowd.addAgent(at, {
@@ -110,6 +126,7 @@ export class NavigationFacade {
           collisionQueryRange: 4,
           pathOptimizationRange: 14,
           separationWeight: 1.1,
+          queryFilterType: filter,
         })
       : null;
   }

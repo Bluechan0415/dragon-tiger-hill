@@ -1,6 +1,6 @@
 /** Where streets meet, worked out from the survey. Pure, so that rules about who may be where can be tested. */
 import type { Road } from '../layout';
-import { ROADS, STEP } from '../layout';
+import { ROADS, roadsNear, STEP } from '../layout';
 
 export interface Junction {
   x: number;
@@ -66,3 +66,45 @@ const arms = JUNCTIONS.flatMap((j) =>
 );
 /** Where yellow bars are painted: across `road` at sample `c`, on the `dir` side of a junction. */
 export const CROSSINGS = arms.filter((a) => a.painted);
+
+/** Half the length of street a painted crossing takes up, with room for a shoulder, in samples. */
+const BARS = 2.6 / STEP;
+/** The stretches of each road where people may be on it: the bars, or the mouth of a junction that has none. */
+const allowed = arms.map(({ road, i, c, painted }) => ({
+  road,
+  from: painted ? c - BARS : Math.min(i, c),
+  to: painted ? c + BARS : Math.max(i, c),
+}));
+const mayCross = (road: Road, s: number) => allowed.some((a) => a.road === road && s >= a.from && s <= a.to);
+
+/**
+ * Whether a place is out on a carriageway where nobody has a reason to walk: away from every crossing, on a street that
+ * has a pavement to walk on instead.
+ */
+export function jaywalking(x: number, y: number, z: number): boolean {
+  const on = roadsNear(x, z, 12).filter((n) => n.road.walk > 0 && n.d < n.road.hw - 0.3 && Math.abs(n.y - y) < 3);
+  return (
+    on.length > 0 &&
+    !on.some(({ road: r, i }) => mayCross(r, i + ((x - r.x[i]) * r.tx[i] + (z - r.z[i]) * r.tz[i]) / STEP))
+  );
+}
+
+/** The same ground as flat pieces, four corners apiece, for the walking map to make costly. */
+export function carriageways() {
+  return ROADS.filter((r) => r.walk > 0 && !r.elevated).flatMap((r) =>
+    Array.from({ length: r.n - 1 }, (_, i) => i)
+      .filter((i) => !mayCross(r, i + 0.5))
+      .map((i) => ({
+        y: (r.y[i] + r.y[i + 1]) / 2,
+        corners: [
+          [i, -1],
+          [i, 1],
+          [i + 1, 1],
+          [i + 1, -1],
+        ].map(([k, side]) => {
+          const o = side * (r.hw - 0.2);
+          return [r.x[k] - r.tz[k] * o, r.z[k] + r.tx[k] * o] as const;
+        }),
+      })),
+  );
+}
