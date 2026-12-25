@@ -36,7 +36,7 @@ export const purse = (chance: number) => 5 + Math.floor(chance * 6) * 5;
 export const LEADERS = ['sung', 'wat'] as const;
 export type Boss = (typeof LEADERS)[number];
 /** What each of them usually has on him. The wait for AP Wat pays less a minute than side jobs, let alone robberies. */
-const PURSES: Record<Boss, number> = { sung: 750, wat: 1500 };
+const PURSES: Record<Boss, number> = { sung: 2000, wat: 1500 };
 /** What a fallen boss leaves: money, up to a quarter more or less, and arms. A sniper rifle you already have is $300 more and rounds. */
 export function spoils(who: Boss, sniper: boolean, chance: number): { cash: number; arms: [Gun, number][] } {
   const sum = PURSES[who] + (who === 'wat' && sniper ? 300 : 0);

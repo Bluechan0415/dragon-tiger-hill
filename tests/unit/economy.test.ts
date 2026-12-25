@@ -89,7 +89,7 @@ describe('a pedestrian', () => {
 
 describe('a fallen boss', () => {
   it('leaves money, a quarter more or less, and arms, AP Wat more than Sung', () => {
-    expect([0, 0.5, 1].map((c) => spoils('sung', false, c).cash)).toEqual([560, 750, 940]);
+    expect([0, 0.5, 1].map((c) => spoils('sung', false, c).cash)).toEqual([1500, 2000, 2500]);
     expect([0, 0.5, 1].map((c) => spoils('wat', false, c).cash)).toEqual([1130, 1500, 1880]);
     expect(spoils('sung', false, 0).arms).toEqual([['grenade', 2]]);
     expect(spoils('wat', false, 0).arms).toEqual([
@@ -99,7 +99,7 @@ describe('a fallen boss', () => {
   });
   it('leaves $300 more for a sniper rifle you already have', () => {
     expect(spoils('wat', true, 0.5).cash).toBe(1800);
-    expect(spoils('sung', true, 0.5).cash).toBe(750);
+    expect(spoils('sung', true, 0.5).cash).toBe(2000);
   });
   it('is not worth waiting for: a delivery round pays more a minute', () => {
     const round = deliveryPay(1500, 0, 0.5) / deliveryClock(1500);
