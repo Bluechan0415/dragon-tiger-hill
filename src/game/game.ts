@@ -48,7 +48,7 @@ import {
 import { useStore } from '../state/settings';
 import { Ballistics, type Shot } from '../systems/combat/ballistics';
 import { Combat } from '../systems/combat/combat';
-import { Gunmen } from '../systems/combat/gunmen';
+import { type Gunman, Gunmen } from '../systems/combat/gunmen';
 import { Police } from '../systems/combat/police';
 import { BUSINESSES, Businesses } from '../systems/economy/businesses';
 import { atlas, closeAtlas } from '../systems/input/atlas';
@@ -143,7 +143,7 @@ export class Game {
     readonly cast: Map<string, CharacterFlyweight>,
     private readonly pedestrians: PedestrianBatch,
     private readonly contactShadowPool: ContactShadowPool,
-    ballistics: Ballistics,
+    private readonly ballistics: Ballistics,
     guns: ReturnType<typeof createFirearms>,
   ) {
     this.gore = new Gore(navigation);
@@ -956,6 +956,17 @@ export class Game {
     if (this.director.step?.kind !== 'clear') return;
     if (out && left) this.effects.hover(left.person.root.position, 0.9);
     else this.effects.mark(null, 0);
+  }
+  /** Where a boss's name goes on screen, from -1 to 1, and how clearly it shows: not at all behind a wall or far away. */
+  nameplate({ person: { root }, low }: Gunman) {
+    const { camera, player } = this;
+    const top = root.position.clone().setY(root.position.y + (low ? 1.5 : 2.05));
+    // a scope brings him closer
+    const away = (top.distanceTo(camera.position) * camera.fov) / 58;
+    const { x, y, z } = top.project(camera);
+    const mark = { position: root.position, speed: 0, alive: true, vehicle: player.vehicle };
+    const seen = z < 1 && Math.abs(x) < 1 && away < 80 && this.ballistics.showing(camera.position, mark).length > 0;
+    return { x, y, clear: seen ? clamp((80 - away) / 20) : 0 };
   }
   /** Officers who have died drop rounds too. */
   private frisk() {

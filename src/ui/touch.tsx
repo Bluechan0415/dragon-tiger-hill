@@ -40,6 +40,7 @@ import { canFill, fill, useFullscreen } from './fullscreen';
 import {
   Announcement,
   Arrest,
+  BossTags,
   Compass,
   Crosshair as Sights,
   Goal,
@@ -355,6 +356,7 @@ function Acting() {
       <div className="goal absolute top-17 left-4 max-w-[28vw] max-[700px]:top-34 portrait:max-w-[55vw]">
         <Goal />
       </div>
+      <BossTags />
       <Sights />
       <div className="absolute top-3 right-4 flex items-start gap-2 portrait:flex-col-reverse portrait:items-end">
         <Trouble />

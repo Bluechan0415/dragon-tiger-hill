@@ -3,8 +3,10 @@ import { useTrait } from 'koota/react';
 import type { ReactNode } from 'react';
 
 import type { Game } from '../game/game';
+import { CAST } from '../game/story';
 import { m, money, nameOf, percent } from '../i18n';
 import { clock } from '../logic/daylight';
+import { type Boss, LEADERS } from '../logic/economy';
 import { heatLevel, signalFor } from '../logic/heat';
 import type { Text } from '../logic/mission-machine';
 import {
@@ -229,6 +231,56 @@ export function Crosshair() {
   );
 }
 
+/** Keeps a boss's plate over his head, above the sights, and out of sight where it would cover anything else on screen. */
+const hang = (game: Game, who: Boss) => (el: HTMLParagraphElement) => {
+  const bar = el.querySelector('i');
+  return game.onDisplay(() => {
+    const boss = game.gunmen.standing.find((g) => g.boss === who);
+    const at = boss ? game.nameplate(boss) : null;
+    if (!boss || !at?.clear) {
+      el.style.opacity = '0';
+      return;
+    }
+    const [half, tall] = [el.offsetWidth / 2, el.offsetHeight];
+    const middle = ((1 + at.x) * innerWidth) / 2;
+    let foot = Math.max(tall + 8, ((1 - at.y) * innerHeight) / 2 - 6);
+    const s = game.combat.sight;
+    const [across, down] = [((1 + s.x) * innerWidth) / 2, ((1 - s.y) * innerHeight) / 2];
+    if (s.shown && Math.abs(middle - across) < half + 20 && foot > down - 20 && foot - tall < down + 20)
+      foot = down - 20;
+    const covers = Array.from(
+      document.querySelectorAll('#ui :is(.over, .plate:not([data-boss]), output, button)'),
+    ).some((other) => {
+      const b = other.getBoundingClientRect();
+      const level = b.left < middle + half && b.right > middle - half;
+      return b.width > 0 && level && b.top < foot && b.bottom > foot - tall;
+    });
+    el.style.opacity = covers ? '0' : String(at.clear);
+    el.style.transform = `translate(${middle - half}px, ${foot - tall}px)`;
+    if (bar) bar.style.transform = `scaleX(${boss.health / boss.most})`;
+  });
+};
+/** Who the boss is and how much he has left. A photograph is taken without it. */
+export function BossTags() {
+  const game = useGame();
+  if (useTrait(world, Camera35)?.active) return null;
+  return LEADERS.map((who) => (
+    <p
+      key={who}
+      ref={hang(game, who)}
+      aria-hidden="true"
+      data-boss={who}
+      translate="no"
+      className="plate fixed top-0 left-0 px-2 pb-1 text-center text-base leading-tight font-bold whitespace-nowrap opacity-0 transition-opacity duration-150"
+    >
+      {nameOf(CAST[who])}
+      <span className="mt-0.5 block h-1.5 min-w-16 bg-soot">
+        <i className="block h-full origin-left bg-taxi" />
+      </span>
+    </p>
+  ));
+}
+
 export function Announcement() {
   const n = useTrait(world, Notice);
   const tone = n?.tone === 'good' ? 'text-[#7fe3bb]' : n?.tone === 'bad' ? 'text-[#ff9a86]' : 'text-sodium';
@@ -402,6 +454,7 @@ export function DesktopHud() {
         <Ammunition />
         <Speedometer />
       </div>
+      <BossTags />
       <Crosshair />
       <div className="absolute inset-x-0 top-[18%] px-6">
         <Announcement />
