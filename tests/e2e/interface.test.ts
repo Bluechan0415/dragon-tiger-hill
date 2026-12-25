@@ -150,7 +150,13 @@ test('keys and frame rate are on screen, and both can be put away', async ({ pag
 test('the music is loud enough to hear from the start', async ({ page, play }) => {
   await play.open();
   await play.start();
-  await expect.poll(() => page.evaluate(() => window.game.audio['music'].volume.value)).toBeGreaterThan(-30);
+  // the level the fade ends at, as it never moves on a computer with no sound device
+  const asked = () =>
+    page.evaluate(() => {
+      const { volume, context } = window.game.audio['music'];
+      return volume.getValueAtTime(context.currentTime + 1);
+    });
+  await expect.poll(asked).toBeGreaterThan(-30);
 });
 
 test('the game starts where the sound never does', async ({ page, play }) => {
@@ -346,7 +352,7 @@ test('the loading screen says what it is doing in both languages', async ({ page
   await play.speak('en-HK');
   await page.addInitScript(() => {
     // hold the loading screen: the first thing the game waits for is its fonts
-    document.fonts.load = () => new Promise<FontFace[]>(() => undefined);
+    FontFaceSet.prototype.load = () => new Promise<FontFace[]>(() => undefined);
   });
   await page.goto('./?webgl&e2e');
   // says what the screen does show, should the line be missing
