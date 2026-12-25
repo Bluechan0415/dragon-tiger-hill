@@ -14,7 +14,7 @@ import { damp, wrapPi } from '../../logic/math';
 import { BEAT, type Oddity, oddity, ROUTINES } from '../../logic/oddity';
 import { stroll, type Way, ways } from '../../logic/stroll';
 import { beyond, KERB, ROADS, roadsNear } from '../../world/layout';
-import { JUNCTIONS } from '../../world/streets/roads';
+import { JUNCTIONS } from '../../world/streets/junctions';
 import type { NavigationFacade, Spot } from './navigation-facade';
 
 /** Places on campus worth walking to. Streets are added from the road survey. */

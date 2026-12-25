@@ -27,6 +27,7 @@ import {
 } from '../layout';
 import { beside as at } from './beside';
 import { buildFurniture, tactile } from './furniture';
+import { CROSSINGS } from './junctions';
 import { standLamp } from './lamps';
 import { buildStations } from './stations';
 import { escalators, routeFour, tramway } from './transit';
@@ -199,53 +200,6 @@ function surface(
     }
   }
 }
-
-export interface Junction {
-  x: number;
-  z: number;
-  y: number;
-  r: number;
-  links: { road: Road; i: number }[];
-}
-export const JUNCTIONS: Junction[] = [];
-for (let a = 0; a < ROADS.length; a++)
-  for (let b = a + 1; b < ROADS.length; b++) {
-    const A = ROADS[a],
-      B = ROADS[b];
-    let best = 4.2,
-      bi = -1,
-      bj = -1;
-    for (let i = 0; i < A.n; i++)
-      for (let j = 0; j < B.n; j++) {
-        const d = Math.hypot(A.x[i] - B.x[j], A.z[i] - B.z[j]);
-        if (d < best && Math.abs(A.y[i] - B.y[j]) < 2.6) {
-          best = d;
-          bi = i;
-          bj = j;
-        }
-      }
-    if (bi < 0) continue;
-    const x = A.x[bi],
-      z = A.z[bi],
-      ex = JUNCTIONS.find((q) => Math.hypot(q.x - x, q.z - z) < 9);
-    if (ex) {
-      for (const l of [
-        { road: A, i: bi },
-        { road: B, i: bj },
-      ])
-        if (!ex.links.some((q) => q.road === l.road)) ex.links.push(l);
-    } else
-      JUNCTIONS.push({
-        x,
-        z,
-        y: A.y[bi],
-        r: Math.max(A.hw, B.hw),
-        links: [
-          { road: A, i: bi },
-          { road: B, i: bj },
-        ],
-      });
-  }
 
 /** Paint on a road, bent over every change of slope. `z` runs along the road from sample `c`. */
 function painter(k: GeometryBuilder, r: Road, c: number) {
@@ -536,44 +490,37 @@ export function buildRoads(k: GeometryBuilder) {
     }
   }
   // crossings with yellow bars and LOOK RIGHT legends
-  for (const J of JUNCTIONS)
-    for (const { road: r, i } of J.links)
-      for (const dir of [-1, 1]) {
-        if (r.elevated || r.hill || r.id === 'EGD') continue;
-        const reach = Math.max(...J.links.filter((l) => l.road !== r).map((l) => l.road.hw + l.road.walk), 0) + 2.4,
-          c = i + dir * Math.round(reach / STEP);
-        if (r.id === 'CEN' && r.z[c] > -194) continue;
-        if (c < 3 || c > r.n - 4 || J.links.some((l) => l.road.elevated)) continue;
-        const a = Math.atan2(r.tx[c], r.tz[c]),
-          { height: rise, lay } = painter(k, r, c);
-        k.at(r.x[c], r.y[c], r.z[c], a, () => {
-          for (let x = -r.hw + 0.5; x < r.hw - 0.6; x += 1.15)
-            lay({ mat: 'decal', c: hex('#e0a315'), a: [0, 0, 0, 0] }, [x, x + 0.6], [1.4, -1.4], 0.03);
-          const u = signUV('slow'),
-            z0 = dir * 6.4,
-            L = 2.1;
-          const paint: Style = { mat: 'decal', a: [1, 0, 0, 0] };
-          if (r0.chance(0.5)) {
-            const X = -dir * r.hw * 0.5;
-            const w = -dir * 1.5;
-            const near = z0 - dir * L;
-            const far = z0 + dir * L;
-            lay(paint, [X - w, X + w], [near, far], 0.03, u);
-          }
-          // painted at the kerb, read by whoever is stepping off it
-          for (const s of [-1, 1]) {
-            if (r.walk && r.y[c - 2] === r.y[c + 2]) {
-              const [x, , z] = at(r, c, -s * (r.hw + 0.62));
-              if (!other(r, x, z, 0.5, false, true)) tactile(k, s * (r.hw + 0.62));
-            }
-            const x0 = s * (r.hw - 0.25);
-            const x1 = s * (r.hw - 1.35);
-            const z = s * 1.05;
-            const [y0, y1] = [rise(z) + 0.045, rise(-z) + 0.045];
-            k.quad(paint, [x0, y0, z], [x0, y1, -z], [x1, y1, -z], [x1, y0, z], signUV('look', s > 0 ? 0 : 1));
-          }
-        });
+  for (const { road: r, c, dir } of CROSSINGS) {
+    const a = Math.atan2(r.tx[c], r.tz[c]),
+      { height: rise, lay } = painter(k, r, c);
+    k.at(r.x[c], r.y[c], r.z[c], a, () => {
+      for (let x = -r.hw + 0.5; x < r.hw - 0.6; x += 1.15)
+        lay({ mat: 'decal', c: hex('#e0a315'), a: [0, 0, 0, 0] }, [x, x + 0.6], [1.4, -1.4], 0.03);
+      const u = signUV('slow'),
+        z0 = dir * 6.4,
+        L = 2.1;
+      const paint: Style = { mat: 'decal', a: [1, 0, 0, 0] };
+      if (r0.chance(0.5)) {
+        const X = -dir * r.hw * 0.5;
+        const w = -dir * 1.5;
+        const near = z0 - dir * L;
+        const far = z0 + dir * L;
+        lay(paint, [X - w, X + w], [near, far], 0.03, u);
       }
+      // painted at the kerb, read by whoever is stepping off it
+      for (const s of [-1, 1]) {
+        if (r.walk && r.y[c - 2] === r.y[c + 2]) {
+          const [x, , z] = at(r, c, -s * (r.hw + 0.62));
+          if (!other(r, x, z, 0.5, false, true)) tactile(k, s * (r.hw + 0.62));
+        }
+        const x0 = s * (r.hw - 0.25);
+        const x1 = s * (r.hw - 1.35);
+        const z = s * 1.05;
+        const [y0, y1] = [rise(z) + 0.045, rise(-z) + 0.045];
+        k.quad(paint, [x0, y0, z], [x0, y1, -z], [x1, y1, -z], [x1, y0, z], signUV('look', s > 0 ? 0 : 1));
+      }
+    });
+  }
   // Hill Road Flyover piers: portals straddling Hill Road lower down, single stems on the slope
   const f = road('FLY'),
     con: Style = { mat: 'concrete', c: [0.88, 0.87, 0.85] };
