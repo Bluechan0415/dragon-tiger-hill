@@ -27,7 +27,7 @@ import {
 import type { Texture } from 'three/webgpu';
 
 import { U } from '../../core/rendering/shared-uniforms';
-import { wetness } from '../atmosphere/lightmap';
+import { glowTex, mapUV, wetness } from '../atmosphere/lightmap';
 import { trading } from './trading';
 
 /** How soaked a surface is, weighted towards upward-facing planes. */
@@ -54,6 +54,22 @@ export const swayed = (weight: Nd) => {
   );
 };
 
+/**
+ * How much of the sky a mirror sees in a direction. In a street it meets the road below the horizon and buildings above
+ * it. The step from one to the other is what makes paint look like paint.
+ */
+export const openSky = (r: Nd) => mix(mix(0.2, 0.42, smoothstep(-0.05, 0.03, r.y)), 1, smoothstep(0.16, 0.4, r.y));
+
+/** The lamps and shopfronts that a mirror sees at night, by the direction it looks in. */
+export const streetlight = (r: Nd) =>
+  texture(glowTex, mapUV(positionWorld.xz.add(r.xz.mul(7))))
+    .rgb.mul(
+      smoothstep(-0.12, 0.12, r.y)
+        .mul(oneMinus(smoothstep(0.35, 0.8, r.y)))
+        .add(0.06),
+    )
+    .mul(U.night);
+
 /** Self-illumination for vehicle and prop lamps: 1 brake, 2 siren red, 3 siren blue, 4 always on. */
 export const bodyGlow = (paint: Nd, aux: Nd) => {
   const k = floor(aux.w.add(0.5));
@@ -63,10 +79,13 @@ export const bodyGlow = (paint: Nd, aux: Nd) => {
     U.brake.mul(5).add(0.6),
     select(k.equal(2), step(0, beat).mul(9), select(k.equal(3), step(beat, 0).mul(11), 1)),
   );
-  return paint
-    .mul(aux.z)
-    .mul(lamp)
-    .mul(select(k.equal(4), 1, U.night.mul(0.7).add(0.3)));
+  return (
+    paint
+      .mul(aux.z)
+      .mul(lamp)
+      // by day a headlight that is on is hardly brighter than its glass
+      .mul(select(k.equal(4), U.night.mul(0.94).add(0.06), U.night.mul(0.7).add(0.3)))
+  );
 };
 
 /** Shop sign self-illumination: trading hours, neon flicker and night boost. */

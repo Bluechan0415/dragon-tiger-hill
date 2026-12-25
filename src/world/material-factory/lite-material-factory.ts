@@ -63,7 +63,18 @@ import { glowTex, heightTex, mapUV, openness, relief, ripples, sparkTex, wetness
 import { castShadows, type Lamps } from '../atmosphere/shadows';
 import { signAtlas } from '../buildings/signs';
 import { terrainY } from '../layout';
-import { bodyGlow, puddleMask, roadMarkings, signGlow, skylineMirror, soakFactor, swayed, waterDeep } from './shared';
+import {
+  bodyGlow,
+  puddleMask,
+  roadMarkings,
+  signGlow,
+  openSky,
+  skylineMirror,
+  soakFactor,
+  streetlight,
+  swayed,
+  waterDeep,
+} from './shared';
 import { nameVisible, trading } from './trading';
 
 /** Sky colour in a direction, with the powers unrolled into multiplications. */
@@ -141,13 +152,6 @@ const sunlight = (n: Nd, wrap = 0) =>
     ),
   );
 const soaked = (n: Nd) => mix(1, 0.62, soakFactor(n));
-/** A cheap sheen, so wet ground and glass answer to the sky. */
-const sheen = (n: Nd, amount: Num) => {
-  const V = normalize(away);
-  return skyLite(reflect(V, n))
-    .mul(fresnel5(dot(V, n).negate()).mul(0.9).add(0.05))
-    .mul(amount);
-};
 
 /**
  * Soft dark patch under anything that moves. It shows even where the sun does not reach. Each patch brings how far its
@@ -405,7 +409,20 @@ export async function createLiteMaterials(lamps: Lamps, size: number, soft: bool
     const n = normalWorld;
     const shiny = saturate(aux.x.sub(0.5).mul(-3)).add(aux.y.mul(0.5));
     const light = lit(n, above(0.35), openness(vec3(0)), 0, n, 0.9);
-    return basic({ fragmentNode: done(paint.mul(light).add(bodyGlow(paint, aux)).add(sheen(n, shiny))) });
+    const V = normalize(away);
+    const R = reflect(V, n).toVar();
+    // metal colours what it mirrors, and shows less of its own colour
+    const mirror = mix(vec3(0.05), paint, aux.y.mul(0.8)).add(fresnel5(dot(V, n).negate()).mul(0.6));
+    const seen = skyLite(R).mul(openSky(R)).add(streetlight(R).mul(5));
+    return basic({
+      fragmentNode: done(
+        paint
+          .mul(light)
+          .mul(oneMinus(aux.y.mul(0.45)))
+          .add(bodyGlow(paint, aux))
+          .add(seen.mul(mirror).mul(shiny)),
+      ),
+    });
   };
   /** Tree trunks: the same light without lamps or shine. */
   const wood = () => basic({ fragmentNode: done(attribute('color', 'vec3').mul(lit(normalWorld, above(1)))) });

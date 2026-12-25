@@ -49,7 +49,7 @@ import { foliageAtlas, noiseTexture, surfaces } from '../../core/rendering/textu
 import { SHUTTER, SHOP_COLS, SHOP_ROWS } from '../../logic/shops';
 import { glowTex, heightTex, mapUV, openness, relief, ripples, sparkTex, wetness } from '../atmosphere/lightmap';
 import { signAtlas } from '../buildings/signs';
-import { bodyGlow, puddleMask, roadMarkings, signGlow, soakFactor, swayed } from './shared';
+import { bodyGlow, puddleMask, roadMarkings, signGlow, openSky, soakFactor, streetlight, swayed } from './shared';
 import { trading, nameVisible } from './trading';
 
 export interface MatOptions {
@@ -116,7 +116,8 @@ type Slots = Partial<
     | 'normalNode'
     | 'positionNode'
     | 'opacityNode'
-    | 'clearcoatNode',
+    | 'clearcoatNode'
+    | 'aoNode',
     Nd
   >
 >;
@@ -561,7 +562,16 @@ export async function createStandardMaterials(o: MatOptions) {
     slots.roughnessNode = aux.x.mul(mix(1, 0.75, wetness(vec3(0))));
     slots.metalnessNode = aux.y;
     slots.clearcoatNode = saturate(aux.x.sub(0.45).mul(-6));
-    slots.emissiveNode = bodyGlow(vc, aux).add(vc.mul(cityGlow(wp, normalWorld, 0.35)).mul(0.9));
+    const V = normalize(wp.sub(cameraPosition));
+    const R = reflect(V, normalWorld).toVar();
+    const polish = saturate(aux.x.sub(0.5).mul(-3));
+    const mirror = mix(vec3(0.05), vc, aux.y)
+      .add(FRESNEL(dot(V, normalWorld).negate()).mul(0.6))
+      .mul(polish);
+    slots.emissiveNode = bodyGlow(vc, aux)
+      .add(vc.mul(cityGlow(wp, normalWorld, 0.35)).mul(0.9))
+      .add(streetlight(R).mul(mirror).mul(5));
+    slots.aoNode = openness(normalWorld).mul(mix(1, openSky(R), polish));
     return Object.assign(m, slots);
   };
 
@@ -586,6 +596,6 @@ export async function createStandardMaterials(o: MatOptions) {
     body: body(),
   };
   for (const m of Object.values(mats))
-    if (m instanceof MeshStandardNodeMaterial) Object.assign(m, { aoNode: openness(normalWorld) });
+    if (m instanceof MeshStandardNodeMaterial && !m.aoNode) Object.assign(m, { aoNode: openness(normalWorld) });
   return { mats, noise: N, person: person(o.smooth) };
 }
