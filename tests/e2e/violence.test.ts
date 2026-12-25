@@ -390,3 +390,20 @@ test('once the search is over an officer walks off the road, and a patrol car do
   expect(Math.hypot(got.x - at.x, got.z - at.z)).toBeGreaterThan(3);
   expect(roadsNear(got.x, got.z, 12).filter((n) => n.d < n.road.hw - 0.3 && Math.abs(n.y - got.y) < 4)).toEqual([]);
 });
+
+test('the police take a while to turn up after a train ride', async ({ page, play }) => {
+  await ready(play);
+  await page.evaluate(() => {
+    const { game } = window;
+    game.player.teleport(-58, 56.3, -22, 0);
+    game['heat'](60);
+  });
+  const force = () => page.evaluate(() => window.game.police.guards.length + window.game.police.units.length);
+  await play.run(3);
+  expect(await force()).toBeGreaterThan(0);
+  await play.press('enter');
+  await play.run(6);
+  expect(await force()).toBe(0);
+  await play.run(6);
+  expect(await force()).toBeGreaterThan(0);
+});

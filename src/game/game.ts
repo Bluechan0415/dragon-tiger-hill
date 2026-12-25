@@ -1391,6 +1391,7 @@ export class Game {
       if (intent.pressed.enter)
         this.fade(() => {
           player.teleport(next.at.x, next.at.y + 0.3, next.at.z);
+          this.police.outrun(8);
         });
     }
     prompt = this.accidents.prompt() ?? this.jobs.prompt() ?? this.businesses.prompt() ?? prompt;

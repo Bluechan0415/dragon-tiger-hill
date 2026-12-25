@@ -162,6 +162,13 @@ export class Police {
   private readonly known = new Vector3();
   /** Seconds since anyone last had eyes on you. */
   private lost = 0;
+  /** Seconds before anyone can turn up where a train has left you. */
+  private away = 0;
+  /** Leaves everyone behind, to catch up later. */
+  outrun(seconds: number) {
+    this.clear();
+    this.away = seconds;
+  }
 
   private sight(x: number, y: number, z: number, p: Vector3, range: number) {
     const [dx, dy, dz] = [p.x - x, p.y + 1 - y, p.z - z];
@@ -230,10 +237,11 @@ export class Police {
   /** @returns whether anyone currently has eyes on the player */
   update(dt: number, player: Player, force: Force, inputs: Map<Vehicle, Controls>): boolean {
     this.timer -= dt;
+    this.away -= dt;
     if (this.timer < 0) {
       this.timer = 0.4;
       // nobody new turns up once they have lost you, and officers on foot only come for people on foot
-      const fresh = this.lost < 4;
+      const fresh = this.lost < 4 && this.away <= 0;
       if (fresh && this.living < force.foot && player.mode === 'foot') this.addGuard(player.position);
       if (fresh && this.units.length < force.cars) this.addUnit(player.position);
     }
@@ -247,7 +255,8 @@ export class Police {
       ...this.units.map((u) => this.stepUnit(u, dt, player, force.cars > 0, inputs)),
     ].some(Boolean);
     this.cull(player.position, force);
-    this.lost = seen ? 0 : this.lost + dt;
+    // the search does not go cold while they are still on their way
+    this.lost = seen || this.away > 0 ? 0 : this.lost + dt;
     return seen;
   }
 
