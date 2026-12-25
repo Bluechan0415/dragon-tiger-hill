@@ -18,7 +18,7 @@ describe('people atlases', () => {
     expect((await cell(name, 0.625, 0, 0.375)).channels[3].min).toBe(255);
   });
 
-  it.each(['guard2', 'p8'])('gives the hat of %s its own picture', async (name) => {
+  it.each(['guard1', 'guard2', 'p8'])('gives the hat of %s its own picture', async (name) => {
     // an empty cell is the flat background colour
     expect((await cell(name, 0.625, 0.375, 0.25)).channels[0].stdev).toBeGreaterThan(5);
   });
