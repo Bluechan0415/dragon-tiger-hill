@@ -438,7 +438,7 @@ const RIDING: readonly (readonly [string, Text])[] = [
   ['T', m.do_recover],
 ];
 const PASSENGER: readonly (readonly [string, Text])[] = [
-  ['E', m.do_tram_exit],
+  ['E', m.do_enter],
   ['H', m.do_bell],
   ['R', m.do_radio],
 ];

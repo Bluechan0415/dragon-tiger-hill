@@ -18,7 +18,7 @@ import { Player } from '../actors/people/player';
 import { Drivers } from '../actors/vehicles/drivers';
 import { directions } from '../actors/vehicles/road-network';
 import { Traffic } from '../actors/vehicles/traffic';
-import { type TramStop, tramPlatform } from '../actors/vehicles/tram-stops';
+import { tramPlatform } from '../actors/vehicles/tram-stops';
 import type { Controls, Vehicle } from '../actors/vehicles/vehicle';
 import { VehicleRegistry } from '../actors/vehicles/vehicle-registry';
 import { castWorld, createPhysics, GROUP } from '../core/physics';
@@ -1300,35 +1300,7 @@ export class Game {
     let prompt = blank;
     if (player.vehicle) {
       const v = player.vehicle;
-      if (v.kind === 'tram') {
-        if (intent.pressed.horn) this.audio.dingDing(1);
-        if (intent.pressed.radio) {
-          this.audio.tune(this.audio.station + 1);
-          const s = STATIONS[this.audio.station];
-          const { onAir } = this.audio;
-          notify(
-            () => nameOf(s),
-            () => (onAir ? nameOf(onAir) : blank()),
-          );
-        }
-        const status = this.traffic.tramStatus(v);
-        if (status?.at) {
-          const at = status.at;
-          if (Math.abs(v.speed) < 0.6) {
-            prompt = () => m.tram_off({ stop: nameOf(at) });
-            if (intent.pressed.enter) this.leaveTram(v, at);
-          }
-        } else if (status?.terminus) {
-          prompt = m.tram_end;
-          if (intent.pressed.enter) this.leaveTram(v, null);
-        } else if (!status ? Math.abs(v.speed) < 9 : Math.abs(v.speed) < 0.6) {
-          // A tram can be held mid-route by a car or wreck in its lane, so a stopped one always lets you out.
-          prompt = m.pad_exit;
-          if (intent.pressed.enter) this.leaveTram(v, null);
-        }
-        state.set(Prompt, { text: prompt, kick: false });
-        return;
-      }
+      const tram = this.traffic.tramStatus(v);
       if (intent.pressed.enter) {
         const pain = jumpDamage(v.speed);
         player.leave(
@@ -1340,11 +1312,16 @@ export class Game {
               (c) => c !== v && Math.abs(c.position.y - p.y) < 3 && beside(c, { x, z }) < 0.3,
             ),
         );
-        v.occupied = false;
+        if (tram?.at) {
+          const { x, y, z } = tramPlatform(tram.at, v.forward.x >= 0 ? 1 : -1);
+          player.teleport(x, y + 0.12, z, Math.atan2(v.position.x - x, v.position.z - z));
+        }
+        v.occupied = v.kind === 'tram';
         if (pain > 0) announce({ type: 'fell', damage: pain });
         this.harm(pain);
       }
-      if (intent.pressed.horn) this.honk(v);
+      if (intent.pressed.horn && player.driving) this.honk(v);
+      else if (intent.pressed.horn) this.audio.dingDing(1);
       if (intent.pressed.radio) {
         this.audio.tune(this.audio.station + 1);
         const s = STATIONS[this.audio.station];
@@ -1354,8 +1331,12 @@ export class Game {
           () => (onAir ? nameOf(onAir) : blank()),
         );
       }
-      if (intent.pressed.recover || v.position.y < -1) this.recover(v);
-      state.set(Prompt, { text: this.accidents.prompt() ?? blank });
+      if ((intent.pressed.recover && player.driving) || v.position.y < -1) this.recover(v);
+      if (tram?.at) {
+        const { at } = tram;
+        prompt = () => m.tram_off({ stop: nameOf(at) });
+      } else if (tram?.terminus) prompt = m.tram_end;
+      state.set(Prompt, { text: this.accidents.prompt() ?? prompt });
       return;
     }
     if (intent.pressed.kick) this.kick();
@@ -1381,7 +1362,7 @@ export class Game {
     if (tram && player.mode === 'foot') {
       const destination = tram.next;
       prompt = destination ? () => m.board_tram({ stop: nameOf(destination) }) : m.board_tram_here;
-      if (intent.pressed.enter && player.grounded) this.board(tram.car);
+      if (intent.pressed.enter && player.grounded && !player.thrown) this.board(tram.car);
     } else if (car && player.mode === 'foot') {
       prompt = () => (car.occupied ? m.enter_borrow : m.enter_vehicle)({ vehicle: nameOf(car.model) });
       // the press that got you out, or one made while being thrown off, must not put you in the next vehicle
@@ -1473,23 +1454,6 @@ export class Game {
     this.crowd.honk(v);
     this.traffic.honk(v);
   }
-  /** Steps off a tram onto the pavement at its berth, or beside it at the end of the line. */
-  private leaveTram(v: Vehicle, at: TramStop | null) {
-    this.player.leave(
-      (x, z) =>
-        beyond(x, z) > -0.5 ||
-        FOOTPRINTS.some((f) => clearance(f, x, z) < 0) ||
-        this.fenced(v.position, x, z) ||
-        this.vehicleRegistry.all.some(
-          (c) => c !== v && Math.abs(c.position.y - v.position.y) < 3 && beside(c, { x, z }) < 0.3,
-        ),
-    );
-    if (!at) return;
-    const spot = tramPlatform(at, v.forward.x >= 0 ? 1 : -1);
-    this.player.teleport(spot.x, spot.y + 0.12, spot.z, Math.atan2(v.position.x - spot.x, v.position.z - spot.z));
-    this.player.grounded = true;
-    this.player.velocity.set(0, 0, 0);
-  }
   private holdMouse() {
     if (flow.getSnapshot().value === 'playing' && !state.get(Counter)?.id && !state.get(Atlas)?.open)
       this.input.capture();
@@ -1497,7 +1461,6 @@ export class Game {
   }
   /** Puts a stranded vehicle back on the nearest street. */
   private recover(v: Vehicle) {
-    if (v.kind === 'tram') return;
     const s = safeStreet(v.position.x, v.position.z);
     v.place(s.x, s.y + 0.6, s.z, s.heading);
   }

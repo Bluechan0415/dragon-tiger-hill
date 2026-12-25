@@ -438,7 +438,6 @@
   "do_bell": "Ring the bell",
   "do_radio": "Change station",
   "do_recover": "Put vehicle back on road",
-  "do_tram_exit": "Get off at a stop",
   "do_pause": "Pause",
   "do_guide": "Toggle key guide",
   "do_next": "Next line",

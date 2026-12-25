@@ -272,7 +272,7 @@ function ThumbKeys() {
         <span />
       )}
       {ride?.kind ? (
-        !passenger && <PadKey name="enter" label={m.pad_exit()} icon={DoorOpen} />
+        <PadKey name="enter" label={m.pad_exit()} icon={DoorOpen} />
       ) : (
         <PadKey name="sprint" label={m.pad_sprint()} icon={Zap} />
       )}
