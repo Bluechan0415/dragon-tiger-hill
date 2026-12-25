@@ -2,12 +2,13 @@
 import { z } from 'zod';
 
 import type { Kind } from '../actors/vehicles/vehicle-model-factory';
+import { U } from '../core/rendering/shared-uniforms';
 import { ORDER, UNARMED } from '../logic/arms';
 import { flow, phase } from '../state/flow-machine';
 import { HeatState, Vitals, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
 import type { Game } from './game';
-import { MISSIONS } from './story';
+import { MISSIONS, TARGETS } from './story';
 
 const KEY = 'dragon-tiger-hill-resume';
 const spot = z.object({ x: z.number(), y: z.number(), z: z.number() });
@@ -35,6 +36,8 @@ const schema = z.object({
       chapter: count,
       run: z.object({ step: count, elapsed: z.number().min(0), progress: z.number().min(0) }),
       checkpoint: spot.extend({ step: count }),
+      /** Where the chase ended, once it has. */
+      van: spot.nullable(),
     })
     .nullable(),
 });
@@ -67,7 +70,13 @@ function snapshot(game: Game): Snapshot {
     minutes: scenery.sky.minutes,
     storm: scenery.sky.storm,
     forecast: director.forecast,
-    story: mission && run && { chapter: MISSIONS.indexOf(mission), run, checkpoint: director.savedCheckpoint },
+    story: mission &&
+      run && {
+        chapter: MISSIONS.indexOf(mission),
+        run,
+        checkpoint: director.savedCheckpoint,
+        van: U.vanStop.value.x < 10000 ? TARGETS['van'] : null,
+      },
   });
 }
 
@@ -131,7 +140,7 @@ export function resume(game: Game) {
   }
   if (story && steps) {
     const run = again ? { step: story.checkpoint.step, elapsed: 0, progress: 0 } : story.run;
-    director.resume(story.chapter, { ...run, status: 'active' }, story.checkpoint);
+    director.resume(story.chapter, { ...run, status: 'active' }, story.checkpoint, story.van);
   } else director.start(chapter);
   // after the step has been staged, which sets some of these itself
   combat.arms = { ...UNARMED, held: kept.held, loaded: kept.loaded, spare: kept.spare };

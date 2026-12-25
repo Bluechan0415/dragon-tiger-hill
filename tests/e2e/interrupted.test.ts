@@ -186,3 +186,27 @@ test('landing with only the last glide ring left starts the flight again', async
   await play.run(0.5);
   expect(await page.evaluate(() => window.game.director.run?.reason)).toBe('early');
 });
+
+test('a reload after the chase leaves the fight where the van stopped', async ({ page, play }) => {
+  await ready(play);
+  await play.chapter(1);
+  await page.evaluate(() => {
+    window.game.director.signal({ type: 'entered', vehicle: 'any' });
+  });
+  await play.skipScenes();
+  await page.evaluate(() => {
+    const { director, navigation, player } = window.game;
+    const street = navigation.stand({ x: -200, y: 4, z: -250 });
+    if (!street) throw new Error('no street');
+    director.quarry?.car.place(street.x, street.y + 0.6, street.z, 0);
+    player.teleport(street.x + 4, street.y + 0.2, street.z);
+    director.signal({ type: 'hit', amount: 100 });
+  });
+  await play.skipScenes();
+  await reload(play);
+  await play.run(0.3);
+  const far = await page.evaluate(() =>
+    Math.max(...window.game.gunmen.standing.map((g) => Math.abs(g.person.root.position.x + 200))),
+  );
+  expect(far).toBeLessThan(60);
+});

@@ -143,7 +143,7 @@ export class Director {
     return this.checkpoint;
   }
   /** Picks a chapter up in the middle, with nothing said again. */
-  resume(index: number, run: Run, checkpoint: Director['checkpoint']) {
+  resume(index: number, run: Run, checkpoint: Director['checkpoint'], van: Director['target']) {
     const mission = MISSIONS.at(index);
     if (!mission) return;
     this.mission = mission;
@@ -151,6 +151,7 @@ export class Director {
     this.spoken = run.step;
     this.posted = -1;
     this.checkpoint = checkpoint;
+    if (van) this.park(van);
     this.dress();
     this.enter();
   }
@@ -199,8 +200,7 @@ export class Director {
       this.quarry = new Runner(v, 'PFL', i);
     } else if (this.quarry) {
       const { x, y, z } = this.quarry.car.position;
-      Object.assign(TARGETS['van'], { x, y, z });
-      U.vanStop.value.set(x, z);
+      this.park({ x, y, z });
       this.quarry.car.health = 0;
       this.quarry.car.pinned = false;
       this.quarry = null;
@@ -226,6 +226,11 @@ export class Director {
     this.show();
   }
 
+  /** Makes where the van stopped the scene of everything that follows. */
+  private park({ x, y, z }: { x: number; y: number; z: number }) {
+    Object.assign(TARGETS['van'], { x, y, z });
+    U.vanStop.value.set(x, z);
+  }
   /** Puts the crew of a step in place, once. If there is no room for all of them it is tried again on the next frame. */
   private crew(step: Extract<Step, { kind: 'clear' }>) {
     if (!this.run || this.posted === this.run.step) return;
