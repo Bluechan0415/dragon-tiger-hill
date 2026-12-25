@@ -23,6 +23,8 @@ Shop names and logos are trade marks of their owners, shown only to depict the r
 
 `scripts/bake-windows.ts` paints the window atlas in `src/assets/shops/windows.webp`. All other sign artwork and interiors are original drawings under AGPL-3.0-or-later. The Western District reference photographs and non-free logos were used for visual comparison only. No photo pixels are included.
 
+The two game centres come from [HKBCC's list of game centre licences](https://hkbcc.com/shop-finder/%E9%81%8A%E6%88%B2%E6%A9%9F%E4%B8%AD%E5%BF%83/%E4%B8%AD%E8%A5%BF%E5%8D%80/), which uses government data of 5 December 2026. Sands Street and Belcher's Street are not in the game, so both stand at the west end of Queen's Road West.
+
 ## Assets
 
 | What                                                       | Who                                                                                                                                | Licence     | Changes                                      |

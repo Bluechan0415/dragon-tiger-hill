@@ -251,7 +251,7 @@ const fit = (free: readonly Bay[], tenants = TENANTS) =>
 /** The shops of the survey that no bay is left for. */
 export function homeless() {
   // Only the original survey determines the solid shophouses and the navigation mesh.
-  const survey = TENANTS.filter((s) => !s.osm.startsWith('fehd/'));
+  const survey = TENANTS.filter((s) => !s.osm.startsWith('licence/'));
   const housed = new Set(fit(bays, survey).values());
   return survey.filter((shop) => !housed.has(shop));
 }
@@ -266,6 +266,8 @@ export function dressShopfronts(k: GeometryBuilder) {
   for (const row of Map.groupBy(free, (b) => b.road + b.side).values()) {
     row.sort((a, b) => a.at - b.at);
     for (const [i, b] of row.entries()) {
+      // a game centre stands where an invented shop was, so the shops after it stay the same
+      if (shops.get(b)?.category === 'amusement') available.shift();
       if (shops.has(b)) continue;
       const next = shops.get(row[i + 1]),
         prev = shops.get(row[i - 1]);

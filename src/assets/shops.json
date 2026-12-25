@@ -2125,7 +2125,7 @@
       "duration": 20
     },
     {
-      "osm": "fehd/2218811111",
+      "osm": "licence/2218811111",
       "road": "QRW",
       "side": -1,
       "at": 466,
@@ -2136,7 +2136,7 @@
       "duration": 60
     },
     {
-      "osm": "fehd/2218813010",
+      "osm": "licence/2218813010",
       "road": "QRW",
       "side": 1,
       "at": 438,
@@ -2147,7 +2147,7 @@
       "duration": 47
     },
     {
-      "osm": "fehd/2218818954",
+      "osm": "licence/2218818954",
       "road": "QRW",
       "side": -1,
       "at": 453,
@@ -2158,7 +2158,7 @@
       "duration": 48
     },
     {
-      "osm": "fehd/2218807349",
+      "osm": "licence/2218807349",
       "road": "QRW",
       "side": 1,
       "at": 405,
@@ -2169,7 +2169,7 @@
       "duration": 59
     },
     {
-      "osm": "fehd/2214213498",
+      "osm": "licence/2214213498",
       "road": "QRW",
       "side": 1,
       "at": 382,
@@ -2180,7 +2180,7 @@
       "duration": 49
     },
     {
-      "osm": "fehd/3118807602",
+      "osm": "licence/3118807602",
       "road": "QRW",
       "side": 1,
       "at": 366,
@@ -2191,7 +2191,7 @@
       "duration": 49
     },
     {
-      "osm": "fehd/2214175871",
+      "osm": "licence/2214175871",
       "road": "QRW",
       "side": -1,
       "at": 366,
@@ -2202,7 +2202,7 @@
       "duration": 44
     },
     {
-      "osm": "fehd/3118812778",
+      "osm": "licence/3118812778",
       "road": "QRW",
       "side": 1,
       "at": 360,
@@ -2213,7 +2213,7 @@
       "duration": 61
     },
     {
-      "osm": "fehd/3118806797",
+      "osm": "licence/3118806797",
       "road": "QRW",
       "side": -1,
       "at": 349,
@@ -2224,7 +2224,7 @@
       "duration": 60
     },
     {
-      "osm": "fehd/3118812121",
+      "osm": "licence/3118812121",
       "road": "QRW",
       "side": 1,
       "at": 338,
@@ -2235,7 +2235,7 @@
       "duration": 48
     },
     {
-      "osm": "fehd/2218805422",
+      "osm": "licence/2218805422",
       "road": "QRW",
       "side": -1,
       "at": 294,
@@ -2246,7 +2246,7 @@
       "duration": 49
     },
     {
-      "osm": "fehd/3118804454",
+      "osm": "licence/3118804454",
       "road": "QRW",
       "side": 1,
       "at": 225,
@@ -2257,7 +2257,7 @@
       "duration": 48
     },
     {
-      "osm": "fehd/3118810781",
+      "osm": "licence/3118810781",
       "road": "QRW",
       "side": 1,
       "at": 84,
@@ -2268,7 +2268,7 @@
       "duration": 48
     },
     {
-      "osm": "fehd/2218804793",
+      "osm": "licence/2218804793",
       "road": "QRW",
       "side": 1,
       "at": 47,
@@ -2279,7 +2279,7 @@
       "duration": 47
     },
     {
-      "osm": "fehd/2218801314",
+      "osm": "licence/2218801314",
       "road": "QRW",
       "side": -1,
       "at": -130,
@@ -2290,7 +2290,7 @@
       "duration": 44
     },
     {
-      "osm": "fehd/2218804216",
+      "osm": "licence/2218804216",
       "road": "QRW",
       "side": -1,
       "at": -242,
@@ -2301,7 +2301,7 @@
       "duration": 47
     },
     {
-      "osm": "fehd/3114223336",
+      "osm": "licence/3114223336",
       "road": "QRW",
       "side": -1,
       "at": -242,
@@ -2312,7 +2312,7 @@
       "duration": 59
     },
     {
-      "osm": "fehd/3118811483",
+      "osm": "licence/3118811483",
       "road": "QRW",
       "side": -1,
       "at": -242,
@@ -2323,7 +2323,7 @@
       "duration": 47
     },
     {
-      "osm": "fehd/2218808430",
+      "osm": "licence/2218808430",
       "road": "QRW",
       "side": 1,
       "at": -199,
@@ -2334,7 +2334,7 @@
       "duration": 59
     },
     {
-      "osm": "fehd/2218820128",
+      "osm": "licence/2218820128",
       "road": "QRW",
       "side": -1,
       "at": -335,
@@ -2345,7 +2345,7 @@
       "duration": 49
     },
     {
-      "osm": "fehd/2218819665",
+      "osm": "licence/2218819665",
       "road": "QRW",
       "side": 1,
       "at": -293,
@@ -2356,7 +2356,7 @@
       "duration": 45
     },
     {
-      "osm": "fehd/2218802584",
+      "osm": "licence/2218802584",
       "road": "DVR",
       "side": -1,
       "at": 407,
@@ -2367,7 +2367,7 @@
       "duration": 60
     },
     {
-      "osm": "fehd/3118809273",
+      "osm": "licence/3118809273",
       "road": "DVR",
       "side": -1,
       "at": 300,
@@ -2378,7 +2378,7 @@
       "duration": 59
     },
     {
-      "osm": "fehd/3114072136",
+      "osm": "licence/3114072136",
       "road": "DVR",
       "side": -1,
       "at": 262,
@@ -2389,7 +2389,7 @@
       "duration": 59
     },
     {
-      "osm": "fehd/2214114881",
+      "osm": "licence/2214114881",
       "road": "DVR",
       "side": -1,
       "at": 262,
@@ -2400,7 +2400,7 @@
       "duration": 60
     },
     {
-      "osm": "fehd/2218817605",
+      "osm": "licence/2218817605",
       "road": "DVR",
       "side": -1,
       "at": 225,
@@ -2411,7 +2411,7 @@
       "duration": 49
     },
     {
-      "osm": "fehd/2218804191",
+      "osm": "licence/2218804191",
       "road": "DVR",
       "side": -1,
       "at": 217,
@@ -2422,7 +2422,7 @@
       "duration": 60
     },
     {
-      "osm": "fehd/2218800038",
+      "osm": "licence/2218800038",
       "road": "DVR",
       "side": 1,
       "at": 208,
@@ -2433,7 +2433,7 @@
       "duration": 61
     },
     {
-      "osm": "fehd/2214172854",
+      "osm": "licence/2214172854",
       "road": "DVR",
       "side": -1,
       "at": 42,
@@ -2444,7 +2444,7 @@
       "duration": 48
     },
     {
-      "osm": "fehd/2218812202",
+      "osm": "licence/2218812202",
       "road": "DVR",
       "side": -1,
       "at": 9,
@@ -2455,7 +2455,7 @@
       "duration": 49
     },
     {
-      "osm": "fehd/2218812497",
+      "osm": "licence/2218812497",
       "road": "DVR",
       "side": -1,
       "at": 9,
@@ -2466,7 +2466,7 @@
       "duration": 48
     },
     {
-      "osm": "fehd/2218816994",
+      "osm": "licence/2218816994",
       "road": "DVR",
       "side": -1,
       "at": 9,
@@ -2477,7 +2477,7 @@
       "duration": 48
     },
     {
-      "osm": "fehd/2214188701",
+      "osm": "licence/2214188701",
       "road": "BON",
       "side": 1,
       "at": 272,
@@ -2488,7 +2488,7 @@
       "duration": 48
     },
     {
-      "osm": "fehd/3118812422",
+      "osm": "licence/3118812422",
       "road": "THI",
       "side": -1,
       "at": 311,
@@ -2499,7 +2499,7 @@
       "duration": 49
     },
     {
-      "osm": "fehd/2218818103",
+      "osm": "licence/2218818103",
       "road": "THI",
       "side": -1,
       "at": 300,
@@ -2510,7 +2510,7 @@
       "duration": 47
     },
     {
-      "osm": "fehd/3118812051",
+      "osm": "licence/3118812051",
       "road": "THI",
       "side": -1,
       "at": 206,
@@ -2521,7 +2521,7 @@
       "duration": 48
     },
     {
-      "osm": "fehd/2218811087",
+      "osm": "licence/2218811087",
       "road": "CRW",
       "side": 1,
       "at": -110,
@@ -2532,7 +2532,7 @@
       "duration": 48
     },
     {
-      "osm": "fehd/3118810958",
+      "osm": "licence/3118810958",
       "road": "CRW",
       "side": 1,
       "at": -181,
@@ -2541,6 +2541,28 @@
       "category": "coffee",
       "opens": 32,
       "duration": 49
+    },
+    {
+      "osm": "licence/22261",
+      "road": "QRW",
+      "side": -1,
+      "at": -418,
+      "zh": "游戲天地",
+      "en": "GAMEZONE",
+      "category": "amusement",
+      "opens": 40,
+      "duration": 56
+    },
+    {
+      "osm": "licence/22157",
+      "road": "QRW",
+      "side": -1,
+      "at": -450,
+      "zh": "輝煌遊戲機中心",
+      "en": "FAI WONG GAME CENTRE",
+      "category": "amusement",
+      "opens": 40,
+      "duration": 56
     }
   ]
 }

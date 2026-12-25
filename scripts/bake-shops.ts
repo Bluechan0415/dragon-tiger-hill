@@ -184,6 +184,7 @@ const HOURS: Partial<Record<string, readonly [opens: number, closes: number]>> =
   pharmacy: [9, 22],
   garage: [9, 18],
   laundry: [7, 23],
+  amusement: [10, 24],
 };
 const DAY = 96;
 /** The game has one day that repeats, a Saturday. */
@@ -221,8 +222,9 @@ const shops = addressed.flatMap((s) => {
   return [{ osm, road: roadOf(s), side, at, zh, en: en === '759' ? '759 Store' : en, category, opens, duration }];
 });
 // Ground-floor FEHD licences, 24 December 2026. The survey's sides take precedence over number parity.
+// Two are game centre licences. Their streets are not in the game, so they stand on its west end of Queen's Road West.
 for (const { licence, road, side, at, zh, en, category } of licences) {
-  const osm = 'fehd/' + licence;
+  const osm = 'licence/' + licence;
   const [opens, duration] = hours({ osm, category });
   shops.push({ osm, road, side, at, zh, en, category, opens, duration });
 }

@@ -101,6 +101,7 @@ const DISPLAY_OF: Partial<Record<string, Display>> = {
   hair: 'salon',
   clothes: 'clothes',
   electronics: 'electronics',
+  amusement: 'electronics',
   garage: 'workshop',
   laundry: 'workshop',
 };

@@ -378,5 +378,29 @@
     "zh": "",
     "en": "PACIFIC COFFEE",
     "category": "coffee"
+  },
+  {
+    "licence": "22261",
+    "source": "https://hkbcc.com/shop-finder/%E9%81%8A%E6%88%B2%E6%A9%9F%E4%B8%AD%E5%BF%83/%E4%B8%AD%E8%A5%BF%E5%8D%80/",
+    "street": "山市街 Sands Street",
+    "road": "QRW",
+    "number": 1,
+    "side": -1,
+    "at": -418,
+    "zh": "游戲天地",
+    "en": "GAMEZONE",
+    "category": "amusement"
+  },
+  {
+    "licence": "22157",
+    "source": "https://hkbcc.com/shop-finder/%E9%81%8A%E6%88%B2%E6%A9%9F%E4%B8%AD%E5%BF%83/%E4%B8%AD%E8%A5%BF%E5%8D%80/",
+    "street": "卑路乍街 Belcher's Street",
+    "road": "QRW",
+    "number": 177,
+    "side": -1,
+    "at": -450,
+    "zh": "輝煌遊戲機中心",
+    "en": "FAI WONG GAME CENTRE",
+    "category": "amusement"
   }
 ]

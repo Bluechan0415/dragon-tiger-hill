@@ -23,7 +23,7 @@ vi.mock('../../src/world/atmosphere/lightmap', () => ({ addLight: vi.fn<() => vo
 vi.mock('../../src/i18n', () => ({ m: {} }));
 
 it('uses addressed ground-floor survey entries with names, displays and valid quarter-hour schedules', () => {
-  const surveyed = TENANTS.filter((s) => !s.osm.startsWith('fehd/'));
+  const surveyed = TENANTS.filter((s) => !s.osm.startsWith('licence/'));
   for (const s of surveyed) {
     const r = source.find((row) => row.osm === s.osm);
     expect(r?.roadFrom).toBe('address');
@@ -31,8 +31,8 @@ it('uses addressed ground-floor survey entries with names, displays and valid qu
     expect(s.road).toBe(r?.street?.startsWith('般咸道') ? 'BON' : r?.road);
     expect(r?.hours !== '24/7' || s.duration === 96).toBe(true);
   }
-  for (const s of TENANTS.filter((shop) => shop.osm.startsWith('fehd/'))) {
-    const record = licences.find((row) => 'fehd/' + row.licence === s.osm);
+  for (const s of TENANTS.filter((shop) => shop.osm.startsWith('licence/'))) {
+    const record = licences.find((row) => 'licence/' + row.licence === s.osm);
     expect(record?.number).toBeGreaterThan(0);
     expect(record).toMatchObject({ road: s.road, side: s.side, at: s.at, zh: s.zh, en: s.en });
   }
