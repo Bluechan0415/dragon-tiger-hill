@@ -79,7 +79,8 @@ const SLOW = 3;
 const beside = ({ position: { x, z }, heading: ry, model: { half } }: Vehicle, at: { x: number; z: number }) =>
   clearance({ x, z, ry, w: half[0] * 2, d: half[2] * 2 }, at.x, at.z);
 const LIFTS = [
-  { at: SPOTS.liftBase, to: { ...SPOTS.liftRoof, y: SPOTS.liftRoof.y + 0.2 }, text: m.lift_up },
+  // you step out on the roof facing the farm
+  { at: SPOTS.liftBase, to: { ...SPOTS.liftRoof, y: SPOTS.liftRoof.y + 0.2 }, heading: 0, text: m.lift_up },
   { at: SPOTS.liftRoof, to: { x: SPOTS.liftBase.x, y: 58.1, z: 57.4 }, text: m.lift_down },
 ];
 const STOPS = [
@@ -1146,8 +1147,8 @@ export class Game {
     if (!held && director.offer(p)) {
       if (intent.pressed.enter)
         this.fade(() => {
-          const to = LIFTS[0].to;
-          player.teleport(to.x, to.y, to.z, Math.PI);
+          const { to, heading } = LIFTS[0];
+          player.teleport(to.x, to.y, to.z, heading);
           director.signal({ type: 'use', place: 'lift' });
         });
       return;
@@ -1168,7 +1169,7 @@ export class Game {
       prompt = door.text;
       if (intent.pressed.enter)
         this.fade(() => {
-          player.teleport(door.to.x, door.to.y, door.to.z);
+          player.teleport(door.to.x, door.to.y, door.to.z, door.heading);
         });
     } else if (stop >= 0) {
       const next = STOPS[(stop + 1) % STOPS.length];

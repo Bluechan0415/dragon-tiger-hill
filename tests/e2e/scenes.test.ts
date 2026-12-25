@@ -94,3 +94,23 @@ test('the camera films whoever speaks, and stays on Kit for a phone call', async
   expect(call.lin).toBeLessThan(0.999);
   expect((await aim('m1a')).lin, 'Lin speaks').toBeGreaterThan(0.999);
 });
+
+test('the lift puts you on the roof facing the farm', async ({ page, play }) => {
+  await carryOn(play, 3);
+  await play.skipScenes();
+  const facing = await page.evaluate(() => {
+    const { game } = window;
+    const read = game.input.read.bind(game.input);
+    game.input.read = (riding) => {
+      const i = read(riding);
+      i.pressed.enter = true;
+      return i;
+    };
+    game.tick(1 / 30);
+    game.input.read = read;
+    for (let i = 0; i < 90; i++) game.tick(1 / 30);
+    return { up: game.player.position.y > 100, ahead: Math.cos(game.player.heading) };
+  });
+  expect(facing.up).toBe(true);
+  expect(facing.ahead).toBeGreaterThan(0.9);
+});
