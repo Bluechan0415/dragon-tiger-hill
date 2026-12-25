@@ -102,8 +102,9 @@ test('kicks knock a bystander down first, and kill in the end like anything else
     const spot = w.person.root.position;
     const before = game.stats().heat;
     let screams = 0;
-    game.audio.scream = () => {
-      screams += 1;
+    // others nearby may cry out as well
+    game.audio.scream = (who) => {
+      if (who === w.person) screams += 1;
     };
     const read = game.input.read.bind(game.input);
     let press = false;
