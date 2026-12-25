@@ -12,7 +12,7 @@
 | The game itself           | Playwright             | Story, driving, menus, touch layout, no console errors, no outside requests                                                           |
 | The build for web hosts   | Playwright, `SITE=web` | It starts from a folder and survives one failed download                                                                              |
 | The story                 | `bun run playthrough`  | A bot finishes all five chapters with the player's own controls                                                                       |
-| The scenery               | `bun run clipping`     | No fault of its fourteen kinds, among them holes, pits, floating edges, open steps, paving that runs into a building and buried signs |
+| The scenery               | `bun run clipping`     | No fault of its fifteen kinds, among them holes, pits, floating edges, open steps, paving that runs into a building, and buried signs |
 | Hands and guns            | `bun run poses`        | Both hands on every gun, no gun in a face, and barrels point where the body aims                                                      |
 | The crowd                 | `bun run crowd`        | Nobody jumps, gets lost or paces on the spot for a minute                                                                             |
 | Accessibility             | axe on every screen    | No WCAG 2.2 AA violations                                                                                                             |
