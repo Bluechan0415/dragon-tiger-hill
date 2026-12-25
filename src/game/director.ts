@@ -391,13 +391,7 @@ export class Director {
       const reach = step.by === 'glide' ? 11 : 7.5;
       if (Math.hypot(p.x - c[0], (p.y - c[1]) * 0.6, p.z - c[2]) < reach && player.mode === step.by)
         this.signal({ type: 'ring', index: this.run.progress });
-      else if (
-        step.by === 'glide' &&
-        player.mode === 'foot' &&
-        player.grounded &&
-        p.y < 60 &&
-        this.run.progress < step.count - 1
-      )
+      else if (step.by === 'glide' && player.mode === 'foot' && player.grounded && p.y < 60)
         this.signal({ type: 'fail', reason: 'early' });
     } else if (step.kind === 'clear') {
       this.crew(step);

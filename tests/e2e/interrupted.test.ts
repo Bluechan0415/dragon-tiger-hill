@@ -171,3 +171,18 @@ test('only the parked story vehicle counts, not another of its kind', async ({ p
   });
   expect(steps).toEqual([0, 1]);
 });
+
+test('landing with only the last glide ring left starts the flight again', async ({ page, play }) => {
+  await ready(play);
+  await play.chapter(3);
+  await page.evaluate(() => {
+    const { game } = window;
+    const { director, player, navigation } = game;
+    const step = director.mission?.steps.findIndex((s) => s.kind === 'rings') ?? -1;
+    if (director.run) director.run = { ...director.run, step, progress: 5 };
+    const street = navigation.stand({ x: -150, y: 4, z: -250 });
+    if (street) player.teleport(street.x, street.y + 0.2, street.z);
+  });
+  await play.run(0.5);
+  expect(await page.evaluate(() => window.game.director.run?.reason)).toBe('early');
+});
