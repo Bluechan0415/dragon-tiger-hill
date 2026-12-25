@@ -46,6 +46,8 @@ const NOTICE = 60;
 const PARTS = [1.6, 1.1, 0.45];
 
 export class Ballistics {
+  /** The share of their skill that everyone shoots with. */
+  nerve = () => 1;
   constructor(
     private readonly world: World,
     private readonly vehicleRegistry: VehicleRegistry,
@@ -118,7 +120,8 @@ export class Ballistics {
     if (!this.clear(by.root.position.clone().setY(from.y), from, 0, null)) return null;
     const parts = this.showing(from, mark);
     if (!parts.length) return null;
-    const { gun, seconds, skill } = how;
+    const { gun, seconds } = how;
+    const skill = how.skill * this.nerve();
     const [distance, exposed] = [from.distanceTo(mark.position), parts.length / PARTS.length];
     const hit = r.chance(threat({ distance, speed: mark.speed, seconds, skill, exposed }));
     const to = r.pick(parts);

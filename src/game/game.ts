@@ -30,6 +30,7 @@ import { blank, gunName, m, money, nameOf } from '../i18n';
 import { dry, GRAZE, type Gun, GUNS, KICK, ORDER, rounds, steady, UNARMED } from '../logic/arms';
 import { asking } from '../logic/bribe';
 import { DEADLY, meet } from '../logic/collision';
+import { nerve, RECENT } from '../logic/difficulty';
 import { type Boss, FARE, LEADERS, lossShare, purse, spoils } from '../logic/economy';
 import { clearance } from '../logic/footprint';
 import { jumpDamage } from '../logic/glide';
@@ -272,6 +273,8 @@ export class Game {
       this.leave(who, side ?? { x, y, z });
     };
     police.onShot = answer;
+    ballistics.nerve = () =>
+      nerve(this.falls.filter((at) => this.played - at < RECENT).length, useStore.getState().save.chapter);
     this.crowd.stages = Object.values(TARGETS);
     police.round = (at, beat) => this.crowd.round(at, beat);
     police.onShoved = () => {
@@ -804,6 +807,7 @@ export class Game {
         steer: -intent.x,
         handbrake: intent.held.jump,
       });
+    this.played += dt;
     let hurt = 0;
     const lift = this.updraft();
     this.leap ||= intent.pressed.jump;
@@ -1279,9 +1283,14 @@ export class Game {
     } else notify(() => m.bribe_thrown({ sum: money(ask) }), m.bribe_thrown_body, 'good');
   }
 
+  /** Seconds of play since the page opened, and when in them you were killed or arrested. */
+  private played = 0;
+  private readonly falls: number[] = [];
   private fall(how: 'nicked' | 'wiped') {
     flow.send({ type: 'DOWN', how });
-    if (phase() === 'down') announce({ type: how === 'nicked' ? 'arrested' : 'downed' });
+    if (phase() !== 'down') return;
+    this.falls.push(this.played);
+    announce({ type: how === 'nicked' ? 'arrested' : 'downed' });
   }
   /** Back on your feet: on campus if you were caught, by the pond if you were hurt. */
   respawn() {
