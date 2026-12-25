@@ -416,7 +416,7 @@ export class Combat {
       effects.puff(at, 0.22);
       audio.cue(Math.random() < 0.5 ? 'metal-1' : 'metal-2', 0.5);
       this.holed.add(met.who);
-      met.who.health = Math.max(0, met.who.health - damage(gun, met.distance, false) * 0.24);
+      met.who.shot(damage(gun, met.distance, false) * 0.24);
       this.f.struck(met.who, damage(gun, met.distance, false) * 0.3);
       return;
     }

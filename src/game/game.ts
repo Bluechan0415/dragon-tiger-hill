@@ -911,7 +911,7 @@ export class Game {
     if (met !== 'player') return;
     const v = this.player.vehicle;
     if (v) {
-      v.health = Math.max(0, v.health - 5);
+      v.shot(5);
       this.audio.cue('metal-1', 0.6);
       this.harm(3);
     } else this.harm(GRAZE[s.gun]);

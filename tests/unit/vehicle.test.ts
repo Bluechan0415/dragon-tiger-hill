@@ -170,3 +170,20 @@ describe('several physics steps in one drawn frame', () => {
     expect(v.speed).toBeGreaterThan(40);
   });
 });
+
+it('takes half the damage from a shot when it is a double-decker', () => {
+  const left = (['bus', 'scooter', 'sedan'] as const).map((kind) => {
+    const world = new World({ x: 0, y: -9.81, z: 0 });
+    const v = new Vehicle(kind, SALOON, world, new MeshBasicNodeMaterial(), 0, 0.1, 0, 0, true);
+    v.shot(10);
+    const health = v.health;
+    v.shot(1000);
+    world.free();
+    return [health, v.health];
+  });
+  expect(left).toEqual([
+    [95, 0],
+    [90, 0],
+    [90, 0],
+  ]);
+});

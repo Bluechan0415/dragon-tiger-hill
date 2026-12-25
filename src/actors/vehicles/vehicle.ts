@@ -142,6 +142,11 @@ export class Vehicle {
     return Math.atan2(this.forward.x, this.forward.z);
   }
 
+  /** Takes the damage of a shot. A double-decker is so big that it takes half. */
+  shot(amount: number) {
+    this.health = Math.max(0, this.health - (this.kind === 'bus' ? amount / 2 : amount));
+  }
+
   /** Leaves the rails and becomes a physical object, keeping its momentum. */
   release() {
     if (this.controller) return;
