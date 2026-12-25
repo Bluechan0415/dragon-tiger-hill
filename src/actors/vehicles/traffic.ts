@@ -6,7 +6,7 @@ import { rng } from '../../core/rng';
 import { heard, pullOver } from '../../logic/horn';
 import { clamp, damp, wrapPi } from '../../logic/math';
 import { turns } from '../../logic/network';
-import { groundY, openEnds, road, STEP } from '../../world/layout';
+import { groundY, road, STEP } from '../../world/layout';
 import { NET, onRoad } from './road-network';
 import {
   TRAM_DWELL,
@@ -16,6 +16,7 @@ import {
   nextTramStop,
   tramPlatform,
   tramStopAt,
+  tramTerminalS,
   type TramStop,
 } from './tram-stops';
 import type { Vehicle } from './vehicle';
@@ -169,16 +170,22 @@ export class Traffic {
   }
   /** Puts a tram back near a saved spot, for a reload while somebody is riding it. */
   restoreTram(at: { x: number; y: number; z: number }, heading: number): Vehicle | null {
+    const dir = Math.sin(heading) >= 0 ? 1 : -1;
     let near: Driver | undefined;
-    let nearest = Infinity;
-    for (const d of this.drivers) {
-      if (!d.tram || d.car.simulated) continue;
-      const distance = Math.hypot(d.car.position.x - at.x, d.car.position.z - at.z);
-      if (distance < nearest) [near, nearest] = [d, distance];
+    // Keep the tram going the way the saved one was; taking the nearest of the other track would reverse it.
+    for (const sameWay of [true, false]) {
+      let nearest = Infinity;
+      for (const d of this.drivers) {
+        if (!d.tram || d.car.simulated || (sameWay && d.dir !== dir)) continue;
+        const distance = Math.hypot(d.car.position.x - at.x, d.car.position.z - at.z);
+        if (distance < nearest) [near, nearest] = [d, distance];
+      }
+      if (near) break;
     }
     if (!near) return null;
     const r = road('DVR');
-    const [first, last] = openEnds(r);
+    const first = tramTerminalS(-1);
+    const last = tramTerminalS(1);
     let s = first;
     let best = Infinity;
     for (let i = first; i <= last; i++) {
@@ -189,7 +196,7 @@ export class Traffic {
     const berth = tramStopAt(s, 0.2);
     if (berth) s = berth.s;
     near.s = s;
-    near.dir = Math.sin(heading) >= 0 ? 1 : -1;
+    near.dir = dir;
     near.lane = near.dir > 0 ? -1.5 : 1.5;
     const p = onRoad('DVR', s, near.lane);
     near.x = p.x;
@@ -288,8 +295,7 @@ export class Traffic {
       const setback = leadsOut(d.edge) ? 0 : d.car.model.half[2] + 1;
       return (stop - d.s) * d.dir * STEP - setback;
     }
-    const [first, last] = openEnds(road('DVR'));
-    return (d.dir > 0 ? last - d.s : d.s - first) * STEP;
+    return (tramTerminalS(d.dir) - d.s) * d.dir * STEP;
   }
   /** Sends a tram that has reached the end of the line back on the other track. Best while nobody is looking. */
   private turnTram(d: Driver) {

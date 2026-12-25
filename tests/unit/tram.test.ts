@@ -13,6 +13,7 @@ import {
   nextTramStop,
   tramPlatform,
   tramStopAt,
+  tramTerminalS,
 } from '../../src/actors/vehicles/tram-stops';
 import { VehicleRegistry } from '../../src/actors/vehicles/vehicle-registry';
 import { simplifierReady } from '../../src/core/geometry/lod';
@@ -26,9 +27,9 @@ beforeAll(async () => {
 
 it('finds the next stop strictly ahead in each direction', () => {
   expect(nextTramStop(0, 1)?.id).toBe('kennedy-town');
-  expect(nextTramStop(15, 1)?.id).toBe('shek-tong-tsui');
-  expect(nextTramStop(14.64, 1)?.id).toBe('kennedy-town');
-  expect(nextTramStop(14.7, 1)?.id).toBe('shek-tong-tsui');
+  expect(nextTramStop(17, 1)?.id).toBe('shek-tong-tsui');
+  expect(nextTramStop(16.64, 1)?.id).toBe('kennedy-town');
+  expect(nextTramStop(16.7, 1)?.id).toBe('shek-tong-tsui');
   expect(nextTramStop(459, 1)).toBeNull();
   expect(nextTramStop(458.6, 1)?.id).toBe('sheung-wan');
 
@@ -36,7 +37,7 @@ it('finds the next stop strictly ahead in each direction', () => {
   expect(nextTramStop(79, -1)?.id).toBe('kennedy-town');
   expect(nextTramStop(79.36, -1)?.id).toBe('shek-tong-tsui');
   expect(nextTramStop(79.3, -1)?.id).toBe('kennedy-town');
-  expect(nextTramStop(15, -1)).toBeNull();
+  expect(nextTramStop(17, -1)).toBeNull();
   expect(tramStopAt(253, 0.35)?.id).toBe('sai-ying-pun');
   expect(tramStopAt(253.4, 0.35)).toBeNull();
 });
@@ -167,8 +168,8 @@ it('brakes at a berth, holds its doors for someone there, but not for ever', () 
   expect(tram.x).toBeCloseTo(expected.x, 5);
   expect(tram.z).toBeCloseTo(expected.z, 5);
   expect(tram.heading).toBeCloseTo(Math.atan2(expected.tx * tram.dir, expected.tz * tram.dir), 5);
-  expect(tram.s * STEP).toBeGreaterThanOrEqual(9 * STEP);
-  expect(tram.s * STEP).toBeLessThanOrEqual(465 * STEP);
+  expect(tram.s * STEP).toBeGreaterThanOrEqual(tramTerminalS(-1) * STEP);
+  expect(tram.s * STEP).toBeLessThanOrEqual(tramTerminalS(1) * STEP);
   world.free();
 });
 
@@ -180,7 +181,7 @@ it('reports a tram resting at the end of the line as a terminus', () => {
   const traffic = new Traffic(registry, camera, 0);
   const tram = traffic.drivers.find((d) => d.tram && d.dir === 1 && d.s === 250);
   if (!tram) throw new Error('Missing eastbound tram');
-  tram.s = 465;
+  tram.s = tramTerminalS(1);
   tram.v = 0;
   tram.dwell = null;
   const p = onRoad('DVR', tram.s, tram.lane);
@@ -238,17 +239,25 @@ it('lets a person board a stopped tram away from a berth and restores a saved tr
   ).toBeNull();
 
   const restored = traffic.restoreTram(tram.car.position, Math.PI / 2);
-  expect(restored).toBe(tram.car);
-  expect(tram.dir).toBe(1);
-  expect(tram.lane).toBe(-1.5);
+  if (!restored) throw new Error('No eastbound tram to restore');
+  const rider = traffic.drivers.find((d) => d.car === restored);
+  if (!rider) throw new Error('Restored car is not an ambient tram');
+  // The nearest tram was the westbound one at the same berth; restoring eastbound must take the eastbound service.
+  expect(restored).not.toBe(tram.car);
+  expect(rider.dir).toBe(1);
+  expect(rider.lane).toBe(-1.5);
+  expect(rider.s).toBe(320);
+  expect(rider.v).toBe(0);
+  expect(rider.car.speed).toBe(0);
+  expect(rider.dwell).toBeNull();
+  const expected = onRoad('DVR', rider.s, rider.lane);
+  expect(rider.x).toBeCloseTo(expected.x, 5);
+  expect(rider.z).toBeCloseTo(expected.z, 5);
+  expect(rider.heading).toBeCloseTo(Math.atan2(expected.tx * rider.dir, expected.tz * rider.dir), 5);
+  // and the westbound tram whose track point was saved is left alone, still going west.
+  expect(tram.dir).toBe(-1);
+  expect(tram.lane).toBe(1.5);
   expect(tram.s).toBe(320);
-  expect(tram.v).toBe(0);
-  expect(tram.car.speed).toBe(0);
-  expect(tram.dwell).toBeNull();
-  const expected = onRoad('DVR', tram.s, tram.lane);
-  expect(tram.x).toBeCloseTo(expected.x, 5);
-  expect(tram.z).toBeCloseTo(expected.z, 5);
-  expect(tram.heading).toBeCloseTo(Math.atan2(expected.tx * tram.dir, expected.tz * tram.dir), 5);
   world.free();
 });
 

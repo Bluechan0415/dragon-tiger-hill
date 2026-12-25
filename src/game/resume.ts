@@ -193,6 +193,10 @@ export function resume(game: Game) {
       if (tram) {
         tram.health = car.health;
         game.board(tram);
+      } else {
+        // No tram left to put them back on: set the passenger down on the pavement instead of the rails.
+        const safe = game.navigation.rescue(car);
+        if (safe) player.teleport(safe.x, safe.y, safe.z, kept.heading);
       }
     } else {
       const v = game.vehicleRegistry.spawn(car.kind, car.x, car.y, car.z, car.heading, true);

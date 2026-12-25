@@ -1432,6 +1432,7 @@ export class Game {
         () => (next ? m.tram_next({ stop: nameOf(next) }) : blank()),
         'good',
       );
+      announce({ type: 'boarded', kind: 'tram', stolen: false });
       // A tram is a passenger ride, not the parked car a story enter step is waiting for.
       return;
     }
