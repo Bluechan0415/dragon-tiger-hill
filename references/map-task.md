@@ -33,8 +33,9 @@ Work from data, not from memory or by eye:
 - King's College 英皇書院, and the MTR entrance near it
 - Kwan Yick Building Phase 3 均益大廈第三期, and its other phases
 - Western Police Station 西區警署
-- the park near there, and the seafood shops
-- a "China communications building" near there: the owner's words, so find out from the map which one it is
+- Sai Ying Pun Community Complex 西營盤社區綜合大樓, behind the old mental hospital front on High Street
+- the park near there
+- the dried seafood shops 海味舖 and the Chinese medicine and tonic shops 參茸藥材舖 of Des Voeux Road West and the streets around it, with their goods out in open sacks, jars and boxes
 - all the ordinary residential and commercial blocks between the landmarks. They make a street look like itself.
 
 For each building, get the outside right first: footprint, height, number of floors, bays, roof, colour, materials, signs, the ground floor and its shops. Then build the inside of the famous ones that a player would want to enter. Not every building needs an inside.
