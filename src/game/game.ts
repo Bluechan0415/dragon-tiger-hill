@@ -724,7 +724,8 @@ export class Game {
   }
   private converse(dt: number) {
     this.player.person.aim = 0;
-    this.audio.score(phase() === 'ending' ? 'title' : 'stealth');
+    if (phase() === 'ending') this.audio.score('title');
+    else this.score(true);
     const p = this.player.position;
     this.inputs.clear();
     if (this.player.driving) this.inputs.set(this.player.driving, { throttle: 0, steer: 0, handbrake: true });
@@ -1153,13 +1154,13 @@ export class Game {
     const heat = state.get(HeatState)?.points ?? 0;
     useStore.getState().record({ heat, shut: Object.fromEntries(this.businesses.shut) });
   }
-  /** Chooses the music. */
-  private score() {
+  /** Chooses the music. Talk is calm, and otherwise leaves on what was playing. */
+  private score(talk = false) {
     const step = this.director.step?.kind;
     const level = heatLevel(state.get(HeatState)?.points ?? 0);
     const fight = this.combat.quiet < 9 && (this.gunmen.standing.length > 0 || level >= 3);
-    if (fight) this.audio.score('fight');
-    else if (step === 'chase' || level >= 3) this.audio.score('chase');
+    if (fight && !talk) this.audio.score('fight');
+    else if (!talk && (step === 'chase' || level >= 3)) this.audio.score('chase');
     else if (step === 'clear' || step === 'cool') this.audio.score('stealth');
     else this.audio.score('walk');
   }

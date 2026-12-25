@@ -103,3 +103,26 @@ test('a song the phone refused is tried again on the next tap', async ({ page, p
   await page.touchscreen.tap(420, 150);
   await expect.poll(() => page.evaluate('heard()')).toBe(true);
 });
+
+test('a song goes on where it was after a chase, and through a conversation', async ({ page, play }) => {
+  await iphone(page, play);
+  const song = () =>
+    page.evaluate(() => {
+      const deck = window.game.audio['deck']['playing'];
+      return { file: deck?.file, at: deck?.element.currentTime ?? 0 };
+    });
+  await expect.poll(async () => (await song()).at).toBeGreaterThan(1);
+  const { file } = await song();
+  expect(file).toContain('walk');
+  await page.evaluate(() => window.game['score'](true));
+  expect((await song()).file).toBe(file);
+  await page.evaluate(() => {
+    window.game.audio.score('chase');
+  });
+  await expect.poll(async () => (await song()).file).toContain('chase');
+  await page.evaluate(() => {
+    window.game.audio.score('walk');
+  });
+  await expect.poll(async () => (await song()).file).toBe(file);
+  expect((await song()).at).toBeGreaterThan(1);
+});

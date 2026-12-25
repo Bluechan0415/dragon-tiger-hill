@@ -45,6 +45,7 @@ interface Deck {
   readonly gain: Tone.Gain;
   /** Stops it once it has faded out. */
   rest?: ReturnType<typeof setTimeout>;
+  file?: string;
 }
 /** One recording at a time, streamed from memory and cross-faded into the next. */
 class Player {
@@ -53,6 +54,8 @@ class Player {
   private playing: Deck | null = null;
   private turn = 0;
   private readonly links = new Map<string, Promise<string>>();
+  /** Where each recording was broken off, in seconds, to go on from there. */
+  private readonly left = new Map<string, number>();
   private wanted: string | null | undefined = null;
   /** Counts requests, so that a slow download can tell whether it is still the latest. */
   private asked = 0;
@@ -119,6 +122,7 @@ class Player {
     const old = this.playing;
     this.playing = null;
     if (old) {
+      if (old.file) this.left.set(old.file, old.element.ended ? 0 : old.element.currentTime);
       old.gain.gain.rampTo(0, fade);
       old.rest = setTimeout(
         () => {
@@ -127,11 +131,13 @@ class Player {
         fade * 1000 + 60,
       );
     }
-    if (!link) return;
+    if (!file || !link) return;
     this.turn = 1 - this.turn;
     const deck = this.decks[this.turn === 0 ? 0 : 1];
     clearTimeout(deck.rest);
     deck.element.src = link;
+    deck.element.currentTime = this.left.get(file) ?? 0;
+    deck.file = file;
     this.playing = deck;
     deck.gain.gain.rampTo(1, old ? fade : 0.4);
     await deck.element.play().catch(mute);
@@ -158,8 +164,8 @@ export class AudioFacade {
   private readonly deck = new Player(
     this.muffle,
     () => {
-      this.song += 1;
-      this.draw();
+      if (this.tuned) this.song += 1;
+      else this.draw();
       this.choose();
     },
     (file) => {
@@ -277,11 +283,15 @@ export class AudioFacade {
     return STATIONS[this.station].songs.filter((s) => this.has(s.file));
   }
 
+  /** Whether the car radio is what you hear. */
+  private get tuned() {
+    return this.mood === 'walk' && this.driving;
+  }
   /** Picks the recording that fits the scene, or the car radio if nothing more urgent is going on. */
   private choose() {
     if (!this.ready) return;
     if (this.mood === 'none') void this.deck.play(null);
-    else if (this.mood === 'walk' && this.driving) {
+    else if (this.tuned) {
       const songs = this.songs();
       void this.deck.play(songs.length ? songs[this.song % songs.length].file : null, 0.5);
     } else {
@@ -289,15 +299,16 @@ export class AudioFacade {
       void this.deck.play(this.picked.get(this.mood) ?? null, this.mood === 'fight' ? 0.4 : 1.6);
     }
   }
+  /** Changes the mood. Each goes on with the recording it had, until that has run its course. */
   score(mood: Mood) {
     if (mood === this.mood) return;
     this.mood = mood;
-    this.draw();
     this.choose();
   }
   tune(n: number) {
     this.station = ((n % STATIONS.length) + STATIONS.length) % STATIONS.length;
-    this.song = 0;
+    // anywhere in the programme, or nobody would ever hear the end of it
+    this.song = Math.floor(Math.random() * this.songs().length);
     this.choose();
   }
   /** The song on air, if the radio is on. */
