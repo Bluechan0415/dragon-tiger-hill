@@ -1033,12 +1033,14 @@ export class Game {
     const force = forceFor(heat.points);
     const seen = this.police.update(dt, player, force, this.inputs);
     if (this.police.paid) notify(m.bribe_done, m.bribe_done_body, 'good');
-    const cooled = cool(this.police.paid ? eased(heat) : heat, dt, seen);
+    // read again: the police add to it too, as when you shove one of them
+    const now = state.get(HeatState) ?? heat;
+    const cooled = cool(this.police.paid ? eased(now) : now, dt, seen);
     const storm = stormFor(cooled.points, this.director.forecast);
     const nextHeat = { ...cooled, storm };
-    if (!unchanged(heat, nextHeat)) state.set(HeatState, nextHeat);
+    if (!unchanged(now, nextHeat)) state.set(HeatState, nextHeat);
     const held = arrest(vit.arrest, dt, {
-      distance: heat.points > 0 ? this.police.nearest : Infinity,
+      distance: now.points > 0 ? this.police.nearest : Infinity,
       speed: player.speed,
       riding: v !== null,
     });

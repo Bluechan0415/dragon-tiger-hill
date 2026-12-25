@@ -99,3 +99,20 @@ test('the pause menu holds back a failed mission, and a reload from it does not 
   });
   expect(off).toBeLessThan(2);
 });
+
+test('a crime that happens while the police move is not written over', async ({ page, play }) => {
+  await ready(play);
+  const heat = await page.evaluate(() => {
+    const { game } = window;
+    game.crime('shove');
+    const update = game.police.update.bind(game.police);
+    game.police.update = (...args) => {
+      game.police.update = update;
+      game.police.onShoved();
+      return update(...args);
+    };
+    game.tick(1 / 30);
+    return game.stats().heat;
+  });
+  expect(heat).toBe(14);
+});
