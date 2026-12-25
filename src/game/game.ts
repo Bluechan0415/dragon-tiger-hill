@@ -1065,7 +1065,7 @@ export class Game {
     const { x, y, z } = top.project(camera);
     const seen = sighted && z < 1 && Math.abs(x) < 1;
     const near = root.position.distanceTo(player.position) < 25;
-    return { x, y, near, clear: seen ? clamp(1 - (away - 12) / 40, 0.45, 1) : 0 };
+    return { x, y, near, clear: seen ? clamp(1 - (away - 12) / 60, 0.7, 1) : 0 };
   }
   /** Officers who have died drop rounds too. */
   private frisk() {
