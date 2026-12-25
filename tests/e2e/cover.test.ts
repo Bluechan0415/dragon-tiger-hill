@@ -120,6 +120,7 @@ test('a kick does not go through a van', async ({ page, play }) => {
     const [officer] = police.guards;
     police.guards.length = 1;
     for (const o of [g, officer]) o.person.root.position.set(p.x - 2.3, p.y, p.z);
+    officer.agent.teleport({ x: p.x - 2.3, y: p.y, z: p.z });
     const van = vehicleRegistry.spawn('van', p.x - 1.15, p.y, p.z, 0, true);
     const behind = [police.kick(p) !== null, gunmen.kick(p) !== null];
     vehicleRegistry.remove(van);
@@ -157,4 +158,29 @@ test('a body stays while you are looking at it', async ({ page, play }) => {
     return { facing: look(-Math.PI / 2), away: look(Math.PI / 2) };
   });
   expect(got).toEqual({ facing: [true, true], away: [false, false] });
+});
+
+test('an officer cannot see you, or your money, through a van', async ({ page, play }) => {
+  await ready(play);
+  const got = await page.evaluate(() => {
+    const { game } = window;
+    const { police, player, vehicleRegistry } = game;
+    for (let i = 0; i < 300 && police.guards.length === 0; i++) {
+      game.crime('joyride');
+      game.tick(1 / 30);
+    }
+    const p = player.position;
+    const [officer] = police.guards;
+    police.guards.length = 1;
+    const look = () => {
+      officer.agent.teleport({ x: p.x - 6, y: p.y, z: p.z });
+      const sees = police['stepGuard'](officer, 1 / 30, player, { foot: 1, cars: 0, armed: false });
+      return [sees, police.bribe(p, 0.99) !== 'nobody'];
+    };
+    const van = vehicleRegistry.spawn('van', p.x - 3, p.y, p.z, 0, true);
+    const behind = look();
+    vehicleRegistry.remove(van);
+    return { behind, open: look() };
+  });
+  expect(got).toEqual({ behind: [false, false], open: [true, true] });
 });

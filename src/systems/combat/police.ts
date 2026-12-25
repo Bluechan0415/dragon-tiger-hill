@@ -117,8 +117,7 @@ export class Police {
   /** Throws notes down at `at`. Money is only worth throwing when an officer on foot is close enough to see it. */
   bribe(at: Vector3, chance: number): 'taken' | 'honest' | 'nobody' {
     const seeing = this.guards.filter((g) => {
-      const p = g.agent.position();
-      return g.dead < 0 && g.down <= 0 && this.sight(p.x, p.y + 1.6, p.z, at, SEE);
+      return g.dead < 0 && g.down <= 0 && this.spots(g, at, SEE, null);
     });
     if (!seeing.length) return 'nobody';
     const straight = honest(chance);
@@ -169,6 +168,14 @@ export class Police {
     if (d < 0.8) return true;
     const hit = castWorld(this.world, { x, y, z }, { x: dx / d, y: dy / d, z: dz / d }, d - 0.8);
     return hit === null;
+  }
+
+  /** The same for an officer on foot, who cannot see through a van either. */
+  private spots(g: Guard, p: Vector3, range: number, own: Vehicle | null) {
+    const { x, y, z } = g.agent.position();
+    const eye = new Vector3(x, y + 1.6, z);
+    const to = p.clone().setY(p.y + 1);
+    return eye.distanceTo(to) <= range && this.ballistics.clear(eye, to, 0.3, own);
   }
 
   private addGuard(p: Vector3) {
@@ -261,7 +268,7 @@ export class Police {
     }
     const [dx, dz] = [p.x - at.x, p.z - at.z];
     const d = Math.hypot(dx, dz);
-    g.sees = active && this.sight(at.x, at.y + 1.6, at.z, p, 48);
+    g.sees = active && this.spots(g, p, 48, player.vehicle);
     g.seen = g.sees ? g.seen + dt : 0;
     g.blocked -= dt;
     const shooting = force.armed && g.sees && d > 3.5 && d < 34 && g.blocked <= 0;
@@ -358,15 +365,8 @@ export class Police {
         ? Math.hypot(root.position.x - from.x, root.position.z - from.z)
         : Infinity;
     // and not through a wall or a van
-    const open = ({ person: { root } }: Guard) =>
-      this.ballistics.clear(
-        root.position.clone().setY(root.position.y + 1.6),
-        from.clone().setY(from.y + 1),
-        0.3,
-        null,
-      );
     const near = this.guards
-      .filter((g) => g.down <= 0 && away(g) < KICK.reach && open(g))
+      .filter((g) => g.down <= 0 && away(g) < KICK.reach && this.spots(g, from, Infinity, null))
       .toSorted((a, b) => away(a) - away(b));
     for (const g of near) this.fell(g, KICK.seconds);
     return near.at(0) ?? null;
