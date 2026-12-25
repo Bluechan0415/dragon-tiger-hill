@@ -4,7 +4,7 @@ import { Group, Matrix4, Mesh, type Material, Vector3, CylinderGeometry, SphereG
 
 import { hex, GeometryBuilder, MOVING, type Style } from '../../core/geometry/geometry-builder';
 import { castWorld, EVERYTHING, GROUP, groups } from '../../core/physics';
-import { fallDamage, glide, type Flight } from '../../logic/glide';
+import { fallDamage, glide, type Flight, THROWN } from '../../logic/glide';
 import { damp, wrapPi } from '../../logic/math';
 import type { Mode } from '../../logic/mission-machine';
 import type { Intent } from '../../systems/input/input-adapter';
@@ -19,6 +19,9 @@ const RADIUS = 0.3;
 const VAULT = 0.55;
 /** A plain jump rises 1.3 m, so anyone with more air than this below them is past climbing over a railing. */
 const DROP = 2.8;
+/** Seconds on the ground after jumping out at speed, and how many of them are getting up. */
+const TUMBLE = 2.5;
+const RISE = 1.25;
 export interface Weather {
   windX: number;
   windZ: number;
@@ -60,6 +63,8 @@ export class Player {
   grounded = true;
   /** Set while a one-shot animation owns the body. */
   busy = 0;
+  /** Rolling on the ground after jumping out at speed, until `busy` runs out. */
+  thrown = false;
   private readonly body: Collider;
   private readonly kcc: KinematicCharacterController;
   private readonly canopy: Mesh;
@@ -94,6 +99,7 @@ export class Player {
     this.to.copy(this.position);
     this.velocity.set(0, 0, 0);
     this.vaulting = null;
+    this.thrown = false;
     this.heading = heading;
     this.mode = 'foot';
     this.canopy.visible = false;
@@ -109,7 +115,7 @@ export class Player {
     this.body.setEnabled(false);
     this.canopy.visible = false;
   }
-  /** Steps out on the side with room. Returns the vehicle left behind. */
+  /** Steps out on the side with room, or is thrown out there at speed. Returns the vehicle left behind. */
   leave(blocked: (x: number, z: number) => boolean): Vehicle | null {
     const v = this.vehicle;
     if (!v) return null;
@@ -123,7 +129,14 @@ export class Player {
     const p = spot.find((q) => !blocked(q.x, q.z)) ?? v.position.clone().setY(v.position.y + v.model.half[1] * 2 + 1);
     this.teleport(p.x, p.y, p.z, v.heading);
     this.grounded = false;
-    this.velocity.copy(v.forward).multiplyScalar(v.speed * 0.5);
+    this.thrown = Math.abs(v.speed) >= THROWN;
+    this.velocity.copy(v.forward).multiplyScalar(v.speed * (this.thrown ? 0.8 : 0.5));
+    if (this.thrown) {
+      // and away from its wheels
+      this.velocity.add(p.sub(v.position).setY(0).setLength(3));
+      this.busy = TUMBLE;
+      this.person.play('fallB', 1.6, 0.05);
+    }
     return v;
   }
 
@@ -131,6 +144,7 @@ export class Player {
   step(dt: number, intent: Intent, yaw: number, w: Weather): number {
     if (this.vehicle) return 0;
     this.busy = Math.max(0, this.busy - dt);
+    this.thrown &&= this.busy > 0;
     this.turned -= dt;
     if (this.vaulting) {
       this.vault(dt);
@@ -142,7 +156,7 @@ export class Player {
     else {
       const top = this.turned > 0 ? 3 : intent.held.sprint ? 7.8 : amount < 0.55 ? 1.6 : 4.3;
       const [vx, vz] = [Math.sin(aim) * top * amount, Math.cos(aim) * top * amount];
-      const grip = this.grounded ? 11 : 2;
+      const grip = !this.grounded ? 2 : this.thrown ? 3 : 11;
       this.velocity.x = damp(this.velocity.x, vx, grip, dt);
       this.velocity.z = damp(this.velocity.z, vz, grip, dt);
       if (amount > 0.05 && this.turned <= 0) this.heading += wrapPi(aim - this.heading) * Math.min(1, dt * 11);
@@ -154,6 +168,8 @@ export class Player {
         this.air = 0.05;
       } else if (!this.grounded && intent.pressed.jump && this.air > 0.18) {
         this.mode = 'glide';
+        this.thrown = false;
+        this.busy = 0;
         this.canopy.visible = true;
       }
     }
@@ -177,7 +193,7 @@ export class Player {
       const soft = this.mode === 'glide';
       this.mode = 'foot';
       this.canopy.visible = false;
-      if (falling > 6) {
+      if (falling > 6 && !this.thrown) {
         this.person.play('land', 1.6, 0.05);
         this.busy = 0.28;
       }
@@ -251,6 +267,7 @@ export class Player {
   /** Plays a one-shot such as a kick; movement is locked meanwhile. */
   act(clip: 'kick' | 'knock', seconds: number) {
     this.busy = seconds;
+    this.thrown = false;
     this.person.play(clip, 1.25, 0.06);
   }
 
@@ -276,6 +293,8 @@ export class Player {
       if (this.mode === 'glide') {
         this.person.play('hang', 1, 0.15);
         this.canopy.rotation.set(0.22, this.heading, 0, 'YXZ');
+      } else if (this.thrown) {
+        if (this.busy < RISE) this.person.play('rise', 1.25, 0.1);
       } else if (this.busy <= 0) {
         if (photo) this.person.play('photo', 1, 0.12);
         else if (!this.grounded && this.air > 0.14) this.person.play('air', 1, 0.15);

@@ -222,9 +222,8 @@ function FullscreenKey() {
   );
 }
 
-/** Below this speed, in km/h, a vehicle may be stuck. Above the other nobody can get out. */
+/** Below this speed, in km/h, a vehicle may be stuck. */
 const STUCK = 5;
-const JUMPABLE = 32;
 /** Along the top left, out of the way of both thumbs. */
 function Strip() {
   const ride = useTrait(world, Ride);
@@ -264,8 +263,11 @@ function ThumbKeys() {
       ) : (
         <span />
       )}
-      {!ride?.kind && <PadKey name="sprint" label={m.pad_sprint()} icon={Zap} />}
-      {ride?.kind && (ride.speed < JUMPABLE ? <PadKey name="enter" label={m.pad_exit()} icon={DoorOpen} /> : <span />)}
+      {ride?.kind ? (
+        <PadKey name="enter" label={m.pad_exit()} icon={DoorOpen} />
+      ) : (
+        <PadKey name="sprint" label={m.pad_sprint()} icon={Zap} />
+      )}
       {ride?.kind ? <ThumbKey name="jump" label={m.pad_brake()} icon={CircleStop} /> : <JumpKey />}
     </div>
   );

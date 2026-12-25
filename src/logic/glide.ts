@@ -28,3 +28,7 @@ export function glide(f: Flight, a: Air, dt: number): Flight {
 }
 /** Damage from hitting the ground at a given fall speed; below ~11 m/s you roll it off. */
 export const fallDamage = (speed: number): number => Math.max(0, Math.round((speed - 11) * 7.5));
+/** From this speed on, in m/s, nobody steps out of a vehicle: they are thrown clear of it. */
+export const THROWN = 9;
+/** Damage from jumping out of a moving vehicle. It hurts at any speed a vehicle can reach, and never kills somebody unhurt. */
+export const jumpDamage = (speed: number): number => Math.max(0, Math.round((Math.abs(speed) - THROWN) * 2));

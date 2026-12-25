@@ -90,6 +90,49 @@ test('crashing into a minibus never puts you behind its wheel', async ({ page, p
   expect(seen.thrown).toBe('foot');
 });
 
+test('jumping out at 20 m/s hurts, rolls you clear, and leaves the car to run out on its own', async ({
+  page,
+  play,
+}) => {
+  await forecourt(page, play);
+  const seen = await page.evaluate(() => {
+    const { game, lab } = window;
+    const { player } = game;
+    // along Connaught Road West
+    const car = game.vehicleRegistry.spawn('sedan', -60, 4, -312.45, Math.PI / 2, true);
+    player.board(car);
+    lab.run(30);
+    car.body.setLinvel({ x: 20, y: 0, z: 0 }, true);
+    lab.run(1);
+    const off = lab.press();
+    const from = player.position.x;
+    let gap = Infinity;
+    const clips = new Set<string | null>();
+    for (let i = 0; i < 160; i++) {
+      lab.run(1);
+      const { x, z } = player.position;
+      clips.add(player.person['current']);
+      const over = Math.abs(x - car.position.x) - car.model.half[2];
+      gap = Math.min(gap, Math.max(over, Math.abs(z - car.position.z) - car.model.half[0]));
+    }
+    const { health } = game.stats();
+    const [rolled, speed] = [player.position.x - from, car.speed];
+    lab.run(600);
+    const up = !player.thrown && player.busy === 0;
+    return { off, gap, clips: [...clips], health, rolled, speed, later: car.speed, up };
+  });
+  expect(seen).toMatchObject({ off: 'foot', up: true });
+  expect(seen.clips.slice(0, 2)).toEqual(['fallB', 'rise']);
+  expect(seen.health).toBeGreaterThan(70);
+  expect(seen.health).toBeLessThan(90);
+  expect(seen.gap).toBeGreaterThan(0.2);
+  expect(seen.rolled).toBeGreaterThan(2);
+  // neither stopped dead nor driven on
+  expect(seen.speed).toBeGreaterThan(5);
+  expect(seen.speed).toBeLessThan(20);
+  expect(seen.later).toBeLessThan(seen.speed);
+});
+
 test('getting off beside a minibus leaves you next to it, not inside', async ({ page, play }) => {
   await forecourt(page, play);
   const seen = await page.evaluate(() => {

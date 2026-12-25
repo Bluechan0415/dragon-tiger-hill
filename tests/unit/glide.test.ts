@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type Air, fallDamage, type Flight, glide } from '../../src/logic/glide';
+import { type Air, fallDamage, type Flight, glide, jumpDamage } from '../../src/logic/glide';
 
 const still: Air = { heading: 0, pull: 0, windX: 0, windZ: 0, storm: 0, lift: 0 };
 const settle = (air: Partial<Air>): Flight => {
@@ -44,5 +44,20 @@ describe('landing', () => {
     expect([0, 5, 11].map(fallDamage)).toEqual([0, 0, 0]);
     expect(fallDamage(15)).toBe(30);
     expect(fallDamage(25)).toBeGreaterThan(100);
+  });
+});
+
+describe('jumping out of a vehicle', () => {
+  it.each([
+    [0, 0],
+    [9, 0],
+    [20, 22],
+    [-20, 22],
+    [44, 70],
+  ])('at %f m/s costs %i', (speed, pain) => {
+    expect(jumpDamage(speed)).toBe(pain);
+  });
+  it('never kills somebody unhurt, however fast the vehicle', () => {
+    expect(jumpDamage(56)).toBeLessThan(100);
   });
 });

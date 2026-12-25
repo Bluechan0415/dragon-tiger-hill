@@ -30,6 +30,7 @@ import { asking } from '../logic/bribe';
 import { DEADLY, meet } from '../logic/collision';
 import { type Boss, LEADERS, purse, spoils } from '../logic/economy';
 import { clearance } from '../logic/footprint';
+import { jumpDamage } from '../logic/glide';
 import { arrest, cool, type Crime, eased, forceFor, GRAB, heatLevel, offend, SIGNALS, stormFor } from '../logic/heat';
 import { clamp, damp } from '../logic/math';
 import type { Stretch } from '../logic/network';
@@ -788,7 +789,7 @@ export class Game {
       this.bribe();
       intent.pressed.horn = false;
     }
-    this.combat.update(dt, intent, photo);
+    this.combat.update(dt, intent, photo || player.thrown);
     player.animate(dt, photo);
     this.gunmen.update(
       dt,
@@ -1288,7 +1289,8 @@ export class Game {
     let prompt = blank;
     if (player.vehicle) {
       const v = player.vehicle;
-      if (intent.pressed.enter && Math.abs(v.speed) < 9) {
+      if (intent.pressed.enter) {
+        const pain = jumpDamage(v.speed);
         player.leave(
           (x, z) =>
             closed(x, z) > -0.5 ||
@@ -1299,6 +1301,8 @@ export class Game {
             ),
         );
         v.occupied = false;
+        if (pain > 0) announce({ type: 'fell', damage: pain });
+        this.harm(pain);
       }
       if (intent.pressed.horn) this.honk(v);
       if (intent.pressed.radio) {
@@ -1336,7 +1340,7 @@ export class Game {
     if (car && player.mode === 'foot') {
       prompt = () => (car.occupied ? m.enter_borrow : m.enter_vehicle)({ vehicle: nameOf(car.model) });
       // the press that got you out, or one made while being thrown off, must not put you in the next vehicle
-      if (intent.pressed.enter && player.grounded) {
+      if (intent.pressed.enter && player.grounded && !player.thrown) {
         announce({ type: 'boarded', kind: car.kind, stolen: car.occupied });
         this.board(car);
       }
