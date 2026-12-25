@@ -6,8 +6,10 @@ import { type ReactNode, useId } from 'react';
 
 import { CAST, SCENES, TIGERS } from '../game/story';
 import { m, nameOf, TITLE } from '../i18n';
+import { lossShare } from '../logic/economy';
+import { heatLevel } from '../logic/heat';
 import { flow } from '../state/flow-machine';
-import { Boot, world } from '../state/observable-traits';
+import { Boot, HeatState, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
 import { useGame } from './context';
 import { canFill, fill, isTouch, needsHomeScreen } from './fullscreen';
@@ -268,6 +270,7 @@ const FATES = {
 export function Down() {
   const game = useGame();
   const fate = FATES[useSelector(flow, (s) => s.context.how)];
+  const share = lossShare(heatLevel(useTrait(world, HeatState)?.points ?? 0));
   return (
     <div
       role="alertdialog"
@@ -280,7 +283,7 @@ export function Down() {
           {fate.title()}
         </h2>
         <p id="cost" className="mt-4 text-xl font-semibold">
-          {fate.cost()}
+          {fate.cost({ share: Math.round(share * 100) })}
         </p>
         <button
           ref={focus}

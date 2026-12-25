@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { GUNS, take, UNARMED } from '../../src/logic/arms';
-import { expected, HEAL, offers, purse, spoils, takings } from '../../src/logic/economy';
+import { expected, HEAL, lossShare, offers, purse, spoils, takings } from '../../src/logic/economy';
 import { CRIMES, signalFor } from '../../src/logic/heat';
 import { deliveryClock, deliveryPay } from '../../src/logic/jobs';
 import { recess } from '../../src/logic/wat';
@@ -105,4 +105,9 @@ describe('a fallen boss', () => {
     const round = deliveryPay(1500, 0, 0.5) / deliveryClock(1500);
     expect(spoils('wat', true, 0.5).cash / recess(0.5)).toBeLessThan(round);
   });
+});
+
+it('costs more of your cash to be caught the higher the signal is', () => {
+  // no signal, then 1, 3, 8, 9 and 10
+  expect([0, 1, 2, 3, 4, 5].map(lossShare)).toEqual([0.1, 0.1, 0.1, 0.25, 0.4, 0.4]);
 });

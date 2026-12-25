@@ -53,6 +53,9 @@ export function spoils(who: Boss, sniper: boolean, chance: number): { cash: numb
         : [['grenade', 2]],
   };
 }
+const LOSSES = [0.1, 0.1, 0.1, 0.25, 0.4, 0.4];
+/** The share of your cash that being caught or knocked out costs, by how many notches the signal is up. */
+export const lossShare = (level: number) => LOSSES[level];
 /** What each kind of robbery is worth on a calm day. The names are also its crimes: more money, more trouble. */
 const HAULS = { till: 800, safe: 1300, vault: 2000 } as const;
 export type Haul = keyof typeof HAULS;
