@@ -12,6 +12,7 @@ const KEEP = true;
 const WORKER = `
 const CACHE = 'dth-' + VERSION;
 const root = new URL('./', self.location).href;
+const SPARE = 'assets/audio/more/';
 const urls = new Set(FILES.map((f) => new URL(f, root).href));
 // a server may vary on Origin, and module scripts ask with it
 const saved = (url) => caches.match(url, { cacheName: CACHE, ignoreVary: true }).catch(() => undefined);
@@ -52,6 +53,19 @@ async function page(request) {
   return reply && (reply.ok || reply.type === 'opaqueredirect') ? reply : copy;
 }
 
+// the spare songs are not saved ahead: one that has been played stays
+async function song(request) {
+  const hit = await saved(request.url);
+  if (hit) return hit;
+  const reply = await fetch(request);
+  if (reply.ok) {
+    const copy = reply.clone();
+    // a full disk only means no copy
+    await caches.open(CACHE).then((cache) => cache.put(request.url, copy)).catch(() => undefined);
+  }
+  return reply;
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
@@ -61,6 +75,8 @@ self.addEventListener('fetch', (event) => {
     if (url.href === root || url.href === root + 'index.html') event.respondWith(page(request));
   } else if (urls.has(request.url)) {
     event.respondWith(saved(request.url).then((hit) => hit ?? fetch(request)));
+  } else if (request.url.startsWith(root + SPARE)) {
+    event.respondWith(song(request));
   }
   // everything else, the visit counter and the badges included, goes to the network as if there were no worker
 });
@@ -83,7 +99,7 @@ export function worker(bundle: Readonly<Record<string, Out>>): string {
   for (const [name, out] of Object.entries(bundle).toSorted(([a], [b]) => a.localeCompare(b))) {
     if (name.endsWith('.map')) continue;
     // './' and not index.html: Cloudflare answers the latter with a redirect, which a navigation refuses
-    files.push(name === 'index.html' ? './' : `./${name}`);
+    if (!name.startsWith('assets/audio/more/')) files.push(name === 'index.html' ? './' : `./${name}`);
     hash.update(name).update(out.type === 'chunk' ? out.code : out.source);
   }
   return `const VERSION = '${hash.digest('hex').slice(0, 10)}';\nconst FILES = ${JSON.stringify(files)};\n${WORKER}`;

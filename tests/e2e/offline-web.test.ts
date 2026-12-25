@@ -121,6 +121,15 @@ for (const base of ['/dragon-tiger-hill/', '/'])
     const { urls } = await kept(page);
     expect(urls.filter((url) => !url.startsWith(host.url) || url.endsWith('.map'))).toEqual([]);
     expect(urls.filter((url) => url.endsWith('.mp3')).length).toBeGreaterThan(10);
+    // the spare songs are not saved ahead, and one that has been played is kept
+    expect(urls.filter((url) => url.includes('/audio/more/'))).toEqual([]);
+    await page.reload();
+    const spare = await page.evaluate(async () => {
+      const src = document.getElementById('audio/more/walk-2.mp3')?.getAttribute('src') ?? '';
+      await fetch(src);
+      return new URL(src, location.href).href;
+    });
+    await expect.poll(async () => (await kept(page)).urls).toContain(spare);
     await page.close();
 
     await context.setOffline(true);
@@ -132,11 +141,12 @@ for (const base of ['/dragon-tiger-hill/', '/'])
     await play.start();
     await play.skipScenes();
     expect(await play.run(1)).toMatchObject({ phase: 'playing' });
-    const lost = await later.evaluate(async () => {
+    const lost = await later.evaluate(async (played) => {
       const files = [...document.querySelectorAll('script[type="application/octet-stream"]')];
-      const replies = await Promise.all(files.map((file) => fetch(file.getAttribute('src') ?? '')));
+      const ahead = files.filter((file) => !file.id.startsWith('audio/more/')).map((file) => file.getAttribute('src'));
+      const replies = await Promise.all([...ahead, played].map((src) => fetch(src ?? '')));
       return replies.filter((reply) => !reply.ok).map((reply) => reply.url);
-    });
+    }, spare);
     expect(lost).toEqual([]);
     // the browser looks for a new worker by itself, which the pretended loss of network does not stop
     expect(host.asked.filter((path) => !path.endsWith('/sw.js'))).toEqual([]);

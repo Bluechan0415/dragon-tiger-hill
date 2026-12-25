@@ -13,6 +13,12 @@ describe('the offline worker', () => {
   it('saves every file but the source maps, and the page by its folder', () => {
     expect(worker(bundle('a'))).toContain('const FILES = ["./assets/index-a.js","./"];');
   });
+  it('leaves the spare songs to be saved when they are played', () => {
+    const spare = { type: 'asset' as const, source: 'x' };
+    expect(worker({ ...bundle('a'), 'assets/audio/more/walk-2-a.mp3': spare })).toContain(
+      'const FILES = ["./assets/index-a.js","./"];',
+    );
+  });
   it('names a new cache when any file changes', () => {
     expect(version(worker(bundle('a')))).toBe(version(worker(bundle('a'))));
     expect(version(worker(bundle('a')))).not.toBe(version(worker(bundle('b'))));
