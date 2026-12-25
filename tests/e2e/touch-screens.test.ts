@@ -1,5 +1,5 @@
 /** Phones and tablets, upright and on their side: the notch, the home bar and the goal star. */
-import { inOrder, test } from './play';
+import { expect, inOrder, test } from './play';
 import { look, notch, starOnSpot } from './screens';
 
 // phones draw two or three pixels for each CSS pixel, and canvases sized for one show it
@@ -29,6 +29,29 @@ test('menus and keys stay clear of a notch and the home bar', async ({ page, pla
       await play.open();
     },
   );
+});
+
+test('what stops you is said in the middle of the screen', async ({ page, play }) => {
+  await play.speak('yue-HK', 120, 0, 'low');
+  await play.open();
+  await page.evaluate(() => window.game.begin());
+  await play.skipScenes();
+  const sizes = [
+    [390, 844],
+    [844, 390],
+    [667, 375],
+  ] as const;
+  const centred = (text: string) =>
+    inOrder(sizes, async ([width, height]) => {
+      await page.setViewportSize({ width, height });
+      await play.run(0.1);
+      const box = await page.getByText(text, { exact: true }).boundingBox();
+      expect.soft((box?.x ?? 0) + (box?.width ?? 0) / 2, `${text} at ${width}x${height}`).toBeCloseTo(width / 2, 0);
+    });
+  await page.evaluate(() => window.game.director['fail']('taken'));
+  await centred('你畀差人拉咗');
+  await page.evaluate(() => window.flow.send({ type: 'DOWN', how: 'nicked' }));
+  await centred('拉咗');
 });
 
 test('the goal star sits on its spot on small and dense screens', async ({ page, play }) => {

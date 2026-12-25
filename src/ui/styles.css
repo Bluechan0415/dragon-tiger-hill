@@ -188,10 +188,12 @@
   /* On a short sideways phone news in large type would cover the sights and whoever is talking to you. */
   @media (orientation: landscape) and (max-height: 480px) {
     .touch .notice {
-      /* below the top keys, beside the objective and left of the map */
+      /* below the top keys, level with the objective and clear of the map, the same from either side to stay centred */
       top: 4rem;
-      left: max(12.25rem, 28vw + 1.5rem);
-      right: 9rem;
+      inset-inline: 9rem;
+    }
+    .touch:has(.notice :is(.over, .plate)) .goal {
+      display: none;
     }
   }
   /* news and the walking hint are never said at once */
@@ -201,8 +203,7 @@
   /* on the narrowest of them the news takes every pixel between the top keys and the map */
   @media (orientation: landscape) and (max-height: 480px) and (max-width: 600px) {
     .touch .notice {
-      left: 12rem;
-      right: 7.25rem;
+      inset-inline: 7.25rem;
     }
   }
   .rest {
