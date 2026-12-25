@@ -62,3 +62,15 @@ test('a detour round a vehicle is given up once the vehicle has gone', async ({ 
   expect(seen.resume).toBeNull();
   expect(seen.onward).toBeGreaterThan(4);
 });
+
+test('being put somewhere else folds the umbrella', async ({ page, play }) => {
+  await bystander(page, play);
+  const open = await page.evaluate(() => {
+    const { player } = window.game;
+    player.mode = 'glide';
+    player['canopy'].visible = true;
+    player.teleport(86, 55.4, -30);
+    return player['canopy'].visible;
+  });
+  expect(open).toBe(false);
+});

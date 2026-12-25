@@ -96,6 +96,7 @@ export class Player {
     this.vaulting = null;
     this.heading = heading;
     this.mode = 'foot';
+    this.canopy.visible = false;
     this.air = 0;
     this.body.setTranslation({ x, y: y + HALF + RADIUS + 0.05, z });
   }
