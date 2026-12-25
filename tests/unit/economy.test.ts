@@ -36,6 +36,12 @@ describe('counters', () => {
     const full = take(arms, 'pistol', 999);
     expect(offers('dealer', { arms: full, health: 100, cash: 10_000 })[0].ok).toBe(false);
   });
+  it('never sell a lot that the pockets can only take part of', () => {
+    const nearly = take(arms, 'pistol', 95);
+    expect(offers('dealer', { arms: nearly, health: 100, cash: 10_000 })[0].ok).toBe(false);
+    const just = take(arms, 'pistol', 84);
+    expect(offers('dealer', { arms: just, health: 100, cash: 10_000 })[0].ok).toBe(true);
+  });
   it('heal only the hurt, for money', () => {
     expect(offers('clinic', { arms, health: 100, cash: HEAL })[0].ok).toBe(false);
     expect(offers('clinic', { arms, health: 40, cash: HEAL })[0].ok).toBe(true);

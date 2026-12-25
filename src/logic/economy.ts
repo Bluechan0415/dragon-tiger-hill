@@ -22,7 +22,7 @@ export function offers(trade: Trade, how: { arms: Arms; health: number; cash: nu
     const owned = gun === 'grenade' || arms.loaded[gun] !== undefined;
     const price = owned ? ROUNDS[gun] : PIECE[gun];
     const count = GUNS[gun].magazine * (owned ? 1 : 2);
-    return { kind: owned ? 'rounds' : 'gun', gun, count, price, ok: cash >= price && room(arms, gun) > 0 };
+    return { kind: owned ? 'rounds' : 'gun', gun, count, price, ok: cash >= price && room(arms, gun) >= count };
   });
 }
 
