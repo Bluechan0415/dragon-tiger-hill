@@ -55,9 +55,9 @@ export function collisionMesh() {
     );
     add(corners, [4, 6, 5, 4, 7, 6, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]);
   }
-  // An octagon is enough for navigation. Wind the top and the walls outwards for Recast.
-  const sides = 8;
+  // An octagon is enough for a post, not for a gun mount. Wind the top and the walls outwards for Recast.
   for (const post of posts.filter((p) => !p.offMap)) {
+    const sides = post.radius > 1 ? 24 : 8;
     const base = positions.length / 3;
     for (const y of [post.y - post.hy, post.y + post.hy])
       for (let i = 0; i < sides; i++) {
