@@ -690,7 +690,15 @@ function pier(k: GeometryBuilder) {
           new Matrix4().makeRotationX(0.12).setPosition(s * 1.4, 6.5, 0.8),
         );
       }
-      for (let i = 1; i < 9; i++) k.box(steel, 0, i * 2, -1.4 - i * 1.4, 1.8, 0.1, 0.1);
+      for (let i = 1; i < 9; i++) {
+        k.box(steel, 0, i * 2, -1.4 - i * 1.4, 1.8, 0.1, 0.1);
+        solid(k, 0, i * 2, -1.4 - i * 1.4, 1.8, 0.1, 0.1);
+      }
+      // shots meet the masts where they are drawn: a column of short boxes up each, all of it above your head
+      for (const s of [-1, 1]) {
+        for (let y = 2.4; y < 16.6; y += 0.6) solid(k, s * 0.9, y, -0.9 - (y + 0.35) * 0.714, 0.36, 0.6, 0.8);
+        for (let y = 2.6; y < 12; y += 1.2) solid(k, s * 1.4, y, 0.02 + (y + 0.55) * 0.121, 0.3, 1.2, 0.45);
+      }
       for (const s of [-1, 1]) solid(k, s * 0.9, 0, -2, 0.4, 2.4, 0.8);
       k.box(paint('#4d5a58', 0.6, 0.5), 0, 0, 0, 4.4, 2.6, 3.4);
       solid(k, 0, 0, 0, 4.4, 2.6, 3.4);
