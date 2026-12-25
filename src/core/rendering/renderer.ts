@@ -191,7 +191,9 @@ export class Graphics {
       await breathe();
       since = performance.now();
     };
-    await [[], ...slices.values()].reduce((before, slice) => before.then(() => each(slice)), Promise.resolve());
+    // `compileAsync` leaves the page free by itself, and asking it once for every material takes longer
+    const parts = this.direct ? [] : [[], ...slices.values()];
+    await parts.reduce((before, slice) => before.then(() => each(slice)), Promise.resolve());
     // all of it at once, for whatever only shows up in company
     for (const [o, mask] of layers) o.layers.mask = mask;
     await draw();
