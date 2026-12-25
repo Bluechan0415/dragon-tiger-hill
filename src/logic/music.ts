@@ -50,7 +50,7 @@ export const MOODS = {
 };
 
 /** One of `files` other than `last`, chosen by `roll` from 0 up to 1. A lone file repeats; none gives none. */
-export function another(files: readonly string[], last: string | undefined, roll: number): string | undefined {
+export function another<T extends string>(files: readonly T[], last: T | undefined, roll: number): T | undefined {
   const others = files.filter((file) => file !== last);
   return others.length ? others[Math.floor(roll * others.length)] : files[0];
 }

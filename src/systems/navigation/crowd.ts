@@ -143,6 +143,8 @@ export class Crowd {
   onBump: () => void = () => undefined;
   /** Fires when the player's vehicle runs somebody down hard enough to kill them. */
   onKill: (w: Walk) => void = () => undefined;
+  /** Fires when somebody leaps out of a vehicle's way, or is knocked over and lives. */
+  onCry: (w: Walk, hurt: boolean) => void = () => undefined;
   /** Fires whenever somebody is hurt. */
   onWound: (w: Walk, bleeds: boolean) => void = () => undefined;
   /** Places where the story happens, which nobody puts on a show at. */
@@ -492,9 +494,11 @@ export class Crowd {
         w.person.play('fallA', 1.2, 0.05);
         // whoever saw it runs, and so does the victim once back up
         this.scare(c.position.x, c.position.y, c.position.z, 12);
+        this.onCry(w, true);
         if (c === driven) this.onBump();
       } else if (met && w.scared < 1.5) {
         // jump sideways, out of the car's path
+        this.onCry(w, false);
         stub(w);
         w.scared = 2.4;
         w.agent.queryFilterType = ANYWHERE;

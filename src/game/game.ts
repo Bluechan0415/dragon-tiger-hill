@@ -244,7 +244,8 @@ export class Game {
       robbery: (haul) => {
         this.crime(haul);
         this.keep();
-        this.audio.scream();
+        // whoever is behind the counter is not drawn as anybody, so either voice will do
+        this.audio.scream(this.businesses, undefined, 1, false);
       },
     });
     scene.add(this.businesses.group);
@@ -433,6 +434,11 @@ export class Game {
   private readonly odometer = new Odometer();
   private readonly cigarettes = new Cigarettes();
 
+  private cry(person: Person, hurt: boolean) {
+    const { root, flyweight } = person;
+    this.audio.scream(person, flyweight.female, clamp(1 - root.position.distanceTo(this.player.position) / 45), hurt);
+  }
+
   private populate(body: Parameters<typeof tigerMesh>[0], flyweight: (n: string) => CharacterFlyweight) {
     this.world.weather.onThunder = (p) => {
       this.audio.thunder(p);
@@ -446,8 +452,11 @@ export class Game {
       this.crime('bump');
       this.thump();
     };
+    this.crowd.onCry = ({ person }, hurt) => {
+      this.cry(person, hurt);
+    };
     this.crowd.onWound = ({ person, dead }, bleeds) => {
-      this.audio.scream();
+      this.cry(person, true);
       const { x, y, z } = person.root.position;
       if (bleeds) this.gore.spray(new Vector3(x, y + 1.1, z), new Vector3(), 8);
       if (dead >= 0) this.combat.bled(person);

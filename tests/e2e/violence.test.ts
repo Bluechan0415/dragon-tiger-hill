@@ -131,6 +131,38 @@ test('kicks knock a bystander down first, and kill in the end like anything else
   expect(got.heat).toBeGreaterThan(30);
 });
 
+test('a leap out of the way and a knock both ask for a scream', async ({ page, play }) => {
+  await ready(play);
+  const got = await page.evaluate(() => {
+    const { game } = window;
+    const [w] = game.crowd.walks;
+    const asked: boolean[] = [];
+    game.audio.scream = (who, _female, _near, hurt) => {
+      if (who === w.person) asked.push(hurt);
+    };
+    const car = game.vehicleRegistry.all.values().next().value;
+    if (!car) throw new Error('No vehicle');
+    // a simulated car coming at them, first from a few metres off and then already upon them
+    const meet = (away: number, speed: number) => {
+      const p = w.agent.position();
+      const { x, z } = car.forward;
+      const threat: typeof car = Object.create(car, {
+        position: { value: { x: p.x - x * away, y: p.y, z: p.z - z * away } },
+        forward: { value: car.forward },
+        speed: { value: speed },
+        simulated: { value: true },
+      });
+      w.scared = 0;
+      w.down = 0;
+      game.crowd['step'](w, 1 / 30, p, [threat], null, 0, 0);
+    };
+    meet(car.model.half[2] + 2, 7);
+    meet(0, 7);
+    return asked;
+  });
+  expect(got).toEqual([false, true]);
+});
+
 test('the umbrella beats a gunman without a shot, and leaves a story character alone', async ({ page, play }) => {
   await ready(play);
   const got = await page.evaluate(() => {

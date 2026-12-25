@@ -15,6 +15,8 @@ const SFX = `${RAW}/opengameart-sound-effect`;
 const GUNS = `${SFX}-11/a9b33a0416afc42cff1f4fbbe86b80396819818d/the-free-firearm-sound-library/Prepared SFX Library/Prepared SFX Library`;
 const NINE = `${SFX}-9/4c8ca812745b12d1bc4322097e7869a861de629e`;
 const ELEVEN = `${SFX}-11/a9b33a0416afc42cff1f4fbbe86b80396819818d`;
+const S8 = `${SFX}-8/f6a6985c6e6afd51e6219e77f01a789f82cc0c66`;
+const YELLS = `${ELEVEN}/male-gruntyelling-sounds/yelling sounds/yelling sounds`;
 const S77 = `${MUSIC}-77/38966e28aabfba1001ca421e3875feefdc5d7ae3`;
 const S78 = `${MUSIC}-78/571f2ef2dade555255d3da79c6ee684d88bda20f`;
 const S64 = `${MUSIC}-64/ab979d02254a77333f4d7593e6b7647dcc074f40`;
@@ -105,6 +107,17 @@ const CUES: readonly (readonly [string, string, number, number, number])[] = [
   ],
   ['blast', `${ELEVEN}/chunky-explosion/Chunky Explosion.mp3`, 0, 2.6, -1],
   ['door', `${SFX}-10/538d3bddc49aa1df623de928267b7c7bcdfad7a6/cardoorsfx/door_closing.wav`, 0, 0.8, -6],
+  // adults crying out, all recorded: men of HaelDB's four, then women
+  ['cry-m1', `${YELLS}/1yell2.wav`, 0, 0.6, -6],
+  ['cry-m2', `${YELLS}/1yell15.wav`, 0, 0.5, -6],
+  ['cry-m3', `${YELLS}/2yell9.wav`, 0, 0.8, -6],
+  ['cry-m4', `${YELLS}/3yell4.wav`, 0, 0.55, -6],
+  ['cry-m5', `${YELLS}/yell7.wav`, 0, 0.75, -6],
+  ['cry-f1', `${S8}/female-scream-1/female_scream_1.ogg`, 0, 0.8, -7],
+  ['cry-f2', `${SFX}-12/d599dc24f1c1be92bf43dd92205bcab18a6b9e3d/girly-scream/wscream_2_0.wav`, 0, 0.75, -7],
+  ['cry-f3', `${NINE}/female-high-pitched-scream-sfx/screams_0.ogg`, 0, 1.3, -7],
+  ['cry-f4', `${S8}/female-hurt-grunts-groans/female_hurt_grunts_groans_1.ogg`, 0, 0.7, -6],
+  ['cry-f5', `${S8}/female-hurt-grunts-groans/female_hurt_grunts_groans_1.ogg`, 1.6, 0.7, -6],
 ];
 const ffmpeg = Bun.which('ffmpeg');
 if (!ffmpeg) throw new Error('Install ffmpeg first: this script cuts and levels every recording with it');

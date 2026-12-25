@@ -39,6 +39,7 @@ The posters on them show Salt from maimai DX. Salt and maimai DX © SEGA. `scrip
 | Music                                                      | Each song is listed under Music below                                                                                      | CC0 and BY  | Shortened, levelled                          |
 | Gunfire                                                    | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library)                           | CC0 1.0     | Cut, levelled                                |
 | Footsteps, impacts, doors and other sounds                 | SpringySpringo, BMacZero, zer0_sol, qubodup, Joth and looneybits, from OpenGameArt                                         | CC0 1.0     | Cut, levelled                                |
+| Screams and yells of passers-by                            | Listed under Screams below                                                                                                 | CC0 1.0     | Cut, levelled                                |
 | Trees                                                      | [EZ-Tree](https://github.com/dgreenheck/ez-tree) by Daniel Greenheck                                                       | MIT         | Baked and simplified                         |
 | Dela Gothic One, Chiron Hei HK, Barlow Semi Condensed      | [Google Fonts](https://github.com/google/fonts)                                                                            | SIL OFL 1.1 | Subset                                       |
 | GitHub and Cloudflare marks on the credits screen          | [Simple Icons](https://simple-icons.org); the marks are trademarks of their owners                                         | CC0 1.0     | None                                         |
@@ -77,6 +78,18 @@ Every song is shortened, levelled and faded out at its end.
 | Radio 102.3 | [My Street](https://opengameart.org/content/my-street)                                               | congusbongus            | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Radio 102.3 | [Midnight Drive](https://opengameart.org/content/midnight-drive)                                     | congusbongus            | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Radio 102.3 | [Sewer Nightclub](https://opengameart.org/content/sewer-nightclub)                                   | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+
+## Screams
+
+Real recordings of adults, cut short and levelled.
+
+| Recording                                                                                        | By                                  | Licence                                                       |
+| ------------------------------------------------------------------------------------------------ | ----------------------------------- | ------------------------------------------------------------- |
+| [Male Grunt/Yelling sounds](https://opengameart.org/content/male-gruntyelling-sounds)            | HaelDB                              | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [Female Scream 1](https://opengameart.org/content/female-scream-1)                               | AuraVoice (nocturnalvanguard)       | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [Female Hurt Grunts & Groans](https://opengameart.org/content/female-hurt-grunts-groans)         | AuraVoice (nocturnalvanguard)       | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [Female high-pitched scream SFX](https://opengameart.org/content/female-high-pitched-scream-sfx) | wuxiascrub                          | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| [Girly Scream](https://opengameart.org/content/girly-scream)                                     | Mariel Carmona Varo, edited by Ferk | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 Everything else was made for this game: the city, the Main Building, other vehicles, shaders, signs, engine and weather sounds, and the story. That part is AGPL-3.0-or-later, like the code.
 
