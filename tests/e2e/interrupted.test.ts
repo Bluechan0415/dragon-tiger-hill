@@ -210,3 +210,29 @@ test('a reload after the chase leaves the fight where the van stopped', async ({
   );
   expect(far).toBeLessThan(60);
 });
+
+test('a reload keeps the taxi fare you are on', async ({ page, play }) => {
+  await ready(play);
+  const before = await page.evaluate(() => {
+    const { game } = window;
+    const at = game.jobs.starts.taxi;
+    game.board(game.vehicleRegistry.spawn('taxi', at.x + 4, at.y + 0.2, at.z, 0, true));
+    game.tick(1 / 30);
+    const read = game.input.read.bind(game.input);
+    game.input.read = (riding) => {
+      const i = read(riding);
+      i.pressed.horn = true;
+      return i;
+    };
+    game.tick(1 / 30);
+    game.input.read = read;
+    return game.jobs.running?.stops.map((s) => Math.round(s.x));
+  });
+  await reload(play);
+  await play.run(0.3);
+  const after = await page.evaluate(() => {
+    const { jobs, extras } = window.game;
+    return { stops: jobs.running?.stops.map((s) => Math.round(s.x)), waiting: extras.some((e) => e.root.visible) };
+  });
+  expect(after.stops).toEqual(before);
+});

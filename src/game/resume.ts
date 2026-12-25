@@ -15,6 +15,21 @@ const spot = z.object({ x: z.number(), y: z.number(), z: z.number() });
 const count = z.int().min(0);
 const rounds = z.partialRecord(z.enum(ORDER), count);
 const KINDS = ['sedan', 'taxi', 'minibus', 'van', 'patrol', 'bus', 'coupe', 'scooter'] as const satisfies Kind[];
+const place = z.object({ name: z.string(), zh: z.string(), x: z.number(), z: z.number() });
+const job = z.object({
+  kind: z.enum(['food', 'race', 'fare']),
+  job: z.object({
+    at: count,
+    count,
+    elapsed: z.number().min(0),
+    limit: z.number().nullable(),
+    crashes: count,
+    dazed: z.number(),
+    status: z.literal('active'),
+  }),
+  stops: z.array(spot.extend({ place: place.optional() })),
+  metres: z.number(),
+});
 const schema = z.object({
   at: spot,
   heading: z.number(),
@@ -40,6 +55,7 @@ const schema = z.object({
       van: spot.nullable(),
     })
     .nullable(),
+  job: job.nullable(),
 });
 export type Snapshot = z.infer<typeof schema>;
 
@@ -77,6 +93,7 @@ function snapshot(game: Game): Snapshot {
         checkpoint: director.savedCheckpoint,
         van: U.vanStop.value.x < 10000 ? TARGETS['van'] : null,
       },
+    job: game.jobs.running,
   });
 }
 
@@ -142,6 +159,7 @@ export function resume(game: Game) {
     const run = again ? { step: story.checkpoint.step, elapsed: 0, progress: 0 } : story.run;
     director.resume(story.chapter, { ...run, status: 'active' }, story.checkpoint, story.van);
   } else director.start(chapter);
+  if (kept.job) game.jobs.restore(kept.job);
   // after the step has been staged, which sets some of these itself
   combat.arms = { ...UNARMED, held: kept.held, loaded: kept.loaded, spare: kept.spare };
   world.set(HeatState, { points: kept.points, unseen: 0 });

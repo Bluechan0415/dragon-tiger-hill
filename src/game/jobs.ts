@@ -58,7 +58,7 @@ export const JOB_STARTS = {
   taxi: { x: 128, y: 55, z: -40.5 },
 };
 type Kind = 'food' | 'race' | 'fare';
-interface Running {
+export interface Running {
   kind: Kind;
   job: Job;
   stops: readonly { x: number; y: number; z: number; place?: Place }[];
@@ -196,6 +196,19 @@ export class Jobs {
     const { extras } = this.game;
     extras.splice(extras.indexOf(person), 1);
     person.dispose();
+  }
+
+  /** Picks a job up after a reload, in whatever vehicle you were put back in. */
+  restore(running: Running) {
+    const v = this.game.player.vehicle;
+    this.running = running;
+    this.boarded = v;
+    if (running.kind === 'race') this.scooter = v;
+    if (running.kind === 'fare') {
+      this.cab = v;
+      if (running.job.at === 0) this.wait(running.stops[0]);
+    }
+    this.show();
   }
 
   /** Stops the job, with nothing paid, and brings the story objective back. */
