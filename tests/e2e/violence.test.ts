@@ -18,7 +18,12 @@ test('a bystander can be shot dead, and it brings trouble', async ({ page, play 
   const got = await page.evaluate(() => {
     const { game } = window;
     const { crowd, combat } = game;
-    const [w] = crowd.walks;
+    // somebody with open ground to the west, where the player and the camera are about to stand
+    const w = crowd.walks.find(({ person }) => {
+      const chest = person.root.position.clone().setY(person.root.position.y + 1.2);
+      return combat['f'].ballistics.clear(chest, chest.clone().setX(chest.x - 7), 0, null);
+    });
+    if (!w) throw new Error('Nobody stands in the open');
     const spot = w.person.root.position;
     // nobody is picked out for you here, so the view is laid on them and the trigger pulled, as a player would
     game.player.teleport(spot.x - 3, spot.y, spot.z, Math.PI / 2);
