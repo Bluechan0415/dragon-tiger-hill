@@ -35,3 +35,13 @@ test('with the camera raised, the shutter keys neither jump nor board a vehicle'
   await press(play, 'enter');
   expect((await play.run(0.1)).mode).toBe('foot');
 });
+
+test('asking to be unstuck while a failed mission fades still restarts it', async ({ page, play }) => {
+  await ready(play);
+  await page.evaluate(() => {
+    window.game.director.signal({ type: 'fail', reason: 'taken' });
+  });
+  await press(play, 'recover');
+  await play.run(1.5);
+  expect(await page.evaluate(() => window.game.director.run?.status)).toBe('active');
+});

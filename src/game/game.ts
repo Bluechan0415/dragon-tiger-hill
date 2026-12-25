@@ -890,7 +890,8 @@ export class Game {
     if (!intent.pressed.recover && (this.struggle < 2.5 || this.navigation.stand(player.position))) return;
     this.struggle = 0;
     const out = this.navigation.rescue(player.position);
-    if (out)
+    // a fade already on its way, back to a checkpoint say, must not be replaced
+    if (out && !this.afterFade)
       this.fade(() => {
         player.teleport(out.x, out.y + 0.2, out.z);
       });
