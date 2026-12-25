@@ -33,10 +33,10 @@ import {
   DataUtils,
   LinearFilter,
   NearestFilter,
-  NoColorSpace,
   RedFormat,
   RGBAFormat,
   ClampToEdgeWrapping,
+  SRGBColorSpace,
 } from 'three/webgpu';
 
 import type { Geo } from '../../core/geometry/geometry-builder';
@@ -128,7 +128,8 @@ export function addLight(
 const tex = (g: CanvasRenderingContext2D, mips: boolean) => {
   const t = new CanvasTexture(g.canvas);
   t.flipY = false;
-  t.colorSpace = NoColorSpace;
+  // painted in screen colours, and light has to be linear, or every pool is a pale, even wash
+  t.colorSpace = SRGBColorSpace;
   t.wrapS = t.wrapT = ClampToEdgeWrapping;
   t.generateMipmaps = mips;
   if (!mips) t.minFilter = LinearFilter;
@@ -186,6 +187,9 @@ export function commitLights(houses: readonly Footprint[]) {
   glowTex.needsUpdate = true;
   sparkTex.needsUpdate = true;
 }
+
+/** What a street lamp may add to a surface. Where pools overlap they level off, well below daylight, and keep their hue. */
+export const levelled = (pool: Nd) => pool.mul(18).div(max(pool.r, pool.g, pool.b).mul(18).add(1));
 
 export const mapUV = (xz: Nd) => vec2(xz.x.sub(BOUNDS.minX).div(SIZE.x), xz.y.sub(BOUNDS.minZ).div(SIZE.z));
 /**

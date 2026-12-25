@@ -133,7 +133,7 @@ interface Puff {
   life: number;
   size: number;
 }
-export const PLAIN = new Color(0.13, 0.135, 0.15);
+export const PLAIN = new Color(0.07, 0.072, 0.08);
 export const GROW_LAMP = new Color(0.62, 0.2, 0.52);
 const HEADLIGHT = new Color(0.62, 0.56, 0.45);
 export class Effects {
@@ -243,7 +243,7 @@ export class Effects {
   }
   light(subject: Vector3, eye: Vector3, on: boolean) {
     this.subject.copy(subject);
-    this.fill.intensity = on ? U.night.value * 5 : 0;
+    this.fill.intensity = on ? U.night.value * 4.5 : 0;
     this.fill.position.subVectors(eye, subject).setY(0).setLength(1.7);
     this.fill.position.add(subject).setY(subject.y + 2.5);
   }

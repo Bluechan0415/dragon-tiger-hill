@@ -316,6 +316,43 @@ for (const tier of TIERS) {
   });
 }
 
+for (const tier of TIERS)
+  test(`a street lamp is dimmer than daylight, and dimmer still on wet paving, ${tier}`, async ({ page, play }) => {
+    await roam(page, play, tier);
+    const [noon, dry, wet] = await page.evaluate(async () => {
+      const { game } = window;
+      const { sky } = game.world;
+      const run = (storm: number, seconds: number) => {
+        for (let i = 0; i < seconds * 30; i++) {
+          game.director.forecast = storm;
+          sky.storm = storm;
+          game.tick(1 / 30);
+        }
+      };
+      /** How bright the paving under a lamp on the pier is, seen from straight above. */
+      const paving = async () => {
+        game.camera.position.set(24, 9, -331);
+        game.camera.lookAt(24, 3, -331.01);
+        game.camera.updateMatrixWorld();
+        const data = await window.snap();
+        return data.filter((_, i) => i % 4 === 1).reduce((sum, v) => sum + v, 0) / (data.length / 4);
+      };
+      game.player.teleport(50, 3.6, -326, 1.57);
+      sky.minutes = 12 * 60;
+      run(0, 1);
+      const day = await paving();
+      sky.minutes = 23 * 60;
+      run(0, 1);
+      const night = await paving();
+      // paving stays wet for a while after the rain has stopped
+      run(0.9, 6);
+      run(0, 0.2);
+      return [day, night, await paving()];
+    });
+    expect(dry).toBeLessThan(noon * 0.9);
+    expect(wet).toBeLessThan(dry * 0.9);
+  });
+
 test('lamps on a wet night do not burn the walls out, high', async ({ page, play }) => {
   await roam(page, play, 'high');
   const shares = await page.evaluate(async () => {

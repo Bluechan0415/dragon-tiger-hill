@@ -59,7 +59,17 @@ import { PANES, paneTexture } from '../../core/rendering/panes';
 import { U } from '../../core/rendering/shared-uniforms';
 import { foliageAtlas, noiseTexture, surfaces } from '../../core/rendering/textures';
 import { SHUTTER } from '../../logic/shops';
-import { glowTex, heightTex, mapUV, openness, relief, ripples, sparkTex, wetness } from '../atmosphere/lightmap';
+import {
+  glowTex,
+  heightTex,
+  levelled,
+  mapUV,
+  openness,
+  relief,
+  ripples,
+  sparkTex,
+  wetness,
+} from '../atmosphere/lightmap';
 import { castShadows, type Lamps } from '../atmosphere/shadows';
 import { signAtlas } from '../buildings/signs';
 import { terrainY } from '../layout';
@@ -122,13 +132,13 @@ const ambient = (n: Nd) =>
     .add(U.glow.mul(dot(n, U.orb).mul(0.09).add(0.09)))
     .add(vec3(0.4, 0.46, 0.6).mul(U.flash))
     .mul(U.ambient.mul(1.3))
-    .add(vec3(0.022, 0.028, 0.042).mul(U.night))
+    .add(vec3(0.125, 0.14, 0.175).mul(U.night))
     .add(lantern());
 const pools = (wp: Nd, n: Nd, above: Nd) => {
   const fall = oneMinus(saturate(above.div(27))).toVar();
-  return texture(glowTex, mapUV(wp.xz.add(n.xz.mul(2.2))))
-    .rgb.mul(fall.mul(fall).mul(fall))
-    .mul(U.night.mul(7));
+  return levelled(texture(glowTex, mapUV(wp.xz.add(n.xz.mul(2.2)))).rgb.toVar())
+    .mul(fall.mul(fall).mul(fall))
+    .mul(U.night);
 };
 /** Scenery never turns, so its normals need none of the usual matrix work. */
 const still = varying(attribute('normal', 'vec4').xyz);
@@ -359,7 +369,7 @@ export async function createLiteMaterials(lamps: Lamps, size: number, soft: bool
       .mul(LEAF)
       .mul(mix(0.75, 1.3, nse(wp.xz.mul(0.05)).r));
     const back = saturate(dot(normalize(away), U.sunDir)).toVar();
-    const light = lit(n, above(0.6), 0.8, 0.4, vec3(0, 1, 0), 0.9).add(
+    const light = lit(n, above(0.6), 0.8, 0.4, vec3(0, 1, 0), 0.6).add(
       U.sunCol.mul(back.mul(back).mul(back).mul(back).mul(0.45)),
     );
     const alpha = edge(t.a, 0.42);
@@ -473,7 +483,7 @@ export async function createLiteMaterials(lamps: Lamps, size: number, soft: bool
     const light = sunlight(n, 0.4)
       .mul(oneMinus(saturate(oneMinus(varying(p.y)).mul(0.6))))
       .add(ambient(n).mul(0.8))
-      .add(pools(wp, vec3(0, 1, 0), varying(tall)).mul(0.8));
+      .add(pools(wp, vec3(0, 1, 0), varying(tall)).mul(0.55));
     const alpha = saturate(
       t.a
         .sub(0.4)

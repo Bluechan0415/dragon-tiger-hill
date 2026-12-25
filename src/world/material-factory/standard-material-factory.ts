@@ -47,7 +47,17 @@ import { U } from '../../core/rendering/shared-uniforms';
 import type { Surf } from '../../core/rendering/textures';
 import { foliageAtlas, noiseTexture, surfaces } from '../../core/rendering/textures';
 import { SHUTTER, SHOP_COLS, SHOP_ROWS } from '../../logic/shops';
-import { glowTex, heightTex, mapUV, openness, relief, ripples, sparkTex, wetness } from '../atmosphere/lightmap';
+import {
+  glowTex,
+  heightTex,
+  levelled,
+  mapUV,
+  openness,
+  relief,
+  ripples,
+  sparkTex,
+  wetness,
+} from '../atmosphere/lightmap';
 import { signAtlas } from '../buildings/signs';
 import { bodyGlow, puddleMask, roadMarkings, signGlow, openSky, soakFactor, streetlight, swayed } from './shared';
 import { trading, nameVisible } from './trading';
@@ -67,20 +77,10 @@ const cityGlow = Fn(([wp, n, floorBias]: [Nd, Nd, Num]) => {
   const q = mapUV(wp.xz.add(n.xz.mul(2.2)));
   const g = texture(heightTex, mapUV(wp.xz)).r;
   const h = max(wp.y.sub(g), 0).mul(floorBias);
-  const pool = texture(glowTex, q)
-    .rgb.mul(exp(h.negate().div(9)))
+  return levelled(texture(glowTex, q).rgb.toVar())
+    .mul(exp(h.negate().div(9)))
     .mul(mix(1.0, 0.7, n.y.max(0)))
-    .mul(U.night)
-    .mul(6)
-    .toVar();
-  // where many lamps overlap the pools add up to more than a white wall can show, so they level off below 2
-  const over = max(max(pool.r, max(pool.g, pool.b)).sub(1), 0).toVar();
-  return pool.mul(
-    over
-      .mul(2)
-      .add(1)
-      .div(over.add(1).mul(over.add(1))),
-  );
+    .mul(U.night);
 });
 
 /** Wet-street neon: march the reflected ray through plausible lamp heights and read the emitter map. */
@@ -130,9 +130,9 @@ function wetten(slots: Slots, col: Nd, rough: Num, amount = 1) {
   slots.colorNode = col.mul(mix(1, 0.62, up));
   slots.roughnessNode = mix(rough, 0.32, up.mul(0.75));
 }
-/** Adds pooled street light (and optional self-illumination) to a surface. */
-function lit(slots: Slots, col: Nd, extra: Nd = vec3(0), bias: Num = 1) {
-  slots.emissiveNode = col.mul(cityGlow(positionWorld, normalWorld, bias)).add(extra);
+/** Adds pooled street light (and optional self-illumination) to a surface in the colour it has by now, wet or dry. */
+function lit(slots: Slots, extra: Nd = vec3(0), bias: Num = 1) {
+  slots.emissiveNode = slots.colorNode?.mul(cityGlow(positionWorld, normalWorld, bias)).add(extra);
 }
 
 /** One material per person: their texture atlas, lit by the street around them. */
@@ -149,7 +149,7 @@ const person =
     slots.opacityNode = t.a;
     slots.normalNode = normalMap(texture(normal, uv()).depth(layer));
     slots.roughnessNode = mix(0.78, 0.5, wet);
-    lit(slots, col, vec3(0), 0.35);
+    lit(slots, vec3(0), 0.35);
     return Object.assign(m, slots);
   };
 
@@ -184,7 +184,7 @@ export async function createStandardMaterials(o: MatOptions) {
       .add(transformNormalToView(vec3(drops.x, 1, drops.y)))
       .sub(transformNormalToView(vec3(0, 1, 0)));
     slots.colorNode = slots.colorNode?.mul(relief(drops));
-    lit(slots, col.mul(relief(drops)));
+    lit(slots);
     return Object.assign(m, slots);
   };
 
@@ -240,9 +240,8 @@ export async function createStandardMaterials(o: MatOptions) {
       F = FRESNEL(dot(V, nW)).mul(0.96).add(0.05),
       gloss = mix(wet.mul(0.42).add(0.05), 1.0, pud.mul(wet));
     const elev = attribute('dim', 'vec4').x;
-    slots.emissiveNode = body
+    slots.emissiveNode = slots.colorNode
       .mul(cityGlow(wp, normalWorld, oneMinus(elev)))
-      .mul(relief(drops))
       .add(streaks(wp, nW).mul(F.add(0.1)).mul(gloss));
     return Object.assign(m, slots);
   };
@@ -433,11 +432,9 @@ export async function createStandardMaterials(o: MatOptions) {
         avg,
         lod,
       );
-    slots.emissiveNode = em.mul(select(kind.equal(2), U.night.mul(0.87).add(0.33), U.night.mul(0.79).add(0.26))).add(
-      mix(wall2, winCol, M)
-        .mul(cityGlow(wp, normalWorld, 1))
-        .mul(ground),
-    );
+    slots.emissiveNode = em
+      .mul(select(kind.equal(2), U.night.mul(0.87).add(0.33), U.night.mul(0.79).add(0.26)))
+      .add(slots.colorNode.mul(cityGlow(wp, normalWorld, 1)).mul(ground));
     return Object.assign(m, slots);
   };
 
@@ -463,7 +460,7 @@ export async function createStandardMaterials(o: MatOptions) {
     slots.normalNode = transformNormalToView(
       normalize(normalWorld.add(vec3(c.r.sub(0.5), 0, c.g.sub(0.5)).mul(up.mul(up).mul(0.5)))),
     );
-    lit(slots, col);
+    lit(slots);
     return Object.assign(m, slots);
   };
 
@@ -482,7 +479,7 @@ export async function createStandardMaterials(o: MatOptions) {
     const back = pow(saturate(dot(normalize(wp.sub(cameraPosition)), U.sunDir)), 4).mul(0.5); // leaves glow when the sun is behind them
     slots.emissiveNode = col
       .mul(cityGlow(wp, vec3(0, 1, 0), 0.6))
-      .mul(0.9)
+      .mul(0.6)
       .add(col.mul(U.sunCol).mul(back));
     return Object.assign(m, slots);
   };
@@ -493,7 +490,7 @@ export async function createStandardMaterials(o: MatOptions) {
     const m = std();
     wetten(slots, vc, aux.x);
     slots.metalnessNode = aux.y;
-    lit(slots, vc, vc.mul(aux.z).mul(mix(0.35, 1, U.night)));
+    lit(slots, vc.mul(aux.z).mul(mix(0.35, 1, U.night)));
     return Object.assign(m, slots);
   }; // aux: rough, metal, emissive
   const neon = () => {
@@ -532,7 +529,7 @@ export async function createStandardMaterials(o: MatOptions) {
     slots.colorNode = col;
     slots.opacityNode = mix(1, t.a, aux.x).mul(wear);
     slots.roughnessNode = mix(0.8, 0.4, wetness(normalWorld));
-    lit(slots, col);
+    lit(slots);
     return Object.assign(m, slots);
   };
   const glass = () => {
