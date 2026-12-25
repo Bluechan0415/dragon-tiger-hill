@@ -181,6 +181,11 @@ export function damage(gun: Gun, distance: number, head: boolean): number {
   const fade = clamp((distance - range * 0.5) / (range * 0.5));
   return full * (1 - fade * 0.7) * (head ? 2.4 : 1);
 }
+/**
+ * What one shot from anybody but the player does to somebody who can fight back. Far less than the player's own, so that
+ * a gunfight lasts long enough to join it or run from it.
+ */
+export const GRAZE: Record<Gun, number> = { pistol: 9, smg: 6, shotgun: 17, rifle: 12, sniper: 40, grenade: 0 };
 /** Seconds someone needs to get you in their sights. Whatever they fire before that goes wide. */
 const SETTLE = 0.9;
 /**

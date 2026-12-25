@@ -18,7 +18,7 @@ import { clamp, damp, wrapPi } from '../../logic/math';
 import type { Stretch } from '../../logic/network';
 import { STEP } from '../../world/layout';
 import type { NavigationFacade } from '../navigation/navigation-facade';
-import type { Ballistics, Shot } from './ballistics';
+import type { Ballistics, Fighter, Mark, Shot } from './ballistics';
 
 export interface Force {
   foot: number;
@@ -26,10 +26,11 @@ export interface Force {
   armed: boolean;
 }
 
-export interface Guard {
+export interface Guard extends Fighter {
   person: Person;
   agent: CrowdAgent;
   heading: number;
+  /** Whether they have the player in view, and are looking for them. */
   sees: boolean;
   /** Seconds until they get back up, if they have been knocked down. The dead never do. */
   down: number;
@@ -38,7 +39,6 @@ export interface Guard {
   health: number;
   /** Seconds until the next shot. */
   wait: number;
-  seen: number;
   /** Seconds left of giving up on a blocked shot and coming closer instead. */
   blocked: number;
   replan: number;
@@ -82,6 +82,8 @@ export class Police {
   /** Closest officer who could take hold of you, metres: on foot, or parked alongside while you are riding. */
   nearest = Infinity;
   onShot: (s: Shot) => void = () => undefined;
+  /** Whom they fight besides the player. */
+  foes: () => readonly Mark[] = () => [];
   /** Whether the player would see someone there vanish. */
   watched: (at: Vector3) => boolean = () => false;
   /** Where an officer with nobody to look for goes next. */
@@ -199,6 +201,9 @@ export class Police {
       dead: -1,
       health: 100,
       wait: 1.5,
+      mark: { position: person.root.position, speed: 0, vehicle: null },
+      foe: null,
+      look: this.r.range(0, 0.3),
       seen: 0,
       blocked: 0,
       replan: 0,
@@ -236,8 +241,9 @@ export class Police {
     this.nearest = Infinity;
     if (force.foot === 0) this.lost = 0;
     if (this.lost < 1.5) this.known.copy(player.position);
+    const foes = this.foes();
     const seen = [
-      ...this.guards.map((g) => this.stepGuard(g, dt, player, force)),
+      ...this.guards.map((g) => this.stepGuard(g, dt, player, force, foes)),
       ...this.units.map((u) => this.stepUnit(u, dt, player, force.cars > 0, inputs)),
     ].some(Boolean);
     this.cull(player.position, force);
@@ -245,7 +251,7 @@ export class Police {
     return seen;
   }
 
-  private stepGuard(g: Guard, dt: number, player: Player, force: Force) {
+  private stepGuard(g: Guard, dt: number, player: Player, force: Force, foes: readonly Mark[]) {
     const active = force.foot > 0;
     const { root } = g.person;
     if (g.dead >= 0) {
@@ -259,28 +265,32 @@ export class Police {
       g.person.update(dt);
       return false;
     }
-    const p = player.position;
     const at = g.agent.position();
     this.navigation.walk(g.person, at, dt);
     if (g.taking > 0) {
       this.pocket(g, dt);
       return false;
     }
+    g.sees = active && this.spots(g, player.position, 48, player.vehicle);
+    const eye = new Vector3(at.x, at.y + 1.6, at.z);
+    const foe = this.ballistics.seek(g, eye, foes, g.sees ? player : null, dt);
+    const p = (foe ?? player).position;
     const [dx, dz] = [p.x - at.x, p.z - at.z];
     const d = Math.hypot(dx, dz);
-    g.sees = active && this.spots(g, p, 48, player.vehicle);
-    g.seen = g.sees ? g.seen + dt : 0;
+    // on duty again for as long as there is somebody to fight, and never without a gun then
+    const [busy, armed, sees] = [active || foe !== null, force.armed || foe !== null, g.sees || foe !== null];
+    g.seen = sees ? g.seen + dt : 0;
     g.blocked -= dt;
-    const shooting = force.armed && g.sees && d > 3.5 && d < 34 && g.blocked <= 0;
-    if (!active) this.giveWay(g, dt, d < 1 ? [dx / (d || 1), dz / (d || 1)] : null);
+    const shooting = armed && sees && (foe !== null || d > 3.5) && d < 34 && g.blocked <= 0;
+    if (!busy) this.giveWay(g, dt, d < 1 ? [dx / (d || 1), dz / (d || 1)] : null);
     g.replan -= dt;
     if (g.replan < 0) {
       g.replan = 0.35;
       const close = shooting && d < 13;
-      if (!active) this.patrol(g);
+      if (busy) g.beat = null;
+      if (!busy) this.patrol(g);
       else if (!close) {
-        g.beat = null;
-        if (g.sees) g.agent.requestMoveTarget(p);
+        if (sees) g.agent.requestMoveTarget(p);
         else {
           // spread out and search around the last place you were seen
           g.replan = this.r.range(1.2, 2.6);
@@ -288,16 +298,17 @@ export class Police {
           if (spot) g.agent.requestMoveTarget(spot);
         }
       } else g.agent.resetMoveTarget();
-      g.agent.maxSpeed = active ? (shooting ? 3 : 5.9) : 1.4;
+      g.agent.maxSpeed = busy ? (shooting ? 3 : 5.9) : 1.4;
     }
     const v = g.agent.velocity();
     const speed = Math.hypot(v.x, v.z);
+    g.mark.speed = speed;
     // somebody who has just been bumped into looks to see who it was
-    const watching = (g.sees && (shooting || speed < 0.4)) || (!active && g.aside > 0);
+    const watching = (sees && (shooting || speed < 0.4)) || (!busy && g.aside > 0);
     const face = watching ? Math.atan2(dx, dz) : speed > 0.3 ? Math.atan2(v.x, v.z) : g.heading;
     g.heading += wrapPi(face - g.heading) * Math.min(1, dt * 7);
     root.rotation.y = g.heading;
-    g.person.hold(force.armed ? this.sidearm : null, this.material);
+    g.person.hold(armed ? this.sidearm : null, this.material);
     g.person.aim = damp(g.person.aim, shooting ? 1 : 0, 9, dt);
     g.person.pitch = Math.atan2(p.y - at.y, Math.max(1, d));
     g.person.move(speed);
@@ -305,9 +316,10 @@ export class Police {
     g.wait -= dt;
     if (shooting && g.seen > 0.9 && g.wait < 0) {
       g.wait = this.r.range(0.9, 1.9);
-      this.shoot(g, player);
+      this.shoot(g, foe ?? player);
     }
-    if (g.sees && Math.abs(at.y - p.y) < 2.4) this.nearest = Math.min(this.nearest, d);
+    if (g.sees && Math.abs(at.y - player.position.y) < 2.4)
+      this.nearest = Math.min(this.nearest, Math.hypot(player.position.x - at.x, player.position.z - at.z));
     return g.sees;
   }
   /** Walks the pavements. */
@@ -334,9 +346,9 @@ export class Police {
     g.aside = 2;
     g.beat = null;
   }
-  private shoot(g: Guard, { position, speed, vehicle }: Player) {
-    const mark = { position, speed, vehicle, alive: true };
-    const shot = this.ballistics.fire(g.person, mark, { gun: 'pistol', seconds: g.seen, skill: 0.42 }, this.r);
+  private shoot(g: Guard, mark: Mark) {
+    const mates = this.guards.filter((o) => o.down <= 0);
+    const shot = this.ballistics.fire(g.person, mark, { gun: 'pistol', seconds: g.seen, skill: 0.42, mates }, this.r);
     if (shot) this.onShot(shot);
     else g.blocked = 1.5;
   }

@@ -13,6 +13,7 @@ import {
   damage,
   type Gun,
   fallBack,
+  GRAZE,
   GUNS,
   type Held,
   lean,
@@ -32,6 +33,7 @@ import {
 import type { Crime } from '../../logic/heat';
 import { damp } from '../../logic/math';
 import type { Blow } from '../../logic/records';
+import { ENEMIES, type Side } from '../../logic/sides';
 import { announce } from '../../state/events';
 import { Vitals, Weapon, world as state } from '../../state/observable-traits';
 import type { InputAdapter, Intent } from '../input/input-adapter';
@@ -40,7 +42,7 @@ import type { Cue, AudioFacade } from '../presentation/audio-facade';
 import type { CameraRig } from '../presentation/camera';
 import type { Effects } from '../presentation/effects';
 import type { Gore } from '../presentation/gore';
-import type { Ballistics } from './ballistics';
+import { type Ballistics, BODY, type Mark, type Shot } from './ballistics';
 import { Explosives, type Patch } from './explosives';
 import type { Gunman, Gunmen } from './gunmen';
 import type { Guard, Police } from './police';
@@ -108,6 +110,12 @@ export class Combat {
   constructor(private readonly f: Field) {
     // however far off, for they are drawn however far off, and a scope brings them near
     f.gunmen.watched = f.police.watched = ({ x, y, z }) => noticed(f.camera, x, y, z, 0, Infinity);
+    const armed: Record<Side, () => readonly Mark[]> = {
+      officer: () => f.police.guards.filter((g) => g.down <= 0).map((g) => g.mark),
+      crew: () => f.gunmen.standing.map((g) => g.mark),
+    };
+    f.police.foes = () => ENEMIES.officer.flatMap((side) => armed[side]());
+    f.gunmen.foes = () => ENEMIES.crew.flatMap((side) => armed[side]());
     this.fire = new Explosives(f.ballistics, f.effects);
     f.effects.group.add(this.fire.group);
     this.fire.onBoom = (at) => {
@@ -142,7 +150,7 @@ export class Combat {
   }
   private body(foe: Foe) {
     const { x, y, z } = foe.who.person.root.position;
-    return { x, y, z, height: foe.kind === 'gunman' && foe.who.low ? 1.2 : 1.8, radius: 0.36 };
+    return { x, y, z, ...BODY, ...(foe.kind === 'gunman' && foe.who.low && { height: 1.2 }) };
   }
   private chest(foe: Foe) {
     const { x, y, z } = foe.who.person.root.position;
@@ -364,13 +372,39 @@ export class Combat {
     let best: Meeting | null = null;
     if (solid)
       best = solid.car ? { kind: 'car', who: solid.car, distance: solid.distance } : { ...solid, kind: 'wall' };
-    const near = () => best?.distance ?? range;
+    return this.person(from, dir, best?.distance ?? range) ?? best;
+  }
+  /** The first person along a line, other than the player and whoever is shooting. */
+  private person(from: Vector3, dir: Vector3, range: number, by?: Person) {
     const line = { x: from.x, y: from.y, z: from.z, dx: dir.x, dy: dir.y, dz: dir.z };
+    let best: (Foe & { distance: number; head: boolean }) | null = null;
+    const near = () => best?.distance ?? range;
     for (const foe of this.foes()) {
-      const hit = strike(line, this.body(foe), near());
+      const hit = foe.who.person === by ? null : strike(line, this.body(foe), near());
       if (hit) best = { ...foe, ...hit };
     }
     return best;
+  }
+  /**
+   * Somebody else has fired. It wounds the first person in its way, whoever that is, and none of it is your doing.
+   *
+   * @returns whom it met, or null when it met nobody
+   */
+  receive({ from, to, hit, gun, by, mark }: Shot): 'player' | 'other' | null {
+    const { player, gore } = this.f;
+    const dir = to.clone().sub(from);
+    const reach = dir.length();
+    dir.divideScalar(reach);
+    const met = this.person(from, dir, reach, by);
+    const { x, y, z } = player.position;
+    const line = { x: from.x, y: from.y, z: from.z, dx: dir.x, dy: dir.y, dz: dir.z };
+    if (!player.vehicle && strike(line, { x, y, z, ...BODY }, met?.distance ?? reach)) return 'player';
+    if (!met) return hit && mark === player ? 'player' : null;
+    to.copy(from).addScaledVector(dir, met.distance);
+    gore.spray(to, dir.setY(0).normalize(), 7);
+    const pain = met.kind === 'bystander' ? damage(gun, met.distance, met.head) : GRAZE[gun];
+    if (this.wound(met, pain) && met.kind !== 'bystander') this.bled(met.who.person);
+    return 'other';
   }
   private land(gun: Gun, met: Meeting, at: Vector3) {
     const { effects, audio } = this.f;
@@ -397,21 +431,21 @@ export class Combat {
     };
     if (this.injure(met, pain, gun)) tear(met.who.person);
   }
-  /** Takes health away, with all that follows for you. @returns whether it killed them */
+  /** Takes health away. @returns whether it killed them */
+  private wound(foe: Foe, pain: number, bleeds = true) {
+    const { gunmen, police, crowd } = this.f;
+    if (foe.kind === 'gunman') return gunmen.wound(foe.who, pain);
+    return foe.kind === 'guard' ? police.wound(foe.who, pain) : crowd.wound(foe.who, pain, bleeds);
+  }
+  /** The same by your hand, with all that follows for you. */
   private injure(
     foe: Foe,
     pain: number,
     weapon: Gun | Blow,
     lesser: Crime = foe.kind === 'guard' ? 'officer' : 'assault',
   ) {
-    const { gunmen, police, crowd } = this.f;
     const blow = weapon === 'kick' || weapon === 'umbrella';
-    const killed =
-      foe.kind === 'gunman'
-        ? gunmen.wound(foe.who, pain)
-        : foe.kind === 'guard'
-          ? police.wound(foe.who, pain)
-          : crowd.wound(foe.who, pain, !blow);
+    const killed = this.wound(foe, pain, !blow);
     if (killed) {
       announce({ type: 'killed', victim: victim(foe), weapon, cause: blow ? 'blow' : 'shot' });
       this.sight.down = 0.6;

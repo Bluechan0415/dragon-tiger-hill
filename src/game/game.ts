@@ -25,7 +25,7 @@ import { detectTier, type Quality, type Tier, TIERS } from '../core/rendering/qu
 import { Graphics } from '../core/rendering/renderer';
 import { U } from '../core/rendering/shared-uniforms';
 import { blank, gunName, m, money, nameOf } from '../i18n';
-import { dry, type Gun, GUNS, KICK, ORDER, rounds, steady, UNARMED } from '../logic/arms';
+import { dry, GRAZE, type Gun, GUNS, KICK, ORDER, rounds, steady, UNARMED } from '../logic/arms';
 import { asking } from '../logic/bribe';
 import { DEADLY, meet } from '../logic/collision';
 import { type Boss, LEADERS, purse, spoils } from '../logic/economy';
@@ -791,11 +791,7 @@ export class Game {
     }
     this.combat.update(dt, intent, photo || player.thrown);
     player.animate(dt, photo);
-    this.gunmen.update(
-      dt,
-      { position: player.position, speed: player.speed, alive: true, vehicle: v },
-      this.camera.position,
-    );
+    this.gunmen.update(dt, player, this.camera.position);
     this.footsteps(dt);
     this.unwedge(dt, intent);
     this.loot(intent.pressed.fire);
@@ -874,11 +870,12 @@ export class Game {
   }
   /** Seconds since the last wound. */
   private unhurt = 99;
-  /** Someone shot back. */
+  /** Somebody else has fired, at you or at each other. */
   private returned(s: Shot) {
     const d = this.player.position.distanceTo(s.from);
+    const met = this.combat.receive(s);
     this.effects.shot(s.from, s.to);
-    this.combat.quiet = 0;
+    if (d < 90) this.combat.quiet = 0;
     this.audio.cue(
       s.gun === 'shotgun' || s.gun === 'sniper' || s.gun === 'grenade'
         ? 'shotgun-1'
@@ -886,16 +883,14 @@ export class Game {
       clamp(1 - d / 90) * 0.75,
     );
     this.crowd.scare(s.from.x, s.from.y, s.from.z, 55);
-    if (!s.hit) {
-      if (s.from.distanceTo(s.to) < GUNS[s.gun].range - 1) this.effects.puff(s.to, 0.28);
-      return;
-    }
+    if (!met && !s.hit && s.from.distanceTo(s.to) < GUNS[s.gun].range - 1) this.effects.puff(s.to, 0.28);
+    if (met !== 'player') return;
     const v = this.player.vehicle;
     if (v) {
       v.health = Math.max(0, v.health - 5);
       this.audio.cue('metal-1', 0.6);
       this.harm(3);
-    } else this.harm({ pistol: 9, smg: 6, shotgun: 17, rifle: 12, sniper: 40, grenade: 0 }[s.gun]);
+    } else this.harm(GRAZE[s.gun]);
   }
   /** The player's vehicle has knocked somebody over, which costs it a little speed. */
   private thump() {

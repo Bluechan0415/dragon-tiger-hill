@@ -348,8 +348,9 @@ test('nobody shoots through a thick wall, on the campus, in the street or under 
         g.agent.teleport(spot);
         game.tick(1 / 30);
       }
-      const mark = { position: player.position, speed: 0, alive: true, vehicle: null };
-      const shot = gunmen['ballistics'].fire(g.person, mark, { gun: 'pistol', seconds: 1, skill: 1 }, gunmen['r']);
+      const mark = { position: player.position, speed: 0, vehicle: null };
+      const how = { gun: 'pistol', seconds: 1, skill: 1, mates: [] } as const;
+      const shot = gunmen['ballistics'].fire(g.person, mark, how, gunmen['r']);
       return { hurt: before - game.stats().health, clear: shot !== null };
     };
     /** Somebody with their back to the front of a house on Queen's Road West, and the far side of the house. */

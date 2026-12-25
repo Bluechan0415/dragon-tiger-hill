@@ -12,17 +12,15 @@ import { type Gun, GUNS, KICK } from '../../logic/arms';
 import type { Boss } from '../../logic/economy';
 import { damp, wrapPi } from '../../logic/math';
 import type { NavigationFacade, Spot } from '../navigation/navigation-facade';
-import type { Ballistics, Mark, Shot } from './ballistics';
+import type { Ballistics, Fighter, Mark, Shot } from './ballistics';
 
-export interface Gunman {
+export interface Gunman extends Fighter {
   person: Person;
   agent: CrowdAgent;
   gun: Gun;
   health: number;
   most: number;
   heading: number;
-  /** Seconds you have been in plain sight. */
-  seen: number;
   /** Whether they have you in view now, which is also whether no wall is between you. */
   sighted: boolean;
   /** Seconds until the next shot. */
@@ -50,6 +48,8 @@ const BEAT = 100;
 export class Gunmen {
   readonly list: Gunman[] = [];
   onShot: (s: Shot) => void = () => undefined;
+  /** Whom they fight besides the player. */
+  foes: () => readonly Mark[] = () => [];
   /** A boss has gone down. */
   onFall: (who: Boss, g: Gunman) => void = () => undefined;
   /** Whether the player would see someone there vanish. */
@@ -94,6 +94,9 @@ export class Gunmen {
         health,
         most: health,
         heading: this.r.range(0, 6.28),
+        mark: { position: person.root.position, speed: 0, vehicle: null },
+        foe: null,
+        look: this.r.range(0, 0.3),
         seen: 0,
         sighted: false,
         wait: this.r.range(0.8, 2),
@@ -174,7 +177,8 @@ export class Gunmen {
     if (best) g.agent.requestMoveTarget(best);
   }
 
-  update(dt: number, mark: Mark, eye: Vector3) {
+  update(dt: number, you: Mark, eye: Vector3) {
+    const foes = this.foes();
     for (let i = this.list.length - 1; i >= 0; i--) {
       const g = this.list[i];
       if (g.down >= 0) {
@@ -187,15 +191,18 @@ export class Gunmen {
         }
         continue;
       }
-      this.step(g, dt, mark);
+      this.step(g, dt, you, foes);
     }
   }
-  private step(g: Gunman, dt: number, mark: Mark) {
+  private step(g: Gunman, dt: number, you: Mark, foes: readonly Mark[]) {
     const p = g.agent.position();
     const { root } = g.person;
     this.navigation.walk(g.person, p, dt);
-    const sees = mark.alive && this.sees(g, mark);
-    g.sighted = sees;
+    g.sighted = this.sees(g, you);
+    const eye = root.position.clone().setY(root.position.y + EYES);
+    const foe = this.ballistics.seek(g, eye, foes, g.sighted ? you : null, dt);
+    const mark = foe ?? you;
+    const sees = foe !== null || g.sighted;
     g.seen = sees ? g.seen + dt : Math.max(0, g.seen - dt);
     g.think -= dt;
     if (g.think <= 0) {
@@ -206,6 +213,7 @@ export class Gunmen {
     }
     const v = g.agent.velocity();
     const speed = Math.hypot(v.x, v.z);
+    g.mark.speed = speed;
     const [dx, dz] = [mark.position.x - p.x, mark.position.z - p.z];
     const face = sees || speed < 0.4 ? Math.atan2(dx, dz) : Math.atan2(v.x, v.z);
     g.heading += wrapPi(face - g.heading) * Math.min(1, dt * 8);
@@ -226,7 +234,12 @@ export class Gunmen {
     if (!sees || g.low || g.seen < 0.45 || g.wait > 0 || distance > GUNS[g.gun].range) return;
     if (g.burst <= 0) g.burst = g.gun === 'pistol' ? this.r.int(1, 3) : g.gun === 'shotgun' ? 1 : this.r.int(3, 6);
     const skill = (g.boss ? 0.65 : 0.43) / (GUNS[g.gun].auto ? 1.7 : 1);
-    const shot = this.ballistics.fire(g.person, mark, { gun: g.gun, seconds: g.seen, skill }, this.r);
+    const shot = this.ballistics.fire(
+      g.person,
+      mark,
+      { gun: g.gun, seconds: g.seen, skill, mates: this.standing },
+      this.r,
+    );
     if (!shot) {
       g.wait = 0.25;
       return;
