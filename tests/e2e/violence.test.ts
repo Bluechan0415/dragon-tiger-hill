@@ -318,6 +318,27 @@ test('a car that goes up is left charred, short of a wheel, on a burnt patch of 
   expect(got.drawn).toBeGreaterThanOrEqual(3);
 });
 
+test('whoever dies when the car you are in goes up was killed by you', async ({ page, play }) => {
+  await ready(play);
+  const got = await page.evaluate(() => {
+    const { game } = window;
+    const { x, y, z } = game.player.position;
+    const car = game.vehicleRegistry.spawn('sedan', x + 11, y + 0.3, z, 0, true);
+    for (let i = 0; i < 20; i++) game.tick(1 / 30);
+    const [w] = game.crowd.walks;
+    const beside = { x: car.position.x + 2.5, y, z: car.position.z };
+    w.agent.teleport(beside);
+    w.person.root.position.copy(beside);
+    game.player.board(car);
+    const before = game.stats().heat;
+    car.health = 0;
+    game.tick(1 / 30);
+    return { dead: w.dead >= 0, heat: game.stats().heat - before };
+  });
+  expect(got.dead).toBe(true);
+  expect(got.heat).toBeGreaterThanOrEqual(29);
+});
+
 test('once the search is over an officer walks off the road, and a patrol car does not stop dead', async ({
   page,
   play,

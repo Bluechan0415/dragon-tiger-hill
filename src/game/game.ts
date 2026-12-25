@@ -1134,7 +1134,7 @@ export class Game {
       if (!c.simulated || c.health > 0 || c.burnt || this.director.quarry?.car === c) continue;
       c.burnt = true;
       if (c === v) player.leave(() => false);
-      this.combat.explode(c.position.clone().setY(c.position.y + 0.8), c);
+      this.combat.explode(c.position.clone().setY(c.position.y + 0.8), c, c === v);
     }
     for (const c of this.vehicleRegistry.all)
       if (c.simulated && !c.burnt && c.health < 42 && Math.random() < dt * (c.health < 15 ? 16 : 7))

@@ -422,8 +422,8 @@ export class Combat {
   bled({ root }: Person) {
     this.f.gore.stain(root.position, 1.5);
   }
-  /** Blast damage around a burning vehicle. `car` is the one that went up. */
-  explode(at: Vector3, car: Vehicle | null = null) {
+  /** Blast damage around a burning vehicle. `car` is the one that went up, and `own` whether the player was in it. */
+  explode(at: Vector3, car: Vehicle | null = null, own = false) {
     const { gunmen, police, player, audio, rig, crowd } = this.f;
     const d = player.position.distanceTo(at);
     audio.cue('blast', 1 - Math.min(0.95, d / 140));
@@ -450,7 +450,7 @@ export class Combat {
       return true;
     };
     for (const g of gunmen.standing) caught(g.person, (n) => gunmen.wound(g, n));
-    const mine = car === null || this.holed.has(car) || player.vehicle === car;
+    const mine = car === null || this.holed.has(car) || own;
     if (car) {
       const { half, centre } = car.model;
       this.fire.ignite(car.position, half[0] + 1.2, 14, mine, centre + half[1]);
