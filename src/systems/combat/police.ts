@@ -261,7 +261,7 @@ export class Police {
     }
     const p = player.position;
     const at = g.agent.position();
-    root.position.set(at.x, damp(root.position.y, this.navigation.floor(at), 14, dt), at.z);
+    this.navigation.walk(g.person, at, dt);
     if (g.taking > 0) {
       this.pocket(g, dt);
       return false;

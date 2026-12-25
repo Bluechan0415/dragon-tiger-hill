@@ -84,3 +84,34 @@ test('the crates on the roof stand clear of the grass', async ({ play, page }) =
   );
   for (const top of tops) expect(top).toBeGreaterThan(0.5);
 });
+
+test('people keep their feet on the ground when they run up a steep street', async ({ play, page }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  const worst = await page.evaluate(() => {
+    const { game } = window;
+    const { crowd, navigation, player } = game;
+    player.teleport(-10, 21, -160, 0);
+    for (let i = 0; i < 30; i++) game.tick(1 / 30);
+    const w = crowd.walks.find((o) => o.dead < 0 && !o.odd);
+    // the pavement of Water Street, from the foot of its steepest part to the top
+    const [from, to] = [
+      { x: -17.9, y: 14.5, z: -176 },
+      { x: -17.9, y: 23.5, z: -153 },
+    ].map((p) => navigation.stand(p));
+    if (!w || !from || !to) throw new Error('nobody to run, or nowhere');
+    w.agent.teleport(from);
+    w.scared = 9;
+    let off = 0;
+    for (let i = 0; i < 120; i++) {
+      w.agent.requestMoveTarget(to);
+      game.tick(1 / 30);
+      const at = w.person.root.position;
+      if (i > 15) off = Math.max(off, Math.abs(at.y - navigation.floor(w.agent.position())));
+    }
+    return { off, climbed: w.person.root.position.y - from.y };
+  });
+  expect(worst.climbed).toBeGreaterThan(5);
+  expect(worst.off).toBeLessThan(0.05);
+});

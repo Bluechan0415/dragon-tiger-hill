@@ -2,8 +2,10 @@
 import { Crowd, type CrowdAgent, importNavMesh, init, NavMeshQuery } from 'recast-navigation';
 import type { Vector3 } from 'three/webgpu';
 
+import type { Person } from '../../actors/people/person';
 import { attachment } from '../../core/attachment';
 import { castWorld, type PhysicsWorld } from '../../core/physics';
+import { damp } from '../../logic/math';
 import { closed } from '../../world/layout';
 
 export interface Spot {
@@ -83,6 +85,17 @@ export class NavigationFacade {
     const fresh = { x, y: ground, z, alongX, alongZ, even };
     this.footings.set(who, fresh);
     return fresh;
+  }
+  /**
+   * Moves a body to where its walker is now, with the feet on the ground. A slope is followed exactly, at any speed: only
+   * a kerb or a step takes a moment.
+   */
+  walk(person: Person, to: Spot, dt: number) {
+    const { position } = person.root;
+    const { y, alongX, alongZ } = this.footing(person, to);
+    const [dx, dz] = [to.x - position.x, to.z - position.z];
+    const near = Math.hypot(dx, dz) < 1;
+    position.set(to.x, near ? damp(position.y + dx * alongX + dz * alongZ, y, 14, dt) : y, to.z);
   }
   /** The closest place to stand however far off it is, for getting someone out of a hole. */
   rescue(p: Spot): Spot | null {

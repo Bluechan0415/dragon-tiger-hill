@@ -193,7 +193,7 @@ export class Gunmen {
   private step(g: Gunman, dt: number, mark: Mark) {
     const p = g.agent.position();
     const { root } = g.person;
-    root.position.set(p.x, damp(root.position.y, this.navigation.floor(p), 14, dt), p.z);
+    this.navigation.walk(g.person, p, dt);
     const sees = mark.alive && this.sees(g, mark);
     g.sighted = sees;
     g.seen = sees ? g.seen + dt : Math.max(0, g.seen - dt);
