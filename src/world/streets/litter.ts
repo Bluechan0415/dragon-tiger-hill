@@ -86,7 +86,7 @@ function flat(
 function drop(k: GeometryBuilder, d: Rng, r: Road, s: number, off: number) {
   const kind = d.int(0, 5);
   if (kind < 3) {
-    flat(k, d.pick(PAPER), r, s, off, d.range(0.13, 0.24), d.range(0.16, 0.3), d.range(0, 3.1), d.range(0.015, 0.03));
+    flat(k, d.pick(PAPER), r, s, off, d.range(0.13, 0.24), d.range(0.16, 0.3), d.range(0, 3.1), d.range(0.015, 0.02));
     return;
   }
   const [x, y, z] = ground(r, s, off, 0);
