@@ -154,6 +154,11 @@ test('brings a new release at the next online start, and never mixes it with the
   const before = (await kept(page)).names;
 
   host.release = 2;
+  // A browser stops drawing a tab that you leave, but without a window every tab stays visible, and the title screen's
+  // rain kept two of a build server's four processors busy while the next tab loaded. The tab itself must stay open.
+  await page.evaluate(() => {
+    for (const animation of document.getAnimations()) animation.pause();
+  });
   const next = await context.newPage();
   await visit(next);
   await expect(next.locator('head')).toHaveAttribute('data-release', '2');
