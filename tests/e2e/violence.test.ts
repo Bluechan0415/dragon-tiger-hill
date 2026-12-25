@@ -19,14 +19,38 @@ test('a bystander can be shot dead, and it brings trouble', async ({ page, play 
     const { game } = window;
     const { crowd, combat } = game;
     const [w] = crowd.walks;
-    const at = w.person.root.position.clone().setY(w.person.root.position.y + 1.2);
-    const from = at.clone().setX(at.x - 3);
-    const dir = at.clone().sub(from).normalize();
+    const spot = w.person.root.position;
+    // nobody is picked out for you here, so the view is laid on them and the trigger pulled, as a player would
+    game.player.teleport(spot.x - 3, spot.y, spot.z, Math.PI / 2);
+    game.rig.snap(game.player.position, Math.PI / 2);
+    const stroll = crowd.update.bind(crowd);
+    crowd.update = () => undefined;
+    combat.give('pistol', 12);
+    combat.draw('pistol');
+    const aim = () => {
+      const d = spot
+        .clone()
+        .setY(spot.y + 1.2)
+        .sub(game.camera.position);
+      void game.rig['controls'].rotateTo(Math.atan2(-d.x, -d.z), Math.acos(-d.y / d.length()), false);
+      game.tick(1 / 30);
+    };
+    for (let i = 0; i < 60; i++) aim();
     const before = game.stats().heat;
-    for (let i = 0; i < 2; i++) {
-      const met = combat['meet'](from, dir, 20);
-      if (met?.kind === 'bystander') combat['land']('pistol', met, at);
+    const read = game.input.read.bind(game.input);
+    let pull = false;
+    game.input.read = (riding) => {
+      const intent = read(riding);
+      intent.pressed.fire = pull;
+      pull = false;
+      return intent;
+    };
+    for (let i = 0; i < 120 && w.health > 0; i++) {
+      pull = i % 15 === 0;
+      aim();
     }
+    game.input.read = read;
+    crowd.update = stroll;
     for (let i = 0; i < 90; i++) game.tick(1 / 30);
     return { dead: w.dead > 0, still: crowd.walks.includes(w), heat: game.stats().heat - before };
   });

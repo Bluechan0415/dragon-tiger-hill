@@ -49,23 +49,43 @@ test('moves smoothly and hears every key at 144 frames a second', async ({ page,
   expect(still).toBe(0);
 });
 
-test('a police bullet hurts, and ramming a car raises the signal', async ({ page, play }) => {
+test('an officer who is after you shoots, and the bullet hurts', async ({ page, play }) => {
   await play.open();
   await play.start();
   await play.skipScenes();
-  const { health, points } = await page.evaluate(() => {
+  const got = await page.evaluate(() => {
     const { game } = window;
-    const { police, player, vehicleRegistry } = game;
-    const update = police.update.bind(police);
-    let shots = 1;
-    police.update = (...args) => {
-      if (shots > 0)
-        police.onShot({ from: player.position.clone(), to: player.position.clone(), hit: true, gun: 'pistol' });
-      shots = 0;
-      return update(...args);
+    const { police, player } = game;
+    player.teleport(98, 55.3, -36, 0);
+    const shots = { hit: 0 };
+    const deliver = police.onShot;
+    police.onShot = (shot) => {
+      if (shot.hit) shots.hit += 1;
+      deliver(shot);
     };
-    game.tick(1 / 60);
-    const after = game.stats().health;
+    for (let i = 0; i < 6; i++) game.crime('gunfire');
+    for (let i = 0; i < 3600 && shots.hit === 0; i++) {
+      game.tick(1 / 30);
+      // near enough to shoot, too far to take hold of you
+      const officer = police.guards.find((g) => g.dead < 0);
+      if (officer && i % 90 === 0) {
+        const { x, y, z } = officer.person.root.position;
+        player.teleport(x + 8, y, z, 0);
+      }
+    }
+    return { hits: shots.hit, health: game.stats().health };
+  });
+  expect(got.hits).toBeGreaterThan(0);
+  expect(got.health).toBeLessThan(100);
+});
+
+test('ramming a car raises the signal', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  const points = await page.evaluate(() => {
+    const { game } = window;
+    const { player, vehicleRegistry } = game;
     const car = vehicleRegistry.all.find((c) => c.simulated);
     if (!car) throw new Error('no parked vehicle');
     player.board(car);
@@ -75,9 +95,8 @@ test('a police bullet hurts, and ramming a car raises the signal', async ({ page
       car.impact = 7;
     };
     for (let i = 0; i < 10; i++) game.tick(1 / 60);
-    return { health: after, points: game.stats().heat };
+    return game.stats().heat;
   });
-  expect(health).toBe(91);
   expect(points).toBeGreaterThan(8);
 });
 
@@ -156,6 +175,21 @@ test('settings from an old or broken version are put right', async ({ page, play
   await play.open();
   await play.start();
   expect(await play.run(0.2)).toMatchObject({ phase: 'scene' });
+  await play.skipScenes();
+  // any change writes all of them back, as the game holds them
+  await page.evaluate(() => {
+    window.flow.send({ type: 'PAUSE' });
+  });
+  await page.getByRole('tab', { name: '設定' }).click();
+  await page.getByRole('switch', { name: /幀率/u }).click();
+  const settings = await page.evaluate(() => {
+    const kept: unknown = JSON.parse(localStorage.getItem('dragon-tiger-hill') ?? 'null');
+    return kept;
+  });
+  // what was broken is back at its default, and the one good choice is kept
+  expect(settings).toMatchObject({
+    state: { settings: { tier: 'auto', music: 0.6, effects: 0.8, locale: 'yue-HK', shake: false, stats: false } },
+  });
 });
 
 test('a car that is cleared away leaves no shape behind in the physics', async ({ page, play }) => {

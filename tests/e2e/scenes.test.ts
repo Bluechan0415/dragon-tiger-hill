@@ -12,7 +12,7 @@ const carryOn = async (play: Play, chapter: number) => {
 
 test("chapter three shows Uncle Bing's face, not the inside of a shop", async ({ page, play }) => {
   await carryOn(play, 2);
-  const { inside, away } = await page.evaluate(() => {
+  const { framed, blocked, inside, away } = await page.evaluate(() => {
     const { game } = window;
     const bing = game.extras.find((e) => e.root.name === 'bing')?.root.position;
     if (!bing) throw new Error('No Bing');
@@ -25,13 +25,24 @@ test("chapter three shows Uncle Bing's face, not the inside of a shop", async ({
       });
       return found;
     });
+    const { camera } = game;
+    camera.updateMatrixWorld();
+    const head = bing.clone().setY(bing.y + 1.38);
+    const towards = head.clone().sub(camera.position);
+    const far = towards.length();
+    const seen = head.clone().project(camera);
     return {
+      framed: Math.abs(seen.x) < 0.9 && Math.abs(seen.y) < 0.9 && seen.z < 1,
+      // nothing solid before the face
+      blocked: window.cast(game.physics, camera.position, towards.normalize(), far - 0.3),
       inside: solid.map((e) => e.root.name),
       away: Math.hypot(game.camera.position.x - bing.x, game.camera.position.z - bing.z),
     };
   });
   expect(inside, 'story people standing inside something solid').toEqual([]);
   expect(away, 'metres from the camera to Bing').toBeGreaterThan(1.5);
+  expect(framed, "Bing's face is in the picture").toBe(true);
+  expect(blocked, 'metres to whatever is in the way').toBeNull();
 });
 
 test('chapter four opens clear of the goal light, and Kit clear of the bushes', async ({ page, play }) => {
