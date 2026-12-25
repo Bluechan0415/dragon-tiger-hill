@@ -143,11 +143,15 @@ const CAST: Record<string, Casting> = {
   p7: { file: 'Professions/Chef_Female_01', tris: 9000, atlas: 1536 },
   p8: { file: 'Professions/Construction_Male_07', tris: 9000, atlas: 1536 },
 };
-/** Atlas cells as fractions of a square: body, head, hair/lash cards. */
+/** Atlas cells as fractions of a square: body, head, hair/lash cards. Hats and kit share the cards' cell. */
 const CELL: Record<string, [x: number, y: number, s: number]> = {
   body: [0, 0, 0.625],
   head: [0.625, 0, 0.375],
   opacity: [0.625, 0.375, 0.25],
+  equipment: [0.625, 0.375, 0.25],
+  hat: [0.625, 0.375, 0.25],
+  helmet: [0.625, 0.375, 0.25],
+  pistol: [0.875, 0.375, 0.125],
 };
 const CROP = 0.625;
 
