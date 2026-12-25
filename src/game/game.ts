@@ -748,9 +748,8 @@ export class Game {
     const d = this.player.position.distanceTo(s.from);
     this.effects.shot(s.from, s.to);
     this.combat.quiet = 0;
-    const sound = s.gun === 'sniper' ? 'rifle' : s.gun;
     this.audio.cue(
-      sound === 'shotgun' || sound === 'grenade' ? 'shotgun-1' : `${sound}-${Math.random() < 0.5 ? 1 : 2}`,
+      s.gun === 'shotgun' || s.gun === 'grenade' ? 'shotgun-1' : `${s.gun}-${Math.random() < 0.5 ? 1 : 2}`,
       clamp(1 - d / 90) * 0.75,
     );
     this.crowd.scare(s.from.x, s.from.y, s.from.z, 55);
@@ -763,7 +762,7 @@ export class Game {
       v.health = Math.max(0, v.health - 5);
       this.audio.cue('metal-1', 0.6);
       this.harm(3);
-    } else this.harm({ pistol: 9, smg: 6, shotgun: 17, rifle: 12, sniper: 42, grenade: 0 }[s.gun]);
+    } else this.harm({ pistol: 9, smg: 6, shotgun: 17, rifle: 12, grenade: 0 }[s.gun]);
   }
   /** The player's vehicle has knocked somebody over, which costs it a little speed. */
   private thump() {

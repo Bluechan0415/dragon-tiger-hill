@@ -28,7 +28,6 @@ import {
 
 const pistol = take(UNARMED, 'pistol', 30);
 const both = take(pistol, 'smg', 40);
-const withSniper = take(both, 'sniper', 15);
 const total = (a: Arms) => ORDER.reduce((n, g) => n + (a.loaded[g] ?? 0) + (a.spare[g] ?? 0), 0);
 const level = (y: number) => ({ x: 0, y, z: 0, dx: 0, dy: 0, dz: 1 });
 
@@ -83,7 +82,7 @@ describe('reloading', () => {
     const move = fc.constantFrom('reload', 'swap', 'wait', 'fire');
     await fc.assert(
       fc.property(fc.array(move, { maxLength: 80 }), (moves) => {
-        let [arms, fired] = [withSniper, 0];
+        let [arms, fired] = [both, 0];
         for (const m of moves) {
           if (m === 'reload') arms = reload(arms);
           else if (m === 'swap') arms = swap(arms);
@@ -94,7 +93,7 @@ describe('reloading', () => {
             ({ arms } = shot);
           }
         }
-        return total(arms) + fired === total(withSniper);
+        return total(arms) + fired === total(both);
       }),
     );
   });
@@ -260,83 +259,6 @@ describe('running out', () => {
     expect(fallBack(both)).toBe(both);
     expect(fallBack(spent)).toBe(spent);
     expect(fallBack(UNARMED)).toBe(UNARMED);
-  });
-  it('counts the sniper in the dry check', () => {
-    const sniperOnly = take(UNARMED, 'sniper', 1);
-    expect(dry(sniperOnly)).toBe(false);
-    expect(dry({ ...sniperOnly, loaded: { sniper: 0 }, spare: { sniper: 0 } })).toBe(true);
-  });
-});
-
-describe('the sniper', () => {
-  it('is a bolt-action rifle with one slow, heavy round and long reach', () => {
-    expect(GUNS.sniper).toMatchObject({
-      damage: 135,
-      pellets: 1,
-      interval: 1.35,
-      magazine: 5,
-      reload: 3,
-      spread: 0.004,
-      range: 320,
-      auto: false,
-      bloom: 0.9,
-      climb: 0.075,
-    });
-    expect(GUNS.sniper.range).toBeGreaterThan(GUNS.rifle.range);
-  });
-  it('loads five rounds when picked up and pockets ten more out of fifteen', () => {
-    expect(take(UNARMED, 'sniper', 15)).toMatchObject({ held: 'sniper', loaded: { sniper: 5 }, spare: { sniper: 10 } });
-    expect(take(UNARMED, 'sniper', 9999).spare.sniper).toBe(25);
-  });
-  it('sits after the rifle in the swap order', () => {
-    const kit = take(take(both, 'rifle', 9), 'sniper', 15);
-    let a = kit;
-    const seen = [a.held];
-    for (let i = 0; i < 4; i++) {
-      a = swap(a);
-      seen.push(a.held);
-    }
-    expect(seen).toEqual(['pistol', 'smg', 'rifle', 'sniper', null]);
-    expect(ORDER.indexOf('sniper')).toBe(ORDER.indexOf('rifle') + 1);
-  });
-  it('needs more than 1.35 seconds between shots and never fires again while held', () => {
-    const shot = pull(take(UNARMED, 'sniper', 5), true);
-    expect(shot.result).toBe('fire');
-    expect(shot.arms).toMatchObject({ loaded: { sniper: 4 }, wait: 1.35, kick: 0.9 });
-    expect(pull(settle(shot.arms, 1.34), true).result).toBe('wait');
-    const ready = settle(shot.arms, 1.35);
-    expect(pull(ready, true).result).toBe('fire');
-    expect(pull(ready, false).result).toBe('wait');
-    expect(pull(settle(ready, 1.35), false).result).toBe('wait');
-  });
-  it('is much tighter aimed than from the hip', () => {
-    const still = { aiming: false, speed: 0, kick: 0 };
-    const hip = spread('sniper', still);
-    const aimed = spread('sniper', { ...still, aiming: true });
-    expect(aimed).toBeCloseTo(0.004 * 0.4);
-    expect(aimed).toBeLessThan(hip);
-  });
-  it('a headshot hurts more, and a body shot is still lethal at 80 metres', () => {
-    const body = damage('sniper', 80, false);
-    expect(body).toBeGreaterThan(100);
-    expect(damage('sniper', 80, true)).toBeGreaterThan(body);
-  });
-  it('can be fallen back to when it has rounds and is skipped when dry', () => {
-    const kit = take(take(both, 'rifle', 9), 'sniper', 15);
-    const rifleDry: Arms = {
-      ...kit,
-      held: 'rifle',
-      reloading: 1,
-      loaded: { ...kit.loaded, rifle: 0 },
-      spare: { ...kit.spare, rifle: 0 },
-    };
-    expect(fallBack(rifleDry)).toMatchObject({ held: 'sniper', reloading: 0, wait: 0.25 });
-    const allDry: Arms = {
-      ...rifleDry,
-      loaded: { ...rifleDry.loaded, sniper: 0 },
-      spare: { ...rifleDry.spare, sniper: 0 },
-    };
-    expect(fallBack(allDry).held).toBe('pistol');
   });
 });
 

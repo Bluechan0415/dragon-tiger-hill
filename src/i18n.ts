@@ -30,7 +30,6 @@ export const gunName = (gun: Gun) =>
     smg: m.gun_smg,
     shotgun: m.gun_shotgun,
     rifle: m.gun_rifle,
-    sniper: m.gun_sniper,
     grenade: m.gun_grenade,
   })[gun]();
 export const money = (n: number) =>
