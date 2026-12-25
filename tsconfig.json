@@ -14,5 +14,5 @@
     "types": ["vite/client", "bun"],
     "paths": { "three/tsl": ["./types/three-tsl.d.ts"], "three/addons/tsl/display/*": ["./types/three-display.d.ts"] }
   },
-  "include": ["src", "tests", "scripts", "types", "*.config.ts"]
+  "include": ["src", "tests", "scripts", "types", "*.config.ts", "vite.*.ts"]
 }

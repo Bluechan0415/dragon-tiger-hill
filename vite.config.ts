@@ -10,6 +10,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 import { version } from './package.json';
 import { attachments } from './vite.attachments';
 import { homescreen } from './vite.homescreen';
+import { offline } from './vite.offline';
 
 /** The version and commit, which a problem report has to name. A copy without git still builds. */
 function facts(): string {
@@ -61,6 +62,7 @@ const config = (web: boolean): UserConfig => ({
       web,
     ),
     web && homescreen(),
+    web && offline(),
     web && visits,
     !web && viteSingleFile({ removeViteModuleLoader: true }),
   ],

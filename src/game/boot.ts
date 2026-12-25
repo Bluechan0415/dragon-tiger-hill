@@ -9,6 +9,7 @@ import { flow } from '../state/flow-machine';
 import { Boot, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
 import { Game } from './game';
+import { keep } from './offline';
 import { follow, listen } from './report';
 import { resume } from './resume';
 
@@ -29,6 +30,7 @@ export async function boot(stage: HTMLElement): Promise<Game> {
   follow(game);
   flow.send({ type: 'READY' });
   resume(game);
+  void keep();
   if (query.has('e2e')) Object.assign(window, { game, flow, streets });
   else game.loop();
   return game;

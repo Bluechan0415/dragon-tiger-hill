@@ -175,7 +175,7 @@ async function givesMouse(browser: Browser) {
  * no window. This lock behaves the same for the game and leaves the cursor alone. Other systems, such as CI, use the real
  * one, except where the engine gives it to no page at all.
  */
-function pretendPointerLock() {
+export function pretendPointerLock() {
   let holder: Element | null = null;
   const change = (to: Element | null) => {
     setTimeout(() => {

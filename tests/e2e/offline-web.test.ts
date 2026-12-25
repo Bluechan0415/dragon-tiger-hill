@@ -1,0 +1,219 @@
+/**
+ * Offline play in the build for web hosts. Runs with `SITE=web`. These tests serve dist-web themselves, so that they can
+ * publish another release, slow the network down and see what still reaches the server.
+ */
+import { readFile } from 'node:fs/promises';
+import { createServer, type Server } from 'node:http';
+import { extname, join } from 'node:path';
+
+import { type BrowserContext, devices, expect, type Page, test } from '@playwright/test';
+
+import { KILL } from '../../vite.offline';
+import { Play, pretendPointerLock } from './play';
+
+const TYPES: Record<string, string> = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.png': 'image/png',
+  '.webmanifest': 'application/manifest+json',
+};
+
+class Host {
+  release = 1;
+  killed = false;
+  slow = false;
+  broken = false;
+  asked: string[] = [];
+  url = '';
+  private readonly server: Server = createServer();
+
+  /** `/dragon-tiger-hill/` is GitHub Pages; `/` is Cloudflare, which redirects /index.html. */
+  async open(base: string) {
+    await new Promise<void>((done) => this.server.listen(0, 'localhost', done));
+    const address = this.server.address();
+    this.url = `http://localhost:${typeof address === 'object' && address ? address.port : 0}${base}`;
+    this.server.on('request', (request, response) => {
+      const path = new URL(request.url ?? '/', this.url).pathname;
+      this.asked.push(path);
+      if (base === '/' && path === '/index.html') {
+        response.writeHead(307, { location: '/' }).end();
+        return;
+      }
+      const name = path.slice(base.length) || 'index.html';
+      const send = async () => {
+        try {
+          const body = await this.read(name);
+          response.writeHead(200, { 'content-type': TYPES[extname(name)] ?? 'application/octet-stream' }).end(body);
+        } catch {
+          response.writeHead(404).end();
+        }
+      };
+      setTimeout(() => void send(), this.slow && name === 'index.html' ? 20_000 : 0);
+    });
+  }
+  private async read(name: string): Promise<Buffer | string> {
+    if (this.broken && name === 'manifest.webmanifest') throw new Error('broken');
+    if (this.killed && name === 'sw.js') return KILL;
+    const body = await readFile(join('dist-web', name));
+    if (this.release === 1) return body;
+    if (name === 'sw.js') return body.toString().replace(/VERSION = '\w+'/u, `VERSION = 'release${this.release}'`);
+    if (name === 'index.html') return body.toString().replace('<head>', `<head data-release="${this.release}">`);
+    return body;
+  }
+  close() {
+    this.server.closeAllConnections();
+    this.server.close();
+  }
+}
+
+let host: Host;
+test.beforeEach(() => {
+  host = new Host();
+});
+test.afterEach(() => {
+  host.close();
+});
+
+/** The visit counter is the one thing that comes from another host. A stub keeps the tests off the network. */
+const prepare = async (context: BrowserContext) => {
+  // a page that holds the real mouse of a Windows computer gets in the way of whoever is using it, see play.ts
+  if (process.platform === 'win32') await context.addInitScript(pretendPointerLock);
+  await context.route('https://eric15342335.github.io/**', (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: '' }),
+  );
+};
+
+async function visit(page: Page, url = host.url) {
+  await page.goto(`${url}?webgl&e2e`);
+  await page.waitForFunction(() => 'game' in window, null, { timeout: 120_000 });
+}
+/** `ready` resolves only once a worker has saved everything and taken its place. */
+const saved = (page: Page) => page.evaluate(async () => Boolean((await navigator.serviceWorker.ready).active));
+const kept = (page: Page) =>
+  page.evaluate(async () => {
+    const names = await caches.keys();
+    const lists = await Promise.all(names.map(async (name) => (await caches.open(name)).keys()));
+    return { names, urls: lists.flat().map((r) => r.url) };
+  });
+const registrations = (page: Page) =>
+  page.evaluate(async () => {
+    await new Promise((done) => setTimeout(done, 1000));
+    return (await navigator.serviceWorker.getRegistrations()).length;
+  });
+
+for (const base of ['/dragon-tiger-hill/', '/'])
+  test(`starts and plays without a network, served from ${base}`, async ({ context, page }) => {
+    test.slow(); // the game loads more than once
+    await host.open(base);
+    await prepare(context);
+    await visit(page);
+    await saved(page);
+    const { urls } = await kept(page);
+    expect(urls.filter((url) => !url.startsWith(host.url) || url.endsWith('.map'))).toEqual([]);
+    expect(urls.filter((url) => url.endsWith('.mp3')).length).toBeGreaterThan(10);
+    await page.close();
+
+    await context.setOffline(true);
+    host.asked = [];
+    const later = await context.newPage();
+    // Cloudflare answers /index.html with a redirect; offline the saved page stands in for it
+    await visit(later, base === '/' ? `${host.url}index.html` : host.url);
+    const play = new Play(later);
+    await play.start();
+    await play.skipScenes();
+    expect(await play.run(1)).toMatchObject({ phase: 'playing' });
+    const lost = await later.evaluate(async () => {
+      const files = [...document.querySelectorAll('script[type="application/octet-stream"]')];
+      const replies = await Promise.all(files.map((file) => fetch(file.getAttribute('src') ?? '')));
+      return replies.filter((reply) => !reply.ok).map((reply) => reply.url);
+    });
+    expect(lost).toEqual([]);
+    expect(host.asked).toEqual([]);
+  });
+
+test('brings a new release at the next online start, and never mixes it with the old copy', async ({
+  context,
+  page,
+}) => {
+  test.slow();
+  await host.open('/dragon-tiger-hill/');
+  await prepare(context);
+  await visit(page);
+  await saved(page);
+  const before = (await kept(page)).names;
+
+  host.release = 2;
+  const next = await context.newPage();
+  await visit(next);
+  await expect(next.locator('head')).toHaveAttribute('data-release', '2');
+  // the old tab is still open: its copy stays until it closes
+  await expect.poll(async () => (await kept(next)).names, { timeout: 60_000 }).toHaveLength(2);
+  expect((await kept(next)).names).toEqual(expect.arrayContaining(before));
+
+  // a network too slow for the page gets the old page, whose files are all still there
+  host.slow = true;
+  await visit(next);
+  await expect(next.locator('head')).not.toHaveAttribute('data-release');
+  host.slow = false;
+
+  await page.close();
+  await next.close();
+  const last = await context.newPage();
+  await visit(last);
+  await expect.poll(async () => (await kept(last)).names, { timeout: 60_000 }).toEqual(['dth-release2']);
+  await context.setOffline(true);
+  await visit(last);
+  await expect(last.locator('head')).toHaveAttribute('data-release', '2');
+});
+
+test('the kill switch removes the worker and only our caches', async ({ context, page }) => {
+  test.slow();
+  await host.open('/dragon-tiger-hill/');
+  await prepare(context);
+  await visit(page);
+  await saved(page);
+  await page.evaluate(() => caches.open('another-site'));
+
+  host.killed = true;
+  await visit(page);
+  await expect.poll(async () => (await kept(page)).names, { timeout: 60_000 }).toEqual(['another-site']);
+  await visit(page);
+  host.asked = [];
+  await page.evaluate(() => fetch('./manifest.webmanifest'));
+  expect(host.asked).toContain('/dragon-tiger-hill/manifest.webmanifest');
+});
+
+test('a copy that cannot be saved leaves the game alone', async ({ context, page }) => {
+  await host.open('/dragon-tiger-hill/');
+  host.broken = true;
+  await prepare(context);
+  const faults: string[] = [];
+  page.on('pageerror', (e) => faults.push(e.message));
+  await visit(page);
+  await expect.poll(() => registrations(page), { timeout: 60_000 }).toBe(0);
+  const play = new Play(page);
+  await play.start();
+  expect(faults).toEqual([]);
+});
+
+const saver = () => Object.defineProperty(navigator, 'connection', { value: { saveData: true } });
+
+test('a phone saves nothing in a browser tab, only once installed; Data Saver saves nothing', async ({ browser }) => {
+  test.slow();
+  await host.open('/dragon-tiger-hill/');
+  const open = async (options: Parameters<typeof browser.newContext>[0], setUp: () => void) => {
+    const context = await browser.newContext(options);
+    await prepare(context);
+    await context.addInitScript(setUp);
+    const page = await context.newPage();
+    await visit(page);
+    const count = await registrations(page);
+    await context.close();
+    return count;
+  };
+  const phone = devices['Pixel 7 landscape'];
+  expect(await open(phone, () => undefined)).toBe(0);
+  expect(await open(phone, () => Object.defineProperty(navigator, 'standalone', { value: true }))).toBe(1);
+  expect(await open({}, saver)).toBe(0);
+});
