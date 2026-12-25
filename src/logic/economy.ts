@@ -54,7 +54,7 @@ export function spoils(who: Boss, sniper: boolean, chance: number): { cash: numb
   };
 }
 /** What each kind of robbery is worth on a calm day. The names are also its crimes: more money, more trouble. */
-const HAULS = { till: 1500, safe: 2500, vault: 4000 } as const;
+const HAULS = { till: 800, safe: 1300, vault: 2000 } as const;
 export type Haul = keyof typeof HAULS;
 /** What a robbery usually brings. Every notch the signal is already up adds a quarter, up to double. */
 export const expected = (haul: Haul, level: number) => HAULS[haul] * (1 + Math.min(level, 4) * 0.25);

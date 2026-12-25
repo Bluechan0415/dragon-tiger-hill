@@ -59,18 +59,18 @@ describe('robberies', () => {
   const HAULS = ['till', 'safe', 'vault'] as const;
   it('pay more for more trouble', () => {
     const sums = HAULS.map((h) => expected(h, 0));
-    expect(sums).toEqual([1500, 2500, 4000]);
+    expect(sums).toEqual([800, 1300, 2000]);
     const points = HAULS.map((h) => CRIMES[h]);
     expect(points).toEqual(points.toSorted((a, b) => a - b));
     expect(HAULS.map((h) => signalFor(CRIMES[h]))).toEqual([3, 3, 8]);
   });
   it('pay a quarter more for each notch already up, and no more than double', () => {
-    expect([0, 1, 2, 3, 4, 5].map((level) => expected('till', level))).toEqual([1500, 1875, 2250, 2625, 3000, 3000]);
+    expect([0, 1, 2, 3, 4, 5].map((level) => expected('till', level))).toEqual([800, 1000, 1200, 1400, 1600, 1600]);
   });
   it('vary on a bell curve, never by more than a third', async () => {
     // the first chance is how far from the usual sum, the second which way
     expect([takings('safe', 0, 0, 0.3), takings('safe', 0, 0.4, 0), takings('safe', 0, 0.4, 0.5)]).toEqual([
-      2500, 2920, 2080,
+      1300, 1520, 1080,
     ]);
     await fc.assert(
       fc.property(fc.constantFrom(...HAULS), fc.nat(5), chance, chance, (haul, level, a, b) => {
