@@ -2,16 +2,18 @@ import { existsSync } from 'node:fs';
 
 import { defineConfig, devices } from '@playwright/test';
 
+import { PROCESSOR } from './scripts/lib/site';
+
 // Playwright runs on Node, which does not read .env.local by itself the way Bun does
 if (existsSync('.env.local')) process.loadEnvFile('.env.local');
 
-/** SwiftShader renders WebGL on the CPU, so the same tests run on a build server without a graphics card. GPU=fast uses a real one. */
+/** WebGL is drawn on the CPU, so the same tests run on a build server without a graphics card. GPU=fast uses a real one. */
 const launchOptions = {
   executablePath: process.env['CHROMIUM_PATH'] || undefined,
   args: [
     ...(process.env['GPU'] === 'fast'
       ? ['--enable-gpu', '--use-angle=vulkan', '--force_high_performance_gpu']
-      : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
+      : PROCESSOR),
     '--ignore-gpu-blocklist',
     '--autoplay-policy=no-user-gesture-required',
   ],

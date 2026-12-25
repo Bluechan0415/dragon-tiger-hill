@@ -1,6 +1,8 @@
 /** Opens a build of the game in a headless browser, ready to be stepped by hand. Shared by every script that looks at it. */
 import { chromium, firefox } from '@playwright/test';
 
+import { PROCESSOR } from './site';
+
 export interface Opening {
   page?: string;
   tier?: string;
@@ -54,10 +56,7 @@ export const launch = (browser: BrowserName = 'chromium') => {
       })
     : chromium.launch({
         executablePath: process.env['CHROMIUM_PATH'] || undefined,
-        args:
-          process.env['GPU'] === 'fast'
-            ? FAST
-            : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+        args: process.env['GPU'] === 'fast' ? FAST : [...PROCESSOR, '--ignore-gpu-blocklist'],
       });
 };
 

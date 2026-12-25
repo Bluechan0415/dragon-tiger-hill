@@ -4,7 +4,7 @@ import { mkdir } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 import lighthouse from 'lighthouse';
 
-import { serveBuild } from './lib/site';
+import { PROCESSOR, serveBuild } from './lib/site';
 
 const FLOORS: Record<string, number> = { accessibility: 1, 'best-practices': 1, seo: 1 };
 const DEBUG_PORT = 9333;
@@ -12,7 +12,7 @@ const DEBUG_PORT = 9333;
 const site = serveBuild();
 const browser = await chromium.launch({
   executablePath: process.env['CHROMIUM_PATH'] || undefined,
-  args: [`--remote-debugging-port=${DEBUG_PORT}`, '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  args: [`--remote-debugging-port=${DEBUG_PORT}`, ...PROCESSOR],
 });
 const result = await lighthouse(`${site.url.href}?webgl&e2e`, {
   port: DEBUG_PORT,
