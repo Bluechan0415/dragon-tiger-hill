@@ -215,8 +215,8 @@ function glazing(k: GeometryBuilder) {
     CHROME,
     [
       [0.93, low - 0.016],
-      [0.015, low - 0.016],
-      [0.015, high + 0.016],
+      [-0.22, low - 0.016],
+      [-0.22, high + 0.016],
       [0.405, high + 0.016],
     ],
     0.004,
@@ -226,8 +226,8 @@ function glazing(k: GeometryBuilder) {
     GLASS,
     [
       [0.88, low],
-      [0.04, low],
-      [0.04, high],
+      [-0.195, low],
+      [-0.195, high],
       [0.4, high],
     ],
     0.01,
@@ -236,10 +236,10 @@ function glazing(k: GeometryBuilder) {
     k,
     CHROME,
     [
-      [-0.045, low - 0.016],
+      [-0.28, low - 0.016],
       [-1.17, low - 0.016],
       [-0.93, high + 0.016],
-      [-0.045, high + 0.016],
+      [-0.28, high + 0.016],
     ],
     0.004,
   );
@@ -247,10 +247,10 @@ function glazing(k: GeometryBuilder) {
     k,
     GLASS,
     [
-      [-0.07, low],
+      [-0.305, low],
       [-0.8, low],
       [-0.8, high],
-      [-0.07, high],
+      [-0.305, high],
     ],
     0.01,
   );
@@ -269,10 +269,10 @@ function glazing(k: GeometryBuilder) {
     k,
     SEAT,
     [
-      [0.32, low],
-      [0.08, low],
-      [0.06, 1.18],
-      [0.22, 1.18],
+      [0.12, low],
+      [-0.12, low],
+      [-0.14, 1.18],
+      [0.02, 1.18],
     ],
     0.014,
   );
@@ -280,10 +280,10 @@ function glazing(k: GeometryBuilder) {
     k,
     SEAT,
     [
-      [0.2, 1.2],
-      [0.09, 1.2],
-      [0.08, 1.32],
-      [0.17, 1.32],
+      [0, 1.2],
+      [-0.11, 1.2],
+      [-0.12, 1.32],
+      [-0.03, 1.32],
     ],
     0.014,
   );
@@ -305,15 +305,15 @@ const [SILL, HEADER] = [0.975, 1.4];
 const WINDOWS: readonly Window[] = [
   [
     [0.88, SILL],
-    [0.04, SILL],
-    [0.04, HEADER],
+    [-0.195, SILL],
+    [-0.195, HEADER],
     [0.4, HEADER],
   ],
   [
-    [-0.07, SILL],
+    [-0.305, SILL],
     [-0.8, SILL],
     [-0.8, HEADER],
-    [-0.07, HEADER],
+    [-0.305, HEADER],
   ],
   [
     [-0.825, SILL],
@@ -331,10 +331,10 @@ const FRAME: readonly Window[] = [
     [0.44, 1.45],
   ],
   [
-    [0.045, 0.92],
-    [-0.075, 0.92],
-    [-0.075, 1.45],
-    [0.045, 1.45],
+    [-0.19, 0.92],
+    [-0.31, 0.92],
+    [-0.31, 1.45],
+    [-0.19, 1.45],
   ],
   [
     [-0.798, 0.92],
@@ -365,7 +365,7 @@ const TUB: Cabin = {
   wide: 0.72,
   floor: 0.29,
   sill: 0.975,
-  front: 0.72,
+  front: 0.96,
   rear: -0.9,
   dash: 0.9,
   shelf: -1.32,
@@ -448,14 +448,14 @@ function sides(k: GeometryBuilder) {
     k.box(TRIM, side * 0.79, 0.2, (front + rear) / 2, 0.06, 0.06, front - rear - ARCH * 2);
     for (const [z, low] of [
       [0.97, 0.26],
-      [-0.015, 0.26],
+      [-0.25, 0.26],
       [-1.13, 0.72],
     ])
       for (let i = 0; i < 4; i++) {
         const [a, b] = [i, i + 1].map((n) => lerp(low, 0.9, n / 4));
         beam(k, TRIM, [side * (flank(a) - 0.001), a, z], [side * (flank(b) - 0.001), b, z], 0.009);
       }
-    for (const z of [0.12, -0.92]) {
+    for (const z of [-0.115, -0.92]) {
       k.box(TRIM, side * 0.843, 0.8, z, 0.012, 0.055, 0.16);
       k.box(CHROME, side * 0.852, 0.815, z, 0.018, 0.026, 0.125);
     }

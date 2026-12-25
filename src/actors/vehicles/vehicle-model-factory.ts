@@ -158,7 +158,7 @@ function carBody(k: GeometryBuilder, glass: GeometryBuilder | null, o: CarSpec) 
     wide: o.W / 2 - 0.1,
     floor: low + 0.03,
     sill: o.belt + 0.045,
-    front: 0.72,
+    front: 0.96,
     rear: -0.98,
     dash: o.screen[0] - 0.18,
     shelf: o.rear[1] + 0.16,
@@ -195,7 +195,7 @@ function carBody(k: GeometryBuilder, glass: GeometryBuilder | null, o: CarSpec) 
     const [bx, tx] = [s * (o.W / 2 - 0.09), s * (w / 2)];
     beam(k, paint, [bx, o.belt - 0.03, o.screen[0]], [tx, o.roof - 0.04, o.screen[1]], 0.075);
     beam(k, paint, [bx, o.belt - 0.03, o.rear[1]], [tx, o.roof - 0.04, o.rear[0]], 0.11);
-    const mid = (o.screen[1] + o.rear[0]) / 2 + 0.04;
+    const mid = (o.screen[1] + o.rear[0]) / 2;
     beam(k, TRIM, [bx + s * 0.005, o.belt - 0.03, mid], [tx, o.roof - 0.05, mid], 0.07);
     k.box(TRIM, s * (o.W / 2 + 0.005), low - 0.02, 0, 0.05, 0.1, o.axle[0] - o.axle[1] - r * 2);
     k.box(paint, s * (o.W / 2 + 0.09), o.belt + 0.02, o.screen[0] - 0.12, 0.2, 0.12, 0.1);

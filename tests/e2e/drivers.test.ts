@@ -11,7 +11,7 @@ for (const kind of ['taxi', 'sedan', 'coupe', 'patrol', 'van', 'minibus', 'bus']
     await play.open();
     await play.start();
     await play.skipScenes();
-    const { body, shell } = await play.page.evaluate((k) => {
+    const { body, head, shell } = await play.page.evaluate((k) => {
       const { player, vehicleRegistry } = window.game;
       const car = vehicleRegistry.spawn(k, 60, 12.6, -187, 1.57, true);
       player.board(car);
@@ -29,8 +29,11 @@ for (const kind of ['taxi', 'sedan', 'coupe', 'patrol', 'van', 'minibus', 'bus']
           seated.push(...mesh.getVertexPosition(i, at).applyMatrix4(into).toArray());
       }
       const surfaces = [car.model.geometry, car.model.glass].flatMap((g) => g ?? []);
+      const skull = player.person['bones'].get('head')?.getWorldPosition(at.clone());
+      if (!skull) throw new Error('No head');
       return {
         body: seated,
+        head: car.mesh.worldToLocal(skull).toArray(),
         shell: surfaces.map((g) => ({
           position: Array.from(g.getAttribute('position').array),
           index: Array.from(g.index?.array ?? []),
@@ -57,6 +60,13 @@ for (const kind of ['taxi', 'sedan', 'coupe', 'patrol', 'van', 'minibus', 'bus']
     }
     expect(body.length).toBeGreaterThan(3000);
     expect(out).toEqual([]);
+    // in a car with four doors the driver sits at the front one: nothing but glass beside the head, nor from there on to the wheel
+    if (['taxi', 'sedan', 'patrol'].includes(kind))
+      for (let ahead = -0.1; ahead < 0.4; ahead += 0.05)
+        expect(
+          walls[0].raycastFirst(new Ray(new Vector3(head[0], head[1] + 0.05, head[2] + ahead), AXES[1]), DoubleSide),
+          `${ahead.toFixed(2)} m ahead of the head`,
+        ).toBeNull();
   });
 
 test('cars that drive have a driver, and parked or stolen ones do not', async ({ play }) => {

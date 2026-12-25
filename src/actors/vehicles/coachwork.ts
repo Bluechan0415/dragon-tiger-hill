@@ -19,7 +19,7 @@ export const PLATE_F = body('#f1efe2', 0.4, 0, 0.25);
 export const PLATE_R = body('#f0c419', 0.4, 0, 0.35);
 
 /** Where the hips of whoever drives a saloon go: on the right, as Hong Kong drives on the left. */
-export const DRIVER_SEAT: V3 = [-0.36, 0.41, -0.21];
+export const DRIVER_SEAT: V3 = [-0.36, 0.41, 0.06];
 
 /** Where the bodywork ends at a given distance from the centre line, matching the taper in `hull`. */
 export const sweep = (h: number, width: number, nose: number) => (x: number) =>
