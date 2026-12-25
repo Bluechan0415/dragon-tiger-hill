@@ -6,7 +6,7 @@ import { hex, type GeometryBuilder } from '../../core/geometry/geometry-builder'
 import type { Rng } from '../../core/rng';
 import { rng, clamp } from '../../core/rng';
 import { along, clearOfStory, isLadder } from '../../logic/shops';
-import { solid } from '../colliders';
+import { roundPost, solid } from '../colliders';
 import type { Road } from '../layout';
 import { BOUNDS, KERB, PADS, ROADS, SIZE, groundY, road, roadName, roadsNear, terrainY, verge } from '../layout';
 import { inDepotMouth } from '../streets/beside';
@@ -101,20 +101,17 @@ function rooftop(k: GeometryBuilder, r: Rng, w: number, d: number, y: number) {
   k.box(con, 0, y, -d / 2 + 0.12, w, 1.1, 0.24);
   k.box(con, w / 2 - 0.12, y, 0, 0.24, 1.1, d - 0.4);
   k.box(con, -w / 2 + 0.12, y, 0, 0.24, 1.1, d - 0.4);
-  k.box(
-    { ...con, c: [0.8, 0.78, 0.75] },
-    r.range(-0.2, 0.2) * w,
-    y,
-    r.range(-0.2, 0.1) * d,
-    w * 0.32,
-    r.range(2.6, 4.4),
-    d * 0.34,
-  );
+  const hx = r.range(-0.2, 0.2) * w,
+    hz = r.range(-0.2, 0.1) * d,
+    hh = r.range(2.6, 4.4);
+  k.box({ ...con, c: [0.8, 0.78, 0.75] }, hx, y, hz, w * 0.32, hh, d * 0.34);
+  solid(k, hx, y, hz, w * 0.32, hh, d * 0.34);
   if (r.chance(0.7)) {
     const x = r.range(-0.35, 0.35) * w,
       z = -d * 0.32;
     k.add(metal('#9fb3b5', 0.4, 0.7), cyl(1.1, 1.1, 1.9, 14), T(x, y + 1.9, z));
     for (const a of [-0.7, 0.7]) k.box(metal('#6d7473'), x + a, y, z, 0.12, 1, 1.4);
+    roundPost(k, x, y, z, 1.1, 2.85);
   }
   for (let i = r.int(1, 3); i--;) {
     const x = r.range(-0.42, 0.42) * w,
