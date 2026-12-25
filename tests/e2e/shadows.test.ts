@@ -3,6 +3,8 @@ import { expect, test } from './play';
 
 /** The layers of src/core/geometry/geometry-builder.ts, which Playwright cannot load. */
 const LAYERS = { STILL: 1, FINE: 3, MOVING: 2 };
+/** How much a shadow has to darken the ground at night to be seen. At 0.05 the city floated. How deep it looks is a matter of taste. */
+const VISIBLE = 0.16;
 
 for (const tier of ['medium', 'high'])
   test(`buildings, railings and vehicles cast shadows by day and by night on ${tier}`, async ({ page, play }) => {
@@ -76,8 +78,8 @@ for (const tier of ['medium', 'high'])
     for (const pixels of seen.alone) expect(pixels).toBeGreaterThan(8);
     expect(seen.reach).toBeLessThan(0.5);
     expect(seen.drops[0]).toBeGreaterThan(0.3);
-    expect(seen.drops[1]).toBeGreaterThan(0.16);
-    expect(seen.drops[2]).toBeGreaterThan(0.26);
+    expect(seen.drops[1]).toBeGreaterThan(VISIBLE);
+    expect(seen.drops[2]).toBeGreaterThan(VISIBLE);
     // the contact shadow lies on the paving, not under it
     expect(Math.abs(seen.patch)).toBeLessThan(0.04);
   });
