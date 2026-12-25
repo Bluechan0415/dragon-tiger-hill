@@ -38,7 +38,7 @@ export function landing(
       { x: 0, y: 0, z: 0, w: 1 },
       new Capsule(half, radius),
       undefined,
-      groups(EVERYTHING, SOLID),
+      groups(EVERYTHING, SOLID | GROUP.vehicle),
     );
     if (room && beyond(to.x, to.z) < -0.5) return to;
   }
