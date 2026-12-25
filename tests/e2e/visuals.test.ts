@@ -390,3 +390,27 @@ test('the Main Building plate does not read backwards from inside its arcade', a
   });
   expect(black).toBe(0);
 });
+
+test('a moon shadow on an unlit slope is dark but not black', async ({ page, play }) => {
+  await roam(page, play, 'medium');
+  const seen = await page.evaluate(async () => {
+    const { game } = window;
+    const look = (minutes: number) => {
+      game.player.teleport(80, 4.5, -252, 0);
+      game.rig.snap(game.player.position, 0);
+      for (let i = 0; i < 60; i++) {
+        game.world.sky.minutes = minutes;
+        game.world.sky.storm = 0;
+        game.tick(1 / 30);
+      }
+    };
+    look(12 * 60);
+    const noon = game.world.sky.sun.shadow.intensity;
+    look(22 * 60);
+    const data = await window.snap();
+    // the green of one pixel on the slope, in the shadow of the towers
+    return { noon, green: data[(95 * 480 + 127) * 4 + 1] };
+  });
+  expect(seen.noon).toBe(1);
+  expect(seen.green).toBeGreaterThan(13);
+});

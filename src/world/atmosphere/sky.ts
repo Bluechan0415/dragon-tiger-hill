@@ -200,6 +200,9 @@ export class Sky {
     this.sun.intensity = day.keyIntensity * dip;
     U.sunPower.value = this.sun.intensity;
     U.ambient.value = day.ambient;
+    // thinner at night, or a slope that no lamp reaches goes black. Night by the sun's height, so a storm by day changes nothing
+    const thick = 1 - 0.2 * daylight(alt, 0).night;
+    for (const l of [this.sun, this.lamps.wide, this.lamps.movers]) if (l) l.shadow.intensity = thick;
     this.shadows.update(focus, this.dir);
     if (this.q.lite) return;
     if (

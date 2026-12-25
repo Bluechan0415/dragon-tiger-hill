@@ -5,7 +5,7 @@
  * player or the sun has moved on, so distance costs next to nothing. The third holds people and vehicles and is drawn
  * every frame.
  */
-import { cross, float, Fn, If, mix, positionWorld, renderGroup, shadow, smoothstep, uniform } from 'three/tsl';
+import { cross, float, Fn, If, min, mix, positionWorld, renderGroup, shadow, smoothstep, uniform } from 'three/tsl';
 import { type DirectionalLight, Vector3 } from 'three/webgpu';
 
 import { FINE, MOVING, STILL } from '../../core/geometry/geometry-builder';
@@ -50,7 +50,8 @@ export function castShadows({ sun, wide, movers }: Lamps, soft: boolean) {
     where(off.lessThan(close.mul(0.95)), () => {
       reach.assign(mix(near, reach, smoothstep(close.mul(0.8), close.mul(0.95), off)));
     });
-    if (moving) reach.mulAssign(moving);
+    // the darker of the two: multiplied, a person in the shade of a tower would cast a second shadow there
+    if (moving) reach.assign(min(reach, moving));
     return reach;
   })();
 }
