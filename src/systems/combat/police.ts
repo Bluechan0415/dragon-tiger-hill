@@ -355,7 +355,17 @@ export class Police {
       Math.abs(root.position.y - from.y) < 2.4
         ? Math.hypot(root.position.x - from.x, root.position.z - from.z)
         : Infinity;
-    const near = this.guards.filter((g) => g.down <= 0 && away(g) < KICK.reach).toSorted((a, b) => away(a) - away(b));
+    // and not through a wall or a van
+    const open = ({ person: { root } }: Guard) =>
+      this.ballistics.clear(
+        root.position.clone().setY(root.position.y + 1.6),
+        from.clone().setY(from.y + 1),
+        0.3,
+        null,
+      );
+    const near = this.guards
+      .filter((g) => g.down <= 0 && away(g) < KICK.reach && open(g))
+      .toSorted((a, b) => away(a) - away(b));
     for (const g of near) this.fell(g, KICK.seconds);
     return near.at(0) ?? null;
   }

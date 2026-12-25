@@ -104,3 +104,26 @@ test('an officer knocked down gets up as hurt as before', async ({ page, play })
   });
   expect(got).toEqual({ up: true, health: 32 });
 });
+
+test('a kick does not go through a van', async ({ page, play }) => {
+  await ready(play);
+  const got = await page.evaluate(() => {
+    const { game } = window;
+    const { gunmen, police, player, vehicleRegistry } = game;
+    for (let i = 0; i < 300 && police.guards.length === 0; i++) {
+      game.crime('joyride');
+      game.tick(1 / 30);
+    }
+    const p = player.position;
+    gunmen.post({ x: p.x - 3, y: p.y, z: p.z }, 1, 0.5, ['pistol'], false);
+    const [g] = gunmen.list;
+    const [officer] = police.guards;
+    police.guards.length = 1;
+    for (const o of [g, officer]) o.person.root.position.set(p.x - 2.3, p.y, p.z);
+    const van = vehicleRegistry.spawn('van', p.x - 1.15, p.y, p.z, 0, true);
+    const behind = [police.kick(p) !== null, gunmen.kick(p) !== null];
+    vehicleRegistry.remove(van);
+    return { behind, open: [police.kick(p) !== null, gunmen.kick(p) !== null] };
+  });
+  expect(got).toEqual({ behind: [false, false], open: [true, true] });
+});
