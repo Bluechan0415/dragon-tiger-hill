@@ -423,7 +423,7 @@ export class Police {
       steer: u.reverse > 0 ? -steer : steer,
       handbrake: Math.abs(aim) > 1.1 && car.speed > 9,
     });
-    if (active && player.vehicle && Math.abs(car.position.y - p.y) < 3)
+    if (u.sees && player.vehicle && Math.abs(car.position.y - p.y) < 3)
       this.nearest = Math.min(this.nearest, Math.max(0, d - 2.6));
     return u.sees;
   }
