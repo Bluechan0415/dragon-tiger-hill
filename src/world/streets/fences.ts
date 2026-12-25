@@ -139,11 +139,11 @@ const crashes = new WeakMap<Mover, { speed: number; left: number }>();
 const view = new Vector3();
 /**
  * Call before every physics step, so that a section gives way before it can stop what breaks it. Says whether one has
- * just fallen flat.
+ * just fallen flat or stood up again.
  */
 export function stepFences(dt: number, movers: readonly Mover[], camera: Camera, heard: Heard) {
   const eye = camera.position;
-  let fell = false;
+  let changed = false;
   for (const v of movers) {
     const crash = crashes.get(v);
     if (crash) crash.left -= dt;
@@ -177,13 +177,14 @@ export function stepFences(dt: number, movers: readonly Mover[], camera: Camera,
       one.damage = one.angle = 0;
       one.box.collider?.setEnabled(true);
       lean(one);
+      changed = true;
     } else if (one.damage >= FENCE.health && one.angle < FLAT) {
       one.angle = Math.min(FLAT, one.angle + dt * 4);
       lean(one);
-      fell ||= one.angle === FLAT;
+      changed ||= one.angle === FLAT;
     }
   }
-  return fell;
+  return changed;
 }
 
 /** A bullet's path: every section it passes through takes a little damage, and lets it on. */

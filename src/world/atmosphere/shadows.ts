@@ -113,6 +113,8 @@ function fit(light: DirectionalLight, size: number, half: number, depth: number,
 export class Shadows {
   private readonly sharp: Kept;
   private readonly wide: Kept;
+  /** Frames still to pass before the wide map is redrawn for a change close by. */
+  private later = 0;
 
   constructor(
     private readonly lamps: Lamps,
@@ -133,17 +135,21 @@ export class Shadows {
   }
 
   /**
-   * Something that stands still has come or gone. A change close to the player can leave `far` out: redrawing the wide
-   * map stutters, and it catches up the next time it is drawn anyway.
+   * Something that stands still has come or gone. For a change close to the player, pass `far` as false: redrawing the
+   * wide map stutters, so it waits until such changes have stopped for half a second or so.
    */
   expire(far = true) {
     this.sharp.expire();
     if (far) this.wide.expire();
+    else this.later = 30;
   }
   update(focus: Vector3, dir: Vector3) {
     // one map a frame, so the two never add up to a stutter
     if (this.sharp.refresh(focus, dir)) centre.value.copy(focus);
-    else this.wide.refresh(focus, dir);
+    else {
+      if (this.later > 0 && --this.later === 0) this.wide.expire();
+      this.wide.refresh(focus, dir);
+    }
     if (this.lamps.movers) point(this.lamps.movers, focus, dir);
   }
 }

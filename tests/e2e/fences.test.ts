@@ -114,16 +114,45 @@ test('a roadside railing bends when nudged, breaks one section at speed and is s
       return one.on();
     };
     const seenFromAfar = leave(heading);
-    const back = leave(heading + Math.PI);
+    // the wide shadow map follows the player, who now stays put: only the railings can ask for it
+    const { shadow } = game.world.sky.lamps.wide;
+    const redrawn = () => {
+      const asked = shadow.needsUpdate;
+      shadow.needsUpdate = false;
+      return asked;
+    };
+    run(60);
+    redrawn();
+    game.rig.snap(player.position, heading + Math.PI);
+    run(60);
+    const [back, afterRepair] = [one.on(), redrawn()];
 
     // a grenade dropped beside it
     player.teleport(x - nx * 12, ground + 0.4, z - nz * 12);
+    run(60);
+    redrawn();
     game.combat['fire'].throw(
       player.position.clone().set(x - nx, ground + 1, z - nz),
       player.position.clone().set(0, -1, 0),
     );
     run(300);
-    return { parked, nudged, leant, short, rammed, hurt, stopped, over, gap, seenFromAfar, back, blown: !one.on() };
+    const afterBreak = redrawn();
+    return {
+      afterRepair,
+      afterBreak,
+      parked,
+      nudged,
+      leant,
+      short,
+      rammed,
+      hurt,
+      stopped,
+      over,
+      gap,
+      seenFromAfar,
+      back,
+      blown: !one.on(),
+    };
   });
   expect(seen.parked).toBe(true);
   expect(seen.nudged).toBe(true);
@@ -139,4 +168,6 @@ test('a roadside railing bends when nudged, breaks one section at speed and is s
   expect(seen.seenFromAfar).toBe(false);
   expect(seen.back).toBe(true);
   expect(seen.blown).toBe(true);
+  // the wide shadow map is asked for again
+  expect([seen.afterRepair, seen.afterBreak]).toEqual([true, true]);
 });
