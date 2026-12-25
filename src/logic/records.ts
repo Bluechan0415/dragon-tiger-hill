@@ -4,11 +4,11 @@ import type { Boss, Haul } from './economy';
 import type { Signal } from './heat';
 
 /** What can be driven, in the order in which it is listed. */
-const RIDES = ['scooter', 'taxi', 'sedan', 'coupe', 'patrol', 'van', 'minibus', 'bus', 'tram'] as const;
+export const RIDES = ['scooter', 'taxi', 'sedan', 'coupe', 'patrol', 'van', 'minibus', 'bus', 'tram'] as const;
 type Ride = (typeof RIDES)[number];
 export type Travel = 'foot' | 'umbrella' | Ride;
 /** Whoever can be killed. `crew` is anybody who works for one of the bosses. */
-const VICTIMS = ['officer', 'wat', 'sung', 'crew', 'bystander'] as const satisfies (
+export const VICTIMS = ['officer', 'wat', 'sung', 'crew', 'bystander'] as const satisfies (
   | 'officer'
   | 'crew'
   | 'bystander'
@@ -17,9 +17,9 @@ const VICTIMS = ['officer', 'wat', 'sung', 'crew', 'bystander'] as const satisfi
 type Victim = (typeof VICTIMS)[number];
 export type Blow = 'kick' | 'umbrella';
 type Weapon = Gun | Blow | 'vehicle';
-const SOURCES = ['mission', 'job', 'robbery', 'loot', 'tiger', 'photo'] as const;
+export const SOURCES = ['mission', 'job', 'robbery', 'loot', 'tiger', 'photo'] as const;
 export type Source = (typeof SOURCES)[number];
-const EXPENSES = ['arms', 'doctor', 'bribe', 'fine'] as const;
+export const EXPENSES = ['arms', 'doctor', 'bribe', 'fine'] as const;
 export type Expense = (typeof EXPENSES)[number];
 type Errand = 'food' | 'race' | 'fare';
 

@@ -29,7 +29,7 @@ const WHEEL_DETAIL = 22;
 export class VehicleRegistry {
   readonly group = new Group();
   readonly all: Vehicle[] = [];
-  private readonly models: ReturnType<typeof createVehicleModels>;
+  readonly models: ReturnType<typeof createVehicleModels>;
   private readonly wheelPool: WheelInstancePool;
   private readonly lettering = typeof document === 'undefined' ? null : new VehicleLettering(this.group);
   private serial = 0;

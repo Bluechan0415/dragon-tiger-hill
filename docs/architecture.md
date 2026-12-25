@@ -51,6 +51,12 @@ A wall or a van shelters everyone, because `src/systems/combat/ballistics.ts` wo
 
 The skeleton has no finger bones, so the fingers are closed once in the geometry (`src/actors/people/hand.ts`).
 
+## What the player has done
+
+`src/logic/records.ts` lists the game events, in the past tense and as plain data. The game announces each one with `announce` in `src/state/events.ts`, at the place where it happens, and does not know who listens. One listener, `src/state/ledger.ts`, counts them with the pure function `tally` and keeps the counts in the save, so starting over clears them too. It writes every few seconds and whenever play stops, not at every shot. All money goes through `src/state/purse.ts`.
+
+An achievement is a pure function of the records, or one more `listen`. Sending play to others is one more `listen` as well.
+
 ## Text
 
 Paraglide compiles each message to a function. Text that is stored, such as an objective, is stored as the function and called when shown, so changing language mid-mission works. To add a language, add its tag to `project.inlang/settings.json`, copy a file in `messages/`, and add its own name to `LANGUAGES` in `src/i18n.ts`.

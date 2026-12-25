@@ -32,7 +32,7 @@ test('title, dialogue and pause menu are accessible, in Cantonese', async ({ pag
   await play.skipScenes();
   await press(page, play, 'Escape');
   await expect(page.getByRole('dialog', { name: '暫停' })).toBeVisible();
-  await inOrder(['地圖', '日誌', '設定', '操作', '鳴謝'], async (tab) => {
+  await inOrder(['地圖', '日誌', '紀錄', '設定', '操作', '鳴謝'], async (tab) => {
     await page.getByRole('tab', { name: tab }).click();
     await play.draw(tab);
     expect(await audit(page)).toEqual([]);

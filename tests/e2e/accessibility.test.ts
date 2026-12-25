@@ -59,8 +59,8 @@ for (const locale of ['yue-HK', 'en-HK'] as const) {
       window.flow.send({ type: 'PAUSE' });
     });
     const tabs = page.getByRole('tab');
-    await expect(tabs).toHaveCount(5);
-    await inOrder([0, 1, 2, 3, 4], async (i) => {
+    await expect(tabs).toHaveCount(6);
+    await inOrder([0, 1, 2, 3, 4, 5], async (i) => {
       await tabs.nth(i).click();
       await look(page, play, `menu ${i + 1}`);
     });

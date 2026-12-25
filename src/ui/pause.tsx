@@ -16,6 +16,7 @@ import { useGame } from './context';
 import { canFill, fill, isTouch, unfill, useFullscreen } from './fullscreen';
 import { MapSheet } from './minimap';
 import { ProblemReport } from './problem';
+import { RecordsPage } from './records';
 import { Rich } from './rich';
 
 function Dial({
@@ -493,6 +494,7 @@ function MapPage() {
 const PAGES = [
   { id: 'map', label: m.tab_map, Page: MapPage },
   { id: 'journal', label: m.tab_journal, Page: Journal },
+  { id: 'records', label: m.tab_records, Page: RecordsPage },
   { id: 'options', label: m.tab_options, Page: Options },
   { id: 'controls', label: m.tab_controls, Page: Controls },
   { id: 'credits', label: m.tab_credits, Page: Credits },

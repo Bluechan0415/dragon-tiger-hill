@@ -33,13 +33,24 @@ export const gunName = (gun: Gun) =>
     sniper: m.gun_sniper,
     grenade: m.gun_grenade,
   })[gun]();
+const format = (n: number, options: Intl.NumberFormatOptions) =>
+  new Intl.NumberFormat(getLocale() === 'yue-HK' ? 'zh-HK' : 'en-HK', options).format(n);
 export const money = (n: number) =>
-  new Intl.NumberFormat(getLocale() === 'yue-HK' ? 'zh-HK' : 'en-HK', {
+  format(n, {
     style: 'currency',
     currency: 'HKD',
     currencyDisplay: 'narrowSymbol',
     maximumFractionDigits: 0,
-  }).format(n);
+  });
+export const amount = (n: number) => format(n, { maximumFractionDigits: 0 });
+export const distance = (metres: number) =>
+  m.rec_km({ n: format(metres / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) });
+export const duration = (seconds: number) => {
+  const minutes = Math.floor(seconds / 60);
+  return minutes < 60
+    ? m.rec_minutes({ minutes })
+    : m.rec_hours({ hours: amount(Math.floor(minutes / 60)), minutes: minutes % 60 });
+};
 export const percent = (n: number) => new Intl.NumberFormat('en-HK', { style: 'percent' }).format(n);
 /** The title is a name, so it reads the same in every language. */
 export const TITLE = { name: 'Dragon Tiger Hill', zh: '龍虎山' } as const;

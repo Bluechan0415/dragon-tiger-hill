@@ -311,6 +311,7 @@ export async function menus(page: Page, play: Play, locale: Locale, sizes: reado
     [
       say('地圖', 'Map'),
       say('日誌', 'Journal'),
+      say('紀錄', 'Records'),
       say('設定', 'Options'),
       say('操作', 'Controls'),
       say('鳴謝', 'Credits'),
