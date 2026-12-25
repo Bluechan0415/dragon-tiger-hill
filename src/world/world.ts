@@ -30,6 +30,7 @@ import { buildTerrain } from './landscape/terrain';
 import { createContactShadowMaterial, createLiteMaterials } from './material-factory/lite-material-factory';
 import { createStandardMaterials } from './material-factory/standard-material-factory';
 import { buildBins } from './streets/bins';
+import { buildClosures } from './streets/closures';
 import { buildFences } from './streets/fences';
 import { buildLamps } from './streets/lamps';
 import { pressTerrain } from './streets/press';
@@ -100,6 +101,7 @@ export async function buildWorld(
   await breathe();
   buildVerges(builder);
   buildEdge(builder);
+  buildClosures(builder);
   progress(m.load_main, 0.4);
   await breathe();
   buildCampus(builder);

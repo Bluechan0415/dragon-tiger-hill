@@ -14,7 +14,7 @@ import { heard } from '../../logic/horn';
 import { damp, wrapPi } from '../../logic/math';
 import { BEAT, type Oddity, oddity, ROUTINES } from '../../logic/oddity';
 import { stroll, type Way, ways } from '../../logic/stroll';
-import { beyond, KERB, ROADS, roadsNear } from '../../world/layout';
+import { closed, KERB, ROADS, roadsNear } from '../../world/layout';
 import { JUNCTIONS } from '../../world/streets/junctions';
 import { ANYWHERE, type NavigationFacade, ON_FOOT, type Spot } from './navigation-facade';
 
@@ -74,7 +74,7 @@ const pavements = (): Spot[][] =>
       }).filter(
         (p) =>
           // nobody walks behind the barriers that close the roads at the edge of the map
-          beyond(p.x, p.z) < -3 && roadsNear(p.x, p.z, 12).every((n) => n.road.id === r.id || n.d > n.road.hw + 0.6),
+          closed(p.x, p.z) < -3 && roadsNear(p.x, p.z, 12).every((n) => n.road.id === r.id || n.d > n.road.hw + 0.6),
       ),
     ),
   );

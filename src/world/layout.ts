@@ -380,13 +380,48 @@ export function road(id: string): Road {
   return r;
 }
 
-/** The first sample from `i`, stepping by `way`, that is not outside the map: where a street that leaves it is barred. */
-export const atEdge = (r: Road, i: number, way: 1 | -1): number =>
-  beyond(r.x[i], r.z[i]) > 0.1 ? atEdge(r, i + way, way) : i;
+/** How far inside the edge of the map the barriers of a closure stand. */
+const CLEAR = 0.3;
+/**
+ * The barriers of every street that leads off the map. They stand square across the street and its pavements, at the
+ * last place where the whole row fits inside the edge. `x`, `z` is the middle of the row, `tx`, `tz` the way out past
+ * it, `half` the length of the row either side of the middle, and `i` the last sample before it.
+ */
+export const CLOSURES = ROADS.flatMap((r) =>
+  (
+    [
+      [0, 1],
+      [r.n - 1, -1],
+    ] as const
+  ).flatMap(([end, way]) => {
+    if (beyond(r.x[end], r.z[end]) <= 0) return [];
+    const half = r.hw + r.walk;
+    let i: number = end;
+    // the middle and both ends of the row, moved back along the street until all are inside
+    const out = (x: number, z: number) =>
+      [-half, 0, half].some((o) => beyond(x - r.tz[i] * o, z + r.tx[i] * o) > -CLEAR);
+    while (out(r.x[i], r.z[i])) i += way;
+    const [tx, tz] = [-way * r.tx[i], -way * r.tz[i]];
+    let [x, z] = [r.x[i], r.z[i]];
+    while (!out(x + tx * 0.25, z + tz * 0.25)) [x, z] = [x + tx * 0.25, z + tz * 0.25];
+    return [{ road: r, way, i, half, x, z, tx, tz }];
+  }),
+);
+/** Metres into what is shut off, by the edge of the map or by the barriers of a closure; negative where you can be. */
+export const closed = (x: number, z: number) =>
+  Math.max(
+    beyond(x, z),
+    ...CLOSURES.map((c) => {
+      const along = (x - c.x) * c.tx + (z - c.z) * c.tz;
+      const across = Math.abs((z - c.z) * c.tx - (x - c.x) * c.tz);
+      return across < c.half && along < 40 ? along : -Infinity;
+    }),
+  );
 /** The first and last sample open to traffic. A street that leads off the map stops ten metres short of its barrier. */
 export const openEnds = (r: Road): readonly [number, number] => {
-  const [a, b] = [atEdge(r, 0, 1), atEdge(r, r.n - 1, -1)];
-  return [a ? a + 5 : 0, b < r.n - 1 ? b - 5 : b];
+  const at = (way: 1 | -1) => CLOSURES.find((c) => c.road === r && c.way === way);
+  const [a, b] = [at(1), at(-1)];
+  return [a ? a.i + 5 : 0, b ? b.i - 5 : r.n - 1];
 };
 
 // Spatial index over road samples

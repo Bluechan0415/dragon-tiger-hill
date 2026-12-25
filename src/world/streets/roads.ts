@@ -18,7 +18,7 @@ import {
   ROADS,
   STEP,
   naturalHeight,
-  atEdge,
+  CLOSURES,
   outranks,
   road,
   roadsNear,
@@ -563,15 +563,19 @@ export function buildRoads(k: GeometryBuilder) {
   }
 }
 
-/**
- * Everything that stands on the edge of the map, where the world stops: a fence, and a typhoon road closure wherever a
- * street crosses it. Runs after the city, so it can stop at walls.
- */
+const EDGE_STEEL: Style = { mat: 'prop', c: hex('#55695c'), a: [0.5, 0.6, 0, 0] };
+/** One bay of the fence at the edge of the map, from a post at `a` to where the next one stands at `b`. */
+export function fence(k: GeometryBuilder, a: V3, b: V3) {
+  const TALL = 2.4;
+  k.box(EDGE_STEEL, a[0], a[1] - 0.6, a[2], 0.09, TALL + 0.65, 0.09);
+  for (const y of [0.25, 0.95, 1.65, TALL])
+    k.sheet(EDGE_STEEL, lift(a, y - 0.05), lift(b, y - 0.05), lift(b, y), lift(a, y));
+  triQuad(lift(a, -0.6), lift(b, -0.6), lift(b, TALL), lift(a, TALL));
+}
+/** The fence along the edge of the map, from one road closure to the next. Runs after the city, so it can stop at walls. */
 export function buildEdge(k: GeometryBuilder) {
-  const steel: Style = { mat: 'prop', c: hex('#55695c'), a: [0.5, 0.6, 0, 0] };
-  const [TALL, GAP] = [2.4, 3];
+  const GAP = 3;
   const { minX, maxX, maxZ } = EDGE;
-  let q = 0;
   for (const [x0, z0, x1, z1] of [
     [minX, -342, minX, maxZ],
     [minX, maxZ, maxX, maxZ],
@@ -587,37 +591,11 @@ export function buildEdge(k: GeometryBuilder) {
       const [x, z] = [(a[0] + b[0]) / 2, (a[2] + b[2]) / 2];
       // left out only where a building stands across all of it, or a slot beside its wall would show nothing
       if (FOOTPRINTS.some((f) => clearance(f, a[0], a[2]) < 0 && clearance(f, b[0], b[2]) < 0)) continue;
-      if (roadsNear(x, z, 14).some((near) => near.d < near.road.hw)) {
-        const long = Math.hypot(b[0] - a[0], b[2] - a[2]);
-        const paint: Style = { mat: 'prop', c: q++ % 2 ? hex('#d8452a') : hex('#f1efe8'), a: [0.6, 0, 0, 0] };
-        // just inside the line, so that what stops you is its face
-        k.at(x, groundY(x, z), z, Math.atan2(a[2] - b[2], b[0] - a[0]), () => {
-          k.box(paint, 0, 0, -0.35, long - 0.15, 1, 0.7);
-          solid(k, 0, 0, -0.35, long, 6, 0.7);
-        });
-        continue;
-      }
-      k.box(steel, a[0], a[1] - 0.6, a[2], 0.09, TALL + 0.65, 0.09);
-      for (const y of [0.25, 0.95, 1.65, TALL])
-        k.sheet(steel, lift(a, y - 0.05), lift(b, y - 0.05), lift(b, y), lift(a, y));
-      triQuad(lift(a, -0.6), lift(b, -0.6), lift(b, TALL), lift(a, TALL));
+      // the barriers of a closure stand in front of the streets
+      if (roadsNear(x, z, 14).some((q) => q.d < q.road.hw)) continue;
+      fence(k, a, b);
     }
   }
-  // and over each closed street, a sign that says why
-  for (const r of ROADS)
-    for (const [end, i] of [
-      [0, atEdge(r, 0, 1)],
-      [r.n - 1, atEdge(r, r.n - 1, -1)],
-    ]) {
-      if (i === end) continue;
-      const x = r.x[i] < minX + STEP ? minX : r.x[i] > maxX - STEP ? maxX : r.x[i];
-      const z = r.z[i] > maxZ - STEP ? maxZ : r.z[i];
-      k.at(x, groundY(x, z), z, x === minX ? Math.PI / 2 : x === maxX ? -Math.PI / 2 : Math.PI, () => {
-        const u = signUV('p', 3);
-        k.quad({ mat: 'sign', a: [0, 0, 1.6, 0] }, [-3, 1.5, 0.4], [3, 1.5, 0.4], [3, 3, 0.4], [-3, 3, 0.4], u);
-        for (const s of [-2.8, 2.8]) k.box(steel, s, 0, 0.35, 0.1, 3, 0.1);
-      });
-    }
 }
 
 /** Paths that must stay clear: both traffic lanes of every street, at bumper and roof height. */
@@ -626,7 +604,10 @@ export function lanes(): { name: string; heights: number[]; points: V3[] }[] {
     [-0.5, 0.5].map((side) => ({
       name: `${r.id} lane`,
       heights: [0.6, 1.5],
-      points: Array.from({ length: Math.floor((r.n - 4) / 2) }, (_, q): V3 => at(r, 2 + q * 2, side * r.hw)),
+      points: Array.from({ length: Math.floor((r.n - 4) / 2) }, (_, q) => 2 + q * 2)
+        // no lane goes through a barrier, or the sign a couple of metres before it
+        .filter((i) => CLOSURES.every((c) => c.road !== r || (i - c.i) * c.way > 1))
+        .map((i): V3 => at(r, i, side * r.hw)),
     })),
   );
 }

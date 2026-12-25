@@ -4,7 +4,7 @@ import type { Vector3 } from 'three/webgpu';
 
 import { attachment } from '../../core/attachment';
 import { castWorld, type PhysicsWorld } from '../../core/physics';
-import { beyond } from '../../world/layout';
+import { closed } from '../../world/layout';
 
 export interface Spot {
   x: number;
@@ -100,10 +100,10 @@ export class NavigationFacade {
         halfExtents: REACH,
         ...(filter && { filter }),
       });
-      if (success && Math.hypot(q.x - p.x, q.z - p.z) <= radius && beyond(q.x, q.z) < -1) return q;
+      if (success && Math.hypot(q.x - p.x, q.z - p.z) <= radius && closed(q.x, q.z) < -1) return q;
     }
     const near = this.stand(p);
-    return near && beyond(near.x, near.z) < -1 ? near : null;
+    return near && closed(near.x, near.z) < -1 ? near : null;
   }
   /** The corners to turn on the way from one place to another, or an empty list. */
   path(from: Spot, to: Spot): Spot[] {

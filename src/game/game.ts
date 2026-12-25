@@ -82,7 +82,7 @@ import { Gore } from '../systems/presentation/gore';
 import { ROOFS } from '../world/atmosphere/lightmap';
 import { SPOTS } from '../world/buildings/campus';
 import { FOOTPRINTS } from '../world/buildings/city';
-import { beyond, groundY, placeAt, roadName, roadsNear, safeStreet, terrainY } from '../world/layout';
+import { beyond, closed, groundY, placeAt, roadName, roadsNear, safeStreet, terrainY } from '../world/layout';
 import { blastBins, kickBin, shootBins, stepBins } from '../world/streets/bins';
 import { blastFences, shootFences, stepFences } from '../world/streets/fences';
 import { JUNCTIONS } from '../world/streets/junctions';
@@ -1287,7 +1287,7 @@ export class Game {
       if (intent.pressed.enter && Math.abs(v.speed) < 9) {
         player.leave(
           (x, z) =>
-            beyond(x, z) > -0.5 ||
+            closed(x, z) > -0.5 ||
             FOOTPRINTS.some((f) => clearance(f, x, z) < 0) ||
             this.fenced(v.position, x, z) ||
             this.vehicleRegistry.all.some(

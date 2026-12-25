@@ -120,7 +120,7 @@ test('the world stops only where something can be seen to stop it', async ({ pag
   await begin(play);
   const found = await page.evaluate(() => {
     const { game, streets } = window;
-    const { ROADS, atEdge, EDGE } = streets;
+    const { CLOSURES, closed, EDGE } = streets;
     const { player, traffic, input } = game;
     // the sides on land, each with the way out of it
     const sides = [
@@ -132,24 +132,32 @@ test('the world stops only where something can be seen to stop it', async ({ pag
     for (const { position, index } of game.survey())
       for (let t = 0; t < index.length; t += 3) {
         const tri = [0, 1, 2].map((c) => [0, 1, 2].map((a) => position[index[t + c] * 3 + a]));
-        if (sides.some((s) => tri.some((p) => Math.abs(p[s.axis] - s.at) < 4))) near.push(tri);
+        const at = (p: number[]) =>
+          sides.some((s) => Math.abs(p[s.axis] - s.at) < 4) ||
+          CLOSURES.some((c) => Math.hypot(p[0] - c.x, p[2] - c.z) < c.half + 8);
+        if (tri.some(at)) near.push(tri);
       }
     /**
-     * Metres from a point on the ground to the first thing drawn, going straight out of one side, at any height a body
-     * has. Each triangle is cut by the upright plane through the point, so a rail of any thinness counts.
+     * Metres from a point on the ground to the first thing drawn, going level one way, at any height a body has. Each
+     * triangle is cut by the upright plane through that line, so a rail of any thinness counts.
      */
-    const gap = (side: (typeof sides)[number], p: number[]) => {
-      const u = side.axis,
-        v = 2 - u;
+    const gap = ([dx, dz]: number[], p: number[]) => {
       const [low, high] = [p[1] + 0.2, p[1] + 1.6];
+      /** How far along the line, how far up, and how far to the side of it. */
+      const flat = (q: number[]) => [
+        (q[0] - p[0]) * dx + (q[2] - p[2]) * dz,
+        q[1],
+        (q[2] - p[2]) * dx - (q[0] - p[0]) * dz,
+      ];
       let best = Infinity;
       for (const tri of near) {
+        const points = tri.map(flat);
         const cut: number[][] = [];
         for (let e = 0; e < 3; e++) {
-          const [a, b] = [tri[e], tri[(e + 1) % 3]];
-          if (a[v] > p[v] === b[v] > p[v]) continue;
-          const t = (p[v] - a[v]) / (b[v] - a[v]);
-          cut.push([(a[u] + t * (b[u] - a[u]) - p[u]) * side.out, a[1] + t * (b[1] - a[1])]);
+          const [a, b] = [points[e], points[(e + 1) % 3]];
+          if (a[2] > 0 === b[2] > 0) continue;
+          const t = a[2] / (a[2] - b[2]);
+          cut.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]);
         }
         if (cut.length < 2) continue;
         const [[f0, y0], [f1, y1]] = cut[0][1] < cut[1][1] ? cut : [cut[1], cut[0]];
@@ -173,10 +181,12 @@ test('the world stops only where something can be seen to stop it', async ({ pag
         const [x, , z] = inside(8);
         const way = { x: side.axis ? 0 : side.out, y: 0, z: side.axis ? side.out : 0 };
         // where a body coming from inside is stopped, by the same solids that stop it
+        // behind the barriers of a closure there is nowhere to come from
+        if (closed(x, z) > 0) continue;
         const solid = streets.castWorld(game.physics, { x, y: y + 0.6, z }, way, 9, 0xffff);
         if (solid === null) bare.push(`nothing solid at ${x}, ${z}`);
         // stopped well short, it is by something in the city; at the edge itself, something there has to show it
-        else if (8 - solid < 1 && gap(side, inside(1.5)) > 2.5) bare.push(`${x}, ${z}`);
+        else if (8 - solid < 1 && gap([way.x, way.z], inside(1.5)) > 2.5) bare.push(`${x}, ${z}`);
       }
     traffic.update = () => undefined;
     const read = input.read.bind(input);
@@ -186,30 +196,25 @@ test('the world stops only where something can be seen to stop it', async ({ pag
       intent.held.sprint = true;
       return intent;
     };
-    const stops: { where: string; short: number; gap: number }[] = [];
-    for (const r of ROADS)
-      for (const way of [1, -1] as const) {
-        const end = way > 0 ? 0 : r.n - 1;
-        const i = atEdge(r, end, way);
-        if (i === end) continue;
-        for (const off of [-r.hw - r.walk / 2, -r.hw / 2, 0, r.hw / 2, r.hw + r.walk / 2]) {
-          const k = i + way * 7;
-          const [x, z] = [r.x[k] - r.tz[k] * off, r.z[k] + r.tx[k] * off];
-          const heading = Math.atan2(-way * r.tx[k], -way * r.tz[k]);
-          player.teleport(x, streets.groundY(x, z) + 0.4, z, heading);
-          game.rig.snap(player.position, heading);
-          for (let t = 0; t < 150; t++) game.tick(1 / 30);
-          const p = player.position;
-          const short = (s: (typeof sides)[number]) => (s.at - (s.axis ? p.z : p.x)) * s.out;
-          const side = sides.toSorted((a, b) => short(a) - short(b))[0];
-          stops.push({ where: `${r.id} ${end} at ${off}`, short: short(side), gap: gap(side, [p.x, p.y, p.z]) });
-        }
+    const stops: { where: string; along: number; gap: number }[] = [];
+    for (const c of CLOSURES) {
+      const { road, half, tx, tz } = c;
+      for (const off of [1 - half, -road.hw / 2, 0, road.hw / 2, half - 1]) {
+        const [x, z] = [c.x - tx * 12 - tz * off, c.z - tz * 12 + tx * off];
+        const heading = Math.atan2(tx, tz);
+        player.teleport(x, streets.groundY(x, z) + 0.4, z, heading);
+        game.rig.snap(player.position, heading);
+        for (let t = 0; t < 150; t++) game.tick(1 / 30);
+        const p = player.position;
+        const along = (p.x - c.x) * tx + (p.z - c.z) * tz;
+        stops.push({ where: `${road.id} ${c.way} at ${off}`, along, gap: gap([tx, tz], [p.x, p.y, p.z]) });
       }
+    }
     return { bare, stops };
   });
   expect(found.bare).toEqual([]);
   expect(found.stops.length).toBeGreaterThan(30);
-  expect(found.stops.filter((s) => s.short > 2 || s.gap > 1)).toEqual([]);
+  expect(found.stops.filter((s) => s.along < -3.5 || s.along > 0 || s.gap > 1)).toEqual([]);
 });
 
 /**
