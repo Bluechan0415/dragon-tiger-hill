@@ -160,3 +160,25 @@ test.describe('on a phone', () => {
     expect((await riding(page)).in).toBe('foot');
   });
 });
+
+test('a tram glides, however fast or unevenly the screen draws', async ({ page, play }) => {
+  await stop(page, play);
+  await away(page, play);
+  const leaps = await page.evaluate(() =>
+    [1 / 75, 1 / 50, 1 / 30].map((frame) => {
+      const { game } = window;
+      const tram = game.player.vehicle;
+      if (!tram) throw new Error('Not aboard');
+      const speeds: number[] = [];
+      for (let i = 0; i < 60; i++) {
+        const dt = frame * (i % 3 ? 1.1 : 0.8);
+        const from = tram.mesh.position.x;
+        game.tick(dt);
+        speeds.push((tram.mesh.position.x - from) / dt);
+      }
+      return Math.max(...speeds.slice(1).map((v, i) => Math.abs(v - speeds[i])));
+    }),
+  );
+  // metres a second gained or lost from one picture to the next; braking for a stop takes 0.1
+  for (const leap of leaps) expect(leap).toBeLessThan(0.5);
+});

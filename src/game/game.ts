@@ -784,6 +784,8 @@ export class Game {
     const lift = this.updraft();
     this.leap ||= intent.pressed.jump;
     this.simulate(dt, (h) => {
+      // with the physics and not with the frames, or whatever is on rails stops and leaps when the two do not match
+      this.traffic.update(h, player.position, v, U.storm.value);
       const once: Intent = { ...intent, pressed: { ...intent.pressed, jump: this.leap } };
       hurt += player.step(h, once, rig.yaw, {
         windX: U.wind.value.x * U.gust.value,
@@ -806,7 +808,6 @@ export class Game {
     this.loot(intent.pressed.fire);
     this.unpack(dt);
     this.score();
-    this.traffic.update(dt, player.position, v, U.storm.value);
     this.crowd.update(dt, player.position, this.vehicleRegistry.all, driving, U.storm.value);
     this.ram(driving);
     this.justice(dt, hurt);
