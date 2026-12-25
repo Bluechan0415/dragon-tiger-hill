@@ -84,6 +84,28 @@ test('where somebody stands is read once, however many vehicles are about', asyn
   expect(reads).toBe(1);
 });
 
+test('through a scope nobody far down the street disappears', async ({ page, play }) => {
+  await bystander(page, play);
+  const seen = await page.evaluate(() => {
+    const { game } = window;
+    const { camera, crowd, player } = game;
+    const walk = crowd.walks[0];
+    crowd.wound(walk, Infinity);
+    walk.dead = 31;
+    camera.position.copy(player.position);
+    camera.lookAt(player.position.x + 1, player.position.y, player.position.z);
+    camera.updateMatrixWorld();
+    const kept = (away: number, scoped: boolean) => {
+      walk.person.root.position.set(player.position.x + away, player.position.y, player.position.z);
+      crowd.scoped = scoped;
+      crowd.update(1 / 60, player.position, [], null, 0);
+      return crowd.walks.includes(walk);
+    };
+    return { far: kept(140, true), farther: kept(210, true), lowered: kept(140, false) };
+  });
+  expect(seen).toEqual({ far: true, farther: true, lowered: false });
+});
+
 test('being put somewhere else folds the umbrella', async ({ page, play }) => {
   await bystander(page, play);
   const open = await page.evaluate(() => {

@@ -147,7 +147,8 @@ export class Crowd {
 
   /** Whether a place is on screen and close enough for someone popping up there to be noticed. */
   private noticed(x: number, y: number, z: number) {
-    return noticed(this.camera, x, y, z, NEAR * 0.6, PERSON_REACH - 5);
+    // a scope shows people as far off as they ever are
+    return noticed(this.camera, x, y, z, NEAR * 0.6, this.scoped ? Infinity : PERSON_REACH - 5);
   }
   /** Where the next person should come from. Mostly the street you are on and looking along, and not where others are. */
   private somewhere(focus: Vector3) {
@@ -314,7 +315,7 @@ export class Crowd {
       const p = w.agent.position();
       const d = Math.hypot(p.x - player.x, p.z - player.z);
       if (
-        d > FAR + 25 ||
+        (d > FAR + 25 && !(this.scoped && this.noticed(p.x, p.y, p.z))) ||
         // Let someone knocked over finish getting up and running away, even out of shot.
         (w.down <= 0 &&
           w.scared <= 0 &&
@@ -354,7 +355,8 @@ export class Crowd {
     w.dead += dt;
     const { x, y, z } = w.person.root.position;
     const d = Math.hypot(x - player.x, z - player.z);
-    if (d > FAR + 25 || (w.dead > 30 && d > 25 && !this.noticed(x, y, z))) this.remove(i);
+    const lost = d > FAR + 25 && !(this.scoped && this.noticed(x, y, z));
+    if (lost || (w.dead > 30 && d > 25 && !this.noticed(x, y, z))) this.remove(i);
     else if (this.scoped || d < PERSON_REACH + 5) w.person.update(dt);
   }
 
