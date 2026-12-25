@@ -8,33 +8,6 @@ const ready = async (play: Play) => {
   await play.run(0.3);
   await play.skipScenes();
 };
-/** Puts the player at a job's start and presses a key there. */
-const start = (play: Play, job: 'delivery' | 'race' | 'taxi') =>
-  play.page.evaluate((which) => {
-    const { game } = window;
-    const press = (button: 'enter' | 'horn') => {
-      const read = game.input.read.bind(game.input);
-      game.input.read = (riding) => {
-        const i = read(riding);
-        i.pressed[button] = true;
-        return i;
-      };
-      game.tick(1 / 30);
-      game.input.read = read;
-    };
-    const at = game.jobs.starts[which];
-    if (which === 'taxi') {
-      const cab = game.vehicleRegistry.spawn('taxi', at.x + 4, at.y + 0.2, at.z, 0, true);
-      game.board(cab);
-      game.tick(1 / 30);
-      press('horn');
-    } else {
-      game.player.teleport(at.x, at.y + 0.2, at.z);
-      for (let i = 0; i < 20; i++) game.tick(1 / 30);
-      press('enter');
-    }
-    return game.jobs.running?.kind ?? null;
-  }, job);
 /** Carries the player, on whatever they ride, to one stop after another until the job is over. */
 const finish = (play: Play) =>
   play.page.evaluate(() => {
@@ -61,7 +34,7 @@ for (const [job, kind, least, most] of [
   test(`the ${job} job is played to its end and pays`, async ({ play }) => {
     await ready(play);
     const story = await objective(play).locator('p').first().textContent();
-    expect(await start(play, job)).toBe(kind);
+    expect(await play.startJob(job)).toBe(kind);
     await expect(objective(play).locator('p').first()).not.toHaveText(story ?? '');
     await play.draw(`${job} running`);
     const end = await finish(play);
@@ -75,7 +48,7 @@ for (const [job, kind, least, most] of [
 test('dropping a job brings the story objective back and pays nothing', async ({ play }) => {
   await ready(play);
   const story = await objective(play).locator('p').first().textContent();
-  await start(play, 'race');
+  await play.startJob('race');
   await play.page.evaluate(() => {
     window.game.player.leave(() => false);
   });
@@ -90,12 +63,12 @@ test('no job starts while the police hunt you', async ({ play }) => {
   await play.page.evaluate(() => {
     window.game.crime('murder');
   });
-  expect(await start(play, 'delivery')).toBeNull();
+  expect(await play.startJob('delivery')).toBeNull();
 });
 
 test('the key that took a delivery does not call it off, and getting on a vehicle wins', async ({ play }) => {
   await ready(play);
-  await start(play, 'delivery');
+  await play.startJob('delivery');
   const after = await play.page.evaluate(() => {
     const { game } = window;
     const at = game.jobs.starts.delivery;

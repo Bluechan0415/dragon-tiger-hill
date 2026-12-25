@@ -61,6 +61,56 @@ export class Play {
       [locale, cash, chapter] as const,
     );
   }
+  /** Stands the player in front of a counter, looking at it. @returns whether the pavement there leads anywhere */
+  visit(id: string) {
+    return this.page.evaluate((who) => {
+      const { game } = window;
+      const stall = game.businesses.places.find((b) => b.id === who);
+      if (!stall) throw new Error(who);
+      const at = game.navigation.stand({
+        x: stall.x + Math.sin(stall.ry),
+        y: stall.y,
+        z: stall.z + Math.cos(stall.ry),
+      });
+      if (!at) throw new Error(`${who} is off the pavement`);
+      game.player.teleport(at.x, at.y + 0.2, at.z, stall.ry + Math.PI);
+      game.rig.snap(game.player.position, stall.ry + Math.PI);
+      for (let i = 0; i < 30; i++) game.tick(1 / 30);
+      return game.navigation.reaches(at, { x: 60, y: 12.2, z: -199 });
+    }, id);
+  }
+  /** One press of a button, as the game would hear it. */
+  press(button: 'enter' | 'horn' | 'kick' | 'bribe' | 'photo') {
+    return this.page.evaluate((name) => {
+      const { game } = window;
+      const read = game.input.read.bind(game.input);
+      game.input.read = (riding) => {
+        const i = read(riding);
+        i.pressed[name] = true;
+        return i;
+      };
+      game.tick(1 / 30);
+      game.input.read = read;
+      game.tick(1 / 30);
+    }, button);
+  }
+  /** Puts the player at a job's start and takes it on. @returns the kind of job now running */
+  async startJob(job: 'delivery' | 'race' | 'taxi') {
+    await this.page.evaluate((which) => {
+      const { game } = window;
+      const at = game.jobs.starts[which];
+      if (which === 'taxi') {
+        const cab = game.vehicleRegistry.spawn('taxi', at.x + 4, at.y + 0.2, at.z, 0, true);
+        game.board(cab);
+        game.tick(1 / 30);
+      } else {
+        game.player.teleport(at.x, at.y + 0.2, at.z);
+        for (let i = 0; i < 20; i++) game.tick(1 / 30);
+      }
+    }, job);
+    await this.press(job === 'taxi' ? 'horn' : 'enter');
+    return this.page.evaluate(() => window.game.jobs.running?.kind ?? null);
+  }
   async chapter(index: number) {
     await this.page.evaluate((i) => {
       window.game.director.start(i);

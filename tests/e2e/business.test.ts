@@ -8,39 +8,13 @@ const ready = async (play: Play) => {
   await play.run(0.3);
   await play.skipScenes();
 };
-/** Stands the player in front of a counter, looking at it. */
-const visit = (play: Play, id: string) =>
-  play.page.evaluate((who) => {
-    const { game } = window;
-    const stall = game.businesses.places.find((b) => b.id === who);
-    if (!stall) throw new Error(who);
-    const at = game.navigation.stand({ x: stall.x + Math.sin(stall.ry), y: stall.y, z: stall.z + Math.cos(stall.ry) });
-    if (!at) throw new Error(`${who} is off the pavement`);
-    game.player.teleport(at.x, at.y + 0.2, at.z, stall.ry + Math.PI);
-    game.rig.snap(game.player.position, stall.ry + Math.PI);
-    for (let i = 0; i < 30; i++) game.tick(1 / 30);
-    return game.navigation.reaches(at, { x: 60, y: 12.2, z: -199 });
-  }, id);
-const press = (play: Play, button: 'enter' | 'kick') =>
-  play.page.evaluate((name) => {
-    const { game } = window;
-    const read = game.input.read.bind(game.input);
-    game.input.read = (riding) => {
-      const i = read(riding);
-      i.pressed[name] = true;
-      return i;
-    };
-    game.tick(1 / 30);
-    game.input.read = read;
-    game.tick(1 / 30);
-  }, button);
 const purse = (page: Play['page']) =>
   page.evaluate(() => ({ cash: window.game.businesses.cash, ...window.game.stats() }));
 
 test('every counter stands on a pavement that can be walked to', async ({ play }) => {
   await ready(play);
   await inOrder(['dealer', 'clinic', 'exchange', 'mahjong', 'pawn'], async (id) => {
-    expect(await visit(play, id), id).toBe(true);
+    expect(await play.visit(id), id).toBe(true);
   });
 });
 
@@ -49,16 +23,16 @@ test('the dealer sells rounds from a menu', async ({ page, play }) => {
   await page.evaluate(() => {
     window.game.combat.give('pistol', 12);
   });
-  await visit(play, 'dealer');
-  await press(play, 'enter');
+  await play.visit('dealer');
+  await play.press('enter');
   await expect(page.getByRole('heading', { name: /Uncle Ha/u })).toBeVisible();
-  await press(play, 'enter');
+  await play.press('enter');
   const after = await purse(page);
   expect(after.cash).toBe(920);
   await page.getByRole('button', { name: 'Pistol rounds' }).click();
   expect((await purse(page)).cash).toBe(840);
   await expect(page.getByText(/Picked up \d+ rounds/u)).toBeVisible();
-  await press(play, 'kick');
+  await play.press('kick');
   await expect(page.getByRole('heading', { name: /Uncle Ha/u })).toBeHidden();
 });
 
@@ -66,8 +40,8 @@ test('a menu frees the mouse to click with, and leaving takes it back', async ({
   const held = () => page.evaluate(() => document.pointerLockElement !== null);
   await ready(play);
   await expect.poll(held).toBe(true);
-  await visit(play, 'dealer');
-  await press(play, 'enter');
+  await play.visit('dealer');
+  await play.press('enter');
   await expect.poll(held).toBe(false);
   await page.getByRole('button', { name: 'Leave' }).click();
   await expect(page.getByRole('heading', { name: /Uncle Ha/u })).toBeHidden();
@@ -93,23 +67,23 @@ test('a late report about the mouse does not pause the game', async ({ page, pla
 
 test('the clinic heals for money', async ({ page, play }) => {
   await ready(play);
-  await visit(play, 'clinic');
+  await play.visit('clinic');
   await page.evaluate(() => {
     window.game['harm'](60);
   });
-  await press(play, 'enter');
-  await press(play, 'enter');
+  await play.press('enter');
+  await play.press('enter');
   expect(await purse(page)).toMatchObject({ cash: 700, health: 100 });
 });
 
 test('each counter lists its own goods, and greys out what you can no longer pay for', async ({ page, play }) => {
   await ready(play);
-  await visit(play, 'clinic');
-  await press(play, 'enter');
+  await play.visit('clinic');
+  await play.press('enter');
   await expect(page.getByRole('heading', { name: /Ping On/u })).toBeVisible();
-  await press(play, 'kick');
-  await visit(play, 'dealer');
-  await press(play, 'enter');
+  await play.press('kick');
+  await play.visit('dealer');
+  await play.press('enter');
   const goods = page.getByRole('region', { name: /Uncle Ha/u }).getByRole('listitem');
   await expect(goods).toHaveCount(6);
   const pistol = goods.first().getByRole('button');
@@ -120,7 +94,7 @@ test('each counter lists its own goods, and greys out what you can no longer pay
 
 test('holding the use key at a counter takes the till, once', async ({ page, play }) => {
   await ready(play);
-  await visit(play, 'pawn');
+  await play.visit('pawn');
   const rob = () =>
     page.evaluate(() => {
       const { game } = window;
@@ -146,7 +120,7 @@ test('on a short screen the key guide makes way for the use prompt', async ({ pa
   await ready(play);
   const guide = page.getByLabel('Keys', { exact: true });
   await expect(guide).toBeVisible();
-  await visit(play, 'pawn');
+  await play.visit('pawn');
   await expect(page.getByText(/Hold to rob/u)).toBeVisible();
   await expect(guide).toBeHidden();
 });
