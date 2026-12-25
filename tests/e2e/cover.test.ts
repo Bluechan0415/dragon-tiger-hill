@@ -127,3 +127,34 @@ test('a kick does not go through a van', async ({ page, play }) => {
   });
   expect(got).toEqual({ behind: [false, false], open: [true, true] });
 });
+
+test('a body stays while you are looking at it', async ({ page, play }) => {
+  await ready(play);
+  const got = await page.evaluate(() => {
+    const { game } = window;
+    const { gunmen, police, player } = game;
+    for (let i = 0; i < 300 && police.guards.length === 0; i++) {
+      game.crime('joyride');
+      game.tick(1 / 30);
+    }
+    gunmen.post({ x: 84, y: 55.05, z: -36 }, 1, 0.5, ['pistol'], false);
+    const [g] = gunmen.list;
+    const [officer] = police.guards;
+    police.guards.length = 1;
+    gunmen.wound(g, Infinity);
+    police.wound(officer, Infinity);
+    const at = g.person.root.position;
+    officer.person.root.position.copy(at);
+    /** Whether the two are still there after a look from 35 m off, towards them or away. */
+    const look = (heading: number) => {
+      player.teleport(at.x + 35, at.y + 0.2, at.z, heading);
+      game.rig.snap(player.position, heading);
+      game.tick(1 / 30);
+      g.down = officer.dead = 41;
+      game.tick(1 / 30);
+      return [gunmen.list.includes(g), police.guards.includes(officer)];
+    };
+    return { facing: look(-Math.PI / 2), away: look(Math.PI / 2) };
+  });
+  expect(got).toEqual({ facing: [true, true], away: [false, false] });
+});

@@ -82,6 +82,8 @@ export class Police {
   /** Closest officer who could take hold of you, metres: on foot, or parked alongside while you are riding. */
   nearest = Infinity;
   onShot: (s: Shot) => void = () => undefined;
+  /** Whether the player would see someone there vanish. */
+  watched: (at: Vector3) => boolean = () => false;
   /** Where an officer with nobody to look for goes next. */
   round: (at: Vector3, beat: [number, number] | null) => NonNullable<Guard['beat']> = (at) => ({
     beat: [0, 0],
@@ -458,8 +460,11 @@ export class Police {
     for (let i = this.guards.length - 1; i >= 0; i--) {
       const g = this.guards[i];
       const d = g.person.root.position.distanceTo(p);
-      const gone = g.dead < 0 ? this.living > force.foot && d > 30 : g.dead > 40 && d > 30;
-      if (d > 85 || gone) {
+      const gone =
+        g.dead < 0
+          ? d > 85 || (this.living > force.foot && d > 30)
+          : (d > 85 || (g.dead > 40 && d > 30)) && !this.watched(g.person.root.position);
+      if (gone) {
         if (g.dead < 0) this.navigation.leave(g.agent);
         g.person.dispose();
         this.guards.splice(i, 1);

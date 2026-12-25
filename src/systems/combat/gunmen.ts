@@ -39,6 +39,8 @@ const EYES = 1.55;
 export class Gunmen {
   readonly list: Gunman[] = [];
   onShot: (s: Shot) => void = () => undefined;
+  /** Whether the player would see someone there vanish. */
+  watched: (at: Vector3) => boolean = () => false;
   private readonly r = rng(66);
 
   constructor(
@@ -167,7 +169,8 @@ export class Gunmen {
       if (g.down >= 0) {
         g.down += dt;
         g.person.update(dt);
-        if (g.down > 40 && g.person.root.position.distanceTo(eye) > 30) {
+        const at = g.person.root.position;
+        if (g.down > 40 && at.distanceTo(eye) > 30 && !this.watched(at)) {
           g.person.dispose();
           this.list.splice(i, 1);
         }

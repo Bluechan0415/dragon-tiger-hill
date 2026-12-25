@@ -6,6 +6,7 @@ import type { Person } from '../../actors/people/person';
 import type { Player } from '../../actors/people/player';
 import type { Vehicle } from '../../actors/vehicles/vehicle';
 import type { VehicleRegistry } from '../../actors/vehicles/vehicle-registry';
+import { noticed } from '../../core/rendering/detail';
 import { U } from '../../core/rendering/shared-uniforms';
 import {
   type Arms,
@@ -98,6 +99,8 @@ export class Combat {
   readonly fire: Explosives;
 
   constructor(private readonly f: Field) {
+    // however far off, for they are drawn however far off, and a scope brings them near
+    f.gunmen.watched = f.police.watched = ({ x, y, z }) => noticed(f.camera, x, y, z, 0, Infinity);
     this.fire = new Explosives(f.ballistics, f.effects);
     f.effects.group.add(this.fire.group);
     this.fire.onBoom = (at) => {
