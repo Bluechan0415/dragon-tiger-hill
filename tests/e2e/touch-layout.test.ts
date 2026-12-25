@@ -136,12 +136,30 @@ test('an officer with hold of you leaves room for the way out', async ({ page, p
   await look(page, play, 'held', TOUCH, [/捉住/u, '踢開差人']);
 });
 
-test('nothing sits under the notch or the home bar', async ({ page, play }) => {
+test('nothing sits under the notch or the home bar', async ({ page, play, browserName }) => {
   await play.open();
   await play.start();
   await play.skipScenes();
-  const phone = await page.context().newCDPSession(page);
-  await phone.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: 59, right: 59, bottom: 21 } });
+  const insets = { top: 0, left: 59, right: 59, bottom: 21 };
+  if (browserName === 'chromium') {
+    const phone = await page.context().newCDPSession(page);
+    await phone.send('Emulation.setSafeAreaInsetsOverride', { insets });
+  } else {
+    // only Chromium can fake a notch: elsewhere the rules that ask for one are given its size
+    const rewritten = await page.evaluate((size) => {
+      let count = 0;
+      for (const style of document.querySelectorAll('style'))
+        style.textContent = style.textContent.replaceAll(
+          /env\(safe-area-inset-(top|right|bottom|left)[^)]*\)/gu,
+          (_, side: keyof typeof size) => {
+            count += 1;
+            return `${size[side]}px`;
+          },
+        );
+      return count;
+    }, insets);
+    expect(rewritten).toBeGreaterThan(0);
+  }
   await page.evaluate(() => {
     window.game.combat.give('pistol', 40);
   });
