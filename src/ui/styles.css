@@ -206,6 +206,12 @@
       inset-inline: 7.25rem;
     }
   }
+  /* a sixth key at the top makes their second row as long as the first, and the news has to stay clear of it */
+  @media (orientation: landscape) and (max-height: 480px) and (max-width: 700px) {
+    .touch:has(.strip > :nth-child(6)) .notice {
+      inset-inline: 11.75rem;
+    }
+  }
   .rest {
     position: absolute;
     bottom: 1.25rem;
