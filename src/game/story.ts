@@ -10,6 +10,8 @@ import { CAFE } from '../world/buildings/city';
 export interface Line {
   who: keyof typeof CAST;
   text: Text;
+  /** Said down a phone line by someone who is not there. */
+  phone?: boolean;
 }
 export const CAST = {
   kit: { name: 'Kit Mak', zh: '麥傑', color: '#2fd6a3' },
@@ -21,25 +23,26 @@ export const CAST = {
 } as const;
 
 const L = (who: Line['who'], text: Text): Line => ({ who, text });
+const P = (who: Line['who'], text: Text): Line => ({ who, text, phone: true });
 
 /** Dialogue scenes, referenced by id from mission steps. */
 export const SCENES: Record<string, readonly Line[]> = {
   m1a: [L('lin', m.m1a_1), L('kit', m.m1a_2), L('lin', m.m1a_3)],
   m1b: [L('kit', m.m1b_1)],
   m1c: [L('dot', m.m1c_1), L('kit', m.m1c_2), L('dot', m.m1c_3), L('dot', m.m1c_4)],
-  m1d: [L('ho', m.m1d_1), L('kit', m.m1d_2), L('ho', m.m1d_3)],
+  m1d: [P('ho', m.m1d_1), L('kit', m.m1d_2), P('ho', m.m1d_3)],
   m2a: [L('dot', m.m2a_1), L('kit', m.m2a_2), L('dot', m.m2a_3)],
   m2b: [L('kit', m.m2b_1)],
-  m2c: [L('kit', m.m2c_1), L('ho', m.m2c_2), L('kit', m.m2c_3)],
-  m2d: [L('dot', m.m2d_1)],
+  m2c: [L('kit', m.m2c_1), P('ho', m.m2c_2), L('kit', m.m2c_3)],
+  m2d: [P('dot', m.m2d_1)],
   m3a: [L('bing', m.m3a_1), L('kit', m.m3a_2), L('bing', m.m3a_3)],
   m3b: [L('bing', m.m3b_1)],
-  m3c: [L('bing', m.m3c_1), L('dot', m.m3c_2)],
-  m4a: [L('dot', m.m4a_1), L('kit', m.m4a_2), L('dot', m.m4a_3)],
+  m3c: [L('bing', m.m3c_1), P('dot', m.m3c_2)],
+  m4a: [P('dot', m.m4a_1), L('kit', m.m4a_2), P('dot', m.m4a_3)],
   m4b: [L('kit', m.m4b_1)],
-  m4c: [L('sung', m.m4c_1), L('kit', m.m4c_2), L('sung', m.m4c_3)],
-  m5a: [L('ho', m.m5a_1), L('kit', m.m5a_2), L('ho', m.m5a_3)],
-  m5b: [L('sung', m.m5b_1), L('dot', m.m5b_2), L('kit', m.m5b_3)],
+  m4c: [P('sung', m.m4c_1), L('kit', m.m4c_2), P('sung', m.m4c_3)],
+  m5a: [P('ho', m.m5a_1), L('kit', m.m5a_2), P('ho', m.m5a_3)],
+  m5b: [P('sung', m.m5b_1), P('dot', m.m5b_2), L('kit', m.m5b_3)],
   m5c: [L('kit', m.m5c_1)],
   m5d: [L('sung', m.m5d_1), L('dot', m.m5d_2), L('kit', m.m5d_3)],
   court: [L('ho', m.court_1), L('dot', m.court_2), L('kit', m.court_3)],

@@ -1,6 +1,7 @@
 /** Full-screen moments: loading, title, dialogue, the choice, setbacks and endings. */
 import { useSelector } from '@xstate/react';
 import { useTrait } from 'koota/react';
+import { Phone } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { CAST, SCENES, TIGERS } from '../game/story';
@@ -182,6 +183,7 @@ export function Scene() {
       <div className="clear relative bg-black px-5 pt-4 pb-5 md:px-12 short:flex short:items-end short:gap-6 short:px-6 short:py-3">
         <div aria-live="polite" className="mx-auto min-h-28 w-full max-w-3xl short:min-h-20">
           <p className="text-lg font-bold" style={{ color: who.color }}>
+            {said.phone && <Phone aria-hidden="true" className="mr-2 inline size-4" />}
             {nameOf(who)}
           </p>
           <p className="mt-1 text-xl leading-snug font-medium md:text-2xl short:text-xl">{said.text()}</p>

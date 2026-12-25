@@ -398,6 +398,7 @@ export class Game {
       p.root.position.set(x, this.navigation.floor({ x, y, z }), z);
       p.root.rotation.y = ry;
       p.play(clip);
+      p.root.name = name;
       this.scene.add(p.root);
       this.extras.push(p);
     }
@@ -553,18 +554,20 @@ export class Game {
     } else this.veil = Math.max(0, this.veil - dt * 1.7);
   }
 
-  /** Cuts between the two people talking. Someone on the phone gets a close shot of their own face. */
+  /** Cuts between the two people talking. A caller is not there, so the shot stays on Kit. */
   private film() {
     const { player } = this;
     const { scene, line } = flow.getSnapshot().context;
-    const said = SCENES[scene]?.at(line);
+    const lines = SCENES[scene];
+    const said = lines?.at(line);
     if (!said || player.vehicle) return false;
     const kit = player.position;
-    const other = this.extras
+    // the speaker's own body, or for Kit's lines the body of whoever in the scene is there with him
+    const other = (said.who === 'kit' ? lines : [said])
+      .filter((l) => !l.phone)
+      .flatMap((l) => this.extras.filter((e) => e.root.name === l.who))
       .map((e) => e.root)
-      .filter((r) => r.position.distanceTo(kit) < 7)
-      .toSorted((a, b) => a.position.distanceToSquared(kit) - b.position.distanceToSquared(kit))
-      .at(0);
+      .find((r) => r.position.distanceTo(kit) < 30);
     const face = new Vector3();
     const eye = new Vector3();
     if (!other) {
@@ -577,8 +580,10 @@ export class Game {
     const between = new Vector3().subVectors(other.position, kit).setY(0);
     player.heading = Math.atan2(between.x, between.z);
     other.rotation.y = player.heading + Math.PI;
-    const [speaker, listener] = said.who === 'kit' ? [kit, other.position] : [other.position, kit];
-    const toward = new Vector3().subVectors(speaker, listener).setY(0).normalize();
+    const [speaker, hearer] = said.who === 'kit' ? [kit, other.position] : [other.position, kit];
+    const toward = new Vector3().subVectors(speaker, hearer).setY(0).normalize();
+    // from no more than a few metres away, so that a speaker across the yard still fills the shot
+    const listener = new Vector3().subVectors(hearer, speaker).clampLength(0, 3).add(speaker);
     face.copy(speaker).setY(speaker.y + 1.36);
     eye
       .copy(listener)

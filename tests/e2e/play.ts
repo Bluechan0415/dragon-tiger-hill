@@ -52,13 +52,13 @@ export class Play {
     });
   }
   /** Chooses the language, and what is in your pocket, before the page opens. */
-  speak(locale: 'yue-HK' | 'en-HK', cash = 120) {
+  speak(locale: 'yue-HK' | 'en-HK', cash = 120, chapter = 0) {
     return this.page.addInitScript(
-      ([l, c]) => {
-        const state = { settings: { locale: l }, save: { version: 2, cash: c, chapter: 0 } };
+      ([l, c, n]) => {
+        const state = { settings: { locale: l }, save: { version: 2, cash: c, chapter: n } };
         localStorage.setItem('dragon-tiger-hill', JSON.stringify({ state, version: 0 }));
       },
-      [locale, cash] as const,
+      [locale, cash, chapter] as const,
     );
   }
   async chapter(index: number) {
