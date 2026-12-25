@@ -13,9 +13,10 @@ import {
 
 import carAsset from '../../assets/car.json';
 import { unpack } from '../../core/geometry/baked';
-import { GeometryBuilder, type Style, type V3 } from '../../core/geometry/geometry-builder';
+import { GeometryBuilder, hex, type Style, type V3 } from '../../core/geometry/geometry-builder';
 import { simplify } from '../../core/geometry/lod';
-import { beam, body, CHROME, GLASS, HEAD, PLATE_F, PLATE_R, sweep, TAIL, TRIM } from './coachwork';
+import { cabin, type Cabin, cut, lid, steering } from './cabin';
+import { beam, body, CHROME, DRIVER_SEAT, GLASS, HEAD, PANE, PLATE_F, PLATE_R, sweep, TAIL, TRIM } from './coachwork';
 import { TAXI, taxi } from './taxi-model';
 import type { WheelDesign } from './wheel-factory';
 
@@ -32,6 +33,8 @@ export interface VehicleModel {
   geometry: BufferGeometry;
   /** Windows that are drawn see-through. The others are painted on the body. */
   glass?: BufferGeometry;
+  /** The body with those windows painted on as well, for when nobody can see in. */
+  shut?: BufferGeometry;
   wheels: Wheel[];
   tyres: WheelDesign;
   /** Half extents of the collision box and its centre height. */
@@ -100,10 +103,14 @@ const arch = (z: number, y: number, r: number): [number, number][] =>
     return [z + Math.cos(a) * r, Math.max(y, 0.34 + Math.sin(a) * r)];
   });
 const finish = (k: GeometryBuilder) => k.geo('body', 0, 0).build();
-function taxiBody() {
-  const k = new GeometryBuilder(0);
-  taxi(k);
-  return finish(k);
+/** Each renderer reads how much the glass hides and glows from an attribute of its own. */
+const glazed = (g: BufferGeometry) => g.setAttribute('tag', g.getAttribute('aux'));
+/** Builds a body twice: with windows to see through, and with painted ones for far away. */
+function windowed(build: (k: GeometryBuilder, glass: GeometryBuilder | null) => void) {
+  const [k, glass, far] = [new GeometryBuilder(0), new GeometryBuilder(0), new GeometryBuilder(0)];
+  build(k, glass);
+  build(far, null);
+  return { geometry: finish(k), glass: glazed(glass.geo('glass', 0, 0).build()), shut: finish(far) };
 }
 
 interface CarSpec {
@@ -118,8 +125,14 @@ interface CarSpec {
   wheel: number;
   paint: string;
 }
-function car(o: CarSpec, extra?: (k: GeometryBuilder) => void): { geometry: BufferGeometry; wheels: Wheel[] } {
-  const k = new GeometryBuilder(0);
+const car = (o: CarSpec, extra?: (k: GeometryBuilder) => void) => ({
+  ...windowed((k, glass) => {
+    carBody(k, glass, o);
+    extra?.(k);
+  }),
+  wheels: axles(o.axle, o.W / 2 - 0.12, o.wheel, 0.2),
+});
+function carBody(k: GeometryBuilder, glass: GeometryBuilder | null, o: CarSpec) {
   const h = o.L / 2;
   const low = 0.26;
   const r = o.wheel + 0.07;
@@ -141,14 +154,26 @@ function car(o: CarSpec, extra?: (k: GeometryBuilder) => void): { geometry: Buff
     [-h + 0.01, o.belt - 0.2],
     [-h, low + 0.2],
   ];
-  k.add(paint, hull(lower, o.W, nose, 0.05, 0.6));
+  const tub: Cabin = {
+    wide: o.W / 2 - 0.1,
+    floor: low + 0.03,
+    sill: o.belt + 0.045,
+    front: 0.72,
+    rear: -0.98,
+    dash: o.screen[0] - 0.18,
+    shelf: o.rear[1] + 0.16,
+    seat: DRIVER_SEAT,
+  };
+  const shell = hull(lower, o.W, nose, 0.05, 0.6);
+  k.add(paint, glass ? cut(shell, lid(tub)) : shell);
+  if (glass) cabin(k, tub);
   const cab: [number, number][] = [
     [o.screen[0], o.belt - 0.05],
     [o.screen[1], o.roof - 0.05],
     [o.rear[0], o.roof - 0.04],
     [o.rear[1], o.belt - 0.05],
   ];
-  k.add(GLASS, hull(cab, o.W - 0.16, 0.04, 0.3, o.belt, 0.05));
+  (glass ?? k).add(glass ? PANE : GLASS, hull(cab, o.W - 0.16, 0.04, 0.3, o.belt, 0.05));
   const w = (o.W - 0.16) * (1 - (o.roof - o.belt) * 0.3);
   k.add(
     paint,
@@ -197,9 +222,7 @@ function car(o: CarSpec, extra?: (k: GeometryBuilder) => void): { geometry: Buff
   for (const y of [0.25, 0.21, 0.17]) k.box(CHROME, 0, o.hood - y, h + 0.016, o.W * 0.44, 0.014, 0.012);
   k.box(TRIM, 0, o.belt - 0.02, -h + 0.52, o.W - 0.34, 0.012, 0.014);
   k.box(TRIM, 0, o.belt - 0.15, -h - 0.012, 0.3, 0.03, 0.02);
-  k.box(TRIM, 0, low - 0.04, 0, o.W - 0.22, 0.12, o.L - 0.5);
-  extra?.(k);
-  return { geometry: finish(k), wheels: axles(o.axle, o.W / 2 - 0.12, o.wheel, 0.2) };
+  k.box(TRIM, 0, low - 0.04, 0, o.W - 0.22, 0.06, o.L - 0.5);
 }
 
 interface BoxSpec {
@@ -455,34 +478,44 @@ const box = (L: number, W: number, H: number): Pick<VehicleModel, 'half' | 'cent
 });
 
 /** Bodywork and cabin apart, because together the many small parts inside would use up the triangles of the bodywork. */
-function harbourGt(lite: boolean): { geometry: BufferGeometry; glass: BufferGeometry } {
+function harbourGt(lite: boolean): { geometry: BufferGeometry; glass: BufferGeometry; shut: BufferGeometry } {
   const [paint, trim, glass] = [carAsset.paint, carAsset.trim, carAsset.glass].map(unpack);
   const parts = lite ? [simplify(paint, 0.27, 0.01), simplify(trim, 0.27, 0.04)] : [paint, trim];
-  // each renderer reads how much the glass hides and glows from an attribute of its own
-  return { geometry: mergeGeometries(parts), glass: glass.setAttribute('tag', glass.getAttribute('aux')) };
+  const k = new GeometryBuilder(0);
+  steering(k, [-0.52, 0.65, 0.14], 0.35);
+  const wheel = finish(k);
+  for (const name of Object.keys(wheel.attributes)) if (!paint.hasAttribute(name)) wheel.deleteAttribute(name);
+  parts.push(wheel);
+  const dark = glass.clone();
+  for (let i = 0; i < dark.getAttribute('position').count; i++) {
+    dark.getAttribute('color').setXYZ(i, ...hex('#10181c'));
+    dark.getAttribute('aux').setXYZW(i, 0.08, 0.1, 0, 0);
+  }
+  return { geometry: mergeGeometries(parts), glass: glazed(glass), shut: mergeGeometries([paint, trim, dark]) };
 }
 
 /** Every model, plus a lighter copy of each body for when it is far from the camera. */
 export function createVehicleModels(lite: boolean): Record<Kind, VehicleModel & { far: BufferGeometry }> {
   const light = (m: VehicleModel) => {
-    const tris = (m.geometry.index?.count ?? 0) / 3;
+    const shut = m.shut ?? m.geometry;
+    const [tris, all] = [m.geometry, shut].map((g) => (g.index?.count ?? 0) / 3);
     return {
       ...m,
       geometry: lite && tris > 16_000 ? simplify(m.geometry, 16_000 / tris, 0.01) : m.geometry,
-      far: tris > 9000 ? simplify(m.geometry, 9000 / tris, 0.01) : simplify(m.geometry, 0.68, 0.003),
+      far: all > 9000 ? simplify(shut, 9000 / all, 0.01) : simplify(shut, 0.68, 0.003),
     };
   };
   const saloon = {
     tyres: 'road' as const,
     half: [0.87, 0.5, 2.3] as V3,
     centre: 0.78,
-    seat: [-0.36, 0.41, -0.21] as V3,
+    seat: DRIVER_SEAT,
     mass: 1350,
     grip: 2.1,
   };
   return {
     taxi: light({
-      geometry: taxiBody(),
+      ...windowed(taxi),
       wheels: axles(TAXI.axle, TAXI.W / 2 - 0.12, TAXI.wheel, 0.2),
       ...saloon,
       name: 'Red Taxi',

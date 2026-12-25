@@ -8,7 +8,8 @@ import { BoxGeometry, BufferAttribute, BufferGeometry, SphereGeometry } from 'th
 
 import type { GeometryBuilder, Style, V3 } from '../../core/geometry/geometry-builder';
 import { clamp, lerp } from '../../logic/math';
-import { beam, body, CHROME, GLASS, HEAD, PLATE_F, PLATE_R, sweep, TAIL, TRIM } from './coachwork';
+import { cabin, type Cabin, cut, lid, LINING } from './cabin';
+import { beam, body, CHROME, DRIVER_SEAT, GLASS, HEAD, PANE, PLATE_F, PLATE_R, sweep, TAIL, TRIM } from './coachwork';
 
 /** Metres. The wheels and the hitbox go by these. */
 export const TAXI = { L: 4.69, W: 1.7, axle: [1.38, -1.32], wheel: 0.32 } as const satisfies Record<string, unknown>;
@@ -67,7 +68,7 @@ const swept = (x: number, z: number) => {
   const reach = Math.abs(z) / H;
   return z - Math.sign(z) * NOSE * ((2 * x) / TAXI.W) ** 2 * Math.max(0, reach - 0.55) * 2.2;
 };
-function skin(k: GeometryBuilder, style: Style, s: Skin) {
+function skin(k: GeometryBuilder, style: Style, s: Skin, gone?: Parameters<typeof cut>[1]) {
   const position: number[] = [];
   const index: number[] = [];
   const grid = (rows: V3[][]) => {
@@ -99,7 +100,7 @@ function skin(k: GeometryBuilder, style: Style, s: Skin) {
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array(position), 3));
   g.setIndex(index);
-  k.add(style, toCreasedNormals(g, 0.6));
+  k.add(style, gone ? cut(toCreasedNormals(g, 0.6), gone) : toCreasedNormals(g, 0.6));
 }
 
 const ARCH = TAXI.wheel + 0.075;
@@ -171,8 +172,9 @@ function bent(
   k.add(s, g);
 }
 type Corner = readonly [z: number, y: number];
+type Window = readonly [Corner, Corner, Corner, Corner];
 /** The same flat window on both sides of the cabin. Seen from the left: front low, rear low, rear high, front high. */
-function pane(k: GeometryBuilder, s: Style, corners: readonly [Corner, Corner, Corner, Corner], out: number) {
+function pane(k: GeometryBuilder, s: Style, corners: Window, out: number) {
   for (const side of [1, -1]) {
     const [a, b, c, d] = corners.map(([z, y]): V3 => [side * (pillar(y) + out), y, z]);
     if (side > 0) k.quad(s, a, b, c, d);
@@ -298,6 +300,108 @@ function glazing(k: GeometryBuilder) {
   );
 }
 
+const [SILL, HEADER] = [0.975, 1.4];
+/** The front door's window, the rear door's, and the fixed corner of the rear one. */
+const WINDOWS: readonly Window[] = [
+  [
+    [0.88, SILL],
+    [0.04, SILL],
+    [0.04, HEADER],
+    [0.4, HEADER],
+  ],
+  [
+    [-0.07, SILL],
+    [-0.8, SILL],
+    [-0.8, HEADER],
+    [-0.07, HEADER],
+  ],
+  [
+    [-0.825, SILL],
+    [-1.13, SILL],
+    [-0.92, HEADER],
+    [-0.825, HEADER],
+  ],
+];
+/** What is left of the sides of the cabin around the windows: three pillars and a post, the sill and the edge of the roof. */
+const FRAME: readonly Window[] = [
+  [
+    [1.05, 0.92],
+    [0.87, 0.92],
+    [0.38, 1.45],
+    [0.44, 1.45],
+  ],
+  [
+    [0.045, 0.92],
+    [-0.075, 0.92],
+    [-0.075, 1.45],
+    [0.045, 1.45],
+  ],
+  [
+    [-0.798, 0.92],
+    [-0.827, 0.92],
+    [-0.827, 1.45],
+    [-0.798, 1.45],
+  ],
+  [
+    [-1.12, 0.92],
+    [-1.44, 0.92],
+    [-0.97, 1.45],
+    [-0.9, 1.45],
+  ],
+  [
+    [1.03, 0.92],
+    [-1.42, 0.92],
+    [-1.4, SILL + 0.005],
+    [0.97, SILL + 0.005],
+  ],
+  [
+    [0.45, HEADER - 0.005],
+    [-0.95, HEADER - 0.005],
+    [-0.98, 1.45],
+    [0.4, 1.45],
+  ],
+];
+const TUB: Cabin = {
+  wide: 0.72,
+  floor: 0.29,
+  sill: 0.975,
+  front: 0.72,
+  rear: -0.9,
+  dash: 0.9,
+  shelf: -1.32,
+  seat: DRIVER_SEAT,
+};
+/** The cabin with windows to look through, instead of a closed shell with windows on it. */
+function greenhouse(k: GeometryBuilder, glass: GeometryBuilder) {
+  skin(k, SILVER, UPPER, (_, y) => y < 1.42);
+  k.quad(LINING, [-0.66, 1.43, -1], [0.66, 1.43, -1], [0.66, 1.43, 0.42], [-0.66, 1.43, 0.42]);
+  for (const [a, b, c, d] of FRAME) {
+    pane(k, SILVER, [a, b, c, d], 0.002);
+    // and their other side, seen across the cabin
+    pane(k, LINING, [b, a, d, c], -0.025);
+  }
+  for (const corners of WINDOWS) {
+    pane(glass, PANE, corners, 0.004);
+    for (const side of [-1, 1])
+      for (const [i, [z, y]] of corners.entries()) {
+        const [to, up] = corners[(i + 1) % 4];
+        beam(k, CHROME, [side * (pillar(y) + 0.004), y, z], [side * (pillar(up) + 0.004), up, to], 0.016);
+      }
+  }
+  for (const face of [1, -1]) {
+    const [base, head] = face > 0 ? [1.03, 0.4] : [-1.42, -0.98];
+    screen(glass, PANE, face, [0.03, 0.97], [-1.03, 1.03], 0.006);
+    for (const edge of [
+      [0, 0.07],
+      [0.93, 1],
+    ] as const)
+      screen(k, TRIM, face, edge, [-1.03, 1.03], 0.008);
+    for (const side of [-1, 1]) beam(k, SILVER, [side * 0.755, 0.94, base], [side * 0.625, 1.45, head], 0.075);
+  }
+  screen(glass, { ...TINT, mat: 'glass', a: [0.75, 0, 0, 0] }, 1, [0.83, 0.94], [-1, 1], 0.01);
+  cabin(k, TUB);
+}
+
 /** Bumpers, lamps and grille. The front lamps stand on the bumper, and the rear ones on the corners of the boot. */
 function ends(k: GeometryBuilder) {
   for (const face of [1, -1]) {
@@ -383,12 +487,17 @@ function roofSign(k: GeometryBuilder) {
   k.quad(LIT, at(-1, true, 1), at(1, true, 1), at(1, true, -1), at(-1, true, -1));
 }
 
-export function taxi(k: GeometryBuilder) {
-  skin(k, RED, LOWER);
-  skin(k, SILVER, UPPER);
+/** With `glass`, the windows go there and the cabin has an inside. Without, they are painted on. */
+export function taxi(k: GeometryBuilder, glass: GeometryBuilder | null) {
+  skin(k, RED, LOWER, glass ? lid(TUB) : undefined);
   // the underside, and the insides of the wheel arches
-  k.box(TRIM, 0, LOW - 0.02, 0, 1.3, 0.5, TAXI.L - 0.5);
-  glazing(k);
+  k.box(TRIM, 0, LOW - 0.02, 0, 1.3, 0.06, TAXI.L - 0.5);
+  for (const z of TAXI.axle) k.box(TRIM, 0, LOW, z, 1.3, 0.48, ARCH * 2 + 0.1);
+  if (glass) greenhouse(k, glass);
+  else {
+    skin(k, SILVER, UPPER);
+    glazing(k);
+  }
   ends(k);
   sides(k);
   roofSign(k);

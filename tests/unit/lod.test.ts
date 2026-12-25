@@ -53,14 +53,26 @@ beforeAll(async () => {
 
 describe('a car with fewer triangles', () => {
   it.each(KINDS)('keeps the shape and the shading of the %s', (kind: Kind) => {
-    const full = near[kind];
-    for (const light of [phone[kind].geometry, full.far]) {
-      const { drift, bend } = damage(full.geometry, light);
+    const { geometry, shut = geometry, far } = near[kind];
+    // from far away nobody can see in, so what is inside may go
+    for (const [full, light] of [
+      [geometry, phone[kind].geometry],
+      [shut, far],
+    ]) {
+      const { drift, bend } = damage(full, light);
       expect(drift).toBeLessThan(0.02);
       expect(bend).toBeLessThan(8);
       expect(triangles(light)).toBeLessThanOrEqual(16_000);
     }
   });
+
+  it.each(['taxi', 'sedan', 'coupe', 'patrol'] as const)(
+    'has the windows of the %s painted where the glass was',
+    (kind) => {
+      const { glass, far } = near[kind];
+      expect(damage(glass ?? far, far).drift).toBeLessThan(0.02);
+    },
+  );
 
   it.each(REACH)('is not swapped in nearer when only %f of the viewing distance is left', (share) => {
     const car = vehicleRegistry.spawn('coupe', 0, 0, 0, 0, false);
