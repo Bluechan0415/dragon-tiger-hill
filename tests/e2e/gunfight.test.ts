@@ -149,7 +149,7 @@ test('an empty gun says what to do, and a kick gets you more bullets', async ({ 
     game.input.read = read;
     game.tick(1 / 30);
   });
-  await expect(page.getByText('埋身踢低佢哋')).toBeVisible();
+  await expect(page.getByText('埋身用把遮扑低佢哋')).toBeVisible();
   await expect(page.getByText('Q踢佢')).toBeVisible();
   const after = await page.evaluate(() => {
     const { game } = window;
