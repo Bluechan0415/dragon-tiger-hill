@@ -32,6 +32,7 @@ import { bytes } from '../../core/geometry/baked';
 import { MOVING } from '../../core/geometry/geometry-builder';
 import { simplifierReady, simplify } from '../../core/geometry/lod';
 import { fading } from '../../core/rendering/detail';
+import type { Suit } from '../../core/rendering/dress';
 import { inPlace } from '../../logic/gait';
 import { type Arm, orient, reach } from './arm-solver';
 import { type Firearm, wristAt } from './firearm-factory';
@@ -58,6 +59,8 @@ export const PERSON_REACH = 110;
 const PATH = '../../assets/people/';
 const CAST_NAMES = Object.keys(files).map((f) => f.slice(PATH.length, -5));
 export const CROWD = CAST_NAMES.filter((n) => /^p\d/.test(n));
+/** Whose body AP Wat has, in a suit of his own. */
+const OLDER = 'bing';
 const WOMEN = new Set(['dot', 'lin', 'guard2', 'p1', 'p3', 'p5', 'p7']);
 
 function decode(b: BakedBody): BufferGeometry {
@@ -198,7 +201,7 @@ async function pictures(kind: 'color' | 'normal', srgb: boolean, most: number) {
 }
 /** Decodes every body and texture once; individual people are cheap clones afterwards. */
 export async function loadCharacterFlyweights(
-  material: (map: Texture, normal: Texture, crew: boolean, layer: Nd) => Material,
+  material: (map: Texture, normal: Texture, suit: Suit, layer: Nd) => Material,
   lite: boolean,
 ): Promise<{ cast: Map<string, CharacterFlyweight>; clothe: (layer: Nd) => Material }> {
   const most = lite ? 512 : 1024;
@@ -216,7 +219,7 @@ export async function loadCharacterFlyweights(
       geometry,
       far: simplify(whole, 0.14, 0.04),
       layer,
-      material: fading(material(map, normal, false, uniform(layer))),
+      material: fading(material(map, normal, null, uniform(layer))),
       rest: body.rest,
       female: WOMEN.has(name),
     };
@@ -226,15 +229,20 @@ export async function loadCharacterFlyweights(
     return CROWD.includes(name) && !flyweight.female
       ? [
           [name, flyweight],
-          [`${name}-crew`, { ...flyweight, material: fading(material(map, normal, true, uniform(layer))) }],
+          [`${name}-crew`, { ...flyweight, material: fading(material(map, normal, 'black', uniform(layer))) }],
         ]
-      : [[name, flyweight]];
+      : name === OLDER
+        ? [
+            [name, flyweight],
+            ['wat', { ...flyweight, material: fading(material(map, normal, 'tweed', uniform(layer))) }],
+          ]
+        : [[name, flyweight]];
   });
   // Pre-decode all animation clips and upper-body stances at boot so first-use clip playback never hitches.
   for (const name of Object.keys(motion)) if (isClip(name)) clip(name);
   stance('photo');
   stance('rifle');
-  return { cast: new Map(flyweights.flat()), clothe: (layer) => material(map, normal, false, layer) };
+  return { cast: new Map(flyweights.flat()), clothe: (layer) => material(map, normal, null, layer) };
 }
 
 const at = (b: BoneName) => BONES.indexOf(b) * 3;

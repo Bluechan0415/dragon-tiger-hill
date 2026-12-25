@@ -13,6 +13,7 @@ import {
 
 import { GeometryBuilder } from '../core/geometry/geometry-builder';
 import { Detail } from '../core/rendering/detail';
+import type { Suit } from '../core/rendering/dress';
 import type { Quality } from '../core/rendering/quality';
 import type { Graphics } from '../core/rendering/renderer';
 import { settle } from '../core/rendering/still';
@@ -39,7 +40,7 @@ export interface World {
   sky: Sky;
   weather: Weather;
   harbour: Harbour;
-  person: (map: Texture, normal: Texture, crew: boolean, layer: Nd) => Material;
+  person: (map: Texture, normal: Texture, suit: Suit, layer: Nd) => Material;
   /** Hides what is too far away to see and swaps trees for pictures of trees. */
   focus(eye: Vector3): void;
   /** The ground and everything built on it, without trees, water or boats. */

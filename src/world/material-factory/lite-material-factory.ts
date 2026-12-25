@@ -53,7 +53,7 @@ import {
 
 import { type GeometryPackingStrategy, type Part, plainPackingStrategy } from '../../core/geometry/geometry-builder';
 import { presence, speckle } from '../../core/rendering/detail';
-import { dress } from '../../core/rendering/dress';
+import { dress, type Suit } from '../../core/rendering/dress';
 import { grade } from '../../core/rendering/grade';
 import { PANES, paneTexture } from '../../core/rendering/panes';
 import { U } from '../../core/rendering/shared-uniforms';
@@ -430,8 +430,8 @@ export async function createLiteMaterials(lamps: Lamps, size: number, soft: bool
   };
   /** Tree trunks: the same light without lamps or shine. */
   const wood = () => basic({ fragmentNode: done(attribute('color', 'vec3').mul(lit(normalWorld, above(1)))) });
-  const person = (map: Texture, _normal: Texture, crew: boolean, layer: Nd): Material => {
-    const t = dress(texture(map, uv()).depth(layer), crew);
+  const person = (map: Texture, _normal: Texture, suit: Suit, layer: Nd): Material => {
+    const t = dress(texture(map, uv()).depth(layer), suit);
     const light = lit(normalWorld, above(0.35), openness(vec3(0)), 0.15);
     const col = t.rgb
       .mul(1.12)
