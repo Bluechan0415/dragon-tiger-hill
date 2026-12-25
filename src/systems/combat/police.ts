@@ -357,7 +357,7 @@ export class Police {
   knock(g: Guard) {
     if (g.dead < 0) this.fell(g, KICK.seconds);
   }
-  /** Knocks down every officer in reach, so that one kick is always enough to get free. @returns the closest */
+  /** Knocks down every officer in reach, so that one kick is always enough to get free. @returns the closest, or one who is down already */
   kick(from: Vector3): Guard | null {
     // measured like `nearest`, so whoever can grab you can be kicked, on stairs too
     const away = ({ person: { root } }: Guard) =>
@@ -366,9 +366,9 @@ export class Police {
         : Infinity;
     // and not through a wall or a van
     const near = this.guards
-      .filter((g) => g.down <= 0 && away(g) < KICK.reach && this.spots(g, from, Infinity, null))
-      .toSorted((a, b) => away(a) - away(b));
-    for (const g of near) this.fell(g, KICK.seconds);
+      .filter((g) => g.dead < 0 && away(g) < KICK.reach && this.spots(g, from, Infinity, null))
+      .toSorted((a, b) => Number(a.down > 0) - Number(b.down > 0) || away(a) - away(b));
+    for (const g of near) if (g.down <= 0) this.fell(g, KICK.seconds);
     return near.at(0) ?? null;
   }
   private fell(g: Guard, seconds: number) {

@@ -137,15 +137,6 @@ export class Gunmen {
       .toSorted((a, b) => away(a) - away(b))
       .at(0);
   }
-  /** @returns who was kicked */
-  kick(from: Vector3): Gunman | null {
-    const g = this.kickable(from);
-    if (!g) return null;
-    this.wound(g, KICK.pain);
-    g.seen = 0;
-    g.wait = 1.2;
-    return g;
-  }
   clear() {
     for (const g of this.list) {
       if (g.down < 0) this.navigation.leave(g.agent);

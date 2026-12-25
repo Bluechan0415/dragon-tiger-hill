@@ -29,7 +29,7 @@ import {
 } from '../../logic/arms';
 import type { Crime } from '../../logic/heat';
 import { damp } from '../../logic/math';
-import { Weapon, world as state } from '../../state/observable-traits';
+import { Vitals, Weapon, world as state } from '../../state/observable-traits';
 import type { InputAdapter, Intent } from '../input/input-adapter';
 import type { Crowd, Walk } from '../navigation/crowd';
 import type { Cue, AudioFacade } from '../presentation/audio-facade';
@@ -309,7 +309,7 @@ export class Combat {
     return best;
   }
   private land(gun: Gun, met: Meeting, at: Vector3) {
-    const { effects, audio, gunmen, police } = this.f;
+    const { effects, audio } = this.f;
     if (met.kind === 'wall') {
       effects.puff(at, 0.28);
       return;
@@ -331,30 +331,38 @@ export class Combat {
     const tear = (person: Person) => {
       if (gun === 'shotgun' && met.distance < 8 && Math.random() < 0.6) this.f.gore.sever(person, push);
     };
-    if (met.kind === 'gunman') {
-      if (!gunmen.wound(met.who, pain)) return;
-      this.sight.down = 0.6;
-      this.bled(met.who.person);
-      tear(met.who.person);
-      return;
-    }
-    if (met.kind === 'bystander') {
-      const killed = this.f.crowd.wound(met.who, pain);
-      if (killed) {
-        met.who.purse = true;
-        this.sight.down = 0.6;
-        tear(met.who.person);
-      }
-      this.f.crime(killed ? 'murder' : 'assault');
-      return;
-    }
-    const killed = police.wound(met.who, pain);
+    if (this.injure(met, pain)) tear(met.who.person);
+  }
+  /** Takes health away, with all that follows for you. @returns whether it killed them */
+  private injure(foe: Foe, pain: number, lesser: Crime = foe.kind === 'guard' ? 'officer' : 'assault', bleeds = true) {
+    const { gunmen, police, crowd } = this.f;
+    const killed =
+      foe.kind === 'gunman'
+        ? gunmen.wound(foe.who, pain)
+        : foe.kind === 'guard'
+          ? police.wound(foe.who, pain)
+          : crowd.wound(foe.who, pain, bleeds);
     if (killed) {
       this.sight.down = 0.6;
-      this.bled(met.who.person);
-      tear(met.who.person);
+      if (foe.kind === 'bystander') foe.who.purse = true;
+      else this.bled(foe.who.person);
     }
-    this.f.crime(killed ? 'murder' : 'officer');
+    if (foe.kind !== 'gunman') this.f.crime(killed ? 'murder' : lesser);
+    return killed;
+  }
+  /** A blow without a bullet: it hurts, and knocks them down or off their aim. */
+  batter(foe: Foe, pain: number, lesser?: Crime) {
+    this.f.audio.cue('hit', 0.7);
+    if (foe.kind === 'guard') state.set(Vitals, { arrest: 0 });
+    if (this.injure(foe, pain, lesser, false)) return;
+    if (foe.kind === 'gunman') {
+      foe.who.seen = 0;
+      foe.who.wait = 1.2;
+    } else if (foe.kind === 'guard') this.f.police.knock(foe.who);
+    else {
+      foe.who.down = 4.6;
+      foe.who.person.play('fallA', 1.2, 0.08);
+    }
   }
   /** The pool that spreads under someone who has died. */
   bled({ root }: Person) {

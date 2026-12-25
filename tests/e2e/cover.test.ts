@@ -122,9 +122,9 @@ test('a kick does not go through a van', async ({ page, play }) => {
     for (const o of [g, officer]) o.person.root.position.set(p.x - 2.3, p.y, p.z);
     officer.agent.teleport({ x: p.x - 2.3, y: p.y, z: p.z });
     const van = vehicleRegistry.spawn('van', p.x - 1.15, p.y, p.z, 0, true);
-    const behind = [police.kick(p) !== null, gunmen.kick(p) !== null];
+    const behind = [police.kick(p) !== null, gunmen.kickable(p) !== undefined];
     vehicleRegistry.remove(van);
-    return { behind, open: [police.kick(p) !== null, gunmen.kick(p) !== null] };
+    return { behind, open: [police.kick(p) !== null, gunmen.kickable(p) !== undefined] };
   });
   expect(got).toEqual({ behind: [false, false], open: [true, true] });
 });

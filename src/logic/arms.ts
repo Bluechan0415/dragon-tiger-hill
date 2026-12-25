@@ -256,8 +256,8 @@ export function lean(l: Line, c: Capsule, slack: number): (Point & { off: number
 /** How fast the view turns with a gun up, compared with normal: slower while aiming, and slower still on a target. */
 export const steady = (aiming: boolean, onTarget: boolean) => (aiming ? 0.65 : 1) * (aiming && onTarget ? 0.7 : 1);
 
-/** A kick needs no bullets: how far it reaches in metres, what it does to an armed man, and how long an officer stays down. */
-export const KICK = { reach: 2.4, pain: 55, seconds: 5 };
+/** A kick needs no bullets: how far it reaches in metres, how much it hurts, and how long an officer stays down. */
+export const KICK = { reach: 2.4, pain: 15, seconds: 5 };
 /** Rounds left for a gun, loaded or not. */
 export const rounds = (a: Arms, gun: Gun) => (a.loaded[gun] ?? 0) + (a.spare[gun] ?? 0);
 /** Whether there is nothing left to shoot with. Someone who never had a gun is not out of bullets. */

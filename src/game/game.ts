@@ -1247,28 +1247,21 @@ export class Game {
     if (police.nearest > KICK.reach && (!player.grounded || player.busy > 0)) return;
     player.act('kick', 0.75);
     const officer = police.kick(p);
-    const foe = officer ?? gunmen.kick(p);
+    const foe = officer ?? gunmen.kickable(p);
     if (foe) {
       const at = foe.person.root.position;
       player.heading = Math.atan2(at.x - p.x, at.z - p.z);
-      this.audio.cue('hit', 0.7);
-      if (!officer) return;
-      state.set(Vitals, { arrest: 0 });
-      this.crime('shove');
+      this.combat.batter('gun' in foe ? { kind: 'gunman', who: foe } : { kind: 'guard', who: foe }, KICK.pain, 'shove');
       return;
     }
     if (kickBin(this.physics, p, player.heading, this.clatter)) return;
     const [fx, fz] = [Math.sin(player.heading), Math.cos(player.heading)];
-    const hit = this.crowd.walks.find((w) => {
+    const near = this.crowd.walks.filter((w) => {
       const at = w.person.root.position;
-      const near = Math.abs(at.y - p.y) < 1.5 && Math.hypot(at.x - p.x - fx, at.z - p.z - fz) < 1.3;
-      return w.dead < 0 && w.down <= 0 && near;
+      return w.dead < 0 && Math.abs(at.y - p.y) < 1.5 && Math.hypot(at.x - p.x - fx, at.z - p.z - fz) < 1.3;
     });
-    if (hit) {
-      hit.down = 4.6;
-      hit.person.play('fallA', 1.2, 0.08);
-      this.crime('shove');
-    }
+    const hit = near.find((w) => w.down <= 0) ?? near.at(0);
+    if (hit) this.combat.batter({ kind: 'bystander', who: hit }, KICK.pain, 'shove');
   }
   board(car: Vehicle) {
     car.release();

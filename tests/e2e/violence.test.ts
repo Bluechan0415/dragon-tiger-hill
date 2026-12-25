@@ -88,6 +88,73 @@ test('a bystander you killed has a little cash on them, once, and one you did no
   expect(got.yours[1]).toBe(got.yours[0]);
 });
 
+test('kicks knock a bystander down first, and kill in the end like anything else', async ({ page, play }) => {
+  await ready(play);
+  const got = await page.evaluate(() => {
+    const { game } = window;
+    const { crowd, player } = game;
+    const [w] = crowd.walks;
+    const spot = w.person.root.position;
+    const before = game.stats().heat;
+    let screams = 0;
+    game.audio.scream = () => {
+      screams += 1;
+    };
+    const read = game.input.read.bind(game.input);
+    let press = false;
+    game.input.read = (riding) => {
+      const intent = read(riding);
+      intent.pressed.kick = press;
+      press = false;
+      return intent;
+    };
+    const kick = () => {
+      player.teleport(spot.x, spot.y, spot.z - 1, 0);
+      press = true;
+      for (let i = 0; i < 30; i++) game.tick(1 / 30);
+    };
+    kick();
+    const first = { alive: w.dead < 0, down: w.down > 0 };
+    let kicks = 1;
+    for (; kicks < 10 && w.dead < 0; kicks++) kick();
+    return { first, kicks, purse: w.purse, screams, heat: game.stats().heat - before };
+  });
+  expect(got).toMatchObject({ first: { alive: true, down: true }, kicks: 4, screams: 4 });
+  expect(got.heat).toBeGreaterThan(30);
+});
+
+test('an officer you keep kicking dies, and stays knocked down until then', async ({ page, play }) => {
+  await ready(play);
+  const got = await page.evaluate(() => {
+    const { game } = window;
+    const { police, player } = game;
+    police.onShot = () => undefined;
+    for (let i = 0; i < 300 && police.guards.length === 0; i++) {
+      game.crime('joyride');
+      game.tick(1 / 30);
+    }
+    const [g] = police.guards;
+    police.guards.length = 1;
+    const read = game.input.read.bind(game.input);
+    let kicks = 0;
+    for (; kicks < 12 && g.dead < 0; kicks++) {
+      const { x, y, z } = g.person.root.position;
+      player.teleport(x, y, z - 1, 0);
+      game.input.read = (riding) => {
+        const intent = read(riding);
+        intent.pressed.kick = true;
+        return intent;
+      };
+      game.tick(1 / 30);
+      game.input.read = read;
+      if (g.down <= 0) throw new Error('still standing');
+      for (let i = 0; i < 30; i++) game.tick(1 / 30);
+    }
+    return { kicks, dead: g.dead >= 0, down: g.down > 100 };
+  });
+  expect(got).toEqual({ kicks: 7, dead: true, down: true });
+});
+
 test('an officer who dies stays down', async ({ page, play }) => {
   await ready(play);
   const got = await page.evaluate(() => {

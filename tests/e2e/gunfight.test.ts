@@ -168,7 +168,7 @@ test('an empty gun says what to do, and a kick gets you more bullets', async ({ 
     const g = gunmen.list[0];
     const p = g.person.root.position;
     let kicks = 0;
-    while (g.down < 0 && kicks < 5) {
+    while (g.down < 0 && kicks < 10) {
       player.teleport(p.x + 1, p.y, p.z);
       for (let i = 0; i < 3; i++) game.tick(1 / 30);
       kick();
@@ -178,7 +178,7 @@ test('an empty gun says what to do, and a kick gets you more bullets', async ({ 
     for (let i = 0; i < 40; i++) game.tick(1 / 30);
     return { kicks, loaded: (combat.arms.loaded.pistol ?? 0) + (combat.arms.spare.pistol ?? 0) };
   });
-  expect(after).toEqual({ kicks: 2, loaded: 18 });
+  expect(after).toEqual({ kicks: 7, loaded: 18 });
   await expect(page.getByText('執到 18 發子彈')).toBeVisible();
 });
 

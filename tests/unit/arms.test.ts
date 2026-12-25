@@ -7,6 +7,7 @@ import {
   dry,
   fallBack,
   GUNS,
+  KICK,
   lob,
   lean,
   ORDER,
@@ -245,6 +246,14 @@ describe('hitting someone', () => {
   });
   it('never reports a distance below zero from inside the body', () => {
     expect(strike({ ...level(11), z: 9.8 }, man, 50)?.distance).toBe(0);
+  });
+});
+
+const blows = (health: number, pain: number) => Math.ceil(health / pain);
+
+describe('close combat', () => {
+  it('takes four to six kicks to kill a bystander, and more for a gunman and his boss', () => {
+    expect([60, 100, 420].map((health) => blows(health, KICK.pain))).toEqual([4, 7, 28]);
   });
 });
 
