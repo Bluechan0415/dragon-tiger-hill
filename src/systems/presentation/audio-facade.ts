@@ -229,6 +229,8 @@ export class AudioFacade {
     // a call, or a look at another app, stops the sound until the next tap
     const wake = () => {
       if (this.state !== 'running') void Tone.start().catch(mute);
+      // a song the phone refused or stopped is tried again here, where the tap allows it
+      this.deck.hold(this.hushed);
     };
     window.addEventListener('pointerup', wake);
     window.addEventListener('keydown', wake);
