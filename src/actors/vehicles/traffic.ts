@@ -4,9 +4,10 @@ import type { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { noticed } from '../../core/rendering/detail';
 import { rng } from '../../core/rng';
 import { heard, pullOver } from '../../logic/horn';
-import { clamp, damp, wrapPi } from '../../logic/math';
+import { clamp, damp, lerp, wrapPi } from '../../logic/math';
 import { turns } from '../../logic/network';
 import { groundY, road, STEP } from '../../world/layout';
+import { cornering, laneOf, LINES, LOCK, paceAt, paceOn, pointOn, type Way, wayOver } from './crossings';
 import { NET, onRoad } from './road-network';
 import {
   TRAM_DWELL,
@@ -45,6 +46,13 @@ export interface Driver {
   over?: number | null;
   /** A tram standing at its berth, with the seconds left before it leaves, below nothing while it holds its doors for somebody. */
   dwell?: { stop: TramStop; left: number } | null;
+  /** The street it takes at the next junction, its way over, and how many metres of that lie behind it. */
+  turn?: string;
+  way?: Way | null;
+  gone?: number;
+  /** How far it is beside its lane, to the left of itself, and how steeply it steers there: metres for each metre. */
+  aside?: number;
+  slant?: number;
 }
 const MIX: readonly Kind[] = [
   'taxi',
@@ -75,9 +83,15 @@ function options(edges: string[]) {
   const through = edges.filter((e) => !leadsOut(e));
   return through.length ? through : edges;
 }
+/** The flyover comes down along Connaught Road, where turning back would be a U-turn across all of its lanes. */
+const back = (from: string, onto: string) => {
+  const [a, b] = [from, onto].map((e) => NET.getEdgeAttributes(e));
+  const [p, q] = [onRoad(a.road, a.to, 0), onRoad(b.road, b.from, 0)];
+  return (p.tx * q.tx + p.tz * q.tz) * Math.sign(a.to - a.from) * Math.sign(b.to - b.from) < -0.9;
+};
 const exits = Object.fromEntries(
   NET.edges().map((edge) => {
-    const onward = turns(NET, edge, open);
+    const onward = turns(NET, edge, open).filter((e) => !back(edge, e));
     const buses = onward.filter((e) => !['WES', 'CEN', 'THI'].includes(NET.getEdgeAttribute(e, 'road')));
     return [edge, { car: options(onward), bus: options(buses) }] as const;
   }),
@@ -250,8 +264,9 @@ export class Traffic {
   private spawn(focus: Vector3, near: number) {
     const edge = this.r.pick(this.edges);
     const a = NET.getEdgeAttributes(edge);
-    const s = this.r.range(a.from, a.to);
     const dir = a.to > a.from ? 1 : -1;
+    // with room to stop before the junction, and never in the middle of one
+    const s = this.r.range(a.from + (dir * LINES[edge].clear) / STEP, a.to - (dir * (LINES[edge].stop + 10)) / STEP);
     const q = road(a.road);
     const lane = -dir * (a.road === 'DVR' ? 5.7 : q.lanes === 4 ? this.r.pick([0.27, 0.74]) * q.hw : q.hw * 0.48);
     const p = onRoad(a.road, s, q.elevated ? -Math.abs(lane) : lane);
@@ -405,7 +420,7 @@ export class Traffic {
       return;
     }
     const [fx, fz] = [Math.sin(d.heading), Math.cos(d.heading)];
-    const reach = 5 + d.v * 1.15 + d.car.model.half[2];
+    const reach = 5 + d.v * 1.15 + d.car.model.half[2] + d.car.wheelbase * 1.6;
     d.urged = Math.max(0, (d.urged ?? 0) - dt);
     if (!d.urged) d.over = null;
     // out of the way slowly enough to be passed, or briskly on if there is nowhere to pull in
@@ -422,7 +437,8 @@ export class Traffic {
     for (const o of this.vehicleRegistry.all)
       if (o !== d.car && o !== d.pass?.car && Math.abs(o.position.y - d.car.position.y) < 3)
         // room to steer out, behind something that may never move
-        avoid(o.position.x, o.position.z, o.model.half[2], this.driving(o) ? 2 : 4.5, o);
+        avoid(o.position.x, o.position.z, o.model.half[2], this.driving(o) ? 2 : 3 + d.car.wheelbase * 1.6, o);
+    v = Math.min(v, this.bend(d));
     if (d.pass) v = Math.min(v, 4);
     if (!player && Math.abs(focus.y - d.car.position.y) < 3) avoid(focus.x, focus.z, 0.6);
     const next = d.tram ? [] : exits[d.edge][d.car.kind === 'bus' ? 'bus' : 'car'];
@@ -459,7 +475,8 @@ export class Traffic {
       this.berth(d, stop, dt);
       return;
     }
-    d.s += (d.dir * d.v * dt) / STEP;
+    if (d.way) this.cross(d, d.way, d.v * dt);
+    else d.s += (d.dir * d.v * dt) / STEP;
     let id = 'DVR';
     if (d.tram) {
       d.bell -= dt;
@@ -468,41 +485,67 @@ export class Traffic {
         this.onBell(d.car.position);
       }
     } else {
-      const a = NET.getEdgeAttributes(d.edge);
-      id = a.road;
-      if (next.length && (a.to - d.s) * d.dir <= 0) {
-        d.edge = this.r.pick(next);
-        d.pass = null;
-        d.over = null;
-        const b = NET.getEdgeAttributes(d.edge);
-        id = b.road;
-        d.s = b.from;
-        d.dir = b.to > b.from ? 1 : -1;
-        const q = road(id);
-        d.lane = -d.dir * (id === 'DVR' ? 5.7 : q.lanes === 4 ? 0.74 * q.hw : q.hw * 0.48);
-        if (q.elevated) d.lane = -Math.abs(d.lane);
-        d.want = LIMIT[id] ?? 9;
-      }
+      id = NET.getEdgeAttribute(d.edge, 'road');
     }
     if (d.pass && (d.s - d.pass.end) * d.dir > 0) d.pass = null;
     this.followOnRoad(d, id, dt);
   }
 
-  /** Points a vehicle along its lane, pitching it to the pavement under its nose and tail. */
+  /** Looks up where to turn next. @returns the most speed that the bends ahead allow, in m/s */
+  private bend(d: Driver): number {
+    if (d.tram) return Infinity;
+    const next = exits[d.edge][d.car.kind === 'bus' ? 'bus' : 'car'];
+    if (!d.way && next.length) {
+      d.turn = this.r.pick(next);
+      d.way = wayOver(d.car, d.edge, d.turn, d.lane);
+      d.gone = (d.s - d.way.from) * d.dir * STEP;
+    }
+    const pace = paceOn(NET.getEdgeAttribute(d.edge, 'road'), d.s, d.dir, cornering(d.car));
+    return d.way ? Math.min(pace, paceAt(d.way, d.gone ?? 0)) : pace;
+  }
+  /** Goes on along the way over a junction, into the next street. */
+  private cross(d: Driver, way: Way, far: number) {
+    const gone = (d.gone = (d.gone ?? 0) + far);
+    if (d.turn && gone >= way.middle) {
+      d.lane = way.points.length ? laneOf(d.turn) : d.lane;
+      d.edge = d.turn;
+      d.turn = undefined;
+      d.pass = null;
+      d.over = null;
+      const { from, to, road: id } = NET.getEdgeAttributes(d.edge);
+      d.dir = to > from ? 1 : -1;
+      d.want = LIMIT[id] ?? 9;
+    }
+    const { from, to } = NET.getEdgeAttributes(d.edge);
+    if (gone >= way.length) {
+      d.s = way.to + (d.dir * (gone - way.length)) / STEP;
+      d.way = null;
+    } else if (d.turn) d.s = gone < 0 ? way.from + (d.dir * gone) / STEP : lerp(way.from, to, gone / way.middle);
+    else d.s = lerp(from, way.to, (gone - way.middle) / (way.length - way.middle));
+  }
+
+  /** Stands a vehicle on its lane with both axles, pitching it to the pavement under its nose and tail. */
   private followOnRoad(d: Driver, id: string, dt: number) {
+    const { wheelbase } = d.car;
+    const spot = (u: number) => {
+      const at = d.way?.points.length ? (d.gone ?? 0) + u : -1;
+      if (d.way && at > d.way.length) return onRoad(id, d.way.to + (d.dir * (at - d.way.length)) / STEP, d.lane);
+      return d.way && at >= 0 ? pointOn(d.way, at) : onRoad(id, d.s + (d.dir * u) / STEP, d.lane);
+    };
+    const [front, rear] = [spot(wheelbase / 2), spot(-wheelbase / 2)];
+    const heading = Math.atan2(front.x - rear.x, front.z - rear.z);
+    // over to another lane no more sharply than its front wheels can turn
+    const [far, tightest] = [d.v * dt, wheelbase / Math.tan(LOCK)];
     const own = d.pass?.lane ?? d.over ?? d.lane;
-    // pursue a point a little way down the lane, like a driver does; this rounds every corner naturally
-    const look = 3.4 + d.v * 0.42;
-    const t = onRoad(id, d.s + (d.dir * look) / STEP, own);
-    const aim = Math.atan2(t.x - d.x, t.z - d.z);
-    const turn = clamp(wrapPi(aim - d.heading), -1, 1);
-    d.heading += turn * Math.min(1, dt * (1.2 + d.v * 0.32));
-    d.car.steer = damp(d.car.steer, turn, 8, dt);
-    d.x += Math.sin(d.heading) * d.v * dt;
-    d.z += Math.cos(d.heading) * d.v * dt;
-    const lane = onRoad(id, d.s, own);
-    d.x = damp(d.x, lane.x, 0.7, dt);
-    d.z = damp(d.z, lane.z, 0.7, dt);
+    const [aside, slant] = [d.aside ?? 0, d.slant ?? 0];
+    const wanted = clamp(((d.dir * (d.lane - own) - aside) * 1.2) / tightest, -LOCK, LOCK);
+    d.slant = slant + clamp(wanted - slant, -far / tightest, far / tightest);
+    d.aside = aside + d.slant * far;
+    const turned = wrapPi(heading + Math.atan(d.slant) - d.heading);
+    d.heading += turned;
+    if (far > 0.001) d.car.steer = damp(d.car.steer, clamp(Math.atan((wheelbase * turned) / far), -LOCK, LOCK), 8, dt);
+    d.x = (front.x + rear.x) / 2 + Math.cos(heading) * d.aside;
+    d.z = (front.z + rear.z) / 2 - Math.sin(heading) * d.aside;
     const h = d.car.model.half[2] * 0.7;
     const height = (x: number, z: number, s: number) =>
       road(id).elevated ? onRoad(id, s, 0).y : Math.min(groundY(x, z), onRoad(id, s, 0).y + 0.5);

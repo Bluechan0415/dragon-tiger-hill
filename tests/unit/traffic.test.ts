@@ -2,11 +2,13 @@ import { init, World } from '@dimforge/rapier3d-compat';
 import { MeshBasicNodeMaterial, PerspectiveCamera } from 'three/webgpu';
 import { beforeAll, expect, it, vi } from 'vitest';
 
+import { laneOf, LOCK, wayOver } from '../../src/actors/vehicles/crossings';
 import { NET, onRoad } from '../../src/actors/vehicles/road-network';
-import { Traffic } from '../../src/actors/vehicles/traffic';
+import { type Driver, Traffic } from '../../src/actors/vehicles/traffic';
 import { VehicleRegistry } from '../../src/actors/vehicles/vehicle-registry';
 import { simplifierReady } from '../../src/core/geometry/lod';
-import { road } from '../../src/world/layout';
+import { wrapPi } from '../../src/logic/math';
+import { road, STEP } from '../../src/world/layout';
 
 vi.mock('../../src/world/atmosphere/lightmap', () => ({ addLight: () => undefined }));
 beforeAll(async () => {
@@ -148,5 +150,57 @@ it('turns traffic physical just before a car reaches it, and not for one passing
   expect(approach(registry, 0, -4.6, 0, 0, 15)).toBe(true);
   expect(approach(registry, -3.4, 0, Math.PI / 2, 8, 0)).toBe(true);
   expect(approach(registry, -2.3, 0, 0, 10, 0)).toBe(true);
+  world.free();
+});
+
+/** Puts one vehicle of traffic on the street from one road's junction to the next, `before` metres short of it. */
+function drive(traffic: Traffic, registry: VehicleRegistry, kind: 'taxi' | 'bus', edge: string, before: number) {
+  const { road: id, from, to } = NET.getEdgeAttributes(edge);
+  const dir = to > from ? 1 : -1;
+  const [s, lane] = [to - (dir * before) / STEP, laneOf(edge)];
+  const { x, y, z, tx, tz } = onRoad(id, s, lane);
+  const heading = Math.atan2(tx * dir, tz * dir);
+  const car = registry.spawn(kind, x, y, z, heading, false);
+  const d: Driver = { car, edge, s, dir, lane, x, z, heading, v: 8, want: 9, tram: false, bell: 0 };
+  traffic.drivers.push(d);
+  return d;
+}
+const meets = (node: string, id: string) => NET.edges(node).some((e) => NET.getEdgeAttribute(e, 'road') === id);
+/** The street from a junction with `other` to the one of `id` and `cross`. */
+const street = (id: string, other: string, cross: string) => {
+  const edge = NET.edges().find(
+    (e) => NET.getEdgeAttribute(e, 'road') === id && meets(NET.source(e), other) && meets(NET.target(e), cross),
+  );
+  if (!edge) throw new Error(`No ${id} from ${other} to ${cross}`);
+  return edge;
+};
+
+it.each([
+  ['taxi', 6],
+  ['bus', 5],
+] as const)('slows a %s down for a corner and takes it in an arc', (kind, most) => {
+  const world = new World({ x: 0, y: 0, z: 0 });
+  const registry = new VehicleRegistry(world, new MeshBasicNodeMaterial(), true);
+  const traffic = new Traffic(registry, new PerspectiveCamera(), 0);
+  const d = drive(traffic, registry, kind, street('WAT', 'QRW', 'DVR'), 50);
+  // left into Des Voeux Road West
+  d.turn = street('DVR', 'WAT', 'HIL');
+  d.way = wayOver(d.car, d.edge, d.turn, d.lane);
+  d.gone = (d.s - d.way.from) * d.dir * STEP;
+  const start = d.heading;
+  let [middle, sharpest] = [Infinity, 0];
+  for (let i = 0; i < 1200 && d.way; i++) {
+    const { x, z, heading } = d;
+    traffic.update(1 / 60, d.car.position, d.car, 0);
+    const turned = Math.abs(wrapPi(d.heading - heading));
+    // nothing turns on the spot either
+    sharpest = Math.max(sharpest, turned / Math.max(1e-6, Math.hypot(d.x - x, d.z - z)));
+    if (Math.abs(wrapPi(d.heading - start)) < Math.PI / 4) middle = d.v;
+  }
+  expect(d.way).toBeNull();
+  expect(Math.abs(wrapPi(d.heading - start))).toBeCloseTo(Math.PI / 2, 0);
+  expect(middle).toBeLessThan(most);
+  expect(middle).toBeGreaterThan(3);
+  expect(1 / sharpest).toBeGreaterThan(d.car.wheelbase / Math.tan(LOCK));
   world.free();
 });

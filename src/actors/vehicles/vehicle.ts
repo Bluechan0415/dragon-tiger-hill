@@ -68,7 +68,7 @@ export class Vehicle {
   /** How far the wheels turn in one frame, in radians, and whether that is too fast to follow the spokes. */
   private whirl = 0;
   private blurred = false;
-  private readonly wheelbase: number;
+  readonly wheelbase: number;
   private controller: DynamicRayCastVehicleController | null = null;
   private lastSpeed = 0;
   readonly velocity = new Vector3();
