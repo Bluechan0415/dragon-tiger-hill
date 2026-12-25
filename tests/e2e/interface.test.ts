@@ -147,6 +147,12 @@ test('keys and frame rate are on screen, and both can be put away', async ({ pag
   await expect(page.getByText(/\d+ FPS/u)).toBeHidden();
 });
 
+test('the music is loud enough to hear from the start', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await expect.poll(() => page.evaluate(() => window.game.audio['music'].volume.value)).toBeGreaterThan(-30);
+});
+
 test('the game starts where the sound never does', async ({ page, play }) => {
   // as Firefox does on a computer with no sound device
   await page.addInitScript(() => {

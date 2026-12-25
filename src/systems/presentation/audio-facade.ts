@@ -265,8 +265,8 @@ export class AudioFacade {
     }).connect(volume);
     voice.start();
   }
+  /** Also before the browser lets anything sound, or the music would come in at the silence it starts from. */
   levels(music: number, effects: number) {
-    if (!this.ready) return;
     this.music.volume.rampTo(music > 0.01 ? Tone.gainToDb(music) - 7 : -80, 0.2);
     this.effects.volume.rampTo(effects > 0.01 ? Tone.gainToDb(effects) - 2 : -80, 0.2);
   }
