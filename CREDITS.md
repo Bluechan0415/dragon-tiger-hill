@@ -46,7 +46,7 @@ The posters on them show Salt from maimai DX. Salt and maimai DX © SEGA. `scrip
 
 ## Music
 
-Every song is shortened, levelled and faded out at its end.
+Every song is shortened, levelled and faded out at its end. All of them are also on the car radio.
 
 | Use         | Title                                                                                                | Author                  | Licence                                                       |
 | ----------- | ---------------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------- |
@@ -55,8 +55,8 @@ Every song is shortened, levelled and faded out at its end.
 | Walking     | [Dark Alleys, Dark Times](https://opengameart.org/content/dark-alleys-dark-times)                    | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Walking     | [Reflection of Progress](https://opengameart.org/content/reflection-of-progress)                     | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Walking     | [Robotic City V2](https://opengameart.org/content/robotic-city-v2)                                   | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| Walking     | [Ethernight Club](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2100002)           | Kevin MacLeod           | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)     |
-| Walking     | [Secrets of the Schoolyard](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500013) | Kevin MacLeod           | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)     |
+| Radio 97.4  | [Ethernight Club](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2100002)           | Kevin MacLeod           | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)     |
+| Radio 97.4  | [Secrets of the Schoolyard](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500013) | Kevin MacLeod           | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)     |
 | Stealth     | [Tension](https://opengameart.org/content/tension)                                                   | Komiku                  | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Stealth     | [Closing In](https://opengameart.org/content/closing-in)                                             | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Stealth     | [Continued Investigation](https://opengameart.org/content/continued-investigation)                   | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
@@ -64,11 +64,11 @@ Every song is shortened, levelled and faded out at its end.
 | Fight       | [City on Speed](https://opengameart.org/content/city-on-speed)                                       | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Fight       | [Heavy Steroid Use](https://opengameart.org/content/heavy-steroid-use)                               | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Fight       | [200% Production](https://opengameart.org/content/200-production)                                    | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| Fight       | [MTA](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100631)                       | Kevin MacLeod           | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)     |
+| Radio 102.3 | [MTA](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100631)                       | Kevin MacLeod           | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)     |
 | Chase       | [Vengeance Electro](https://opengameart.org/content/vengeance-electro)                               | Of Far Different Nature | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Chase       | [Hit and Run](https://opengameart.org/content/hit-and-run)                                           | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Chase       | [High Alert](https://opengameart.org/content/high-alert)                                             | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| Chase       | [Cut and Run](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100851)               | Kevin MacLeod           | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)     |
+| Radio 102.3 | [Cut and Run](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100851)               | Kevin MacLeod           | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)     |
 | Radio 88.1  | [NIGHTDRIV3R](https://opengameart.org/content/nightdriv3r)                                           | R0B B3RY                | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Radio 88.1  | [Synthwave House](https://opengameart.org/content/slampe-synthwave-house)                            | Fupi                    | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Radio 88.1  | [Voltaic](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600056)                   | Kevin MacLeod           | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)     |

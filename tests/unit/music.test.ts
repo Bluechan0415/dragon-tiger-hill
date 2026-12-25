@@ -26,6 +26,12 @@ describe('music', () => {
     expect(another(['a'], 'a', 0.5)).toBe('a');
     expect(another([], undefined, 0.5)).toBeUndefined();
   });
+  it('has every recording on the radio, once', () => {
+    const onAir = STATIONS.flatMap(({ songs }) => songs.map(({ file }) => file));
+    expect(new Set(onAir).size).toBe(onAir.length);
+    for (const file of Object.values(MOODS).flat()) expect(onAir).toContain(file);
+    expect(onAir).toHaveLength(28);
+  });
   it('has at least two recordings for every mood and every station', () => {
     for (const files of Object.values(MOODS)) expect(files.length).toBeGreaterThanOrEqual(2);
     for (const { songs } of STATIONS.filter((s) => s.songs.length)) expect(songs.length).toBeGreaterThanOrEqual(2);
