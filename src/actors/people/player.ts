@@ -1,5 +1,13 @@
 /** Kit Mak: on foot, behind a wheel, or hanging from an umbrella over Sai Ying Pun. */
-import { ColliderDesc, type Collider, type KinematicCharacterController, type World } from '@dimforge/rapier3d-compat';
+import {
+  Capsule,
+  ColliderDesc,
+  type Collider,
+  type KinematicCharacterController,
+  QueryFilterFlags,
+  RigidBodyType,
+  type World,
+} from '@dimforge/rapier3d-compat';
 import { Group, Matrix4, Mesh, type Material, Vector3, CylinderGeometry, SphereGeometry } from 'three/webgpu';
 
 import { hex, GeometryBuilder, MOVING, type Style } from '../../core/geometry/geometry-builder';
@@ -191,7 +199,10 @@ export class Player {
         ? // Rapier cannot be asked anything from in here, only JavaScript
           (c: Collider) => feet <= (this.undrawn.get(c.handle) ?? Infinity)
         : undefined;
+    const railed = this.railed(d, dt);
+    for (const v of railed) v.setBodyType(RigidBodyType.Fixed, false);
     this.kcc.computeColliderMovement(this.body, d, undefined, groups(GROUP.player, EVERYTHING ^ GROUP.player), over);
+    for (const v of railed) v.setBodyType(RigidBodyType.KinematicPositionBased, false);
     const m = this.kcc.computedMovement();
     const p = this.body.translation();
     this.body.setTranslation({ x: p.x + m.x, y: p.y + m.y, z: p.z + m.z });
@@ -216,6 +227,34 @@ export class Player {
       return soft ? 0 : fallDamage(falling);
     }
     return 0;
+  }
+
+  /**
+   * The vehicles on rails within reach. Rapier glues a character to any it touches: it cancels every step away from it and
+   * drags them along its side. So they are to stand still while it works out the way, and `d` gets what they really do:
+   * carry whoever is on the roof, and push whoever is in front.
+   */
+  private railed(d: Vector3, dt: number) {
+    const near: Collider[] = [];
+    this.world.intersectionsWithShape(
+      this.body.translation(),
+      this.body.rotation(),
+      new Capsule(HALF, RADIUS + 0.4),
+      (c) => near.push(c) > 0,
+      QueryFilterFlags.ONLY_KINEMATIC,
+    );
+    return near.flatMap((c) => {
+      const v = c.parent();
+      if (!v) return [];
+      const touch = this.body.contactCollider(c, 0.08);
+      if (touch) {
+        const n = new Vector3().copy(touch.normal2);
+        const moved = new Vector3().copy(v.velocityAtPoint(touch.point2)).multiplyScalar(dt);
+        if (n.y > 0.5) d.add(moved);
+        else d.addScaledVector(n, Math.max(0, moved.dot(n) - Math.max(0, d.dot(n))));
+      }
+      return [v];
+    });
   }
 
   /** Shows the body part of the way between the last two physics steps, so it moves on every frame of a fast screen. */

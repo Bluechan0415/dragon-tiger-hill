@@ -151,3 +151,52 @@ test('the lettering on a scooter rides with its body', async ({ page, play }) =>
   });
   expect(rose).toBeCloseTo(0.5, 3);
 });
+
+test('a vehicle in traffic carries whoever stands on its roof, not whoever stands beside it', async ({
+  page,
+  play,
+}) => {
+  await bystander(page, play);
+  const went = await page.evaluate(() => {
+    const { game } = window;
+    const { player, rig, vehicleRegistry } = game;
+    const read = game.input.read.bind(game.input);
+    const [y, z] = [player.position.y, -33];
+    let x = 86;
+    const bus = vehicleRegistry.spawn('minibus', x, y, z, Math.PI / 2, false);
+    const [side, , end] = bus.model.half;
+    /** Walks for a while, with the bus driving along x, and says how far that got. */
+    const go = (seconds: number, walk: [number, number], speed = 0) => {
+      const from = player.position.clone();
+      game.input.read = (riding) => Object.assign(read(riding), { x: -walk[0], y: -walk[1] });
+      for (let t = 0; t < seconds; t += 1 / 60) {
+        rig.snap(player.position, 0);
+        x += speed / 60;
+        bus.follow(x, y, z, Math.PI / 2, 0, speed);
+        game.tick(1 / 60);
+      }
+      return player.position.clone().sub(from);
+    };
+    const stand = (dx: number, dy: number, dz: number) => {
+      player.teleport(x + dx, y + dy, z + dz);
+      go(0.3, [0, 0]);
+    };
+    stand(0, 0, -side - 0.35);
+    const dragged = go(1, [0, 0], 4).x;
+    stand(0, 0, -side - 0.35);
+    go(0.5, [0, 1]);
+    const away = -go(1, [0, -1]).z;
+    stand(-1, bus.model.centre + bus.model.half[1], 0);
+    const roof = go(0.6, [1, 0]).x;
+    const carried = go(1, [0, 0], 4).x;
+    x = 86;
+    stand(end + 0.4, 0, 0);
+    const pushed = go(1, [0, 0], 4).x;
+    return { dragged, away, roof, carried, pushed };
+  });
+  expect(went.dragged).toBeCloseTo(0, 1);
+  expect(went.away).toBeGreaterThan(3);
+  expect(went.roof).toBeGreaterThan(1.8);
+  expect(went.carried).toBeCloseTo(4, 0);
+  expect(went.pushed).toBeGreaterThan(3);
+});
