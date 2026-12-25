@@ -233,7 +233,7 @@ export function Announcement() {
   return (
     <div aria-live="polite" className="flex justify-center">
       {n?.title() && (
-        <div className="over max-w-md text-center">
+        <div className="over max-w-md text-center pointer-fine:max-w-[min(28rem,36vw)]">
           <p className={`font-display text-2xl text-balance md:text-4xl ${tone}`}>{n.title()}</p>
           <p className="mt-1 text-lg font-semibold text-balance">{n.body()}</p>
         </div>
