@@ -10,7 +10,7 @@
 | Rules                     | Vitest and fast-check  | Lines 95%, branches 90% in `src/logic`                                                                                                |
 | Are the tests any good    | Stryker                | At least 88% of mutants killed                                                                                                        |
 | The game itself           | Playwright             | Story, driving, menus, touch layout, no console errors, no outside requests                                                           |
-| The build for web hosts   | Playwright, `SITE=web` | It starts from a folder and survives one failed download                                                                              |
+| The build for web hosts   | Playwright, `SITE=web` | It starts from a folder, survives one failed download and plays offline                                                               |
 | The story                 | `bun run playthrough`  | A bot finishes all five chapters with the player's own controls                                                                       |
 | The scenery               | `bun run clipping`     | No fault of its fifteen kinds, among them holes, pits, floating edges, open steps, paving that runs into a building, and buried signs |
 | Hands and guns            | `bun run poses`        | Both hands on every gun, no gun in a face, and barrels point where the body aims                                                      |

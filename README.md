@@ -125,6 +125,8 @@ docker build --target page --output dist .  # writes dist/index.html
 
 Run `bunx playwright install chromium firefox` to download the test browsers, and `bun run hooks` to add the checks to git.
 
+A push to `main` publishes the web build (`bun run build:web`) on GitHub Pages. That build keeps a copy of the game on the player's device, so that it starts without a network. If the copy ever strands players, set `KEEP` to `false` in `vite.offline.ts` and publish: the worker then removes itself and everything it saved at each player's next online visit.
+
 [Architecture](docs/architecture.md), [performance](docs/performance.md), [library decisions](docs/decisions.md), [quality gates](docs/quality.md) and [design](DESIGN.md) are written down. Coding agents should start at [AGENTS.md](AGENTS.md).
 
 ## Notes

@@ -16,6 +16,7 @@ What each part uses and what it was weighed against, as of December 2026.
 | Music and effects      | Tone.js                                            | Howler plays files but does not synthesise, and engines and weather are still made in code                   |
 | Interface sounds       | cuelume                                            |                                                                                                              |
 | Failed downloads       | p-retry                                            | A manual retry loop. On a web host the game is many files, and one lost download would stop it from starting |
+| Offline play           | A service worker of our own (vite.offline.ts)      | vite-plugin-pwa and Serwist need more setup, and we want the page from the network first                     |
 | Walking and crowds     | recast-navigation                                  | yuka steers without knowing where the walls are, so people drifted                                           |
 | Fewer triangles        | meshoptimizer                                      | three's SimplifyModifier, which has no WebAssembly                                                           |
 | Clipping checks        | three-mesh-bvh                                     | Rapier queries see collision shapes only, not what is drawn                                                  |
