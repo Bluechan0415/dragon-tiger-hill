@@ -94,7 +94,7 @@ function drop(k: GeometryBuilder, d: Rng, r: Road, s: number, off: number) {
   k.at(x, y, z, d.range(0, 6.3), () => {
     if (kind === 3) k.add(d.pick(PACKETS), can, new Matrix4().makeTranslation(0, 0.033, 0));
     else if (kind === 4) k.box(d.pick(PACKETS), 0, 0, 0, 0.16, 0.055, 0.07, 'b');
-    else k.box(PAPER[0], 0, 0, 0, 0.11, 0.035, 0.065, 'b');
+    else k.box(PAPER[0], 0, 0, 0, 0.11, 0.028, 0.065, 'b');
   });
 }
 
