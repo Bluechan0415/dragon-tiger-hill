@@ -1202,7 +1202,7 @@ export class Game {
     const unarmed = dry(this.combat.arms);
     const nextPrompt = held
       ? { text: m.kick_free, kick: true }
-      : unarmed && this.gunmen.standing.some((g) => g.person.root.position.distanceTo(p) < KICK.reach)
+      : unarmed && this.gunmen.kickable(p)
         ? { text: m.kick_him, kick: true }
         : { text: prompt, kick: false };
     if (!unchanged(state.get(Prompt), nextPrompt)) state.set(Prompt, nextPrompt);

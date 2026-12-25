@@ -106,8 +106,8 @@ export class Gunmen {
     this.navigation.leave(g.agent);
     return true;
   }
-  /** Kicks whoever is closest, if anyone is in reach. @returns who that was */
-  kick(from: Vector3): Gunman | null {
+  /** Whoever a kick would hit: the closest in reach. */
+  kickable(from: Vector3): Gunman | undefined {
     const away = (g: Gunman) => g.person.root.position.distanceTo(from);
     // and not through a wall or a van
     const open = ({ person: { root } }: Gunman) =>
@@ -117,10 +117,14 @@ export class Gunmen {
         0.3,
         null,
       );
-    const g = this.standing
+    return this.standing
       .filter((o) => away(o) <= KICK.reach && open(o))
       .toSorted((a, b) => away(a) - away(b))
       .at(0);
+  }
+  /** @returns who was kicked */
+  kick(from: Vector3): Gunman | null {
+    const g = this.kickable(from);
     if (!g) return null;
     this.wound(g, KICK.pain);
     g.seen = 0;
