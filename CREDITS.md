@@ -29,19 +29,54 @@ The posters on them show Salt from maimai DX. Salt and maimai DX © SEGA. `scrip
 
 ## Assets
 
-| What                                                       | Who                                                                                                                                | Licence     | Changes                                      |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------- | -------------------------------------------- |
-| People, and walking, idle, talking and phone motion        | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox)                                                            | MIT         | Simplified, retargeted, textures packed      |
-| Sprinting, jumping, driving, aiming, crouching and falling | [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) and Quaternius                                                       | CC0 1.0     | Retargeted                                   |
-| Harbour GT                                                 | [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets) by Unity Fan and Eric Chadwick, Khronos Group                    | CC BY 4.0   | Simplified, textures & Khronos marks removed |
-| Guns                                                       | [Quaternius](https://quaternius.com), from the [shooter asset library](https://github.com/Touhid-HZ/shooter-asset-library)         | CC0 1.0     | Simplified, repainted                        |
-| Brick, stone, asphalt, paving, concrete and grass          | [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com)                                                         | CC0 1.0     | Resized, colour adjusted                     |
-| Music                                                      | section31, Komiku, Of Far Different Nature, R0B B3RY, Fupi, omfgdude and congusbongus, from [OpenGameArt](https://opengameart.org) | CC0 1.0     | Shortened, levelled                          |
-| Gunfire                                                    | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library)                                   | CC0 1.0     | Cut, levelled                                |
-| Footsteps, impacts, doors and other sounds                 | SpringySpringo, BMacZero, zer0_sol, qubodup, Joth and looneybits, from OpenGameArt                                                 | CC0 1.0     | Cut, levelled                                |
-| Trees                                                      | [EZ-Tree](https://github.com/dgreenheck/ez-tree) by Daniel Greenheck                                                               | MIT         | Baked and simplified                         |
-| Dela Gothic One, Chiron Hei HK, Barlow Semi Condensed      | [Google Fonts](https://github.com/google/fonts)                                                                                    | SIL OFL 1.1 | Subset                                       |
-| GitHub and Cloudflare marks on the credits screen          | [Simple Icons](https://simple-icons.org); the marks are trademarks of their owners                                                 | CC0 1.0     | None                                         |
+| What                                                       | Who                                                                                                                        | Licence     | Changes                                      |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------- | -------------------------------------------- |
+| People, and walking, idle, talking and phone motion        | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox)                                                    | MIT         | Simplified, retargeted, textures packed      |
+| Sprinting, jumping, driving, aiming, crouching and falling | [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) and Quaternius                                               | CC0 1.0     | Retargeted                                   |
+| Harbour GT                                                 | [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets) by Unity Fan and Eric Chadwick, Khronos Group            | CC BY 4.0   | Simplified, textures & Khronos marks removed |
+| Guns                                                       | [Quaternius](https://quaternius.com), from the [shooter asset library](https://github.com/Touhid-HZ/shooter-asset-library) | CC0 1.0     | Simplified, repainted                        |
+| Brick, stone, asphalt, paving, concrete and grass          | [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com)                                                 | CC0 1.0     | Resized, colour adjusted                     |
+| Music                                                      | Each song is listed under Music below                                                                                      | CC0 and BY  | Shortened, levelled                          |
+| Gunfire                                                    | [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library)                           | CC0 1.0     | Cut, levelled                                |
+| Footsteps, impacts, doors and other sounds                 | SpringySpringo, BMacZero, zer0_sol, qubodup, Joth and looneybits, from OpenGameArt                                         | CC0 1.0     | Cut, levelled                                |
+| Trees                                                      | [EZ-Tree](https://github.com/dgreenheck/ez-tree) by Daniel Greenheck                                                       | MIT         | Baked and simplified                         |
+| Dela Gothic One, Chiron Hei HK, Barlow Semi Condensed      | [Google Fonts](https://github.com/google/fonts)                                                                            | SIL OFL 1.1 | Subset                                       |
+| GitHub and Cloudflare marks on the credits screen          | [Simple Icons](https://simple-icons.org); the marks are trademarks of their owners                                         | CC0 1.0     | None                                         |
+
+## Music
+
+Every song is shortened, levelled and faded out at its end.
+
+| Use         | Title                                                                                                | Author                  | Licence                                                       |
+| ----------- | ---------------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------- |
+| Title       | [Night Prowler](https://opengameart.org/content/night-prowler)                                       | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Title       | [Puppet Warehouse](https://opengameart.org/content/puppet-warehouse)                                 | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Walking     | [Dark Alleys, Dark Times](https://opengameart.org/content/dark-alleys-dark-times)                    | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Walking     | [Reflection of Progress](https://opengameart.org/content/reflection-of-progress)                     | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Walking     | [Robotic City V2](https://opengameart.org/content/robotic-city-v2)                                   | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Walking     | [Ethernight Club](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2100002)           | Kevin MacLeod           | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)     |
+| Walking     | [Secrets of the Schoolyard](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500013) | Kevin MacLeod           | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)     |
+| Stealth     | [Tension](https://opengameart.org/content/tension)                                                   | Komiku                  | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Stealth     | [Closing In](https://opengameart.org/content/closing-in)                                             | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Stealth     | [Continued Investigation](https://opengameart.org/content/continued-investigation)                   | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Stealth     | [On Patrol](https://opengameart.org/content/on-patrol)                                               | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Fight       | [City on Speed](https://opengameart.org/content/city-on-speed)                                       | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Fight       | [Heavy Steroid Use](https://opengameart.org/content/heavy-steroid-use)                               | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Fight       | [200% Production](https://opengameart.org/content/200-production)                                    | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Fight       | [MTA](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100631)                       | Kevin MacLeod           | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)     |
+| Chase       | [Vengeance Electro](https://opengameart.org/content/vengeance-electro)                               | Of Far Different Nature | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Chase       | [Hit and Run](https://opengameart.org/content/hit-and-run)                                           | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Chase       | [High Alert](https://opengameart.org/content/high-alert)                                             | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Chase       | [Cut and Run](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100851)               | Kevin MacLeod           | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)     |
+| Radio 88.1  | [NIGHTDRIV3R](https://opengameart.org/content/nightdriv3r)                                           | R0B B3RY                | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Radio 88.1  | [Synthwave House](https://opengameart.org/content/slampe-synthwave-house)                            | Fupi                    | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Radio 88.1  | [Voltaic](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600056)                   | Kevin MacLeod           | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)     |
+| Radio 97.4  | [Chill Lofi Inspired](https://opengameart.org/content/chill-lofi-inspired)                           | omfgdude                | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Radio 97.4  | [Funky Hip Hop Lofi Jam](https://opengameart.org/content/funky-hip-hop-lofi-jam)                     | omfgdude                | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Radio 97.4  | [ZigZag](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600049)                    | Kevin MacLeod           | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)     |
+| Radio 102.3 | [My Street](https://opengameart.org/content/my-street)                                               | congusbongus            | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Radio 102.3 | [Midnight Drive](https://opengameart.org/content/midnight-drive)                                     | congusbongus            | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Radio 102.3 | [Sewer Nightclub](https://opengameart.org/content/sewer-nightclub)                                   | section31               | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 Everything else was made for this game: the city, the Main Building, other vehicles, shaders, signs, engine and weather sounds, and the story. That part is AGPL-3.0-or-later, like the code.
 
