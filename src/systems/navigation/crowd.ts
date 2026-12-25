@@ -318,7 +318,8 @@ export class Crowd {
         continue;
       }
       this.step(w, dt, p, threats, driven, storm, i);
-      this.clear(w, near);
+      // somebody step() has just killed has left the walking crowd
+      if (w.dead < 0) this.clear(w, near);
     }
   }
 

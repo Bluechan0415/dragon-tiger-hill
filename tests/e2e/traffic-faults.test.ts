@@ -1,0 +1,47 @@
+/** Faults between people, vehicles and what is drawn on them, each set up directly. */
+import type { Page } from '@playwright/test';
+
+import { expect, type Play, test } from './play';
+
+/** Free roam on the forecourt, with one pedestrian standing beside the player and the traffic out of the way. */
+async function bystander(page: Page, play: Play) {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  await play.chapter(5);
+  await page.evaluate(() => {
+    const { game } = window;
+    game.player.teleport(86, 55.4, -30);
+    for (let i = 0; i < 1200 && !game.crowd.walks.length; i++) game.tick(1 / 60);
+    const walk = game.crowd.walks[0];
+    walk.agent.teleport({ x: 98, y: 55.4, z: -30 });
+    walk.agent.resetMoveTarget();
+    walk.still = 30;
+    walk.scared = 0;
+    for (let i = 0; i < 30; i++) game.tick(1 / 60);
+  });
+}
+
+test('nothing is asked of the walking crowd for somebody who has just been run over', async ({ page, play }) => {
+  await bystander(page, play);
+  const seen = await page.evaluate(() => {
+    const { game } = window;
+    const walk = game.crowd.walks[0];
+    const { x, y, z } = walk.person.root.position;
+    const car = game.vehicleRegistry.spawn('taxi', x, y, z - 2.5, 0, true);
+    car.body.setLinvel({ x: 0, y: 0, z: 14 }, true);
+    let after = 0;
+    for (const name of ['position', 'teleport', 'requestMoveTarget'] as const) {
+      const real = walk.agent[name].bind(walk.agent);
+      Object.assign(walk.agent, {
+        [name]: (to: { x: number; y: number; z: number }) => {
+          if (walk.dead >= 0) after += 1;
+          return real(to);
+        },
+      });
+    }
+    for (let i = 0; i < 30; i++) game.tick(1 / 60);
+    return { dead: walk.dead >= 0, after };
+  });
+  expect(seen).toEqual({ dead: true, after: 0 });
+});
