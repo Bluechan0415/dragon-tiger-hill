@@ -257,3 +257,31 @@ test('a reload does not bring back the ones you have beaten', async ({ page, pla
   await play.run(0.3);
   expect(await left()).toEqual(before);
 });
+
+test('a reload in the middle of the fight with AP Wat leaves him and his men where they were', async ({
+  page,
+  play,
+}) => {
+  await play.speak('yue-HK', 120, 5);
+  await play.open();
+  await page.getByRole('button', { name: '繼續' }).click();
+  await page.evaluate(() => {
+    window.game.director['s'].heat(50);
+  });
+  await play.run(0.2);
+  await page.evaluate(() => {
+    const { game } = window;
+    game.player.teleport(62, 3.6, -331);
+    const thug = game.gunmen.standing.find((g) => !g.boss);
+    if (thug) game.gunmen.wound(thug, 999);
+  });
+  await play.run(0.1);
+  await play.skipScenes();
+  const now = () => page.evaluate(() => [window.game.wat.stage, window.game.gunmen.standing.length]);
+  const before = await now();
+  expect(before).toEqual(['met', 5]);
+  await reload(play);
+  await play.run(0.2);
+  expect(await now()).toEqual(before);
+  expect(await page.evaluate(() => window.game.wat.boss !== undefined)).toBe(true);
+});

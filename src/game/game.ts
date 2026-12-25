@@ -72,6 +72,7 @@ import { breathe, buildWorld, type World } from '../world/world';
 import { Director } from './director';
 import { Jobs } from './jobs';
 import { COURSES, LANDMARKS, SCENES, syncTargets, TARGETS, TIGERS } from './story';
+import { Wat } from './wat';
 
 const FIXED = 1 / 60;
 const UP = new Vector3(0, 1, 0);
@@ -164,7 +165,8 @@ export class Game {
       guns,
       crime: (c) => {
         // nobody calls the police on a fight the police already know about, but a death is always news
-        if (this.director.step?.kind !== 'clear' || c === 'murder' || c === 'assault') this.crime(c);
+        if ((this.director.step?.kind !== 'clear' && !this.wat.here) || c === 'murder' || c === 'assault')
+          this.crime(c);
       },
       blasted: (at) => {
         blastBins(this.physics, at, this.clatter);
@@ -376,6 +378,7 @@ export class Game {
   readonly gore: Gore;
   readonly businesses: Businesses;
   readonly jobs = new Jobs(this);
+  readonly wat = new Wat(this);
 
   private populate(body: Parameters<typeof tigerMesh>[0], flyweight: (n: string) => CharacterFlyweight) {
     this.world.weather.onThunder = (p) => {
@@ -557,7 +560,7 @@ export class Game {
   /** After a conversation, turn towards the next objective so the player starts out looking the right way. */
   private faceGoal() {
     const { player, director } = this;
-    const { target } = director;
+    const target = this.wat.here ? this.wat.boss?.person.root.position : director.target;
     if (target && !player.vehicle)
       player.heading = Math.atan2(target.x - player.position.x, target.z - player.position.z);
     this.rig.snap(player.position, player.heading);
@@ -585,10 +588,11 @@ export class Game {
     const said = lines?.at(line);
     if (!said || player.vehicle) return false;
     const kit = player.position;
+    const people = [...this.extras, ...this.gunmen.standing.map((g) => g.person)];
     // the speaker's own body, or for Kit's lines the body of whoever in the scene is there with him
     const other = (said.who === 'kit' ? lines : [said])
       .filter((l) => !l.phone)
-      .flatMap((l) => this.extras.filter((e) => e.root.name === l.who))
+      .flatMap((l) => people.filter((e) => e.root.name === l.who))
       .map((e) => e.root)
       .find((r) => r.position.distanceTo(kit) < 30);
     const face = new Vector3();
@@ -747,6 +751,7 @@ export class Game {
     if (phase() === 'down') return;
     director.update(dt, this.inputs);
     this.jobs.update(dt, intent);
+    this.wat.update();
     this.interact(intent);
     this.collectables(intent, photo, shutter);
     U.brake.value = damp(U.brake.value, v && (intent.y > 0.1 || intent.held.jump) && v.speed > 1 ? 1 : 0, 14, dt);

@@ -1,4 +1,7 @@
-/** Armed members of Sung's crew. They spread out, trade fire, back into cover to reload, and press in when you hide. */
+/**
+ * Armed members of AP Wat's gang, most of them lent to Sung. They spread out, trade fire, back into cover to reload, and
+ * press in when you hide.
+ */
 import type { CrowdAgent } from 'recast-navigation';
 import { type Material, type Scene, Vector3 } from 'three/webgpu';
 
@@ -34,7 +37,11 @@ export interface Gunman {
   low: boolean;
 }
 const THUGS = ['p2', 'p4', 'p6', 'p8'];
+/** Who leads a crew, and how much each of them takes. */
+const BOSSES = { sung: 420, wat: 600 };
 const EYES = 1.55;
+/** Metres beyond which a crew stays where it is, or it would follow you all over town. */
+const BEAT = 100;
 
 export class Gunmen {
   readonly list: Gunman[] = [];
@@ -57,10 +64,17 @@ export class Gunmen {
   }
 
   /** Posts a crew around a place. The boss, if there is one, brings a better gun and takes far more stopping. */
-  post(at: Spot, count: number, radius: number, armed: readonly Gun[], boss: boolean) {
+  post(
+    at: Spot,
+    count: number,
+    radius: number,
+    armed: readonly Gun[],
+    boss: boolean,
+    who: keyof typeof BOSSES = 'sung',
+  ) {
     for (let i = 0; i < count; i++) {
       const lead = boss && i === 0;
-      const flyweight = this.flyweights.get(lead ? 'sung' : THUGS[i % THUGS.length]);
+      const flyweight = this.flyweights.get(lead ? who : THUGS[i % THUGS.length]);
       const spot = this.navigation.wander(at, radius) ?? this.navigation.rescue(at);
       const agent = flyweight && spot ? this.navigation.enter(spot, 3.4, 0.36) : null;
       if (!flyweight || !agent) continue;
@@ -68,11 +82,12 @@ export class Gunmen {
         lead ? flyweight : (this.flyweights.get(`${THUGS[i % THUGS.length]}-crew`) ?? flyweight),
       );
       const gun = lead ? 'rifle' : armed[i % armed.length];
+      if (lead) person.root.name = who;
       person.hold(this.guns.get(gun) ?? null, this.material);
       const { x, y, z } = agent.position();
       person.root.position.set(x, this.navigation.floor({ x, y, z }), z);
       this.scene.add(person.root);
-      const health = lead ? 420 : 100;
+      const health = lead ? BOSSES[who] : 100;
       this.list.push({
         person,
         agent,
@@ -194,7 +209,7 @@ export class Gunmen {
       const hurt = g.health < g.most * 0.45;
       g.plan = !sees ? 'press' : hurt && this.r.chance(0.6) ? 'hide' : this.r.chance(0.35) ? 'hide' : 'hold';
       g.think = this.r.range(1.6, 3.4);
-      this.reposition(g, mark);
+      if (mark.position.distanceTo(p) < BEAT) this.reposition(g, mark);
     }
     const v = g.agent.velocity();
     const speed = Math.hypot(v.x, v.z);
