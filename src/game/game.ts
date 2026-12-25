@@ -71,6 +71,7 @@ import { Crowd } from '../systems/navigation/crowd';
 import { NavigationFacade, type Spot } from '../systems/navigation/navigation-facade';
 import { AudioFacade, STATIONS } from '../systems/presentation/audio-facade';
 import { CameraRig } from '../systems/presentation/camera';
+import { Cigarettes } from '../systems/presentation/cigarettes';
 import { ContactShadowPool } from '../systems/presentation/contact-shadow-pool';
 import {
   Effects,
@@ -181,7 +182,7 @@ export class Game {
     guns: ReturnType<typeof createFirearms>,
   ) {
     this.gore = new Gore(navigation);
-    effects.group.add(this.gore.group);
+    effects.group.add(this.gore.group, this.cigarettes.mesh);
     this.combat = new Combat({
       gore: this.gore,
       ballistics,
@@ -422,6 +423,7 @@ export class Game {
   readonly wat = new Wat(this);
   readonly accidents = new Accidents(this);
   private readonly odometer = new Odometer();
+  private readonly cigarettes = new Cigarettes();
 
   private populate(body: Parameters<typeof tigerMesh>[0], flyweight: (n: string) => CharacterFlyweight) {
     this.world.weather.onThunder = (p) => {
@@ -1517,6 +1519,7 @@ export class Game {
     for (const w of crowd.walks) pedestrians.add(w.person);
     this.drivers.show(vehicleRegistry.all, player.vehicle, eye, U.reach.value, pedestrians);
     pedestrians.commit();
+    this.cigarettes.draw(crowd.walks, this.camera);
     if (!player.vehicle) {
       player.person.root.updateWorldMatrix(true, true);
       const { x, y, z } = player.position;

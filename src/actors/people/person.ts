@@ -401,6 +401,8 @@ export class Person {
   private held: Firearm | Club | null = null;
   /** Seconds left of a swing of what is in the right hand. */
   swing = 0;
+  /** 0 with the right hand by the side, 1 with it at the mouth. */
+  drag = 0;
 
   private clasping = false;
   /** Closes both hands on something that is not a gun, or opens them. */
@@ -443,6 +445,7 @@ export class Person {
     this.mixer.update(dt);
     this.swing = Math.max(0, this.swing - dt);
     if (this.swing > 0 && this.held) this.sweep(this.held.grip.turn);
+    if (this.drag > 0) this.toMouth();
     if (this.aim < 0.01) return;
     const hips = this.bones.get('hips')?.quaternion ?? new Quaternion();
     for (const [name, pose] of stance(this.held?.stance ?? 'photo'))
@@ -451,6 +454,17 @@ export class Person {
         ?.quaternion.slerp(name === 'spine' ? tilt.copy(hips).invert().multiply(pose) : pose, this.aim);
     this.bones.get('ribs')?.quaternion.premultiply(tilt.setFromAxisAngle(SIDEWAYS, -this.pitch * this.aim));
     if (this.held?.stance) this.shoulder(this.held);
+  }
+  /** Brings the right hand up to the face. */
+  private toMouth() {
+    this.root.updateWorldMatrix(true, true);
+    const head = this.bones.get('head');
+    if (!head) return;
+    const facing = this.root.getWorldQuaternion(new Quaternion());
+    const wrist = new Vector3(-0.05, -0.07, 0.15).applyQuaternion(facing);
+    wrist.add(new Vector3().setFromMatrixPosition(head.matrixWorld));
+    const hand = this.arms.R.hand.getWorldQuaternion(new Quaternion());
+    reach(this.arms.R, wrist, hand, ELBOW.R.clone().applyQuaternion(facing), this.drag);
   }
   /** Takes the right arm and the back through the swing. */
   private sweep(grip: Quaternion) {

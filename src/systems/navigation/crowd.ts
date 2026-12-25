@@ -16,6 +16,7 @@ import { BEAT, type Oddity, oddity, ROUTINES } from '../../logic/oddity';
 import { stroll, type Way, ways } from '../../logic/stroll';
 import { closed, KERB, ROADS, roadsNear } from '../../world/layout';
 import { JUNCTIONS } from '../../world/streets/junctions';
+import { SMOKING, type SmokingSpot } from '../../world/streets/litter';
 import { ANYWHERE, type NavigationFacade, ON_FOOT, type Spot } from './navigation-facade';
 
 /** Places on campus worth walking to. Streets are added from the road survey. */
@@ -113,8 +114,24 @@ export interface Walk {
   resume?: Spot | null;
   /** Set for the few with something of their own to do. */
   odd?: Oddity | undefined;
+  /** Set while they stand with a cigarette: seconds since it was lit. */
+  smoke?: number | undefined;
 }
 const NEAR = 42;
+/** No more than this many have a cigarette lit at once. */
+export const SMOKERS = 4;
+/** Seconds between two draws on a cigarette, and how long the hand takes over one. */
+const DRAG = 7;
+const PUFF = 2.2;
+/** How far the hand is on its way to the mouth, from 0 to 1. */
+const raised = (lit: number) => Math.max(0, Math.min(1, (PUFF / 2 - Math.abs((lit % DRAG) - PUFF / 2)) / 0.45));
+/** Puts the cigarette out: whoever was frightened, hit or called away has other things to do. */
+function stub(w: Walk) {
+  if (w.smoke === undefined) return;
+  w.smoke = undefined;
+  w.person.drag = 0;
+  w.still = 0;
+}
 /** People appear up to here, far beyond where they are drawn, so that a street ahead is busy before it comes into view. */
 const FAR = PERSON_REACH + 60;
 /** Someone who covers this much ground in one frame has not walked there: the street around them has to be filled anew. */
@@ -133,6 +150,8 @@ export class Crowd {
   /** Set while somebody looks through a scope, when the far ones have to move too. */
   scoped = false;
   private readonly map: readonly Way[];
+  private readonly corners: readonly SmokingSpot[];
+  private readonly lighter = rng(11);
   private readonly r = rng(3);
   private timer = 0;
   private frame = 0;
@@ -150,6 +169,10 @@ export class Crowd {
   ) {
     const placed = (list: readonly Spot[]) => list.flatMap((p) => navigation.stand(p) ?? []);
     this.map = ways([placed(CAMPUS), ...pavements().map(placed)], (a, b) => sensible(a, b) && navigation.reaches(a, b));
+    this.corners = SMOKING.flatMap((s) => {
+      const p = navigation.stand(s);
+      return p && Math.hypot(p.x - s.x, p.z - s.z) < 0.8 ? [{ ...p, heading: s.heading }] : [];
+    });
   }
 
   /** Whether a place is on screen and close enough for someone popping up there to be noticed. */
@@ -185,23 +208,55 @@ export class Crowd {
       (this.settling <= 0 && this.noticed(x, y, z))
     )
       return;
-    const flyweight = this.flyweights.get(this.r.pick(CROWD));
     const from = this.navigation.wander({ x, y, z }, 1.6, true);
     const pace = this.r.range(1.05, 1.55);
-    // two people in the same spot are shoved apart in a single frame, which looks like a jump
-    if (!from) return;
-    if (this.walks.some(({ person: { root } }) => Math.hypot(root.position.x - from.x, root.position.z - from.z) < 1))
-      return;
-    const agent = flyweight ? this.navigation.enter(from, pace, undefined, ON_FOOT) : null;
-    if (!flyweight || !agent) return;
-    const person = new Person(flyweight);
-    person.root.position.set(from.x, this.navigation.floor(from), from.z);
-    const heading = this.r.range(0, 6.28);
-    const w: Walk = { person, agent, at, from: at, heading, still: 0, down: 0, scared: 0, pace, health: 60, dead: -1 };
+    const w = from && this.arrive(this.r, from, at, pace);
+    if (!w) return;
     const out = new Set(this.walks.flatMap((o) => o.odd ?? []));
     w.odd = oddity(this.r(), this.r(), out);
-    this.walks.push(w);
     this.go(w);
+  }
+  /** Adds somebody at a place, unless it is taken. */
+  private arrive(dice: typeof this.r, from: Spot, at: number, pace: number): Walk | null {
+    const flyweight = this.flyweights.get(dice.pick(CROWD));
+    // two people in the same spot are shoved apart in a single frame, which looks like a jump
+    if (this.walks.some(({ person: { root } }) => Math.hypot(root.position.x - from.x, root.position.z - from.z) < 1))
+      return null;
+    const agent = flyweight ? this.navigation.enter(from, pace, undefined, ON_FOOT) : null;
+    if (!flyweight || !agent) return null;
+    const person = new Person(flyweight);
+    person.root.position.set(from.x, this.navigation.floor(from), from.z);
+    const heading = dice.range(0, 6.28);
+    const w: Walk = { person, agent, at, from: at, heading, still: 0, down: 0, scared: 0, pace, health: 60, dead: -1 };
+    this.walks.push(w);
+    return w;
+  }
+  /** Has somebody stand and smoke by a bin or a wall not far off, while there are only a few doing it. */
+  private lightUp(focus: Vector3) {
+    const smokers = this.walks.filter((w) => w.smoke !== undefined);
+    if (smokers.length >= SMOKERS) return;
+    const free = this.corners.filter((s) => {
+      const d = Math.hypot(s.x - focus.x, s.z - focus.z);
+      if (d < NEAR * 0.5 || d > PERSON_REACH || Math.abs(s.y - focus.y) > 24) return false;
+      if (this.stages.some((p) => Math.hypot(p.x - s.x, p.z - s.z) < 14)) return false;
+      // two may share a bin, but the next few are further along
+      return smokers.every(({ person: { root } }) => {
+        const apart = Math.hypot(root.position.x - s.x, root.position.z - s.z);
+        return apart < 2 || apart > 14;
+      });
+    });
+    if (!free.length) return;
+    const spot = this.lighter.pick(free);
+    if (this.settling <= 0 && this.noticed(spot.x, spot.y, spot.z)) return;
+    const near = (i: number) =>
+      Math.hypot(this.map[i].x - spot.x, (this.map[i].y - spot.y) * 4, this.map[i].z - spot.z);
+    const at = this.map.reduce((best, _, i) => (near(i) < near(best) ? i : best), 0);
+    const w = this.arrive(this.lighter, spot, at, this.lighter.range(1.05, 1.55));
+    if (!w) return;
+    w.heading = spot.heading;
+    w.still = Infinity;
+    // not everybody draws at the same moment
+    w.smoke = this.lighter.range(0, DRAG);
   }
   private remove(i: number) {
     const [w] = this.walks.splice(i, 1);
@@ -212,6 +267,7 @@ export class Crowd {
   wound(w: Walk, amount: number, bleeds = true): boolean {
     if (w.dead >= 0) return false;
     w.health -= amount;
+    stub(w);
     const { x, y, z } = w.person.root.position;
     if (w.health <= 0) {
       w.dead = 0;
@@ -246,6 +302,7 @@ export class Crowd {
       const p = w.agent.position();
       const d = Math.hypot(p.x - x, p.z - z);
       if (d > radius || Math.abs(p.y - y) > 12) continue;
+      stub(w);
       w.scared = 7 + this.r.range(0, 4);
       // whoever runs for their life runs straight across
       w.agent.queryFilterType = ANYWHERE;
@@ -331,6 +388,8 @@ export class Crowd {
     this.last.copy(player);
     if (this.timer < 0) {
       this.timer = 0.08;
+      // over and above the passers-by, or a full street would leave no room for them
+      this.lightUp(player);
       for (let i = 0; i < 10 && this.walks.length < this.max * (1 - storm * 0.7); i++) this.spawn(player);
     }
     this.shadow = this.navigation.shadow(this.shadow, player);
@@ -429,6 +488,7 @@ export class Crowd {
         if (c === driven) this.onBump();
       } else if (met && w.scared < 1.5) {
         // jump sideways, out of the car's path
+        stub(w);
         w.scared = 2.4;
         w.agent.queryFilterType = ANYWHERE;
         w.still = 0;
@@ -440,6 +500,8 @@ export class Crowd {
         if (safe) w.agent.requestMoveTarget(safe);
       }
     }
+    // staging an accident needs them to walk
+    if (w.claim) stub(w);
     const goal = this.map[w.at];
     // the fright is over: off the road again, the way anyone would go
     if (w.scared <= 0 && !w.claim && w.agent.queryFilterType === ANYWHERE) {
@@ -472,7 +534,11 @@ export class Crowd {
     root.rotation.y = w.heading;
     if (w.down > 0 && w.down < 1.6) w.person.play('rise', 1, 0.1);
     if (w.down <= 0) {
-      if (w.still > 0 && w.odd && w.odd !== 'jogger') this.perform(w, p);
+      if (w.smoke !== undefined) {
+        w.smoke += dt;
+        w.person.drag = raised(w.smoke);
+        w.person.play('idle', 1, 0.3);
+      } else if (w.still > 0 && w.odd && w.odd !== 'jogger') this.perform(w, p);
       else if (w.still > 0) w.person.play(w.person.flyweight.female ? 'talkF' : i % 2 ? 'phone' : 'look', 1, 0.3);
       else w.person.move(speed);
     }
