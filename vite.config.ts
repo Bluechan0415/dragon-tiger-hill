@@ -59,7 +59,15 @@ const config = (web: boolean): UserConfig => ({
     babel({ presets: [reactCompilerPreset()] }),
     tailwind(),
     attachments(
-      ['src/assets/audio', 'src/assets/surfaces', 'src/assets/people', 'src/assets/navigation', 'src/assets/shops'],
+      [
+        'src/assets/audio',
+        // the spare songs: only web hosts carry them, because one file would grow by all of them
+        ...(web ? ['src/assets/audio/more'] : []),
+        'src/assets/surfaces',
+        'src/assets/people',
+        'src/assets/navigation',
+        'src/assets/shops',
+      ],
       web,
     ),
     web && homescreen(),

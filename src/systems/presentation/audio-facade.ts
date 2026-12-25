@@ -7,31 +7,7 @@ import * as Tone from 'tone';
 import { attachment } from '../../core/attachment';
 import { brief, trace } from '../../core/trace';
 import { clamp } from '../../logic/math';
-
-interface Song {
-  file: string;
-  name: string;
-  zh: string;
-}
-const song = (file: string, name: string, by: string): Song => ({ file, name: `${name}, ${by}`, zh: `${name}，${by}` });
-export const STATIONS = [
-  {
-    name: 'Sai Wan FM 88.1',
-    zh: '西環電台 88.1',
-    songs: [song('neon-1', 'NIGHTDRIV3R', 'R0B B3RY'), song('neon-2', 'Synthwave House', 'Slampe')],
-  },
-  {
-    name: 'Night Watch 97.4',
-    zh: '夜航台 97.4',
-    songs: [song('lofi-1', 'Chill Lofi Inspired', 'omfgdude'), song('lofi-2', 'Funky Hip Hop Lofi Jam', 'omfgdude')],
-  },
-  {
-    name: 'Classic Hits 102.3',
-    zh: '經典金曲台 102.3',
-    songs: [song('street-1', 'My Street', 'congusbongus'), song('street-2', 'Midnight Drive', 'congusbongus')],
-  },
-  { name: 'Radio off', zh: '收音機關', songs: [] },
-] satisfies { name: string; zh: string; songs: Song[] }[];
+import { another, MOODS, type Song, STATIONS } from '../../logic/music';
 
 /** What the scene calls for. Anything but `walk` drowns out the car radio. */
 export type Mood = 'title' | 'walk' | 'stealth' | 'fight' | 'chase' | 'none';
@@ -74,7 +50,7 @@ class Player {
   private playing: Deck | null = null;
   private turn = 0;
   private readonly links = new Map<string, Promise<string>>();
-  private wanted: string | null = null;
+  private wanted: string | null | undefined = null;
   /** Counts requests, so that a slow download can tell whether it is still the latest. */
   private asked = 0;
 
@@ -82,6 +58,8 @@ class Player {
     out: Tone.ToneAudioNode,
     /** Called when a recording has run its course and nothing else was asked for. */
     private readonly onEnd: () => void,
+    /** Called when a recording cannot be downloaded. */
+    private readonly onLost: (file: string) => void,
   ) {
     const deck = (): Deck => {
       const element = new Audio();
@@ -106,6 +84,14 @@ class Player {
     if (known) return known;
     const made = attachment(`audio/${file}.mp3`).then((b) => URL.createObjectURL(b));
     this.links.set(file, made);
+    // a few stay at hand; a phone should not hold every song it has played
+    for (const [oldest, link] of [...this.links].slice(0, -4)) {
+      this.links.delete(oldest);
+      void link.then((url) => {
+        URL.revokeObjectURL(url);
+        return url;
+      }, mute);
+    }
     return made;
   }
   /** Fades to a recording, or to silence. Asking for the one already playing changes nothing. */
@@ -113,6 +99,20 @@ class Player {
     if (file === this.wanted) return;
     this.wanted = file;
     const ask = ++this.asked;
+    // the song on air goes on until the next one has arrived
+    const link = file
+      ? await this.link(file).catch((fault: unknown) => {
+          mute(fault);
+          this.links.delete(file);
+          return null;
+        })
+      : null;
+    if (this.asked !== ask) return;
+    if (file && !link) {
+      this.wanted = undefined;
+      this.onLost(file);
+      return;
+    }
     const old = this.playing;
     this.playing = null;
     if (old) {
@@ -124,9 +124,7 @@ class Player {
         fade * 1000 + 60,
       );
     }
-    if (!file) return;
-    const link = await this.link(file);
-    if (this.asked !== ask) return;
+    if (!link) return;
     this.turn = 1 - this.turn;
     const deck = this.decks[this.turn === 0 ? 0 : 1];
     clearTimeout(deck.rest);
@@ -148,13 +146,26 @@ export class AudioFacade {
   station = 0;
   private song = 0;
   private mood: Mood = 'title';
+  /** The recording last chosen for each mood. */
+  private readonly picked = new Map<Mood, string | undefined>();
+  private readonly lost = new Set<string>();
   private readonly music = new Tone.Volume(-60).toDestination();
   private readonly effects = new Tone.Volume(-6).toDestination();
   private readonly muffle = new Tone.Filter(18_000, 'lowpass').connect(this.music);
-  private readonly deck = new Player(this.muffle, () => {
-    this.song += 1;
-    this.choose();
-  });
+  private readonly deck = new Player(
+    this.muffle,
+    () => {
+      this.song += 1;
+      this.draw();
+      this.choose();
+    },
+    (file) => {
+      // left out until the page is opened again, also if the network comes back
+      this.lost.add(file);
+      if (this.mood !== 'none' && this.picked.get(this.mood) === file) this.draw();
+      this.choose();
+    },
+  );
   private readonly cues = new Map<Cue, Tone.ToneAudioBuffer>();
   private readonly engine = new Tone.FatOscillator(55, 'sawtooth', 18);
   private readonly engineLow = new Tone.Oscillator(28, 'square');
@@ -256,18 +267,35 @@ export class AudioFacade {
     this.choose();
   }
 
+  /** Whether this build carries a recording and it has not failed to download. */
+  private readonly has = (file: string) =>
+    !this.lost.has(file) && document.getElementById(`audio/${file}.mp3`) !== null;
+  /** Another recording for the present mood than the one it had last. */
+  private draw() {
+    if (this.mood === 'none') return;
+    const files = MOODS[this.mood].filter(this.has);
+    this.picked.set(this.mood, another(files, this.picked.get(this.mood), Math.random()));
+  }
+  private songs(): Song[] {
+    return STATIONS[this.station].songs.filter((s) => this.has(s.file));
+  }
+
   /** Picks the recording that fits the scene, or the car radio if nothing more urgent is going on. */
   private choose() {
     if (!this.ready) return;
     if (this.mood === 'none') void this.deck.play(null);
     else if (this.mood === 'walk' && this.driving) {
-      const { songs } = STATIONS[this.station];
+      const songs = this.songs();
       void this.deck.play(songs.length ? songs[this.song % songs.length].file : null, 0.5);
-    } else void this.deck.play(this.mood, this.mood === 'fight' ? 0.4 : 1.6);
+    } else {
+      if (!this.picked.has(this.mood)) this.draw();
+      void this.deck.play(this.picked.get(this.mood) ?? null, this.mood === 'fight' ? 0.4 : 1.6);
+    }
   }
   score(mood: Mood) {
     if (mood === this.mood) return;
     this.mood = mood;
+    this.draw();
     this.choose();
   }
   tune(n: number) {
@@ -277,7 +305,7 @@ export class AudioFacade {
   }
   /** The song on air, if the radio is on. */
   get onAir(): Song | null {
-    const { songs } = STATIONS[this.station];
+    const songs = this.songs();
     return songs.length ? songs[this.song % songs.length] : null;
   }
   /** Plays a recorded effect. `near` runs from 0, out of earshot, to 1, in your hand. */
