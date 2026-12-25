@@ -114,6 +114,8 @@ export class Police {
   private readonly wad: Mesh;
   private readonly r = rng(999);
   private timer = 0;
+  /** What patrol cars never go faster than, in m/s. */
+  private most = Infinity;
 
   constructor(
     private readonly scene: Scene,
@@ -261,6 +263,7 @@ export class Police {
     }
     this.settle(dt);
     this.nearest = Infinity;
+    this.most = force.armed ? 17 : Infinity;
     if (force.foot === 0) this.lost = 0;
     if (this.lost < 1.5) this.known.copy(player.position);
     const foes = this.foes();
@@ -463,7 +466,11 @@ export class Police {
     } = swerve(body(car), ahead ?? [fx, fz], others.map(body), (x, z) => clear(new Vector3(x, car.position.y, z)));
     const aim = wrapPi(Math.atan2(tx - car.position.x, tz - car.position.z) - car.heading);
     const steer = clamp(aim * 1.7, -1, 1);
-    const fast = Math.min(most, Math.abs(aim) > 0.7 ? 7 : u.sees && d < 14 ? Math.max(4, player.speed + 3) : 20);
+    const fast = Math.min(
+      most,
+      this.most,
+      Math.abs(aim) > 0.7 ? 7 : u.sees && d < 14 ? Math.max(4, player.speed + 3) : 20,
+    );
     // and wait rather than drive into you, or beside a railing that you stand behind
     const blocked = active
       ? !player.vehicle && u.sees && !direct && d < 14 && player.speed < 2
