@@ -337,6 +337,10 @@ export class Game {
     game.input.onLost = () => {
       flow.send({ type: 'PAUSE' });
     };
+    // a phone has no captured mouse to lose, so switching to another app has to pause by itself
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) flow.send({ type: 'PAUSE' });
+    });
     progress(m.load_ready, 0.96);
     await breathe();
     // one of everybody, so that no face is new to the graphics chip when it comes round a corner

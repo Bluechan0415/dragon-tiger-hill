@@ -114,3 +114,13 @@ test('the lift puts you on the roof facing the farm', async ({ page, play }) => 
   expect(facing.up).toBe(true);
   expect(facing.ahead).toBeGreaterThan(0.9);
 });
+
+test('leaving for another app pauses the game', async ({ page, play }) => {
+  await carryOn(play, 0);
+  await play.skipScenes();
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  expect(await play.run(0)).toMatchObject({ phase: 'paused' });
+});
