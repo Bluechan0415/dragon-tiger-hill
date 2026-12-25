@@ -39,7 +39,7 @@ export function CounterMenu() {
               onClick={() => {
                 game.businesses.buy(i);
               }}
-              className="flex min-h-11 w-full items-center justify-between gap-4 rounded-[3px] px-2 text-left font-bold aria-[current=true]:bg-sodium aria-disabled:opacity-50 short:min-h-9"
+              className="flex min-h-11 w-full items-center justify-between gap-4 rounded-[3px] px-2 text-left font-bold aria-[current=true]:bg-sodium aria-disabled:opacity-50 short:pointer-fine:min-h-9"
             >
               <span>{label(o)}</span>
               <span>{money(o.price)}</span>
@@ -54,7 +54,7 @@ export function CounterMenu() {
           onClick={() => {
             game.businesses.close();
           }}
-          className="min-h-11 rounded-[3px] border-[3px] border-soot px-4 font-bold short:min-h-9"
+          className="min-h-11 rounded-[3px] border-[3px] border-soot px-4 font-bold short:pointer-fine:min-h-9"
         >
           {m.counter_close()}
         </button>

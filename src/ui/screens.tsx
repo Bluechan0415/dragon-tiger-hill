@@ -139,12 +139,12 @@ export function Title() {
     game.begin();
   };
   return (
-    <main className="clear absolute inset-0 flex flex-col justify-end p-5 pb-8 md:p-12 short:py-4">
+    <main className="clear pointer-events-auto absolute inset-0 flex flex-col overflow-y-auto p-5 pb-8 md:p-12 short:py-4 [&>:first-child]:mt-auto">
       <Nameplate />
-      <p className="over mt-4 max-w-lg text-xl font-semibold short:mt-2 short:max-w-sm short:text-lg short:leading-snug">
+      <p className="over mt-4 max-w-lg text-xl font-semibold short:mt-2 short:max-w-lg short:text-base short:leading-snug">
         {m.title_pitch()}
       </p>
-      <div className="mt-5 flex flex-wrap items-center gap-3">
+      <div className="mt-5 flex flex-wrap items-center gap-3 short:mt-3 short:gap-2">
         <button ref={focus} type="button" data-cuelume-tap="success" className="arrow text-xl" onClick={play}>
           {started ? m.continue_game() : m.start()}
         </button>
@@ -180,18 +180,18 @@ export function Scene() {
       {/* a click anywhere moves on, and the button below does the same for everyone else */}
       <button type="button" tabIndex={-1} aria-hidden="true" className="absolute inset-0" onClick={send('NEXT')} />
       <div className="h-[8%] bg-black short:hidden" />
-      <div className="clear relative bg-black px-5 pt-4 pb-5 md:px-12 short:flex short:items-end short:gap-6 short:px-6 short:py-3">
+      <div className="subtitles clear relative bg-black px-5 pt-4 pb-5 md:px-12 short:flex short:items-end short:gap-6 short:px-6 short:py-2 short:max-[720px]:gap-2 short:max-[720px]:px-4">
         <div aria-live="polite" className="mx-auto min-h-28 w-full max-w-3xl short:min-h-20">
           <p className="text-lg font-bold" style={{ color: who.color }}>
             {said.phone && <Phone aria-hidden="true" className="mr-2 inline size-4" />}
             {nameOf(who)}
           </p>
-          <p className="mt-1 text-xl leading-snug font-medium md:text-2xl short:text-xl">{said.text()}</p>
+          <p className="mt-1 text-xl leading-snug font-medium md:text-2xl short:text-lg">{said.text()}</p>
         </div>
-        <div className="mx-auto mt-2 flex max-w-3xl shrink-0 justify-end gap-3">
+        <div className="mx-auto mt-2 flex max-w-3xl shrink-0 justify-end gap-3 short:max-[720px]:gap-2">
           <button
             type="button"
-            className="flex min-h-13 items-center gap-2 px-4 text-lg font-semibold underline-offset-4 hover:underline"
+            className="flex min-h-13 items-center gap-2 px-4 text-lg font-semibold underline-offset-4 hover:underline short:max-[720px]:px-1"
             onClick={send('SKIP')}
           >
             <span aria-hidden="true">
@@ -251,7 +251,7 @@ export function Down() {
       className="clear absolute inset-0 grid place-items-center bg-soot/65 p-6 text-center backdrop-grayscale"
     >
       <div>
-        <h2 id="fate" className="over font-display text-6xl md:text-8xl">
+        <h2 id="fate" className="over font-display text-[min(3.75rem,13vw)] md:text-8xl">
           {fate.title()}
         </h2>
         <p id="cost" className="mt-4 text-xl font-semibold">

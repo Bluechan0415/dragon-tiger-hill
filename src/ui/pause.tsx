@@ -482,7 +482,9 @@ export function Sheet({ page }: { readonly page: 'options' | 'controls' }) {
 }
 
 function MapPage() {
-  return <MapSheet className="h-[calc(100dvh-14.5rem)] min-h-[22rem] portrait:h-auto" />;
+  return (
+    <MapSheet className="h-[calc(100dvh-14.5rem)] min-h-[22rem] short:h-[calc(100dvh-2rem)] short:min-h-0 portrait:h-auto" />
+  );
 }
 
 const PAGES = [
@@ -510,7 +512,8 @@ export function PauseMenu() {
         onEscapeKeyDown={escape}
         className="clear absolute inset-0 overflow-y-auto overscroll-contain bg-enamel p-4 text-lg text-soot outline-none md:p-10"
       >
-        <div className="mx-auto max-w-5xl">
+        {/* wider on a big screen, or the map sits small in the middle of a tall box */}
+        <div className="mx-auto max-w-[max(64rem,min(110rem,150dvh))]">
           <header className="flex items-start justify-between gap-4">
             <div>
               <Dialog.Title className="font-display text-3xl md:text-4xl">{m.paused()}</Dialog.Title>

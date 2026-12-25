@@ -386,7 +386,7 @@ export function MapSheet({ className = '' }: { readonly className?: string }) {
         />
         <button
           type="button"
-          className="plate absolute bottom-2 left-2 px-3 py-1 text-base font-bold"
+          className="plate absolute bottom-2 left-2 min-h-11 px-3 py-1 text-base font-bold"
           onClick={() => {
             setZoomed(!zoomed);
           }}
