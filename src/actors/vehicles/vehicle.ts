@@ -244,8 +244,11 @@ export class Vehicle {
     this.feel();
     this.before.position.copy(this.body.translation());
     this.before.rotation.copy(this.body.rotation());
+    this.position.copy(this.before.position);
     this.rotation.copy(this.before.rotation);
     this.forward.set(0, 0, 1).applyQuaternion(this.rotation);
+    // what gives way or leaves its rails is judged by these, several times in a slow frame
+    if (this.controller) this.speed = this.velocity.copy(this.body.linvel()).dot(this.forward);
   }
   private readonly before = { position: new Vector3(), rotation: new Quaternion() };
 
@@ -257,8 +260,7 @@ export class Vehicle {
     this.mesh.position.copy(this.chassis);
     this.mesh.quaternion.copy(this.rotation);
     if (this.controller) {
-      const v = this.body.linvel();
-      this.velocity.set(v.x, v.y, v.z);
+      this.velocity.copy(this.body.linvel());
       this.speed = this.velocity.dot(this.forward);
       const side = Math.abs(this.velocity.x * this.forward.z - this.velocity.z * this.forward.x);
       this.slip = damp(this.slip, side, 10, dt);

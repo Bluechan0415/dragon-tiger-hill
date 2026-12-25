@@ -157,4 +157,16 @@ describe('several physics steps in one drawn frame', () => {
     v.sync();
     expect(v.impact).toBe(0);
   });
+  it('knows at every step where it has got to and how fast', () => {
+    const { world, v } = track('sedan');
+    v.body.setLinvel({ x: 0, y: 0, z: 45 }, true);
+    for (let i = 0; i < 6; i++) {
+      v.remember();
+      world.step();
+    }
+    v.remember();
+    expect(v.position.z).toBeCloseTo(v.body.translation().z, 3);
+    expect(v.position.z).toBeGreaterThan(4);
+    expect(v.speed).toBeGreaterThan(40);
+  });
 });
