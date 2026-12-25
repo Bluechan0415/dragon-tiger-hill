@@ -217,6 +217,10 @@ export class Effects {
       this.beacon.scale.set(radius, 9, radius);
     }
   }
+  /** Takes the column and the pointer out of the picture while people talk, or a camera inside one sees only its glow. */
+  markers(on: boolean) {
+    this.beacon.material.visible = this.pointer.material.visible = on;
+  }
   /** Floats a marker above a moving target, leaving the target itself in plain view. */
   hover(at: { x: number; y: number; z: number }, height: number) {
     this.beacon.visible = false;

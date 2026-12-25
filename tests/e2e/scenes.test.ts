@@ -32,6 +32,20 @@ test("chapter three shows Uncle Bing's face, not the inside of a shop", async ({
   expect(away, 'metres from the camera to Bing').toBeGreaterThan(1.5);
 });
 
+test('chapter four opens clear of the goal light', async ({ page, play }) => {
+  await carryOn(play, 3);
+  const beacon = () =>
+    page.evaluate(() => {
+      const column = window.game.effects.group.children.find((o) => o.scale.y === 9);
+      if (!column || !('material' in column)) return null;
+      const { material } = column;
+      return typeof material === 'object' && material && 'visible' in material ? material.visible : null;
+    });
+  expect(await beacon(), 'the column would fill the picture').toBe(false);
+  await play.skipScenes();
+  expect(await beacon()).toBe(true);
+});
+
 test('the camera films whoever speaks, and stays on Kit for a phone call', async ({ page, play }) => {
   await carryOn(play, 0);
   await play.skipScenes();

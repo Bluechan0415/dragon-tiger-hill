@@ -494,6 +494,7 @@ export class Game {
     const mode = phase();
     if (this.talking && mode === 'playing') this.faceGoal();
     this.talking = mode === 'scene';
+    this.effects.markers(!this.talking);
     this.time += dt;
     U.t.value = this.time;
     const intent = this.input.read(this.player.vehicle !== null, dt);
