@@ -10,7 +10,7 @@ import { directions, NET, onRoad } from '../../actors/vehicles/road-network';
 import type { Controls, Vehicle } from '../../actors/vehicles/vehicle';
 import type { VehicleRegistry } from '../../actors/vehicles/vehicle-registry';
 import { GeometryBuilder, hex } from '../../core/geometry/geometry-builder';
-import { castWorld } from '../../core/physics';
+import { castWorld, GROUP } from '../../core/physics';
 import { rng } from '../../core/rng';
 import { KICK } from '../../logic/arms';
 import { AGAIN, bought, COUNT, honest, SEE } from '../../logic/bribe';
@@ -170,12 +170,12 @@ export class Police {
     this.away = seconds;
   }
 
-  private sight(x: number, y: number, z: number, p: Vector3, range: number) {
+  private sight(x: number, y: number, z: number, p: Vector3, range: number, what: number = GROUP.world) {
     const [dx, dy, dz] = [p.x - x, p.y + 1 - y, p.z - z];
     const d = Math.hypot(dx, dy, dz);
     if (d > range) return false;
     if (d < 0.8) return true;
-    const hit = castWorld(this.world, { x, y, z }, { x: dx / d, y: dy / d, z: dz / d }, d - 0.8);
+    const hit = castWorld(this.world, { x, y, z }, { x: dx / d, y: dy / d, z: dz / d }, d - 0.8, what);
     return hit === null;
   }
 
@@ -434,15 +434,20 @@ export class Police {
         ]
       : [this.known.x, this.known.z];
     // follow the planned streets, always aiming a little ahead of the nearest point on them
-    const ahead = !(u.sees && d < 48) && u.path.length ? this.ahead(car.position, u.path) : null;
+    const clear = (to: Vector3) =>
+      this.sight(car.position.x, car.position.y + 0.9, car.position.z, to, 75, GROUP.world | GROUP.prop);
+    // a railing does not hide you, but it stops a car
+    const direct = u.sees && d < 48 && clear(p);
+    const ahead = !direct && u.path.length ? this.ahead(car.position, u.path) : null;
     const [tx, tz] = ahead ?? [fx, fz];
     const aim = wrapPi(Math.atan2(tx - car.position.x, tz - car.position.z) - car.heading);
     const steer = clamp(aim * 1.7, -1, 1);
     const fast = Math.abs(aim) > 0.7 ? 7 : u.sees && d < 14 ? Math.max(4, player.speed + 3) : 20;
-    // and wait rather than drive into you
-    const blocked =
-      !active && d < 9 && (p.x - car.position.x) * car.forward.x + (p.z - car.position.z) * car.forward.z > 0;
-    let throttle = clamp(((active ? fast : blocked ? 0 : 8) - car.speed) * 0.35, -1, 1);
+    // and wait rather than drive into you, or beside a railing that you stand behind
+    const blocked = active
+      ? !player.vehicle && u.sees && !direct && d < 14 && player.speed < 2
+      : d < 9 && (p.x - car.position.x) * car.forward.x + (p.z - car.position.z) * car.forward.z > 0;
+    let throttle = clamp(((blocked ? 0 : active ? fast : 8) - car.speed) * 0.35, -1, 1);
     u.stuck = !blocked && Math.abs(car.speed) < 0.8 && d > 7 ? u.stuck + dt : 0;
     if (u.stuck > 1.6) {
       u.reverse = 1.3;

@@ -230,3 +230,29 @@ test('somebody on a crossing gets past a bus that stands on it', async ({ page, 
   });
   expect(seconds).toBeLessThan(30);
 });
+
+test('a patrol car waits beside a railing that somebody stands behind', async ({ page, play }) => {
+  await bystander(page, play);
+  const seen = await page.evaluate(() => {
+    const { game, streets } = window;
+    const { player, police, traffic, vehicleRegistry } = game;
+    traffic.update = () => undefined;
+    const [road, pavement] = [streets.onRoad('QRW', 60, 2.6), streets.onRoad('QRW', 70, 8)];
+    const at = () => player.teleport(pavement.x, pavement.y + 0.3, pavement.z);
+    at();
+    game.tick(1 / 30);
+    const car = vehicleRegistry.spawn('patrol', road.x, road.y, road.z, Math.atan2(road.tx, road.tz), true);
+    police.units.push({ car, path: [], replan: 0, stuck: 0, sees: false, reverse: 0 });
+    let [hits, nearest] = [0, Infinity];
+    for (let i = 0; i < 300; i++) {
+      if (i % 30 === 0) game.crime('murder');
+      at();
+      game.tick(1 / 30);
+      if (car.impact > 1.5) hits += 1;
+      nearest = Math.min(nearest, car.position.distanceTo(player.position));
+    }
+    return { hits, nearest };
+  });
+  expect(seen.hits).toBe(0);
+  expect(seen.nearest).toBeLessThan(14);
+});
