@@ -11,6 +11,7 @@ import { version } from './package.json';
 import { attachments } from './vite.attachments';
 import { homescreen } from './vite.homescreen';
 import { offline } from './vite.offline';
+import { release } from './vite.release';
 
 /** The version and commit, which a problem report has to name. A copy without git still builds. */
 function facts(): string {
@@ -62,6 +63,7 @@ const config = (web: boolean): UserConfig => ({
       web,
     ),
     web && homescreen(),
+    web && release(),
     web && offline(),
     web && visits,
     !web && viteSingleFile({ removeViteModuleLoader: true }),
