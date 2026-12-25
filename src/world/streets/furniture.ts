@@ -20,6 +20,7 @@ const turned = (path: number[][]) =>
     path.map(([r, y]) => new Vector2(r, y)),
     8,
   );
+// turned by half a side, so that a flat face and not a corner looks each way along the pavement
 const bin = turned([
   [0.245, 0],
   [0.29, 0.65],
@@ -28,7 +29,7 @@ const bin = turned([
   [0.25, 0.98],
   [0.16, 1.02],
   [0, 1.02],
-]);
+]).rotateY(Math.PI / 8);
 const hydrant = turned([
   [0.2, 0],
   [0.2, 0.09],
@@ -43,8 +44,8 @@ const outlet = new CylinderGeometry(0.09, 0.09, 0.49, 8);
 function litterBin(k: GeometryBuilder) {
   k.add(orange, bin);
   // The slot and the reflective band face along the pavement.
-  k.box(IRON, 0, 0.716, 0, 0.59, 0.13, 0.26);
-  k.box(cream, 0, 0.56, 0, 0.56, 0.05, 0.23);
+  k.box(IRON, 0, 0.716, 0, 0.56, 0.13, 0.2);
+  k.box(cream, 0, 0.56, 0, 0.535, 0.05, 0.2);
 }
 
 function firePlug(k: GeometryBuilder) {
