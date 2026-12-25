@@ -57,6 +57,7 @@ test('the dealer sells rounds from a menu', async ({ page, play }) => {
   expect(after.cash).toBe(920);
   await page.getByRole('button', { name: 'Pistol rounds' }).click();
   expect((await purse(page)).cash).toBe(840);
+  await expect(page.getByText(/Picked up \d+ rounds/u)).toBeVisible();
   await press(play, 'kick');
   await expect(page.getByRole('heading', { name: /Uncle Ha/u })).toBeHidden();
 });

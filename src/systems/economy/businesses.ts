@@ -192,7 +192,12 @@ export class Businesses {
     if (offer.kind === 'heal') this.customer.heal();
     else this.customer.give(offer.gun, offer.count);
     state.set(Counter, { sold: (state.get(Counter)?.sold ?? 0) + 1 });
-    const what = offer.kind === 'heal' ? m.counter_healed : () => m.picked_up({ gun: gunName(offer.gun) });
+    const what =
+      offer.kind === 'heal'
+        ? m.counter_healed
+        : offer.kind === 'rounds'
+          ? () => m.picked_rounds({ count: offer.count })
+          : () => m.picked_up({ gun: gunName(offer.gun) });
     notify(what, () => money(-offer.price), 'good');
   }
 
