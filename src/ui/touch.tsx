@@ -35,7 +35,7 @@ import { GUNS, ORDER } from '../logic/arms';
 import { heatLevel } from '../logic/heat';
 import { HeatState, Atlas, Camera35, Prompt, Ride, Stance, Weapon, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
-import { type Button, touch } from '../systems/input/input-adapter';
+import { type Button, touch, travel } from '../systems/input/input-adapter';
 import { canFill, fill, useFullscreen } from './fullscreen';
 import {
   Announcement,
@@ -113,8 +113,9 @@ function ThumbKey({ name, label, icon: Icon, tag = label }: KeyProps) {
 
 /** Holding this shoots; sliding the thumb while holding it turns the view. */
 const slide = (e: PointerEvent<HTMLButtonElement>) => {
-  touch.lookX += e.movementX * 0.0042;
-  touch.lookY += e.movementY * 0.0034;
+  const by = travel(e);
+  touch.lookX += by.x * 0.0042;
+  touch.lookY += by.y * 0.0034;
 };
 function Trigger() {
   return (

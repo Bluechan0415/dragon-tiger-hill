@@ -74,12 +74,21 @@ export interface Intent {
   y: number;
   lookX: number;
   lookY: number;
+  /** Whether a finger rests on the view, even if it is not moving. */
+  steering: boolean;
   gas: number;
   held: Record<Button, boolean>;
   pressed: Record<Button, boolean>;
 }
 /** Written by the on-screen controls. */
 export const touch = { x: 0, y: 0, lookX: 0, lookY: 0, held: new Set<Button>(), tapped: new Set<Button>() };
+const fingers = new Map<number, { x: number; y: number }>();
+/** How far a finger went since it was last asked about. Browsers disagree on what movementX is for a finger: Firefox counts from where it came down. */
+export function travel({ pointerId, clientX: x, clientY: y }: Pick<PointerEvent, 'pointerId' | 'clientX' | 'clientY'>) {
+  const was = fingers.get(pointerId) ?? { x, y };
+  fingers.set(pointerId, { x, y });
+  return { x: x - was.x, y: y - was.y };
+}
 const each = (f: (b: Button) => boolean): Record<Button, boolean> => ({
   jump: f('jump'),
   sprint: f('sprint'),
@@ -128,6 +137,7 @@ export class InputAdapter {
       } else {
         this.precise = false;
         this.drag ??= e.pointerId;
+        if (e.pointerId === this.drag) travel(e);
       }
     });
     stage.addEventListener(
@@ -151,9 +161,9 @@ export class InputAdapter {
         (e.pointerType === 'mouse' && e.buttons === 1 && e.target instanceof HTMLCanvasElement) ||
         e.pointerId === this.drag
       ) {
-        const k2 = e.pointerType === 'mouse' ? 1 : 1.9;
-        this.mouseX += e.movementX * k2;
-        this.mouseY += e.movementY * k2;
+        const [by, k2] = e.pointerType === 'mouse' ? [{ x: e.movementX, y: e.movementY }, 1] : [travel(e), 1.9];
+        this.mouseX += by.x * k2;
+        this.mouseY += by.y * k2;
       }
     });
     document.addEventListener('pointerlockchange', () => {
@@ -174,6 +184,7 @@ export class InputAdapter {
     });
     const lift = (e: PointerEvent) => {
       if (e.pointerId === this.drag) this.drag = null;
+      fingers.delete(e.pointerId);
       if (e.pointerType !== 'mouse') return;
       this.mouse.fire = this.mouse.aim = false;
       // unlike a finger, a mouse can slide off a key on the screen, which then never hears it lift
@@ -235,6 +246,7 @@ export class InputAdapter {
       y: move.y,
       lookX: this.mouseX * 0.0024 + b.vectors.look.x * 0.045 * turn + touch.lookX,
       lookY: this.mouseY * 0.0024 + b.vectors.look.y * 0.03 * turn + touch.lookY,
+      steering: this.drag !== null,
       gas: b.analogs.gas - b.analogs.brake,
       held: each(
         (n) =>

@@ -760,6 +760,7 @@ export class Game {
     const look = {
       x: intent.lookX * pace,
       y: intent.lookY * pace * (settings.invert ? -1 : 1),
+      held: intent.steering,
     };
     const v = player.vehicle;
     // AI drivers wrote their inputs last frame; only drop entries whose driver has gone

@@ -98,10 +98,10 @@ export class CameraRig {
     this.camera.updateMatrixWorld();
   }
 
-  update(dt: number, look: { x: number; y: number }, f: Framing, shakeOn: boolean) {
+  update(dt: number, look: { x: number; y: number; held?: boolean }, f: Framing, shakeOn: boolean) {
     this.blocked = f.blocked;
     const moved = Math.abs(look.x) + Math.abs(look.y) > 0.0004;
-    this.idle = moved ? 0 : this.idle + dt;
+    this.idle = moved || look.held ? 0 : this.idle + dt;
     // smoothing makes a sweeping view pleasant and a sight impossible to hold still
     this.controls.smoothTime = f.side ? 0.025 : 0.09;
     if (moved) void this.controls.rotate(-look.x, -look.y, true);
