@@ -305,18 +305,21 @@ export class AudioFacade {
     const songs = this.songs();
     return songs.length ? songs[this.song % songs.length] : null;
   }
-  /** Plays a recorded effect. `near` runs from 0, out of earshot, to 1, in your hand. */
-  cue(name: Cue, near = 1, rate = 1) {
+  /** Plays a recorded effect. `near` runs from 0, out of earshot, to 1, in your hand, and `pan` from -1, left, to 1, right. */
+  cue(name: Cue, near = 1, rate = 1, pan = 0) {
     const url = this.cues.get(name);
     if (!this.ready || near < 0.02 || !url) return;
     // a new voice each time, so shots can overlap
-    const volume = new Tone.Gain(clamp(near) ** 1.4).connect(this.effects);
+    // a panner makes what is in the middle quieter, so only what has a side gets one
+    const side = pan ? new Tone.Panner(clamp(pan, -1, 1)).connect(this.effects) : null;
+    const volume = new Tone.Gain(clamp(near) ** 1.4).connect(side ?? this.effects);
     const voice = new Tone.ToneBufferSource({
       url,
       playbackRate: rate * (0.97 + Math.random() * 0.06),
       onended: () => {
         voice.dispose();
         volume.dispose();
+        side?.dispose();
       },
     }).connect(volume);
     voice.start();
@@ -382,13 +385,13 @@ export class AudioFacade {
     this.crunch.triggerAttackRelease('8n', at, clamp(power));
   }
   /**
-   * A recorded cry from `who`. `near` is as for `cue`, and `hurt` tells being struck from being frightened.
+   * A recorded cry from `who`. `near` and `pan` are as for `cue`, and `hurt` tells being struck from being frightened.
    */
-  scream(who: object, female: boolean | undefined, near: number, hurt: boolean) {
+  scream(who: object, female: boolean | undefined, near: number, hurt: boolean, pan = 0) {
     // somebody out of earshot takes up no place
     if (!this.ready || near < 0.02) return;
     const cry = this.screams.next(who, female, hurt, Tone.now(), Math.random());
-    if (cry) this.cue(cry, near);
+    if (cry) this.cue(cry, near, 1, pan);
   }
   dingDing(near: number) {
     const at = this.slot('bell', 0.6);

@@ -444,7 +444,10 @@ export class Game {
 
   private cry(person: Person, hurt: boolean) {
     const { root, flyweight } = person;
-    this.audio.scream(person, flyweight.female, clamp(1 - root.position.distanceTo(this.player.position) / 45), hurt);
+    const near = clamp(1 - root.position.distanceTo(this.player.position) / 45);
+    const right = new Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);
+    const pan = root.position.clone().sub(this.camera.position).normalize().dot(right);
+    this.audio.scream(person, flyweight.female, near, hurt, pan);
   }
 
   private populate(body: Parameters<typeof tigerMesh>[0], flyweight: (n: string) => CharacterFlyweight) {

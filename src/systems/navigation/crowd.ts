@@ -9,7 +9,7 @@ import { CROWD, type CharacterFlyweight, Person, PERSON_REACH } from '../../acto
 import type { Vehicle } from '../../actors/vehicles/vehicle';
 import { noticed } from '../../core/rendering/detail';
 import { rng } from '../../core/rng';
-import { cornerRound, DEADLY, meet, pushOut } from '../../logic/collision';
+import { cornerRound, DEADLY, dreads, meet, pushOut } from '../../logic/collision';
 import { heard } from '../../logic/horn';
 import { wrapPi } from '../../logic/math';
 import { BEAT, type Oddity, oddity, ROUTINES } from '../../logic/oddity';
@@ -143,7 +143,7 @@ export class Crowd {
   onBump: () => void = () => undefined;
   /** Fires when the player's vehicle runs somebody down hard enough to kill them. */
   onKill: (w: Walk) => void = () => undefined;
-  /** Fires when somebody leaps out of a vehicle's way, or is knocked over and lives. */
+  /** Fires when somebody leaps for their life from your vehicle, or is knocked over and lives. */
   onCry: (w: Walk, hurt: boolean) => void = () => undefined;
   /** Fires whenever somebody is hurt. */
   onWound: (w: Walk, bleeds: boolean) => void = () => undefined;
@@ -498,7 +498,7 @@ export class Crowd {
         if (c === driven) this.onBump();
       } else if (met && w.scared < 1.5) {
         // jump sideways, out of the car's path
-        this.onCry(w, false);
+        if (c === driven && dreads(across, c.speed, c.model.half)) this.onCry(w, false);
         stub(w);
         w.scared = 2.4;
         w.agent.queryFilterType = ANYWHERE;

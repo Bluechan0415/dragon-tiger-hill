@@ -26,6 +26,10 @@ export function meet(
   return v > KNOCK || side < 0.6 ? 'dodge' : null;
 }
 
+/** Whether somebody your vehicle comes at cries out: right in its way, and it is fast enough to kill. */
+export const dreads = (across: number, speed: number, [width]: readonly [number, number, number]) =>
+  Math.abs(speed) > DEADLY && Math.abs(across) - width < 0.6;
+
 /** Where somebody `margin` metres thick goes who is inside a vehicle's outline: out by the nearest side. */
 export function pushOut(
   along: number,

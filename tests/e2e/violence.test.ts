@@ -132,7 +132,10 @@ test('kicks knock a bystander down first, and kill in the end like anything else
   expect(got.heat).toBeGreaterThan(30);
 });
 
-test('a leap out of the way and a knock both ask for a scream', async ({ page, play }) => {
+test('only your own vehicle about to run them over, or a knock, makes people scream, from where they are', async ({
+  page,
+  play,
+}) => {
   await ready(play);
   const got = await page.evaluate(() => {
     const { game } = window;
@@ -144,7 +147,7 @@ test('a leap out of the way and a knock both ask for a scream', async ({ page, p
     const car = game.vehicleRegistry.all.values().next().value;
     if (!car) throw new Error('No vehicle');
     // a simulated car coming at them, first from a few metres off and then already upon them
-    const meet = (away: number, speed: number) => {
+    const meet = (away: number, speed: number, yours: boolean) => {
       const p = w.agent.position();
       const { x, z } = car.forward;
       const threat: typeof car = Object.create(car, {
@@ -155,13 +158,26 @@ test('a leap out of the way and a knock both ask for a scream', async ({ page, p
       });
       w.scared = 0;
       w.down = 0;
-      game.crowd['step'](w, 1 / 30, p, [threat], null, 0, 0);
+      game.crowd['step'](w, 1 / 30, p, [threat], yours ? threat : null, 0, 0);
     };
-    meet(car.model.half[2] + 2, 7);
-    meet(0, 7);
-    return asked;
+    const ahead = car.model.half[2] + 2;
+    meet(ahead, 12, false);
+    meet(ahead, 7, true);
+    const calm = asked.length;
+    meet(ahead, 12, true);
+    meet(0, 7, false);
+    const pans: number[] = [];
+    game.audio.scream = (_who, _female, _near, _hurt, pan = 0) => pans.push(pan);
+    const { matrixWorld, position } = game.camera;
+    for (const way of [-10, 10]) {
+      w.person.root.position.setFromMatrixColumn(matrixWorld, 0).multiplyScalar(way).add(position);
+      game.crowd.onCry(w, true);
+    }
+    return { calm, asked, pans };
   });
-  expect(got).toEqual([false, true]);
+  expect(got).toMatchObject({ calm: 0, asked: [false, true] });
+  expect(got.pans[0]).toBeCloseTo(-1);
+  expect(got.pans[1]).toBeCloseTo(1);
 });
 
 test('the umbrella beats a gunman without a shot, and leaves a story character alone', async ({ page, play }) => {
