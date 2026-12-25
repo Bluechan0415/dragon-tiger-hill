@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import { extname, join } from 'node:path';
 
-import { type BrowserContext, devices, expect, type Page, test } from '@playwright/test';
+import { type BrowserContext, devices, expect, type Locator, type Page, test } from '@playwright/test';
 
 import { KILL } from '../../vite.offline';
 import { Play, pretendPointerLock } from './play';
@@ -233,6 +233,15 @@ test('a phone saves nothing in a browser tab, only once installed; Data Saver sa
   expect(await open({}, saver)).toBe(0);
 });
 
+/** Plays on until the news is up: whatever else is being said goes first. */
+const appears = (play: Play, news: Locator) =>
+  expect
+    .poll(async () => {
+      await play.run(1);
+      return news.isVisible();
+    })
+    .toBe(true);
+
 test('says once that a newer version is out, and updating keeps your place', async ({ context, page }) => {
   test.slow();
   await host.open('/dragon-tiger-hill/');
@@ -274,7 +283,44 @@ test('says once that a newer version is out, and updating keeps your place', asy
   });
   await minute();
   await expect(plate).toBeHidden();
-  await play.run(9);
+
+  // nor does it come up over a shop menu, a viewfinder, a storm signal or a chase
+  const held = async (what: string, on: () => Promise<unknown>, off: () => Promise<unknown>) => {
+    await on();
+    await play.run(10);
+    await expect(plate, what).toBeHidden();
+    await off();
+  };
+  await held(
+    'shop menu',
+    async () => {
+      await play.visit('dealer');
+      await play.press('enter');
+      await expect(page.getByRole('button', { name: '走人' })).toBeVisible();
+    },
+    () => play.press('kick'),
+  );
+  await held(
+    'photo mode',
+    () => play.press('photo'),
+    () => play.press('photo'),
+  );
+  const signal = (points: number) => () => page.evaluate((p) => window.game.director['s'].heat(p), points);
+  await held('storm signal', signal(30), signal(0));
+  await held(
+    'chase',
+    async () => {
+      await play.chapter(1);
+      await page.evaluate(() => window.game.director.signal({ type: 'entered', vehicle: 'coupe' }));
+      await play.skipScenes();
+      expect(await page.evaluate(() => window.game.director.step?.kind)).toBe('chase');
+    },
+    async () => {
+      await play.chapter(0);
+    },
+  );
+  // the new chapter has news of its own first
+  await appears(play, plate);
   await expect(plate).toBeVisible();
   await play.run(9);
   await expect(plate).toBeHidden();
