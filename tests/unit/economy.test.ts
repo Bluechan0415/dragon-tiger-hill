@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { GUNS, take, UNARMED } from '../../src/logic/arms';
 import { expected, HEAL, offers, purse, spoils, takings } from '../../src/logic/economy';
 import { CRIMES, signalFor } from '../../src/logic/heat';
+import { deliveryClock, deliveryPay } from '../../src/logic/jobs';
+import { recess } from '../../src/logic/wat';
 
 const arms = take(UNARMED, 'pistol', 12);
 const chance = fc.double({ min: 0, max: 1, maxExcluded: true, noNaN: true });
@@ -98,5 +100,9 @@ describe('a fallen boss', () => {
   it('leaves $300 more for a sniper rifle you already have', () => {
     expect(spoils('wat', true, 0.5).cash).toBe(1800);
     expect(spoils('sung', true, 0.5).cash).toBe(750);
+  });
+  it('is not worth waiting for: a delivery round pays more a minute', () => {
+    const round = deliveryPay(1500, 0, 0.5) / deliveryClock(1500);
+    expect(spoils('wat', true, 0.5).cash / recess(0.5)).toBeLessThan(round);
   });
 });

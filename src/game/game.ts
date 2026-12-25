@@ -92,6 +92,8 @@ import { Wat } from './wat';
 
 const FIXED = 1 / 60;
 const UP = new Vector3(0, 1, 0);
+/** Metres from AP Wat within which nobody calls the police about shots. */
+const TOWN = 100;
 /** Seconds a boss's bundle stays, and then for as long as you are within so many metres. */
 const STAY = 300;
 const BESIDE = 60;
@@ -186,7 +188,7 @@ export class Game {
       guns,
       crime: (c) => {
         // nobody calls the police on a fight the police already know about, but a death is always news
-        if ((this.director.step?.kind !== 'clear' && !this.wat.here) || c === 'murder' || c === 'assault')
+        if ((this.director.step?.kind !== 'clear' && this.wat.far > TOWN) || c === 'murder' || c === 'assault')
           this.crime(c);
       },
       blasted: (at) => {
@@ -792,7 +794,7 @@ export class Game {
     if (phase() === 'down') return;
     director.update(dt, this.inputs);
     this.jobs.update(dt, intent);
-    this.wat.update();
+    this.wat.update(dt);
     this.interact(intent);
     this.collectables(intent, photo, shutter);
     U.brake.value = damp(U.brake.value, v && (intent.y > 0.1 || intent.held.jump) && v.speed > 1 ? 1 : 0, 14, dt);

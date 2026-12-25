@@ -5,7 +5,7 @@ import type { Kind } from '../actors/vehicles/vehicle-model-factory';
 import { U } from '../core/rendering/shared-uniforms';
 import { ORDER, UNARMED } from '../logic/arms';
 import { LEADERS } from '../logic/economy';
-import { STAGES } from '../logic/wat';
+import { PLACES, recess, STAGES } from '../logic/wat';
 import { flow, phase } from '../state/flow-machine';
 import { HeatState, Vitals, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
@@ -61,7 +61,15 @@ const schema = z.object({
     .nullable(),
   job: job.nullable(),
   /** AP Wat, and how many are left of him and his men. Not there when an older version set this aside. */
-  wat: z.object({ stage: z.enum(STAGES), left: count }).default({ stage: 'due', left: 0 }),
+  wat: z
+    .object({
+      stage: z.enum(STAGES),
+      left: count,
+      place: z.enum(PLACES).default('pier'),
+      calm: z.boolean().default(false),
+      clock: z.object({ wait: z.number(), alone: z.number() }).default(() => ({ wait: recess(0.5), alone: 0 })),
+    })
+    .prefault({ stage: 'due', left: 0 }),
   /** What fallen bosses have left lying about. */
   bundles: z.array(spot.extend({ who: z.enum(LEADERS) })).default([]),
 });
@@ -103,7 +111,13 @@ function snapshot(game: Game): Snapshot {
         van: U.vanStop.value.x < 10000 ? TARGETS['van'] : null,
       },
     job: game.jobs.running,
-    wat: { stage: game.wat.stage, left: game.gunmen.standing.length },
+    wat: {
+      stage: game.wat.stage,
+      left: game.gunmen.standing.length,
+      place: game.wat.place,
+      calm: game.wat.calm,
+      clock: game.wat.clock,
+    },
     bundles: [...game.bundles]
       .filter(([, b]) => b.mesh.visible)
       .map(([who, b]) => ({ who, x: b.mesh.position.x, y: b.mesh.position.y, z: b.mesh.position.z })),
@@ -179,8 +193,9 @@ export function resume(game: Game) {
     );
   } else director.start(chapter);
   if (kept.job) game.jobs.restore(kept.job);
-  game.wat.stage = kept.wat.stage;
-  if (game.wat.here) game.wat.post(kept.wat.left);
+  const { left, ...wat } = kept.wat;
+  Object.assign(game.wat, wat);
+  if (game.wat.here) game.wat.post(left);
   for (const bundle of kept.bundles) game.leave(bundle.who, bundle);
   // after the step has been staged, which sets some of these itself
   combat.arms = { ...UNARMED, held: kept.held, loaded: kept.loaded, spare: kept.spare };
