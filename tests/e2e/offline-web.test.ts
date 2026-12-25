@@ -129,7 +129,8 @@ for (const base of ['/dragon-tiger-hill/', '/'])
       return replies.filter((reply) => !reply.ok).map((reply) => reply.url);
     });
     expect(lost).toEqual([]);
-    expect(host.asked).toEqual([]);
+    // the browser looks for a new worker by itself, which the pretended loss of network does not stop
+    expect(host.asked.filter((path) => !path.endsWith('/sw.js'))).toEqual([]);
   });
 
 test('brings a new release at the next online start, and never mixes it with the old copy', async ({
