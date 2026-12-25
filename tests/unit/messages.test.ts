@@ -4,7 +4,7 @@ import en from '../../messages/en-HK.json';
 import yue from '../../messages/yue-HK.json';
 
 const entries = Object.entries(yue).filter(([k]) => !k.startsWith('$'));
-const spoken = entries.filter(([k]) => /^(?:m\d[a-d]|court|harbour)_\d$/u.test(k));
+const spoken = entries.filter(([k]) => /^(?:m\d[a-d]|court|harbour|wat)_\d$/u.test(k));
 // the landmark facts are read out by the game too, in the same voice
 const facts = entries.filter(([k]) => k.startsWith('fact_') || k === 'credits_car');
 const holes = (s: string) => (s.match(/\{\w+\}/gu) ?? []).toSorted();

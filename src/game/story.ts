@@ -19,6 +19,7 @@ export const CAST = {
   lin: { name: 'Auntie Lin', zh: '蓮姐', color: '#f59ac0' },
   bing: { name: 'Uncle Bing', zh: '炳叔', color: '#7ad3ff' },
   sung: { name: 'Victor Sung', zh: '宋維克', color: '#d8a0ff' },
+  wat: { name: 'AP Wat', zh: 'AP Wat', color: '#e6d3a3' },
   ho: { name: 'Inspector Ho', zh: '何督察', color: '#ff7b6b' },
 } as const;
 
@@ -34,7 +35,7 @@ export const SCENES: Record<string, readonly Line[]> = {
   m2a: [L('dot', m.m2a_1), L('kit', m.m2a_2), L('dot', m.m2a_3)],
   m2b: [L('kit', m.m2b_1)],
   m2c: [L('kit', m.m2c_1), P('ho', m.m2c_2), L('kit', m.m2c_3)],
-  m2d: [P('dot', m.m2d_1)],
+  m2d: [P('dot', m.m2d_1), P('dot', m.m2d_2), L('kit', m.m2d_3), P('dot', m.m2d_4)],
   m3a: [L('bing', m.m3a_1), L('kit', m.m3a_2), L('bing', m.m3a_3)],
   m3b: [L('bing', m.m3b_1)],
   m3c: [L('bing', m.m3c_1), P('dot', m.m3c_2)],
@@ -45,7 +46,8 @@ export const SCENES: Record<string, readonly Line[]> = {
   m5b: [P('sung', m.m5b_1), P('dot', m.m5b_2), L('kit', m.m5b_3)],
   m5c: [L('kit', m.m5c_1)],
   m5d: [L('sung', m.m5d_1), L('dot', m.m5d_2), L('kit', m.m5d_3)],
-  court: [L('ho', m.court_1), L('dot', m.court_2), L('kit', m.court_3)],
+  wat: [L('wat', m.wat_1), L('kit', m.wat_2), L('wat', m.wat_3)],
+  court: [L('ho', m.court_1), L('ho', m.court_4), L('dot', m.court_2), L('kit', m.court_3)],
   harbour: [L('kit', m.harbour_1), L('dot', m.harbour_2), L('kit', m.harbour_3)],
 };
 
