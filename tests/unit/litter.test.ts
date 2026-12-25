@@ -21,11 +21,14 @@ const dropped = [...new Map(corners.map((c) => [`${c.x.toFixed(1)} ${c.z.toFixed
 // the campus and its drives lie south of Bonham Road; west of it Smithfield and Pokfield Road climb as far
 const onCampus = ({ x, z }: { x: number; z: number }) =>
   (x > -330 && z > -50) || ['UD', 'EGD', 'HAT'].includes(roadsNear(x, z, 30)[0]?.road.id ?? '');
+// only a building within reach can have it inside: asking all of them of every spot runs out of time under mutation testing
+const inside = ({ x, z }: { x: number; z: number }) =>
+  FOOTPRINTS.some((f) => Math.abs(f.x - x) < f.w + f.d && Math.abs(f.z - z) < f.w + f.d && clearance(f, x, z) < 0);
 
 it('keeps litter off the campus and out of the walls', () => {
   expect(dropped.length).toBeGreaterThan(5000);
   expect(dropped.filter(onCampus)).toEqual([]);
-  expect(dropped.filter(({ x, z }) => FOOTPRINTS.some((f) => clearance(f, x, z) < 0))).toEqual([]);
+  expect(dropped.filter(inside)).toEqual([]);
 });
 
 it('gives smokers places out in the open, off the campus and away from the stops', () => {
