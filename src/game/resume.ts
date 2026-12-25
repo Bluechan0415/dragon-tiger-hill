@@ -99,7 +99,8 @@ function soundOnNextInput(game: Game) {
     const { music, effects } = useStore.getState().settings;
     game.audio.levels(music, effects);
   };
-  window.addEventListener('pointerdown', () => void start(), { signal: once.signal });
+  // a finger counts once it is lifted, not when it comes down
+  window.addEventListener('pointerup', () => void start(), { signal: once.signal });
   window.addEventListener('keydown', () => void start(), { signal: once.signal });
 }
 

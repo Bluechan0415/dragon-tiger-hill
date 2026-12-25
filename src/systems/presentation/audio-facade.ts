@@ -57,23 +57,49 @@ const CUES = [
 ] as const;
 export type Cue = (typeof CUES)[number];
 
-/** One recording at a time, streamed from memory and cross-faded into the next. */
 /** Silence is no reason to stop the game, but it belongs in the problem report. */
 const mute = (fault: unknown) => {
   trace('audio', brief(fault));
 };
+interface Deck {
+  readonly element: HTMLAudioElement;
+  readonly gain: Tone.Gain;
+  /** Stops it once it has faded out. */
+  rest?: ReturnType<typeof setTimeout>;
+}
+/** One recording at a time, streamed from memory and cross-faded into the next. */
 class Player {
-  private playing: { file: string; element: HTMLAudioElement; gain: Tone.Gain } | null = null;
+  /** Two for the whole visit, taking turns: an iPhone only plays an element that was touched during a tap. */
+  private readonly decks: readonly [Deck, Deck];
+  private playing: Deck | null = null;
+  private turn = 0;
   private readonly links = new Map<string, Promise<string>>();
   private wanted: string | null = null;
   /** Counts requests, so that a slow download can tell whether it is still the latest. */
   private asked = 0;
 
   constructor(
-    private readonly out: Tone.ToneAudioNode,
+    out: Tone.ToneAudioNode,
     /** Called when a recording has run its course and nothing else was asked for. */
     private readonly onEnd: () => void,
-  ) {}
+  ) {
+    const deck = (): Deck => {
+      const element = new Audio();
+      const gain = new Tone.Gain(0).connect(out);
+      Tone.connect(Tone.getContext().createMediaElementSource(element), gain);
+      element.addEventListener('ended', () => {
+        if (this.playing?.element !== element) return;
+        this.wanted = null;
+        this.onEnd();
+      });
+      return { element, gain };
+    };
+    this.decks = [deck(), deck()];
+  }
+  /** Must be called from a user gesture, before anything plays. */
+  unlock() {
+    for (const { element } of this.decks) element.load();
+  }
 
   private link(file: string) {
     const known = this.links.get(file);
@@ -91,27 +117,23 @@ class Player {
     this.playing = null;
     if (old) {
       old.gain.gain.rampTo(0, fade);
-      setTimeout(
+      old.rest = setTimeout(
         () => {
           old.element.pause();
-          old.gain.dispose();
         },
         fade * 1000 + 60,
       );
     }
     if (!file) return;
-    const element = new Audio(await this.link(file));
+    const link = await this.link(file);
     if (this.asked !== ask) return;
-    const gain = new Tone.Gain(0).connect(this.out);
-    Tone.connect(Tone.getContext().createMediaElementSource(element), gain);
-    element.addEventListener('ended', () => {
-      if (this.playing?.element !== element) return;
-      this.wanted = null;
-      this.onEnd();
-    });
-    this.playing = { file, element, gain };
-    gain.gain.rampTo(1, old ? fade : 0.4);
-    await element.play().catch(mute);
+    this.turn = 1 - this.turn;
+    const deck = this.decks[this.turn === 0 ? 0 : 1];
+    clearTimeout(deck.rest);
+    deck.element.src = link;
+    this.playing = deck;
+    deck.gain.gain.rampTo(1, old ? fade : 0.4);
+    await deck.element.play().catch(mute);
   }
   /** Lets the page go quiet while the game is paused. */
   hold(paused: boolean) {
@@ -203,6 +225,13 @@ export class AudioFacade {
   /** Must be called from a user gesture. */
   async start() {
     if (this.ready) return;
+    this.deck.unlock();
+    // a call, or a look at another app, stops the sound until the next tap
+    const wake = () => {
+      if (this.state !== 'running') void Tone.start().catch(mute);
+    };
+    window.addEventListener('pointerup', wake);
+    window.addEventListener('keydown', wake);
     await Tone.start();
     this.ready = true;
     this.engine.connect(this.engineTone);
