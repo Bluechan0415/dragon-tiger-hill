@@ -145,7 +145,9 @@ function cornerTower(k: GeometryBuilder, x: number, z: number, seed: number) {
     const w = 10.4;
     const h = 19.4;
     k.box(STONE, 0, 0, 0, w, h, w, 'b');
-    solid(k, 0, 0, 0, w, h + 0.6, w);
+    solid(k, 0, 0, 0, w, h, w);
+    // the lantern on top, up to the cap over its columns
+    solid(k, 0, h, 0, 5.9, 5.4, 5.9);
     for (let i = 0; i < 4; i++)
       k.at(0, 0, 0, (i * Math.PI) / 2, () => {
         const z1 = w / 2;
