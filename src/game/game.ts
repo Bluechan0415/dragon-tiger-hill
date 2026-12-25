@@ -512,7 +512,8 @@ export class Game {
     if (mode === 'scene' && intent.pressed.enter) flow.send({ type: 'NEXT' });
     if (mode === 'scene' && intent.pressed.swap) flow.send({ type: 'SKIP' });
     if (mode === 'paused' && (intent.pressed.map || intent.pressed.chart)) flow.send({ type: 'RESUME' });
-    this.fadeStep(dt);
+    // what a fade ends in waits with the rest of the world
+    if (mode !== 'paused' && !waiting) this.fadeStep(dt);
     this.paint(dt);
     if (mode !== 'paused') {
       this.ambient(dt);

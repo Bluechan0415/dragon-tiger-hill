@@ -60,3 +60,42 @@ test('nothing is boarded on the frame that you go down', async ({ page, play }) 
   await press(play, 'enter');
   expect(await play.run(0)).toMatchObject({ phase: 'down', mode: 'foot' });
 });
+
+/** Changes the graphics setting from the pause screen, which loads the page again, and carries on. */
+const reload = async (play: Play) => {
+  const { page } = play;
+  await page.evaluate(() => {
+    window.flow.send({ type: 'PAUSE' });
+  });
+  await page.getByRole('tab', { name: '設定' }).click();
+  const again = page.waitForEvent('load');
+  await page.getByRole('radio', { name: '低' }).click();
+  await again;
+  await page.waitForFunction(() => 'game' in window, null, { timeout: 120_000 });
+  await page.getByRole('button', { name: '繼續' }).click();
+};
+
+test('the pause menu holds back a failed mission, and a reload from it does not lose the restart', async ({
+  page,
+  play,
+}) => {
+  await ready(play);
+  const status = () => page.evaluate(() => window.game.director.run?.status);
+  await page.evaluate(() => {
+    const { game, flow } = window;
+    game.player.teleport(128, 56, -30);
+    game.director.signal({ type: 'fail', reason: 'taken' });
+    flow.send({ type: 'PAUSE' });
+  });
+  await play.run(2);
+  expect(await status()).toBe('failed');
+  await page.evaluate(() => {
+    window.flow.send({ type: 'RESUME' });
+  });
+  await reload(play);
+  const off = await page.evaluate(() => {
+    const { director, player } = window.game;
+    return Math.hypot(player.position.x - director.savedCheckpoint.x, player.position.z - director.savedCheckpoint.z);
+  });
+  expect(off).toBeLessThan(2);
+});

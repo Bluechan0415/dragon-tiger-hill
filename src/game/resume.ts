@@ -48,7 +48,8 @@ function snapshot(game: Game): Snapshot {
   return schema.parse({
     at: player.position,
     heading: player.heading,
-    aloft: !v && (player.mode === 'glide' || !player.grounded),
+    // a failed attempt still waiting on its fade goes back to the checkpoint too
+    aloft: run?.status === 'failed' || (!v && (player.mode === 'glide' || !player.grounded)),
     car: v && {
       x: v.position.x,
       y: v.position.y,
