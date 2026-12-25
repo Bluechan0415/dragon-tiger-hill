@@ -3,7 +3,7 @@ import { KERB, road } from '../../world/layout';
 import { TRAM_PLATFORM_AHEAD, TRAM_PLATFORM_REACH, TRAM_STOPS, type TramStop } from '../../world/streets/tram-stops';
 import { onRoad } from './road-network';
 
-export { TRAM_DWELL, TRAM_PLATFORM_REACH, TRAM_STOPS, type TramStop } from '../../world/streets/tram-stops';
+export { TRAM_DWELL, TRAM_HOLD, TRAM_PLATFORM_REACH, TRAM_STOPS, type TramStop } from '../../world/streets/tram-stops';
 
 const MARGIN = 0.35;
 const ROAD = 'DVR';

@@ -6,6 +6,7 @@ import { onRoad } from '../../src/actors/vehicles/road-network';
 import { Traffic } from '../../src/actors/vehicles/traffic';
 import {
   TRAM_DWELL,
+  TRAM_HOLD,
   TRAM_PLATFORM_REACH,
   TRAM_STOPS,
   nearTramPlatform,
@@ -58,7 +59,7 @@ it('puts each platform on the stopping side, outside shelter collisions', () => 
   }
 });
 
-it('brakes at a berth, holds while someone waits there, then leaves after they board', () => {
+it('brakes at a berth, holds its doors for someone there, but not for ever', () => {
   const world = new World({ x: 0, y: -9.81, z: 0 });
   world.timestep = 1 / 60;
   const registry = new VehicleRegistry(world, new MeshBasicNodeMaterial(), true);
@@ -131,11 +132,10 @@ it('brakes at a berth, holds while someone waits there, then leaves after they b
     destination: { id: 'kennedy-town' },
   });
 
-  // Stand on the westbound platform: the full dwell is held, and this tram is the boardable one.
+  // Stand on the westbound platform: the doors are held, and this tram is the boardable one.
   const platform = tramPlatform(stop, tram.dir);
   focus.set(platform.x, platform.y, platform.z);
-  for (let i = 0; i < Math.ceil(TRAM_DWELL * 60) + 60; i++) tick();
-  expect(dwell()?.left).toBe(TRAM_DWELL);
+  for (let i = 0; i < (TRAM_DWELL + TRAM_HOLD - 1) * 60; i++) tick();
   expect(dwell()?.stop.id).toBe('sai-ying-pun');
   expect(tram.s).toBe(stop.s);
   expect(tram.v).toBe(0);
@@ -145,16 +145,12 @@ it('brakes at a berth, holds while someone waits there, then leaves after they b
   expect(boarding?.next?.id).toBe('shek-tong-tsui');
   expect(traffic.boardable(at(stop.s - 4))?.car).not.toBe(tram.car);
 
-  // A player on board is a Vehicle, so the remaining dwell now runs down and the tram departs.
-  for (let i = 0; i < 60; i++) tick(tram.car);
-  expect(dwell()?.left).toBeCloseTo(TRAM_DWELL - 1, 3);
-  let leaving = 0;
-  while (dwell() && leaving < 330) {
-    tick(tram.car);
-    leaving++;
-  }
+  // Somebody who just stands there cannot keep the line waiting, and once they are aboard it goes at once.
+  for (let i = 0; i < 90; i++) tick();
   expect(dwell()).toBeNull();
-  expect(leaving).toBeLessThanOrEqual(250);
+  tram.dwell = { stop, left: -1 };
+  tick(tram.car);
+  expect(dwell()).toBeNull();
   for (let i = 0; i < 120; i++) tick(tram.car);
   expect(tram.s).toBeLessThan(stop.s - 0.5);
   expect(tram.v).toBeGreaterThan(0.5);
@@ -285,5 +281,29 @@ it('restores a tram saved at a berth with its dwell and stop status intact', () 
   expect(driver.z).toBeCloseTo(p.z, 5);
   expect(driver.car.position.x).toBeCloseTo(p.x, 5);
   expect(driver.car.position.z).toBeCloseTo(p.z, 5);
+  world.free();
+});
+
+it('keeps the trams going with somebody idle at the end of the line, looking down it', () => {
+  const world = new World({ x: 0, y: 0, z: 0 });
+  world.timestep = 1 / 10;
+  const registry = new VehicleRegistry(world, new MeshBasicNodeMaterial(), true);
+  const camera = new PerspectiveCamera();
+  const { x, y, z } = tramPlatform(TRAM_STOPS[TRAM_STOPS.length - 1], 1);
+  camera.position.set(x, y + 3, z);
+  camera.lookAt(x - 50, y, z);
+  const traffic = new Traffic(registry, camera, 0);
+  const still = new Map<object, number>();
+  let longest = 0;
+  for (let i = 0; i < 10 * 240; i++) {
+    traffic.update(1 / 10, new Vector3(x, y, z), null, 0);
+    world.step();
+    registry.sync(1 / 10, camera.position);
+    for (const d of traffic.drivers) {
+      still.set(d, d.v < 0.2 ? (still.get(d) ?? 0) + 1 / 10 : 0);
+      longest = Math.max(longest, still.get(d) ?? 0);
+    }
+  }
+  expect(longest).toBeLessThan(40);
   world.free();
 });

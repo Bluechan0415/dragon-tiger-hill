@@ -20,6 +20,8 @@ export const TRAM_STOPS: readonly TramStop[] = [
 
 /** Seconds a tram stands at a stop while nobody is waiting on its platform. */
 export const TRAM_DWELL = 5;
+/** And how many more it holds its doors for somebody who is, so that the trams behind it are not kept there. */
+export const TRAM_HOLD = 10;
 /** How near a platform a person must be to count as waiting there. */
 export const TRAM_PLATFORM_REACH = 5.2;
 /** How many road samples ahead of the berth the platform and its rail opening sit. */

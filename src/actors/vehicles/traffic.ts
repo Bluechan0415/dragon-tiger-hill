@@ -10,6 +10,7 @@ import { groundY, openEnds, road, STEP } from '../../world/layout';
 import { NET, onRoad } from './road-network';
 import {
   TRAM_DWELL,
+  TRAM_HOLD,
   TRAM_STOPS,
   nearTramPlatform,
   nextTramStop,
@@ -34,22 +35,22 @@ export interface Driver {
   want: number;
   tram: boolean;
   bell: number;
-  /** Seconds spent standing behind a vehicle. */
+  /** Seconds spent standing behind a vehicle, or at the end of the line. */
   waited?: number;
   /** The way round a vehicle that will not move: which lane, past which sample, and what is being passed. */
   pass?: { lane: number; end: number; car: Vehicle } | null;
   /** Seconds left of being hooted at, and the lane pulled into for it, if there was room. */
   urged?: number;
   over?: number | null;
-  /** A tram standing at its berth, with the seconds left before it leaves. */
+  /** A tram standing at its berth, with the seconds left before it leaves, below nothing while it holds its doors for somebody. */
   dwell?: { stop: TramStop; left: number } | null;
 }
 const MIX: readonly Kind[] = ['taxi', 'taxi', 'taxi', 'sedan', 'sedan', 'minibus', 'minibus', 'van', 'bus', 'coupe'];
 const LIMIT: Record<string, number> = { CRW: 15, DVR: 10, QRW: 10, PFL: 12, UD: 9, FLY: 13, WES: 8, CEN: 8 };
 /** Comfortable deceleration for a tram running up to its stop, in m/s². */
 const TRAM_BRAKE = 2;
-/** Samples either side of a berth within which a tram must not turn in place. */
-const BERTH_REACH = 1;
+/** Seconds a tram rests at the end of the line in plain view. */
+const TRAM_REST = 20;
 const open = (id: string) => id !== 'HAT' && id !== 'EGD';
 /** Streets that leave the map end at a barrier. */
 const leadsOut = (edge: string) => !NET.getNodeAttribute(NET.target(edge), 'open');
@@ -290,12 +291,12 @@ export class Traffic {
     const [first, last] = openEnds(road('DVR'));
     return (d.dir > 0 ? last - d.s : d.s - first) * STEP;
   }
-  /** Sends a tram that has reached the end of the line back on the other track. Only for when nobody is looking. */
+  /** Sends a tram that has reached the end of the line back on the other track. Best while nobody is looking. */
   private turnTram(d: Driver) {
-    if (d.dwell || tramStopAt(d.s, BERTH_REACH) !== null) return;
     if (this.drivers.some((o) => o.tram && o.dir !== d.dir && Math.abs(o.s - d.s) * STEP < 12)) return;
     d.dir = d.dir === 1 ? -1 : 1;
     d.lane = -d.lane;
+    d.waited = 0;
     const p = onRoad('DVR', d.s, d.lane);
     [d.x, d.z, d.v] = [p.x, p.z, 0];
     d.heading = Math.atan2(p.tx * d.dir, p.tz * d.dir);
@@ -375,15 +376,11 @@ export class Traffic {
 
   private step(d: Driver, dt: number, focus: Vector3, player: Vehicle | null) {
     if (d.tram && d.dwell) {
-      // A tram waits longer while somebody is on foot at its platform, and leaves once they are aboard.
-      const last = d.dir > 0 ? TRAM_STOPS.at(-1) : TRAM_STOPS[0];
-      const terminalBusy =
-        d.dwell.stop === last &&
-        this.drivers.some((o) => o !== d && o.tram && o.dir === d.dir && (o.s - d.s) * d.dir > 0.4);
-      if (!terminalBusy && (player || !nearTramPlatform(focus, d.dwell.stop, d.dir))) d.dwell.left -= dt;
+      const waiting = !player && nearTramPlatform(focus, d.dwell.stop, d.dir);
+      d.dwell.left -= dt;
       d.v = 0;
       d.car.steer = damp(d.car.steer, 0, 8, dt);
-      if (d.dwell.left <= 0) d.dwell = null;
+      if (d.dwell.left <= (waiting ? -TRAM_HOLD : 0)) d.dwell = null;
       this.followOnRoad(d, 'DVR', dt);
       return;
     }
@@ -411,7 +408,10 @@ export class Traffic {
     const next = d.tram ? [] : exits[d.edge][d.car.kind === 'bus' ? 'bus' : 'car'];
     const left = next.length ? Infinity : this.runway(d);
     v = Math.min(v, Math.max(0, left * 0.9));
-    if (left < 2 && !this.seen(d.car.position, d.tram ? TRAM_REACH : undefined)) {
+    // with somebody watching the end of the line a tram rests there for a while, but not until the others pile up behind it
+    const rested =
+      d.tram && d.car !== player && (d.waited ?? 0) > TRAM_REST && Math.hypot(d.x - focus.x, d.z - focus.z) > 6;
+    if (left < 2 && (rested || !this.seen(d.car.position, d.tram ? TRAM_REACH : undefined))) {
       if (d.tram) this.turnTram(d);
       else {
         this.vehicleRegistry.remove(d.car);
@@ -419,7 +419,7 @@ export class Traffic {
         return;
       }
     }
-    d.waited = blocker && d.v < 0.5 ? (d.waited ?? 0) + dt : 0;
+    d.waited = (blocker || left < 2) && d.v < 0.5 ? (d.waited ?? 0) + dt : 0;
     if (blocker && d.waited > 4 && !d.tram && !this.driving(blocker)) d.pass = this.wayRound(d, blocker);
     if (d.waited > 15 && !this.seen(d.car.position, d.tram ? TRAM_REACH : undefined)) {
       if (d.tram) this.turnTram(d);
