@@ -12,6 +12,12 @@ async function cell(name: string, x: number, y: number, s: number) {
 }
 
 describe('people atlases', () => {
+  it.each(['kit', 'dot'])('keeps the gaps between the hair of %s, and only there', async (name) => {
+    expect((await cell(name, 0.625, 0.375, 0.25)).channels[3].min).toBeLessThan(115);
+    expect((await cell(name, 0, 0, 0.625)).channels[3].min).toBe(255);
+    expect((await cell(name, 0.625, 0, 0.375)).channels[3].min).toBe(255);
+  });
+
   it.each(['guard2', 'p8'])('gives the hat of %s its own picture', async (name) => {
     // an empty cell is the flat background colour
     expect((await cell(name, 0.625, 0.375, 0.25)).channels[0].stdev).toBeGreaterThan(5);

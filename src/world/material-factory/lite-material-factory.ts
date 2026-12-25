@@ -177,8 +177,17 @@ export const createContactShadowMaterial = (): Material => {
   );
 };
 
+/** Where a picture's alpha passes `at`, as one sharp edge however far away. */
+const edge = (a: Nd, at: number) =>
+  saturate(
+    a
+      .sub(at)
+      .div(max(fwidth(a), 0.02))
+      .add(0.5),
+  );
+
 export async function createLiteMaterials(lamps: Lamps, size: number, soft: boolean) {
-  /** Leaves. Multisampling fades their edges, and without it they have to be cut out. */
+  /** Leaves and hair. Multisampling fades their edges, and without it they have to be cut out. */
   const cut = (c: Nd, alpha: Nd) =>
     soft
       ? done(c, alpha)
@@ -353,12 +362,7 @@ export async function createLiteMaterials(lamps: Lamps, size: number, soft: bool
     const light = lit(n, above(0.6), 0.8, 0.4, vec3(0, 1, 0), 0.9).add(
       U.sunCol.mul(back.mul(back).mul(back).mul(back).mul(0.45)),
     );
-    const alpha = saturate(
-      t.a
-        .sub(0.42)
-        .div(max(fwidth(t.a), 0.02))
-        .add(0.5),
-    );
+    const alpha = edge(t.a, 0.42);
     return basic(
       {
         positionNode: swayed(attribute('aux', 'vec4').x),
@@ -429,14 +433,12 @@ export async function createLiteMaterials(lamps: Lamps, size: number, soft: bool
   const person = (map: Texture, _normal: Texture, crew: boolean, layer: Nd): Material => {
     const t = dress(texture(map, uv()).depth(layer), crew);
     const light = lit(normalWorld, above(0.35), openness(vec3(0)), 0.15);
-    return basic({
-      fragmentNode: done(
-        t.rgb
-          .mul(1.12)
-          .mul(mix(1, 0.8, wetness(vec3(0))))
-          .mul(light),
-      ),
-    });
+    const col = t.rgb
+      .mul(1.12)
+      .mul(mix(1, 0.8, wetness(vec3(0))))
+      .mul(light);
+    // hair and lashes are cards, cut at the same alpha as on the desktop
+    return basic({ fragmentNode: cut(col, edge(t.a, 0.45)) }, { alphaToCoverage: true });
   };
   /** Distant trees: a picture of the tree that always faces the camera. */
   const impostor = (atlas: Texture): Material => {

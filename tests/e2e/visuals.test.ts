@@ -340,3 +340,33 @@ test('lamps on a wet night do not burn the walls out, high', async ({ page, play
   expect(shares[0]).toBeLessThan(0.04);
   expect(shares[1]).toBeLessThan(0.025);
 });
+
+test('everyone keeps the gaps in their own hair', async ({ page, play }) => {
+  // the desktop material is the one whose picture can be reached from outside
+  await roam(page, play, 'high');
+  const lowest = await page.evaluate(() => {
+    const material = window.game.cast.get('kit')?.material;
+    const colour: unknown = material && 'colorNode' in material ? material.colorNode : null;
+    let alphas: number[] = [];
+    if (!(colour instanceof Object) || !('traverse' in colour) || typeof colour.traverse !== 'function') return alphas;
+    colour.traverse((node: object) => {
+      const value: unknown = 'value' in node ? node.value : null;
+      if (!(value instanceof Object) || !('isDataArrayTexture' in value) || !('image' in value)) return;
+      const image: unknown = value.image;
+      if (!(image instanceof Object) || !('data' in image) || !(image.data instanceof Uint8Array)) return;
+      if (!('width' in image) || !('height' in image) || !('depth' in image)) return;
+      const { data } = image;
+      const [width, height, depth] = [Number(image.width), Number(image.height), Number(image.depth)];
+      // one layer to a person, and the cards sit in the right three eighths of it
+      alphas = Array.from({ length: depth }, (_, layer) => {
+        let low = 255;
+        for (let y = Math.ceil(height * 0.6); y < height; y++)
+          for (let x = Math.ceil(width * 0.625); x < width * 0.875; x++)
+            low = Math.min(low, data[((layer * height + y) * width + x) * 4 + 3] ?? 255);
+        return low;
+      });
+    });
+    return ['kit', 'dot'].map((name) => alphas[window.game.cast.get(name)?.layer ?? -1] ?? 255);
+  });
+  expect(Math.max(...lowest)).toBeLessThan(115);
+});

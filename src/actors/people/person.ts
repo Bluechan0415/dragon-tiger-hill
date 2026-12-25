@@ -173,6 +173,8 @@ async function pictures(kind: 'color' | 'normal', srgb: boolean, most: number) {
   const data = new Uint8Array(page * CAST_NAMES.length);
   const g = new OffscreenCanvas(wide, high).getContext('2d', { willReadFrequently: true });
   if (!g) throw new Error('No 2D canvas');
+  // every picture is drawn here in turn, and the gaps in one must not show the one before
+  g.globalCompositeOperation = 'copy';
   await Promise.all(
     CAST_NAMES.map(async (name, i) => {
       const image = await createImageBitmap(await attachment(`people/${name}-${kind}.webp`), {
