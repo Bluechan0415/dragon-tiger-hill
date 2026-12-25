@@ -1,6 +1,6 @@
 /**
- * What makes a street look used: litter in the gutter, chewing gum on the pavement, oil and patches on the road, rubbish
- * bags put out by the bins and shop walls, and cigarette ends where people stand and smoke. None of it is solid.
+ * What makes a street look used: litter in the gutter, chewing gum on the pavement, patches on the road, rubbish bags
+ * put out by the bins and shop walls, and cigarette ends where people stand and smoke. None of it is solid.
  */
 import { CylinderGeometry, IcosahedronGeometry, Matrix4 } from 'three/webgpu';
 
@@ -40,16 +40,14 @@ export const SMOKING: SmokingSpot[] = [];
 
 const decal = (c: string): Style => ({ mat: 'decal', c: hex(c), a: [0, 0, 0, 0] });
 const matte = (c: string) => paint(c, 0.9, 0);
-const OIL = decal('#2b2824');
 const PATCH = decal('#26272a');
-const DAMP = decal('#4b463d');
 const GUM = matte('#1d1b19');
 const BUTTS = [matte('#c99a5b'), matte('#d9d5c8')];
 const PAPER = ['#d8d5ca', '#c9c4b2', '#e3d27a', '#d99aa0'].map(matte);
 const PACKETS = ['#cfd8e6', '#b9382c', '#2f6f52', '#e8e4d8'].map(matte);
 const CARD = matte('#7a5c3a');
 const BAGS = [paint('#17191c', 0.35, 0), paint('#17191c', 0.35, 0), paint('#c9c7bd', 0.45, 0)];
-const bag = new IcosahedronGeometry(0.21, 0);
+const bag = new IcosahedronGeometry(0.21, 1);
 const can = new CylinderGeometry(0.033, 0.033, 0.12, 6).rotateZ(Math.PI / 2);
 
 /** A point on a road: `s` samples along it, fractions and all, `off` metres to its side, on whatever is paved there. */
@@ -82,12 +80,6 @@ function flat(
   const corner = (x: number, z: number) => ground(r, s + (x * n + z * c) / STEP, off + x * c - z * n, up);
   if (walled(ground(r, s, off, up))) return;
   k.quad(st, corner(-w / 2, -l / 2), corner(w / 2, -l / 2), corner(w / 2, l / 2), corner(-w / 2, l / 2));
-}
-
-/** An uneven blot: three overlapping rectangles. */
-function blot(k: GeometryBuilder, d: Rng, st: Style, r: Road, s: number, off: number, size: number) {
-  for (let i = 0; i < 3; i++)
-    flat(k, st, r, s + d.range(-0.15, 0.15), off + d.range(-0.2, 0.2), size, size * 0.6, i * 1.1 + d(), 0.012);
 }
 
 /** One thing dropped: paper, a leaflet, a can, a drink carton or a tissue pack. */
@@ -192,10 +184,8 @@ export function buildLitter(k: GeometryBuilder) {
             drop(k, d, r, s + d.range(-0.4, 0.4), side * (r.hw - d.range(0.1, 0.5)));
           if (d.chance(0.5)) drop(k, d, r, i + d(), walk());
         }
-        if (d.chance(0.07)) blot(k, d, OIL, r, i + d(), side * d.range(1, r.hw - 0.9), d.range(0.8, 1.3));
         if (d.chance(0.035))
           flat(k, PATCH, r, i, side * d.range(1.2, r.hw - 1), d.range(0.9, 1.7), d.range(1.5, 3.6), 0, 0.01);
-        if (d.chance(0.06)) blot(k, d, DAMP, r, i + d(), side * d.range(r.hw + 0.7, verge(r) - 0.6), 0.75);
         if (i % 5 !== 2) continue;
         const off = wall(r, i, side);
         if (off === null) continue;
