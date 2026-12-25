@@ -245,7 +245,8 @@ export function Announcement() {
 function KeyPrompt() {
   const prompt = useTrait(world, Prompt);
   const text = prompt?.text();
-  if (!text) return null;
+  // the camera has the screen, and its own keys sit where this would
+  if (useTrait(world, Camera35)?.active || !text) return null;
   return (
     <p className="plate absolute bottom-28 left-1/2 flex -translate-x-1/2 items-center gap-3 px-3 py-1.5 text-lg font-bold">
       <kbd className="rounded-[2px] bg-soot px-2.5 font-sans font-bold text-enamel">{prompt?.kick ? 'Q' : 'E'}</kbd>
@@ -273,8 +274,8 @@ export function Viewfinder() {
   const lens = useTrait(world, Camera35);
   if (!lens?.active) return null;
   return (
-    <div className="absolute inset-[9%] border-2 border-enamel pointer-coarse:inset-x-36">
-      <div className="over absolute inset-x-0 bottom-12 text-center text-lg font-bold pointer-coarse:bottom-3">
+    <div className="viewfinder absolute inset-[9%] border-2 border-enamel pointer-coarse:landscape:inset-x-36">
+      <div className="over absolute inset-x-0 bottom-12 text-center text-lg font-bold pointer-coarse:landscape:bottom-3">
         <p>{lens.hint()}</p>
         {isTouch ? (
           <p>{m.photo_tap()}</p>
@@ -349,7 +350,8 @@ function Guide() {
   const asking = useTrait(world, Prompt)?.text();
   // a counter's menu takes the same side of the screen
   // nor anything bright over the black round a scope
-  if (useTrait(world, Counter)?.id || weapon?.scoped) return null;
+  const lens = useTrait(world, Camera35)?.active;
+  if (useTrait(world, Counter)?.id || weapon?.scoped || lens) return null;
   const list = open ? (riding ? RIDING : [...WALKING, ...armed, ...paying]) : [];
   const all = [...list, ['M', m.tab_map], ['G', open ? m.guide_hide : m.hud_guide], ['Esc', m.hud_menu]] as const;
   return (
