@@ -415,8 +415,7 @@ export class Crowd {
     const speed = Math.hypot(v.x, v.z);
     if (speed > 0.25) w.heading += wrapPi(Math.atan2(v.x, v.z) - w.heading) * Math.min(1, dt * 6);
     const { root } = w.person;
-    const from = Math.hypot(p.x - this.camera.position.x, p.y - this.camera.position.y, p.z - this.camera.position.z);
-    const floor = this.navigation.footing(w.person, p, from >= 30).y;
+    const floor = this.navigation.footing(w.person, p).y;
     root.position.set(p.x, damp(root.position.y || floor, floor, 14, dt), p.z);
     root.rotation.y = w.heading;
     if (w.down > 0 && w.down < 1.6) w.person.play('rise', 1, 0.1);
@@ -425,6 +424,7 @@ export class Crowd {
       else if (w.still > 0) w.person.play(w.person.flyweight.female ? 'talkF' : i % 2 ? 'phone' : 'look', 1, 0.3);
       else w.person.move(speed);
     }
+    const from = root.position.distanceTo(this.camera.position);
     // beyond their reach nobody is drawn; they take up a pose just before they come into it
     if (from < 45 || ((this.scoped || from < PERSON_REACH + 5) && i % 3 === this.frame % 3))
       w.person.update(from < 45 ? dt : dt * 3);
