@@ -10,7 +10,7 @@ By default the browser draws on the processor, so the times only compare builds.
 
 ## Firefox beside Chromium
 
-`bench`, `drive` and `profile` take `--browser firefox`. `bench` and `drive` also take `chromium,firefox` and `--runs`, where the browsers take turns, and print the median and the spread. Use `GPU=1`, or Chromium draws on the processor. Every result names the graphics chip. On a laptop with two, Chrome and Firefox may pick different ones: find the LUID of Firefox's chip on `chrome://gpu` and set `CHROME_ARGS=--use-adapter-luid=0,71583`, with your own two numbers.
+`bench`, `drive` and `profile` take `--browser firefox`. `bench` and `drive` also take `chromium,firefox` and `--runs`, where the browsers take turns, and print the median and the spread. Use `GPU=1`, or Chromium draws on the processor. Every result names the graphics chip. On a laptop with two, Chrome and Firefox may pick different ones: read which one Firefox uses under Graphics in its `about:support`, find that chip's LUID on Chrome's `chrome://gpu` and set `CHROME_ARGS=--use-adapter-luid=0,71583`, with your own two numbers.
 
 Not available in Firefox: `--throttle`, the amount of memory the page uses, and WebGPU, which headless Firefox does not offer. Firefox players are likely to get WebGPU on Windows, so numbers from WebGL 2 may not be theirs. `bench --guard` fails when the second browser is handed over a quarter more draw calls or triangles. It runs locally only: CI has no graphics card.
 
