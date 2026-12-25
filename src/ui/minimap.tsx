@@ -12,7 +12,7 @@ import { m, nameOf } from '../i18n';
 import { heatLevel } from '../logic/heat';
 import { busy } from '../logic/jobs';
 import { clearOfMarks, openAt } from '../logic/shops';
-import { Atlas, HeatState, world } from '../state/observable-traits';
+import { Atlas, HeatState, Objective, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
 import { BUSINESSES } from '../systems/economy/businesses';
 import { FOOTPRINTS } from '../world/buildings/city';
@@ -382,6 +382,21 @@ function MapKey() {
   );
 }
 
+/** What the picture shows of you and your objective, in words for whoever cannot see it. */
+function Bearings() {
+  const { position } = useGame().player;
+  const goal = useTrait(world, Objective)?.text();
+  const [near] = PLACES.toSorted(
+    (a, b) =>
+      Math.hypot(position.x - a.x, position.z - a.z) / a.r - Math.hypot(position.x - b.x, position.z - b.z) / b.r,
+  );
+  return (
+    <p className="sr-only">
+      {m.map_where({ place: nameOf(near) })} {goal && m.map_goal({ goal })}
+    </p>
+  );
+}
+
 /** The whole district, live, with what every mark on it means beside or below it. */
 export function MapSheet({ className = '' }: { readonly className?: string }) {
   const [zoomed, setZoomed] = useState(false);
@@ -395,6 +410,7 @@ export function MapSheet({ className = '' }: { readonly className?: string }) {
           aria-hidden="true"
           className={`block size-full min-h-0 bg-[#12343d] object-contain ${zoomed ? 'cursor-grab touch-none' : ''}`}
         />
+        <Bearings />
         <button
           type="button"
           className="plate absolute bottom-2 left-2 min-h-11 px-3 py-1 text-base font-bold"

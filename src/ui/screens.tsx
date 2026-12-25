@@ -2,7 +2,7 @@
 import { useSelector } from '@xstate/react';
 import { useTrait } from 'koota/react';
 import { Phone } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useId } from 'react';
 
 import { CAST, SCENES, TIGERS } from '../game/story';
 import { m, nameOf, TITLE } from '../i18n';
@@ -17,7 +17,7 @@ import { Sheet } from './pause';
 import { ProblemReport } from './problem';
 
 /** Puts the keyboard on the main action when a screen opens. */
-const focus = (el: HTMLButtonElement | null) => {
+const focus = (el: HTMLElement | null) => {
   el?.focus({ preventScroll: true });
 };
 const send = (type: 'NEXT' | 'SKIP' | 'RESUME') => () => {
@@ -183,7 +183,12 @@ export function Scene() {
       <div className="subtitles clear relative bg-black px-5 pt-4 pb-5 md:px-12 short:flex short:items-end short:gap-6 short:px-6 short:py-2 short:max-[720px]:gap-2 short:max-[720px]:px-4">
         <div aria-live="polite" className="mx-auto min-h-28 w-full max-w-3xl short:min-h-20">
           <p className="text-lg font-bold short:mr-3 short:inline" style={{ color: who.color }}>
-            {said.phone && <Phone aria-hidden="true" className="mr-2 inline size-4" />}
+            {said.phone && (
+              <>
+                <Phone aria-hidden="true" className="mr-2 inline size-4" />
+                <span className="sr-only">{m.on_phone()} </span>
+              </>
+            )}
             {nameOf(who)}
           </p>
           <p className="mt-1 text-xl leading-snug font-medium md:text-2xl short:inline short:text-lg short:max-[600px]:text-base">
@@ -216,10 +221,20 @@ export function Scene() {
 export function Choice() {
   const { director } = useGame();
   const { step } = director;
+  const id = useId();
   if (step?.kind !== 'choose') return null;
   return (
-    <div className="clear absolute inset-0 flex flex-col items-center justify-end gap-6 p-6 pb-14">
-      <h2 className="over font-display text-3xl text-balance md:text-5xl">{step.text()}</h2>
+    // the question takes the keyboard rather than an answer, or a key still held from the talk would give one
+    <dialog
+      ref={focus}
+      open
+      aria-labelledby={id}
+      tabIndex={-1}
+      className="clear absolute inset-0 m-0 flex size-full max-h-none max-w-none flex-col items-center justify-end gap-6 border-0 bg-transparent p-6 pb-14 text-inherit outline-none"
+    >
+      <h2 id={id} className="over font-display text-3xl text-balance md:text-5xl">
+        {step.text()}
+      </h2>
       <div className="flex flex-wrap justify-center gap-4">
         {step.options.map((o) => (
           <button
@@ -234,7 +249,7 @@ export function Choice() {
           </button>
         ))}
       </div>
-    </div>
+    </dialog>
   );
 }
 
