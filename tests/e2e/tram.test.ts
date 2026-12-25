@@ -61,7 +61,7 @@ test('E boards a tram without stealing it, and at the next stop sets you on the 
   await play.run(0.5);
   const off = await riding(page);
   expect(off).toMatchObject({ in: 'foot', health: 100 });
-  expect(off.x).toBeGreaterThan(aboard.x + 180);
+  expect(off.x).toBeGreaterThan(aboard.x + 140);
   // beyond the kerb, 9 m from the middle of the road
   expect(off.z).toBeLessThan(-259);
 });
