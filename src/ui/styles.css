@@ -182,7 +182,7 @@
       right: 8rem;
     }
     .touch:has(.notice .over) .goal {
-      visibility: hidden;
+      display: none;
     }
   }
   /* On a short sideways phone news in large type would cover the sights and whoever is talking to you. */
