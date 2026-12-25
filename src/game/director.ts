@@ -23,8 +23,10 @@ import {
   type Text,
 } from '../logic/mission-machine';
 import { gap, ramDamage } from '../logic/ram';
+import { announce } from '../state/events';
 import { flow } from '../state/flow-machine';
 import { Camera35, HeatState, notify, Objective, Prompt, unchanged, world } from '../state/observable-traits';
+import { earn } from '../state/purse';
 import { useStore } from '../state/settings';
 import type { Gunman, Gunmen } from '../systems/combat/gunmen';
 import type { Effects } from '../systems/presentation/effects';
@@ -297,14 +299,13 @@ export class Director {
   private pass() {
     const { mission, run } = this;
     if (!mission || !run) return;
-    const store = useStore.getState();
     const chapter = MISSIONS.indexOf(mission) + 1;
-    store.record({
-      chapter: Math.max(store.save.chapter, chapter),
-      cash: store.save.cash + mission.reward,
+    earn(mission.reward, 'mission', {
+      chapter: Math.max(useStore.getState().save.chapter, chapter),
       // saved with the chapter, so that closing the page during the last scene does not lose it
       ...(run.choice && { ending: run.choice === 'harbour' ? 'harbour' : 'court' }),
     });
+    announce({ type: 'passed', mission: mission.id });
     notify(m.mission_passed, () => m.mission_reward({ title: mission.title(), cash: money(mission.reward) }), 'good');
     this.quarry = null;
     if (run.choice) {

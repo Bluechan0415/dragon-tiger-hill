@@ -12,6 +12,7 @@ describe('saves', () => {
       photos: ['lily'],
       guns: ['pistol' as const],
       ending: 'court' as const,
+      records: { 'killed.officer': 2, fired: 31 },
     };
     expect(parseSave(JSON.stringify(save))).toEqual(save);
   });
@@ -24,6 +25,14 @@ describe('saves', () => {
     expect(restock({ ...old, grenades: 0 }, 'grenade')).toBe(0);
     expect(restock(parseSave(JSON.stringify({ ...old, grenades: 2 })), 'grenade')).toBe(2);
     expect(restock(old, 'pistol')).toBeGreaterThan(4);
+  });
+  it('starts a broken count from zero and keeps the rest, and never loses the story to it', () => {
+    const played = { ...FRESH, chapter: 3, cash: 900 };
+    const kept = (records: unknown) => parseSave(JSON.stringify({ ...played, records }));
+    expect(kept({ fired: 'many', hit: 4, head: -1 })).toEqual({ ...played, records: { fired: 0, hit: 4, head: 0 } });
+    for (const broken of [null, 7, 'x', [1]]) expect(kept(broken)).toEqual(played);
+    // from another version of the game, and nothing here has to know it
+    expect(kept({ juggled: 3 }).records).toEqual({ juggled: 3 });
   });
   it.each([
     null,

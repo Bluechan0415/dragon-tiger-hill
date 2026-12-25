@@ -36,6 +36,7 @@ import type { Stretch } from '../logic/network';
 import { collect, restock } from '../logic/save';
 import { exposure } from '../logic/shelter';
 import { flow, phase } from '../state/flow-machine';
+import { keepRecords } from '../state/ledger';
 import {
   Camera35,
   Clock,
@@ -54,6 +55,7 @@ import {
   Atlas,
   world as state,
 } from '../state/observable-traits';
+import { earn, spend } from '../state/purse';
 import { useStore } from '../state/settings';
 import { Ballistics, type Shot } from '../systems/combat/ballistics';
 import { Combat } from '../systems/combat/combat';
@@ -211,11 +213,6 @@ export class Game {
       arms: () => this.combat.arms,
       health: () => state.get(Vitals)?.health ?? 0,
       cash: () => useStore.getState().save.cash,
-      pay: (amount) => {
-        const { save, record } = useStore.getState();
-        record({ cash: save.cash + amount });
-        state.set(Vitals, { cash: save.cash + amount });
-      },
       give: (gun, count) => {
         this.combat.give(gun, count);
         this.keepGuns();
@@ -507,6 +504,7 @@ export class Game {
 
   /** Leaves the title screen with what the save says you have. Returns the chapter you are on. */
   setOut() {
+    keepRecords();
     const { settings, save } = useStore.getState();
     this.audio.levels(settings.music, settings.effects);
     state.set(Vitals, { health: 100, arrest: 0, cash: save.cash });
@@ -982,8 +980,7 @@ export class Game {
       const had = this.combat.arms.loaded[g.gun] !== undefined;
       this.combat.give(g.gun, Math.round(GUNS[g.gun].magazine * 1.5));
       this.audio.cue('rack', 0.7);
-      const { save, record } = useStore.getState();
-      record({ cash: save.cash + 80 });
+      earn(80, 'loot');
       if (!had) notify(() => m.picked_up({ gun: gunName(g.gun) }), blank, 'good');
       else notify(() => m.picked_rounds({ count: Math.round(GUNS[g.gun].magazine * 1.5) }), blank, 'good');
       this.keepGuns();
@@ -1024,8 +1021,7 @@ export class Game {
       for (const [gun, count] of arms) this.combat.give(gun, count);
       this.keepGuns();
       this.audio.cue('rack', 0.7);
-      const { save, record } = useStore.getState();
-      record({ cash: save.cash + cash });
+      earn(cash, 'loot');
       const named = ([gun, count]: (typeof arms)[number]) =>
         gun === 'grenade'
           ? `${gunName(gun)} ×${count}`
@@ -1069,8 +1065,7 @@ export class Game {
       if (!w.purse || w.dead < 0.6 || w.person.root.position.distanceTo(this.player.position) > 1.9) continue;
       w.purse = false;
       const cash = purse(Math.random());
-      const { save, record } = useStore.getState();
-      record({ cash: save.cash + cash });
+      earn(cash, 'loot');
       notify(() => m.picked_cash({ sum: money(cash) }), blank, 'good');
     }
   }
@@ -1183,7 +1178,7 @@ export class Game {
 
   /** Throws a wad of notes at the officers after you, if there is a price for it and you have it. */
   private bribe() {
-    const { save, record } = useStore.getState();
+    const { save } = useStore.getState();
     const points = state.get(HeatState)?.points ?? 0;
     const ask = asking({ points, cash: save.cash, wait: this.police.wait });
     if (ask === 'calm') return;
@@ -1196,8 +1191,7 @@ export class Game {
       notify(m.bribe_title, m.bribe_nobody);
       return;
     }
-    record({ cash: save.cash - ask });
-    state.set(Vitals, { cash: save.cash - ask });
+    spend(ask, 'bribe');
     this.effects.puff(this.player.position, 0.5);
     this.audio.cue('rack', 0.5);
     if (how === 'honest') {
@@ -1214,8 +1208,8 @@ export class Game {
     const { how } = flow.getSnapshot().context;
     this.businesses.close();
     this.jobs.drop();
-    const { save, record } = useStore.getState();
-    record({ cash: Math.round(save.cash * 0.9) });
+    const { cash } = useStore.getState().save;
+    spend(cash - Math.round(cash * 0.9), how === 'nicked' ? 'fine' : 'doctor');
     state.set(HeatState, { points: 0, unseen: 0 });
     state.set(Vitals, { health: 100, arrest: 0 });
     this.unhurt = 99;
@@ -1383,14 +1377,14 @@ export class Game {
 
   private collectables(intent: Intent, photo: boolean, shutter: boolean) {
     const p = this.player.position;
-    const { save, record } = useStore.getState();
+    const { save } = useStore.getState();
     for (const t of this.tigers) {
       if (!t.mesh.visible) continue;
       t.mesh.rotation.y = this.time * 1.4;
       if (t.mesh.position.distanceTo(p) > 3.4 + (this.player.vehicle ? 2 : 0)) continue;
       t.mesh.visible = false;
       const tigers = collect(save.tigers, t.index);
-      record({ tigers, cash: save.cash + 150 });
+      earn(150, 'tiger', { tigers });
       notify(m.tiger_title, () => m.tiger_body({ found: tigers.length, total: TIGERS.length }), 'good');
     }
     if (intent.pressed.photo && this.player.mode === 'foot') {
@@ -1404,7 +1398,7 @@ export class Game {
   private shoot() {
     U.flash.value = 1.4;
     this.audio.crash(0.05);
-    const { save, record } = useStore.getState();
+    const { save } = useStore.getState();
     const view = this.camera.getWorldDirection(new Vector3());
     const framed = (x: number, y: number, z: number, max: number) => {
       const d = new Vector3(x, y, z).sub(this.camera.position);
@@ -1421,7 +1415,7 @@ export class Game {
     }
     const mark = LANDMARKS.find((l) => framed(l.x, l.y, l.z, l.r * 1.9));
     if (!mark) return;
-    if (!save.photos.includes(mark.id)) record({ photos: collect(save.photos, mark.id), cash: save.cash + 80 });
+    if (!save.photos.includes(mark.id)) earn(80, 'photo', { photos: collect(save.photos, mark.id) });
     notify(() => nameOf(mark), mark.fact, 'good');
   }
 

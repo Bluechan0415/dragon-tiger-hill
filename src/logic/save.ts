@@ -2,6 +2,7 @@
 import { z } from 'zod';
 
 import { type Gun, GUNS, ORDER } from './arms';
+import type { Records } from './records';
 
 const schema = z.object({
   version: z.literal(2),
@@ -15,8 +16,10 @@ const schema = z.object({
   ending: z.enum(['court', 'harbour']).nullable().default(null),
   /** Best time for the scooter time trial, in seconds. */
   trial: z.number().positive().nullable().default(null),
+  /** Counts of what you have done. One that is broken starts again from zero, and costs nothing else. */
+  records: z.record(z.string(), z.number().min(0).catch(0)).catch({}),
 });
-export type Save = z.infer<typeof schema>;
+export type Save = z.infer<typeof schema> & { records: Records };
 export const FRESH: Save = {
   version: 2,
   cash: 120,
@@ -27,6 +30,7 @@ export const FRESH: Save = {
   grenades: 4,
   ending: null,
   trial: null,
+  records: {},
 };
 
 export function parseSave(text: string | null): Save {

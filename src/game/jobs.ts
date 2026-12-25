@@ -19,7 +19,9 @@ import {
   work,
 } from '../logic/jobs';
 import type { Text } from '../logic/mission-machine';
-import { HeatState, notify, Objective, Vitals, world } from '../state/observable-traits';
+import { announce } from '../state/events';
+import { HeatState, notify, Objective, world } from '../state/observable-traits';
+import { earn } from '../state/purse';
 import { useStore } from '../state/settings';
 import type { Intent } from '../systems/input/input-adapter';
 import { safeStreet } from '../world/layout';
@@ -314,9 +316,8 @@ export class Jobs {
       pay = kind === 'food' ? deliveryPay(metres, job.crashes, roll) : farePay(metres, job.elapsed, job.crashes, roll);
       notify(m.job_done, () => m.job_paid({ cash: money(pay) }), 'good');
     }
-    const cash = useStore.getState().save.cash + pay;
-    record({ cash });
-    world.set(Vitals, { cash });
+    if (job.status === 'done') announce({ type: 'worked', job: kind });
+    if (pay) earn(pay, 'job');
     this.end();
   }
 

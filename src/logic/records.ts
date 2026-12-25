@@ -18,9 +18,9 @@ type Victim = (typeof VICTIMS)[number];
 type Blow = 'kick' | 'umbrella';
 type Weapon = Gun | Blow | 'vehicle';
 const SOURCES = ['mission', 'job', 'robbery', 'loot', 'tiger', 'photo'] as const;
-type Source = (typeof SOURCES)[number];
+export type Source = (typeof SOURCES)[number];
 const EXPENSES = ['arms', 'doctor', 'bribe', 'fine'] as const;
-type Expense = (typeof EXPENSES)[number];
+export type Expense = (typeof EXPENSES)[number];
 type Errand = 'food' | 'race' | 'fare';
 
 export type GameEvent =

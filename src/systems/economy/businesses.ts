@@ -7,7 +7,9 @@ import { gunName, m, money } from '../../i18n';
 import type { Arms, Gun } from '../../logic/arms';
 import { expected, type Haul, HOLDUP, type Offer, offers, SHUT, takings, type Trade } from '../../logic/economy';
 import type { Text } from '../../logic/mission-machine';
+import { announce } from '../../state/events';
 import { Counter, notify, world as state } from '../../state/observable-traits';
+import { earn, spend } from '../../state/purse';
 import { groundY } from '../../world/layout';
 import { BUTTONS, type Intent } from '../input/input-adapter';
 
@@ -138,7 +140,6 @@ export interface Customer {
   arms(): Arms;
   health(): number;
   cash(): number;
-  pay(amount: number): void;
   give(gun: Gun, rounds: number): void;
   heal(): void;
   /** A menu has opened or closed. */
@@ -188,7 +189,8 @@ export class Businesses {
   buy(at: number) {
     const offer = this.list().at(at);
     if (!offer?.ok) return;
-    this.customer.pay(-offer.price);
+    spend(offer.price, offer.kind === 'heal' ? 'doctor' : 'arms');
+    announce({ type: 'bought', what: offer.kind });
     if (offer.kind === 'heal') this.customer.heal();
     else this.customer.give(offer.gun, offer.count);
     state.set(Counter, { sold: (state.get(Counter)?.sold ?? 0) + 1 });
@@ -233,7 +235,8 @@ export class Businesses {
     this.meter = 0;
     this.shut.set(near.id, SHUT);
     const taken = takings(near.haul, this.customer.level(), Math.random(), Math.random());
-    this.customer.pay(taken);
+    earn(taken, 'robbery');
+    announce({ type: 'robbed', shop: near.id, haul: near.haul });
     this.customer.robbery(near.haul);
     notify(m.robbed_title, () => m.robbed_body({ sum: money(taken) }), 'bad');
   }
