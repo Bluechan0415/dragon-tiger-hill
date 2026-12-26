@@ -13,7 +13,9 @@ import {
   renderOutput,
   saturate,
   screenUV,
+  sin,
   smoothstep,
+  vec2,
   vec3,
 } from 'three/tsl';
 /** WebGPU renderer (with automatic WebGL 2 fallback), post-processing stack and resolution governor. */
@@ -36,6 +38,7 @@ import { balance, FRESH, REACH, SHARP } from '../../logic/governor';
 import { gradeAll } from './grade';
 import type { Quality } from './quality';
 import { U } from './shared-uniforms';
+import { trip } from './trip';
 
 export class Graphics {
   private pipeline: RenderPipeline | null = null;
@@ -97,14 +100,23 @@ export class Graphics {
       storeMultisampledDepthBuffer: false,
       resolveDepthBuffer: this.quality.ao,
     });
-    let color: Nd = main.getTextureNode('output').rgb;
+    const source = main.getTextureNode('output');
+    // the pill makes the picture swim: a slow swell from the middle and a sideways roll, only while the trip holds
+    const centre = screenUV.sub(0.5).toVar();
+    const swell = sin(centre.length().mul(24).sub(U.t.mul(4.8))).mul(0.024);
+    const roll = sin(screenUV.y.mul(15).add(U.t.mul(2.6))).mul(0.006);
+    const shake = sin(screenUV.x.mul(13).sub(U.t.mul(2.1))).mul(0.004);
+    const swum = saturate(screenUV.add(centre.mul(swell).add(vec2(roll, shake)).mul(U.trip)));
+    const warped = source.sample(swum);
+    let color: Nd = warped.rgb;
     if (this.quality.ao) {
       const gtao = ao(main.getTextureNode('depth'), null, camera);
       gtao.resolutionScale = 0.5;
-      const shade = gtao.getTextureNode().r;
+      // the occlusion has to swim with the picture it belongs to
+      const shade = gtao.getTextureNode().sample(swum).r;
       color = color.mul(mix(1, shade, 0.8));
     }
-    if (this.quality.bloom) color = color.add(bloom(main.getTextureNode('output'), 0.34, 0.55, 1));
+    if (this.quality.bloom) color = color.add(bloom(warped, 0.34, 0.55, 1));
     const grade = Fn(() => {
       const ldr = renderOutput(color.mul(U.exposure), ACESFilmicToneMapping, SRGBColorSpace).rgb;
       const luma = dot(ldr, vec3(0.299, 0.587, 0.114));
@@ -119,7 +131,7 @@ export class Graphics {
       const hurt = vec3(0.5, 0.04, 0.02)
         .mul(U.hurt)
         .mul(smoothstep(0.2, 0.75, edge));
-      return saturate(sat.mul(vignette).add(grain).add(hurt));
+      return trip(saturate(sat.mul(vignette).add(grain).add(hurt)), edge.mul(Math.SQRT2));
     })();
     const out = this.quality.msaa ? grade : fxaa(grade);
     this.pipeline = Object.assign(new RenderPipeline(this.renderer), { outputNode: out, outputColorTransform: false });
