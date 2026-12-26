@@ -207,6 +207,10 @@ export class Jobs {
   /** Picks a job up after a reload, in whatever vehicle you were put back in. */
   restore(running: Running) {
     const v = this.game.player.vehicle;
+    if (!v && running.kind !== 'food') {
+      notify(m.job_dropped);
+      return;
+    }
     this.running = running;
     this.boarded = v;
     if (running.kind === 'race') this.scooter = v;
