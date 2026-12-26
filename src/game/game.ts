@@ -85,6 +85,7 @@ import { Police } from '../systems/combat/police';
 import { BUSINESSES, Businesses } from '../systems/economy/businesses';
 import { atlas, closeAtlas } from '../systems/input/atlas';
 import { InputAdapter, type Intent } from '../systems/input/input-adapter';
+import { pressButton } from '../systems/input/press-button';
 import { Crowd } from '../systems/navigation/crowd';
 import { NavigationFacade, type Spot } from '../systems/navigation/navigation-facade';
 import { AudioFacade } from '../systems/presentation/audio-facade';
@@ -649,6 +650,7 @@ export class Game {
     else if (mode === 'down') this.aftermath(dt, intent);
     if (mode === 'scene' && intent.pressed.enter) flow.send({ type: 'NEXT' });
     if (mode === 'scene' && intent.pressed.swap) flow.send({ type: 'SKIP' });
+    if (mode === 'title' || mode === 'choice' || mode === 'down' || mode === 'ending') pressButton(intent);
     if (mode === 'paused' && (intent.pressed.map || intent.pressed.chart)) flow.send({ type: 'RESUME' });
     // what a fade ends in waits with the rest of the world
     if (mode !== 'paused' && !waiting) this.fadeStep(dt);

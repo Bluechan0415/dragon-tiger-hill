@@ -81,6 +81,8 @@ export interface Intent {
   gas: number;
   held: Record<Button, boolean>;
   pressed: Record<Button, boolean>;
+  /** A gamepad's press on a button of the screen. On a keyboard the browser takes care of that. */
+  confirm: boolean;
 }
 /** Written by the on-screen controls. */
 export const touch = { x: 0, y: 0, lookX: 0, lookY: 0, held: new Set<Button>(), tapped: new Set<Button>() };
@@ -284,6 +286,7 @@ export class InputAdapter {
           (n === 'fire' && clicked) ||
           (n === 'swap' && wheel),
       ),
+      confirm: b.actions.jump.pressed || b.actions.enter.pressed,
     };
     this.mouseX = this.mouseY = touch.lookX = touch.lookY = 0;
     touch.tapped.clear();
