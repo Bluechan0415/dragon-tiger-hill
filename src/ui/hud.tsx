@@ -335,7 +335,7 @@ export function BossTags() {
       className="over fixed top-0 left-0 text-center text-sm leading-tight font-semibold whitespace-nowrap opacity-0 transition-opacity duration-150"
     >
       {nameOf(CAST[who])}
-      <span className="invisible mx-auto mt-0.5 block h-0.5 w-12 bg-soot/70">
+      <span className="invisible mx-auto mt-0.5 block h-1.5 w-12 border border-soot bg-soot/70">
         <i className="block h-full origin-left bg-taxi" />
       </span>
     </p>
@@ -345,9 +345,11 @@ export function BossTags() {
 export function Announcement() {
   const n = useTrait(world, Notice);
   const update = useTrait(world, Release)?.shown;
+  // it would lie across the reticle
+  const scoped = useTrait(world, Weapon)?.scoped;
   const tone = n?.tone === 'good' ? 'text-[#7fe3bb]' : n?.tone === 'bad' ? 'text-[#ff9a86]' : 'text-sodium';
   return (
-    <div aria-live="polite" className="flex justify-center">
+    <div aria-live="polite" className={`flex justify-center ${scoped ? 'opacity-0' : ''}`}>
       {n?.title() && (
         <div className="over max-w-md text-center pointer-fine:max-w-[min(28rem,36vw)]">
           <p className={`font-display text-2xl text-balance md:text-4xl ${tone}`}>{n.title()}</p>

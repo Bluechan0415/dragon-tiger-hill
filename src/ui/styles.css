@@ -530,7 +530,10 @@
   background:
     linear-gradient(#000, #000) center / 1px 90vmin no-repeat,
     linear-gradient(#000, #000) center / 90vmin 1px no-repeat,
-    radial-gradient(circle, transparent 44vmin, rgb(0 0 0 / 96%) 45vmin);
+    /* a pale edge, or the cross is lost at night */
+    linear-gradient(rgb(243 243 238 / 45%), rgb(243 243 238 / 45%)) center / 3px 88vmin no-repeat,
+    linear-gradient(rgb(243 243 238 / 45%), rgb(243 243 238 / 45%)) center / 88vmin 3px no-repeat,
+    radial-gradient(circle, transparent 44vmin, #000 45vmin);
 }
 .scope + .sights > i {
   display: none;
@@ -538,7 +541,7 @@
 .sights > i {
   position: absolute;
   background: currentColor;
-  box-shadow: 0 0 0 1px rgb(21 18 15 / 55%);
+  box-shadow: 0 0 0 1.5px var(--color-soot);
 }
 .sights > i:nth-child(1),
 .sights > i:nth-child(2) {
