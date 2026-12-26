@@ -182,6 +182,9 @@ function WeaponKey() {
 }
 
 /** Puts the sniper rifle to the eye until tapped again, so that one thumb can still look and shoot. */
+const toggleScope = () => {
+  if (!touch.held.delete('aim')) touch.held.add('aim');
+};
 function ScopeKey() {
   const scoped = useTrait(world, Weapon)?.scoped ?? false;
   return (
@@ -191,8 +194,9 @@ function ScopeKey() {
       aria-pressed={scoped}
       className={`${keyFace} size-(--key) ${scoped ? 'bg-sodium' : ''}`}
       ref={gone('aim')}
-      onPointerDown={() => {
-        if (!touch.held.delete('aim')) touch.held.add('aim');
+      onPointerDown={toggleScope}
+      onClick={(e) => {
+        if (e.detail === 0) toggleScope();
       }}
     >
       <Telescope aria-hidden="true" size={19} strokeWidth={2.25} />
