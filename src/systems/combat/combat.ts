@@ -149,12 +149,22 @@ export class Combat {
   private foes(): Foe[] {
     return [
       ...this.f.gunmen.standing.map((who): Foe => ({ kind: 'gunman', who })),
-      ...this.f.police.guards.filter((g) => g.down <= 0).map((who): Foe => ({ kind: 'guard', who })),
-      ...this.f.crowd.walks.filter((w) => w.dead < 0 && w.down <= 0).map((who): Foe => ({ kind: 'bystander', who })),
+      ...this.f.police.guards.filter((g) => g.dead < 0).map((who): Foe => ({ kind: 'guard', who })),
+      ...this.f.crowd.walks.filter((w) => w.dead < 0).map((who): Foe => ({ kind: 'bystander', who })),
     ];
   }
   private body(foe: Foe) {
     const { x, y, z } = foe.who.person.root.position;
+    const head = foe.who.down > 0 && foe.who.person.bones.get('head')?.getWorldPosition(new Vector3());
+    // on their knees or flat on the ground: as high as the head is now, and as wide as it lies from the feet
+    if (head)
+      return {
+        x,
+        y,
+        z,
+        height: Math.max(0.5, head.y - y + 0.2),
+        radius: Math.max(BODY.radius, Math.hypot(head.x - x, head.z - z)),
+      };
     return { x, y, z, ...BODY, ...(foe.kind === 'gunman' && foe.who.low && { height: 1.2 }) };
   }
   private chest(foe: Foe) {
@@ -168,7 +178,7 @@ export class Combat {
     let top = 0.8;
     for (const foe of this.foes()) {
       // officers are only picked out once they are after you, and bystanders never: nobody shoots one by accident
-      if (foe.kind === 'bystander' || (foe.kind === 'guard' && !foe.who.sees)) continue;
+      if (foe.kind === 'bystander' || (foe.kind === 'guard' && (!foe.who.sees || foe.who.down > 0))) continue;
       const to = this.chest(foe).sub(from);
       const d = to.length();
       if (d > range) continue;
@@ -274,12 +284,8 @@ export class Combat {
   }
   /** Who is in reach on the side you look: whoever is after you first, then whoever is still standing, then the closest. */
   private facing(view: Vector3, reach: number): Foe | null {
-    const { player, crowd, police, ballistics } = this.f;
+    const { player, ballistics } = this.f;
     const chest = player.position.clone().setY(player.position.y + 1);
-    const down: Foe[] = [
-      ...police.guards.filter((g) => g.down > 0 && g.dead < 0).map((who): Foe => ({ kind: 'guard', who })),
-      ...crowd.walks.filter((w) => w.down > 0 && w.dead < 0).map((who): Foe => ({ kind: 'bystander', who })),
-    ];
     const rank = (foe: Foe) => {
       const innocent = foe.kind === 'bystander' || (foe.kind === 'guard' && !foe.who.sees);
       return (
@@ -287,7 +293,7 @@ export class Combat {
       );
     };
     return (
-      [...this.foes(), ...down]
+      this.foes()
         .filter((foe) => {
           const at = foe.who.person.root.position;
           const to = at.clone().sub(player.position);

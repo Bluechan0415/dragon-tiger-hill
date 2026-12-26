@@ -199,7 +199,7 @@ export class Explosives {
     }
     for (const [person, a] of this.alight) {
       a.left = burnt(a.left, dt, storm);
-      if (a.left <= 0) {
+      if (a.left <= 0 || person.gone) {
         this.alight.delete(person);
         continue;
       }

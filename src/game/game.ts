@@ -1040,10 +1040,11 @@ export class Game {
           Math.abs(d.y) < 3 && meet(d.x * v.forward.x + d.z * v.forward.z, across, v.speed, v.model.half) === 'hit'
         );
       });
-    const guards = met(police.guards.filter((g) => g.down <= 0));
+    const fast = v !== null && Math.abs(v.speed) > DEADLY;
+    // whoever is down already can still be run over
+    const guards = met(police.guards.filter((g) => g.down <= 0 || (fast && g.dead < 0)));
     const crew = met(gunmen.standing);
     for (const g of guards) {
-      const fast = v !== null && Math.abs(v.speed) > DEADLY;
       this.gore.spray(g.person.root.position.clone().setY(g.person.root.position.y + 0.9), v?.forward ?? UP, 10);
       if (fast && police.wound(g, Infinity)) {
         announce({ type: 'killed', victim: 'officer', weapon: 'vehicle', cause: 'impact' });

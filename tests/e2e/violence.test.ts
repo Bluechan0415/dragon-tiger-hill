@@ -619,3 +619,97 @@ test('the police take a while to turn up after a train ride', async ({ page, pla
   await play.run(6);
   expect(await force()).toBeGreaterThan(0);
 });
+
+test('whoever is on the ground can still be shot and run over', async ({ page, play }) => {
+  await ready(play);
+  const got = await page.evaluate(() => {
+    const { game } = window;
+    const { police, crowd, combat, player, vehicleRegistry } = game;
+    police.onShot = () => undefined;
+    const fresh = () => {
+      police.clear();
+      for (let i = 0; i < 600 && !(police.guards.length && crowd.walks.some((o) => o.dead < 0)); i++) {
+        game['heat'](12);
+        game.tick(1 / 30);
+      }
+      const [g] = police.guards;
+      const w = crowd.walks.find((o) => o.dead < 0);
+      if (!w) throw new Error('nobody about');
+      police.guards.length = 1;
+      const { x, y, z } = player.position;
+      g.agent.teleport({ x: x + 5, y, z });
+      w.agent.teleport({ x: x + 5, y, z: z + 2.5 });
+      game.tick(1 / 30);
+      police.knock(g);
+      w.down = 4.6;
+      w.person.play('fallA', 1.2, 0.05);
+      return { g, w };
+    };
+    const { g, w } = fresh();
+    for (let i = 0; i < 84; i++) game.tick(1 / 30);
+    /** Whether a shot this far above the ground meets them. */
+    const shot = (who: typeof g | typeof w, height: number) => {
+      const from = who.person.root.position.clone();
+      from.x -= 3;
+      from.y += height;
+      const met = combat['meet'](from, from.clone().set(1, 0, 0), 20);
+      return met !== null && 'who' in met && met.who === who;
+    };
+    const shots = [g, w].map((who) => [shot(who, 0.3), shot(who, 1.5)]);
+    const next = fresh();
+    const car = vehicleRegistry.spawn(
+      'sedan',
+      player.position.x + 5,
+      player.position.y + 0.2,
+      player.position.z,
+      0,
+      true,
+    );
+    game.board(car);
+    const over = [next.g, next.w].map((who) => {
+      const at = who.person.root.position;
+      car.place(at.x, at.y + 0.2, at.z - 1, 0);
+      car.body.setLinvel({ x: 0, y: 0, z: 14 }, true);
+      game.tick(1 / 60);
+      return who.dead >= 0;
+    });
+    return { shots, over };
+  });
+  expect(got).toEqual({
+    shots: [
+      [true, false],
+      [true, false],
+    ],
+    over: [true, true],
+  });
+});
+
+test('a fire does nothing more to somebody who has been taken away', async ({ page, play }) => {
+  await ready(play);
+  const got = await page.evaluate(() => {
+    const { game } = window;
+    const { police, combat, navigation } = game;
+    police.onShot = () => undefined;
+    for (let i = 0; i < 300 && !police.guards.length; i++) {
+      game['heat'](12);
+      game.tick(1 / 30);
+    }
+    police.guards.length = 1;
+    const [g] = police.guards;
+    g.health = 8;
+    const at = g.person.root.position.clone();
+    combat['scorch']({ p: at, radius: 2, left: 1, mine: true, over: 0 });
+    const left: unknown[] = [];
+    const leave = navigation.leave.bind(navigation);
+    navigation.leave = (agent) => {
+      left.push(agent);
+      leave(agent);
+    };
+    const burning = g.health;
+    police.clear();
+    game['heat'](0);
+    for (let i = 0; i < 60; i++) game.tick(1 / 30);
+    return { burning, health: g.health, times: left.filter((a) => a === g.agent).length, heat: game.stats().heat };
+  });
+  expect(got).toEqual({ burning: 2, health: 2, times: 1, heat: 0 });
+});

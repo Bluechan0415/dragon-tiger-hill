@@ -595,7 +595,10 @@ export class Person {
     this.mesh.visible = armed || from < PERSON_REACH * share + 1;
   }
 
+  /** Whether they have been taken out of the world. */
+  gone = false;
   dispose() {
+    this.gone = true;
     this.mixer.stopAllAction();
     this.mesh.skeleton.dispose();
     // the renderer keeps a record of every mesh it has drawn until it is told to drop it
