@@ -17,9 +17,9 @@ export const STATIONS = [
       song('more/neon-3', 'Voltaic', 'Kevin MacLeod'),
       song('title', 'Night Prowler', 'section31'),
       song('more/title-2', 'Puppet Warehouse', 'section31'),
-      song('walk', 'Dark Alleys, Dark Times', 'section31'),
-      song('more/walk-2', 'Reflection of Progress', 'section31'),
-      song('more/walk-3', 'Robotic City V2', 'section31'),
+      song('walk', 'Dark Fog', 'Kevin MacLeod'),
+      song('more/walk-2', 'Deadly Roulette', 'Kevin MacLeod'),
+      song('more/walk-3', 'Lewis and Dekalb', 'Kevin MacLeod'),
     ],
   },
   {
@@ -29,8 +29,8 @@ export const STATIONS = [
       song('lofi-1', 'Chill Lofi Inspired', 'omfgdude'),
       song('lofi-2', 'Funky Hip Hop Lofi Jam', 'omfgdude'),
       song('more/lofi-3', 'ZigZag', 'Kevin MacLeod'),
-      song('stealth', 'Tension', 'Komiku'),
-      song('more/stealth-2', 'Closing In', 'section31'),
+      song('stealth', 'Gloom Horizon', 'Kevin MacLeod'),
+      song('more/stealth-2', 'Stay the Course', 'Kevin MacLeod'),
       song('more/stealth-3', 'Continued Investigation', 'section31'),
       song('more/stealth-4', 'On Patrol', 'section31'),
       song('more/walk-4', 'Ethernight Club', 'Kevin MacLeod'),
@@ -64,7 +64,7 @@ export const STATIONS = [
 export const MOODS = {
   title: ['title', 'more/title-2'],
   walk: ['walk', 'more/walk-2', 'more/walk-3'],
-  stealth: ['stealth', 'more/stealth-2', 'more/stealth-3', 'more/stealth-4'],
+  stealth: ['stealth', 'more/stealth-2'],
   fight: ['fight', 'more/fight-2', 'more/fight-3'],
   chase: ['chase', 'more/chase-2', 'more/chase-3'],
 };

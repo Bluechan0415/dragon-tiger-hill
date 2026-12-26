@@ -27,12 +27,8 @@ const KEVIN = 'https://incompetech.com/music/royalty-free/mp3-royaltyfree';
 /** File name, source, and how many seconds of it to keep. */
 const TRACKS: readonly (readonly [string, string, number])[] = [
   ['title', `${S78}/night-prowler/S31-Night Prowler.ogg`, 152],
-  ['walk', `${S77}/dark-alleys-dark-times/S31-Dark Alleys, Dark Times.ogg`, 170],
-  [
-    'stealth',
-    `${MUSIC}-72/dab22a26fba5ff7e16b328d4ab9cd01ff31fcae4/tension/Komiku - It's time for adventure vol 2 - 12 Tension_0.mp3`,
-    150,
-  ],
+  ['walk', `${KEVIN}/Dark Fog.mp3`, 170],
+  ['stealth', `${KEVIN}/Gloom Horizon.mp3`, 126],
   ['fight', `${S77}/city-on-speed/S31-City on Speed.ogg`, 169],
   [
     'chase',
@@ -46,11 +42,11 @@ const TRACKS: readonly (readonly [string, string, number])[] = [
   ['street-1', `${S59}/my-street/my_street.ogg`, 180],
   ['street-2', `${S59}/midnight-drive/midnight_drive.ogg`, 180],
   ['more/title-2', `${S78}/puppet-warehouse/S31-Puppet Warehouse.ogg`, 170],
-  ['more/walk-2', `${S78}/reflection-of-progress/S31-Reflection of Progress.ogg`, 166],
-  ['more/walk-3', `${S78}/robotic-city-v2/S31-Robotic City V2.ogg`, 170],
+  ['more/walk-2', `${KEVIN}/Deadly Roulette.mp3`, 157],
+  ['more/walk-3', `${KEVIN}/Lewis and Dekalb.mp3`, 170],
   ['more/walk-4', `${KEVIN}/Ethernight Club.mp3`, 170],
   ['more/walk-5', `${KEVIN}/Secrets of the Schoolyard.mp3`, 170],
-  ['more/stealth-2', `${S77}/closing-in/S31-Closing In.ogg`, 170],
+  ['more/stealth-2', `${KEVIN}/Stay the Course.mp3`, 170],
   ['more/stealth-3', `${S77}/continued-investigation/S31-Continued Investigation_2.ogg`, 170],
   ['more/stealth-4', `${S78}/on-patrol/S31-On Patrol.ogg`, 170],
   ['more/fight-2', `${S77}/heavy-steroid-use/S31-Heavy Steroid Use.ogg`, 146],
