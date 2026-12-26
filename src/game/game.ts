@@ -215,9 +215,9 @@ export class Game {
       material: world.mats['body'],
       guns,
       crime: (c) => {
-        // nobody calls the police on a fight the police already know about, but a death is always news
-        if ((this.director.step?.kind !== 'clear' && this.wat.far > TOWN) || c === 'murder' || c === 'assault')
-          this.crime(c);
+        // nobody calls the police on a fight the police already know about, nor over a stray shot in it, but a death is always news
+        const known = this.director.step?.kind === 'clear' || this.wat.far <= TOWN;
+        if (!known || c === 'murder' || (c === 'assault' && !this.gunmen.standing.length)) this.crime(c);
       },
       blasted: (at) => {
         blastBins(this.physics, at, this.clatter);
@@ -867,6 +867,7 @@ export class Game {
     this.loot(intent.pressed.fire);
     this.unpack(dt);
     this.score();
+    this.crowd.armed = this.gunmen.standing.map((g) => g.person.root.position);
     this.crowd.update(dt, player.position, this.vehicleRegistry.all, driving, U.storm.value);
     this.ram(driving);
     this.justice(dt, hurt);

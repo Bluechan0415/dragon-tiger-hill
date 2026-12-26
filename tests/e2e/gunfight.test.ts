@@ -416,3 +416,45 @@ test('nobody shoots through a thick wall, on the campus, in the street or under 
   expect(found).toMatchObject({ campus: safe, street: safe, stairs: safe, open: { clear: true } });
   expect(found.open.hurt).toBeGreaterThan(0);
 });
+
+test('people run from armed gangsters before a shot is fired, and a stray hit in that fight is no crime', async ({
+  page,
+  play,
+}) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  await play.chapter(1);
+  const seen = await page.evaluate(() => {
+    const { game, flow } = window;
+    const { director, gunmen, crowd } = game;
+    while (director.step?.kind !== 'clear') {
+      if (director.step?.kind === 'chase') director.signal({ type: 'hit', amount: 100 });
+      else if (director.step?.kind === 'enter') director.signal({ type: 'entered', vehicle: director.step.vehicle });
+      else throw new Error(`Unexpected ${director.step?.kind}`);
+      flow.send({ type: 'SKIP' });
+    }
+    // they only stand there, so no shot can be what frightens anyone
+    gunmen.update = () => undefined;
+    for (let i = 0; i < 90; i++) game.tick(1 / 30);
+    const w = crowd.walks.find((o) => o.dead < 0 && o.down <= 0 && o.scared <= 0);
+    const [man] = gunmen.standing;
+    if (!w) throw new Error('nobody about');
+    man.person.root.position.copy(w.person.root.position).x += 6;
+    const off = () => man.person.root.position.distanceTo(w.person.root.position);
+    game.tick(1 / 30);
+    const scared = w.scared > 0;
+    for (let i = 0; i < 240; i++) game.tick(1 / 30);
+    const heat = () => {
+      game.combat['f'].crime('assault');
+      return game.stats().heat;
+    };
+    const during = heat();
+    gunmen.clear();
+    return { scared, off: off(), during, after: heat() };
+  });
+  expect(seen.scared).toBe(true);
+  expect(seen.off).toBeGreaterThan(18);
+  expect(seen.during).toBe(0);
+  expect(seen.after).toBeGreaterThan(0);
+});

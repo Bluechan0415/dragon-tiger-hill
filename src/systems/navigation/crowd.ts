@@ -120,6 +120,8 @@ export interface Walk {
   smoke?: number | undefined;
 }
 const NEAR = 42;
+/** People see from this far off that somebody has a gun, in metres, and nobody turns up within twice that. */
+const WARY = 28;
 /** Detour's DT_CROWD_OPTIMIZE_VIS checks for a straight route across adjacent navmesh polygons. */
 const OPTIMIZE_VIS = 8;
 /** No more than this many have a cigarette lit at once. */
@@ -153,6 +155,8 @@ export class Crowd {
   onWound: (w: Walk, bleeds: boolean) => void = () => undefined;
   /** Places where the story happens, which nobody puts on a show at. */
   stages: readonly Spot[] = [];
+  /** Where gunmen stand. Nobody comes near them, and whoever is there already runs. */
+  armed: readonly Spot[] = [];
   /** Set while somebody looks through a scope, when the far ones have to move too. */
   scoped = false;
   private readonly map: readonly Way[];
@@ -224,6 +228,7 @@ export class Crowd {
   }
   /** Adds somebody at a place, unless it is taken. */
   private arrive(dice: typeof this.r, from: Spot, at: number, pace: number): Walk | null {
+    if (this.gunman(from, WARY * 2)) return null;
     const flyweight = this.flyweights.get(dice.pick(CROWD));
     // two people in the same spot are shoved apart in a single frame, which looks like a jump
     if (this.walks.some(({ person: { root } }) => Math.hypot(root.position.x - from.x, root.position.z - from.z) < 1))
@@ -309,6 +314,9 @@ export class Crowd {
     const way = this.map[to];
     w.agent.requestMoveTarget(this.navigation.wander(way, 1.4, true) ?? way);
   }
+  private gunman(p: Spot, within: number) {
+    return this.armed.find((a) => Math.hypot(a.x - p.x, a.z - p.z) < within && Math.abs(a.y - p.y) < 12);
+  }
   /** Everyone within earshot of a gunshot or crash runs the other way. */
   scare(x: number, y: number, z: number, radius: number) {
     for (const w of this.walks) {
@@ -316,18 +324,22 @@ export class Crowd {
       const p = w.agent.position();
       const d = Math.hypot(p.x - x, p.z - z);
       if (d > radius || Math.abs(p.y - y) > 12) continue;
-      stub(w);
-      w.scared = 7 + this.r.range(0, 4);
-      // whoever runs for their life runs straight across
-      w.still = 0;
-      const k = 26 / Math.max(d, 1);
-      w.resume = null;
-      this.stray(w);
-      const away =
-        this.navigation.wander({ x: p.x + (p.x - x) * k, y: p.y, z: p.z + (p.z - z) * k }, 5) ??
-        this.navigation.wander(p, 22);
-      if (away) w.agent.requestMoveTarget(away);
+      this.flee(w, x, z);
     }
+  }
+  private flee(w: Walk, x: number, z: number) {
+    const p = w.agent.position();
+    stub(w);
+    w.scared = 7 + this.r.range(0, 4);
+    // whoever runs for their life runs straight across
+    w.still = 0;
+    const k = 26 / Math.max(Math.hypot(p.x - x, p.z - z), 1);
+    w.resume = null;
+    this.stray(w);
+    const away =
+      this.navigation.wander({ x: p.x + (p.x - x) * k, y: p.y, z: p.z + (p.z - z) * k }, 5) ??
+      this.navigation.wander(p, 22);
+    if (away) w.agent.requestMoveTarget(away);
   }
 
   /** Whoever is out on the road ahead of a horn makes for the nearest pavement, and waits there a moment. */
@@ -522,6 +534,8 @@ export class Crowd {
         if (safe) w.agent.requestMoveTarget(safe);
       }
     }
+    const gunman = w.scared <= 0 && w.down <= 0 && this.gunman(p, WARY);
+    if (gunman) this.flee(w, gunman.x, gunman.z);
     // staging an accident needs them to walk
     if (w.claim) stub(w);
     const goal = this.map[w.at];
