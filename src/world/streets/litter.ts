@@ -1,10 +1,10 @@
 /**
- * What makes a street look used: litter in the gutter, chewing gum on the pavement, patches on the road, rubbish bags
+ * What makes a street look used: litter in the gutter, chewing gum on the pavement, rubbish bags
  * put out by the bins and shop walls, and cigarette ends where people stand and smoke. None of it is solid.
  */
 import { CylinderGeometry, IcosahedronGeometry, Matrix4 } from 'three/webgpu';
 
-import { hex, type GeometryBuilder, type Style, type V3 } from '../../core/geometry/geometry-builder';
+import { type GeometryBuilder, type Style, type V3 } from '../../core/geometry/geometry-builder';
 import { rng, type Rng } from '../../core/rng';
 import { clearance } from '../../logic/footprint';
 import { paint } from '../buildings/arch';
@@ -16,16 +16,16 @@ import { shelters } from './furniture';
 
 /** Samples between two heaps in the gutter. The campus, its drive and Bonham Road along its front are kept clean. */
 const DIRTY: Record<string, number> = {
-  CRW: 3,
-  DVR: 3,
-  QRW: 3,
-  HIL: 2,
-  WAT: 2,
-  WES: 2,
-  CEN: 2,
-  THI: 2,
-  SMI: 2,
-  PKF: 2,
+  CRW: 6,
+  DVR: 6,
+  QRW: 6,
+  HIL: 4,
+  WAT: 4,
+  WES: 4,
+  CEN: 4,
+  THI: 4,
+  SMI: 4,
+  PKF: 4,
 };
 
 export interface SmokingSpot {
@@ -38,9 +38,7 @@ export interface SmokingSpot {
 /** Where people stand to smoke: round the ashtray on a bin, or by a wall out in the open. Filled by `buildLitter`. */
 export const SMOKING: SmokingSpot[] = [];
 
-const decal = (c: string): Style => ({ mat: 'decal', c: hex(c), a: [0, 0, 0, 0] });
 const matte = (c: string) => paint(c, 0.9, 0);
-const PATCH = decal('#26272a');
 const GUM = matte('#1d1b19');
 const BUTTS = [matte('#c99a5b'), matte('#d9d5c8')];
 const PAPER = ['#d8d5ca', '#c9c4b2', '#e3d27a', '#d99aa0'].map(matte);
@@ -168,9 +166,9 @@ function roundBin(k: GeometryBuilder, d: Rng, x: number, z: number) {
   houses = housesNear(x, z);
   const s = i + ((x - r.x[i]) * r.tx[i] + (z - r.z[i]) * r.tz[i]) / STEP;
   const off = Math.abs(near.across);
-  butts(k, d, r, s, side * off, 14);
-  if (d.chance(0.6)) bags(k, d, r, s - 0.34, side * (off + 0.05));
-  for (let n = 0; n < 4; n++) drop(k, d, r, s + d.range(-0.5, 0.5), side * (off + d.range(-0.6, 0.6)));
+  butts(k, d, r, s, side * off, 7);
+  if (d.chance(0.3)) bags(k, d, r, s - 0.34, side * (off + 0.05));
+  for (let n = 0; n < 2; n++) drop(k, d, r, s + d.range(-0.5, 0.5), side * (off + d.range(-0.6, 0.6)));
   if (!clearOfStops(x, z)) return;
   for (const [along, aside] of [
     [0.38, 0.3],
@@ -194,7 +192,7 @@ export function buildLitter(k: GeometryBuilder) {
         if (!open(r, x, z)) continue;
         houses = housesNear(x, z);
         const walk = () => side * d.range(r.hw + 0.25, verge(r) - 0.15);
-        for (let n = d.int(0, 2); n > 0; n--) {
+        for (let n = d.int(0, 1); n > 0; n--) {
           const size = d.range(0.06, 0.11);
           flat(k, GUM, r, i + d(), walk(), size, size, d(), 0.014);
         }
@@ -204,17 +202,15 @@ export function buildLitter(k: GeometryBuilder) {
             drop(k, d, r, s + d.range(-0.4, 0.4), side * (r.hw - d.range(0.1, 0.5)));
           if (d.chance(0.5)) drop(k, d, r, i + d(), walk());
         }
-        if (d.chance(0.035))
-          flat(k, PATCH, r, i, side * d.range(1.2, r.hw - 1), d.range(0.9, 1.7), d.range(1.5, 3.6), 0, 0.01);
         if (i % 5 !== 2) continue;
         const off = wall(r, i, side);
         if (off === null) continue;
         const at = side * (off - 0.1);
         const [wx, wy, wz] = ground(r, i, at, 0);
         // they lie a little further on, where the wall may have ended
-        if (d.chance(0.45) && wall(r, i + 1, side) !== null) bags(k, d, r, i + 0.8, at);
+        if (d.chance(0.22) && wall(r, i + 1, side) !== null) bags(k, d, r, i + 0.8, at);
         if (walled([wx, wy, wz]) || !clearOfStops(wx, wz) || !d.chance(0.5)) continue;
-        butts(k, d, r, i, at, 9);
+        butts(k, d, r, i, at, 5);
         SMOKING.push({ x: wx, y: wy, z: wz, heading: heading(r, i, side) });
       }
   }
