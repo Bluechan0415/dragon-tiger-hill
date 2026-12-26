@@ -520,11 +520,11 @@ export class Police {
     } = swerve(body(car), ahead ?? [fx, fz], others.map(body), (x, z) => clear(new Vector3(x, car.position.y, z)));
     const aim = wrapPi(Math.atan2(tx - car.position.x, tz - car.position.z) - car.heading);
     const steer = clamp(aim * 1.7, -1, 1);
-    const fast = Math.min(
-      most,
-      this.most,
-      Math.abs(aim) > 0.7 ? 7 : u.sees && d < 14 ? Math.max(4, player.speed + 3) : 20,
-    );
+    // a steep street costs your car about this much, and theirs has engine to spare
+    const climb = 1 - 1.2 * clamp(car.forward.y, 0, 0.33);
+    const fast =
+      climb *
+      Math.min(most, this.most, Math.abs(aim) > 0.7 ? 7 : u.sees && d < 14 ? Math.max(4, player.speed + 3) : 20);
     // and wait rather than drive into you, or beside a railing that you stand behind
     const blocked = active
       ? !player.vehicle && u.sees && !direct && d < 14 && player.speed < 2
