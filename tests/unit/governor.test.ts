@@ -44,6 +44,12 @@ describe('the governor', () => {
     const { ms } = run({ chip: 30, processor: 13 }, 30);
     expect(ms).toBeLessThan(1000 / 56);
   });
+  it('does not empty the streets for a chip that is late, just because the processor is busy too', () => {
+    // the courtyard of the Main Building on a Radeon 890M
+    const { load, ms } = run({ chip: 36, processor: 15 }, 30);
+    expect(ms).toBeLessThan(1000 / 56);
+    expect(REACH[load.reach.step]).toBeGreaterThanOrEqual(0.7);
+  });
   it('uses both when neither is enough', () => {
     const { load, ms } = run({ chip: 95, processor: 27 }, 30);
     expect(load.sharp.step).toBe(SHARP.length - 1);
@@ -107,8 +113,8 @@ describe('the governor, step by step', () => {
     expect([59.25, 60].map((calm) => picture({ step: 2, best: 2, calm }, 10).best)).toEqual([2, 1]);
     expect([59.25, 60].map((calm) => picture({ late: 22, calm }, 10).late)).toEqual([22, LATE]);
   });
-  it('blames the processor once it takes more than two fifths of a frame', () => {
-    expect([8, 8.1].map((busy) => steps(balance(FRESH, 20, busy, 0.75)))).toEqual([
+  it('blames the processor once it takes more than three fifths of a frame', () => {
+    expect([12, 12.1].map((busy) => steps(balance(FRESH, 20, busy, 0.75)))).toEqual([
       [1, 0],
       [0, 1],
     ]);
