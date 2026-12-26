@@ -120,7 +120,6 @@ const bot = await game.page.evaluateHandle(() => {
   };
   const hideouts: Spot[] = [
     { x: 269, y: 39, z: -69 },
-    { x: 160, y: 41.6, z: -69 },
     { x: 178, y: 24, z: -143 },
     { x: 73, y: 24, z: -145 },
     { x: -144, y: 4.4, z: -216 },
