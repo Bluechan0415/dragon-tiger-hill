@@ -547,7 +547,8 @@ export class Traffic {
     let v = d.over ? Math.min(d.want, 3) : d.urged ? d.want * 1.35 : d.want;
     let blocker: Vehicle | undefined;
     const avoid = (x: number, z: number, r: number, gap = 2, car?: Vehicle) => {
-      const [dx, dz] = [x - d.x, z - d.z];
+      const dx = x - d.x;
+      const dz = z - d.z;
       const along = dx * fx + dz * fz;
       if (along > 0.5 && along < reach + r && Math.abs(dx * fz - dz * fx) < 1.5 + d.car.model.half[0]) {
         const most = Math.max(0, (along - r - d.car.model.half[2] - gap) * 0.9);

@@ -369,7 +369,8 @@ export class Crowd {
   private clear(w: Walk, p: Spot, cars: readonly Vehicle[], dt: number) {
     let near = false;
     for (const c of cars) {
-      const [dx, dz] = [p.x - c.position.x, p.z - c.position.z];
+      const dx = p.x - c.position.x;
+      const dz = p.z - c.position.z;
       if (Math.abs(c.position.y - p.y) > 3 || Math.abs(dx) > 8 || Math.abs(dz) > 8) continue;
       near = true;
       const here = c.local(p);
@@ -496,7 +497,8 @@ export class Crowd {
     w.scared -= dt;
     w.hurry = Math.max(0, (w.hurry ?? 0) - dt);
     for (const c of threats) {
-      const [dx, dz] = [p.x - c.position.x, p.z - c.position.z];
+      const dx = p.x - c.position.x;
+      const dz = p.z - c.position.z;
       if (Math.abs(c.position.y - p.y) > 3) continue;
       const along = dx * c.forward.x + dz * c.forward.z;
       const across = dx * c.forward.z - dz * c.forward.x;
