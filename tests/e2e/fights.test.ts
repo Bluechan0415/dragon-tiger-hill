@@ -267,7 +267,7 @@ test('one bullet in the head kills with any gun, and a boss takes three', async 
   ]);
 });
 
-test('scraping a wall is nothing to the police, unless it is a real crash', async ({ page, play }) => {
+test('hitting a wall is nothing to the police, however hard', async ({ page, play }) => {
   await ready(play);
   const heat = await page.evaluate(() => {
     const { game } = window;
@@ -281,7 +281,7 @@ test('scraping a wall is nothing to the police, unless it is a real crash', asyn
       return game.stats().heat;
     });
   });
-  expect(heat).toEqual([0, 0, 12]);
+  expect(heat).toEqual([0, 0, 0]);
 });
 
 test('officers reach the narrow forecourt from outside the camera view', async ({ page, play }) => {
