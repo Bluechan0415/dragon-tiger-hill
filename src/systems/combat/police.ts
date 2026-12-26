@@ -63,6 +63,8 @@ interface Unit {
   stuck: number;
   sees: boolean;
   reverse: number;
+  /** Which way and how fast the driver believes you are going. A sharp turn takes them a moment to notice. */
+  guess: { x: number; z: number };
 }
 
 /** Metres from which a patrol car has been shaken off, and another one nearer to you takes over. */
@@ -264,7 +266,7 @@ export class Police {
       const dir = e.to > e.from ? 1 : -1;
       const car = this.vehicleRegistry.spawn('patrol', q.x, q.y, q.z, Math.atan2(q.tx * dir, q.tz * dir), true);
       car.occupied = true;
-      this.units.push({ car, path: [], replan: 0, stuck: 0, sees: false, reverse: 0 });
+      this.units.push({ car, path: [], replan: 0, stuck: 0, sees: false, reverse: 0, guess: { x: 0, z: 0 } });
       return;
     }
   }
@@ -499,12 +501,9 @@ export class Police {
             };
       u.path = directions(car.position, goal);
     }
-    const [fx, fz] = u.sees
-      ? [
-          p.x + (player.vehicle?.forward.x ?? 0) * player.speed * 0.35,
-          p.z + (player.vehicle?.forward.z ?? 0) * player.speed * 0.35,
-        ]
-      : [this.known.x, this.known.z];
+    const { x: gx = 0, z: gz = 0 } = player.vehicle?.forward ?? {};
+    u.guess = { x: damp(u.guess.x, gx * player.speed, 2.5, dt), z: damp(u.guess.z, gz * player.speed, 2.5, dt) };
+    const [fx, fz] = u.sees ? [p.x + u.guess.x * 0.35, p.z + u.guess.z * 0.35] : [this.known.x, this.known.z];
     // follow the planned streets, always aiming a little ahead of the nearest point on them
     const clear = (to: Vector3) =>
       this.sight(car.position.x, car.position.y + 0.9, car.position.z, to, 75, GROUP.world | GROUP.prop);

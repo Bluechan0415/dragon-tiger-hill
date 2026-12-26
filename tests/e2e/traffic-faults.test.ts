@@ -274,7 +274,7 @@ test('a burnt patrol car leaves a wreck on the road', async ({ page, play }) => 
     const { game } = window;
     const { police, vehicleRegistry } = game;
     const car = vehicleRegistry.spawn('patrol', 98, 55.4, -30, 0, true);
-    police.units.push({ car, path: [], replan: 0, stuck: 0, sees: false, reverse: 0 });
+    police.units.push({ car, path: [], replan: 0, stuck: 0, sees: false, reverse: 0, guess: { x: 0, z: 0 } });
     car.shot(100);
     game.tick(1 / 30);
     return { burnt: car.burnt, present: vehicleRegistry.has(car), pursuing: police.units.some((u) => u.car === car) };
@@ -293,7 +293,7 @@ test('a patrol car waits beside a railing that somebody stands behind', async ({
     at();
     game.tick(1 / 30);
     const car = vehicleRegistry.spawn('patrol', road.x, road.y, road.z, Math.atan2(road.tx, road.tz), true);
-    police.units.push({ car, path: [], replan: 0, stuck: 0, sees: false, reverse: 0 });
+    police.units.push({ car, path: [], replan: 0, stuck: 0, sees: false, reverse: 0, guess: { x: 0, z: 0 } });
     let [hits, nearest] = [0, Infinity];
     for (let i = 0; i < 300; i++) {
       if (i % 30 === 0) game.crime('murder');

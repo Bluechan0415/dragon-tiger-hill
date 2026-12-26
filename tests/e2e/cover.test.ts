@@ -22,7 +22,7 @@ test('a patrol car that cannot see you cannot arrest you', async ({ page, play }
     const { police, player, vehicleRegistry } = game;
     const { x, y, z } = player.position;
     const car = vehicleRegistry.spawn('patrol', x - 4, y, z, 0, true);
-    const unit = { car, path: [], replan: 99, stuck: 0, sees: false, reverse: 0 };
+    const unit = { car, path: [], replan: 99, stuck: 0, sees: false, reverse: 0, guess: { x: 0, z: 0 } };
     player.vehicle = car;
     return [false, true].map((seen) => {
       police['sight'] = () => seen;
