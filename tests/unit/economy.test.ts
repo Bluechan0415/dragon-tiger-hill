@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { GUNS, take, UNARMED } from '../../src/logic/arms';
-import { expected, HEAL, lossShare, offers, purse, spoils, takings, VEST } from '../../src/logic/economy';
+import { expected, HEAL, lossShare, offers, PILL, purse, spoils, takings, VEST } from '../../src/logic/economy';
 import { CRIMES, signalFor } from '../../src/logic/heat';
 import { deliveryClock, deliveryPay } from '../../src/logic/jobs';
 import { ARMOUR } from '../../src/logic/vitals';
@@ -10,6 +10,8 @@ import { recess } from '../../src/logic/wat';
 
 const arms = take(UNARMED, 'pistol', 12);
 const chance = fc.double({ min: 0, max: 1, maxExcluded: true, noNaN: true });
+const pill = (health: number, cash: number) =>
+  offers('clinic', { arms, health, armour: 0, cash }).find((o) => o.kind === 'pill');
 
 describe('counters', () => {
   it('sell rounds for guns you own and the other guns themselves', () => {
@@ -31,10 +33,11 @@ describe('counters', () => {
     expect(offers('dealer', { arms, health: 100, armour: 0, cash: rounds.price })[0].ok).toBe(true);
     expect(offers('dealer', { arms, health: 100, armour: 0, cash: rounds.price - 1 })[0].ok).toBe(false);
   });
-  it('list nothing in a shop, which is only there to be robbed, and a cure in the clinic', () => {
+  it('list nothing in a shop, which is only there to be robbed, and a cure and a pill in the clinic', () => {
     expect(offers('shop', { arms, health: 40, armour: 0, cash: 10_000 })).toEqual([]);
-    expect(offers('clinic', { arms, health: 40, armour: 0, cash: HEAL })).toEqual([
+    expect(offers('clinic', { arms, health: 40, armour: 0, cash: 10_000 })).toEqual([
       { kind: 'heal', price: HEAL, ok: true },
+      { kind: 'pill', price: PILL, ok: true },
     ]);
   });
   it('refuse what you cannot pay for or cannot carry', () => {
@@ -60,7 +63,17 @@ describe('counters', () => {
     expect(vest(0, 799)?.ok).toBe(false);
     expect(vest(ARMOUR, 10_000)?.ok).toBe(false);
     expect(vest(ARMOUR - 1, 10_000)?.ok).toBe(true);
-    expect(offers('clinic', { arms, health: 40, armour: 0, cash: 10_000 })).toHaveLength(1);
+    expect(offers('clinic', { arms, health: 40, armour: 0, cash: 10_000 })).toHaveLength(2);
+  });
+  it('sell one ecstasy pill for $300, hurt or whole, while the money lasts', () => {
+    expect(PILL).toBe(300);
+    expect(pill(100, PILL)).toEqual({ kind: 'pill', price: 300, ok: true });
+    expect(pill(40, PILL)).toEqual({ kind: 'pill', price: 300, ok: true });
+    expect(pill(100, PILL - 1)?.ok).toBe(false);
+    expect(pill(100, 0)?.ok).toBe(false);
+    // the cure and the pill are priced apart: one does not depend on the other
+    expect(pill(100, PILL - 1)?.ok).toBe(false);
+    expect(pill(40, PILL)?.ok).toBe(true);
   });
   it('make the first chapter pay for several magazines', () => {
     const [rounds] = offers('dealer', { arms, health: 100, armour: 0, cash: 600 });

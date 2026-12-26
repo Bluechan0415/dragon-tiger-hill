@@ -11,16 +11,23 @@ export const HEAL = 300;
 export const VEST = 800;
 /** What a ride on a tram costs, however far. */
 export const FARE = 5;
+/** One ecstasy pill, sold over the counter at the night clinic. */
+export const PILL = 300;
 
 export type Offer = { price: number; ok: boolean } & (
   | { kind: 'rounds' | 'gun'; gun: Gun; count: number }
   | { kind: 'heal' }
   | { kind: 'armour' }
+  | { kind: 'pill' }
 );
 /** What a counter lists. `ok` is false for what you cannot pay for or have no use or room for. */
 export function offers(trade: Trade, how: { arms: Arms; health: number; armour: number; cash: number }): Offer[] {
   const { arms, health, armour, cash } = how;
-  if (trade === 'clinic') return [{ kind: 'heal', price: HEAL, ok: cash >= HEAL && health < 100 }];
+  if (trade === 'clinic')
+    return [
+      { kind: 'heal', price: HEAL, ok: cash >= HEAL && health < 100 },
+      { kind: 'pill', price: PILL, ok: cash >= PILL },
+    ];
   if (trade === 'shop') return [];
   const guns = ORDER.map((gun): Offer => {
     // grenades are sold one at a time, whether or not you have had one before

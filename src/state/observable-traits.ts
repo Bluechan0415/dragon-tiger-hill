@@ -42,6 +42,8 @@ export const Atlas = trait({ open: false, waits: false });
 export const Camera35 = trait({ active: false, hint: () => blank });
 /** The open menu of a business. An empty id means none. `sold` changes with every purchase, to redraw it. */
 export const Counter = trait({ id: '', at: 0, sold: 0 });
+/** Seconds left of the screen trip bought at the clinic. Zero when straight. */
+export const Trip = trait({ seconds: 0 });
 export const Notice = trait({ title: () => blank, body: () => blank, tone: 'info', seconds: 0 });
 /** A newer version of the game: whether there is one, and whether the notice about it is up. */
 export const Release = trait({ newer: false, shown: false });
@@ -62,6 +64,7 @@ export const world = createWorld(
   Camera35,
   Atlas,
   Counter,
+  Trip,
   Notice,
   Release,
   Boot,
