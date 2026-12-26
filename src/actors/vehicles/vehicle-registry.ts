@@ -14,7 +14,7 @@ import {
 import { fading } from '../../core/rendering/detail';
 import { PERSON_REACH } from '../people/person';
 import { nextPlate, PLATE_COUNT } from './registration';
-import { type Controls, IDLE, Vehicle } from './vehicle';
+import { type Controls, Vehicle } from './vehicle';
 import { VehicleLettering } from './vehicle-lettering';
 import { createVehicleModels, type Kind } from './vehicle-model-factory';
 import { WheelInstancePool } from './wheel-instance-pool';
@@ -106,6 +106,7 @@ export class VehicleRegistry {
    */
   wreck(v: Vehicle): { at: Vector3; radius: number } | null {
     v.mesh.material = this.charred;
+    v.occupied = false;
     v.dropGlass();
     if (v.model.wheels.length < 4) return null;
     v.lost = Math.floor(Math.random() * v.model.wheels.length);
@@ -128,7 +129,7 @@ export class VehicleRegistry {
   /** Physics-step update: `inputs` holds whoever is actively driving. */
   step(dt: number, wet: number, inputs: ReadonlyMap<Vehicle, Controls>) {
     for (const v of this.all) v.remember();
-    for (const v of this.all) if (v.simulated) v.drive(inputs.get(v) ?? IDLE, wet, dt);
+    for (const v of this.all) if (v.simulated) v.drive(inputs.get(v), wet, dt);
     // anything about to be struck by a simulated vehicle leaves its rails first, so impacts carry real mass
     for (const a of inputs.keys())
       for (const b of this.all) {

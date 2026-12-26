@@ -33,7 +33,9 @@ export interface Controls {
   steer: number;
   handbrake: boolean;
 }
-export const IDLE: Controls = { throttle: 0, steer: 0, handbrake: false };
+const IDLE: Controls = { throttle: 0, steer: 0, handbrake: false };
+/** A scooter with nobody at the bars stands on its brakes, or it would ride off down a steep street by itself. */
+const STOOD: Controls = { ...IDLE, handbrake: true };
 const REST = 0.3;
 const CLEARANCE = 0.5;
 const [m4, wheelLocal, spin, scale] = [new Matrix4(), new Matrix4(), new Matrix4(), new Matrix4()];
@@ -175,12 +177,16 @@ export class Vehicle {
     this.controller = c;
   }
 
-  /** Applies driver input and advances wheels and suspension. Call once per physics step. */
-  drive(input: Controls, wet: number, dt: number) {
+  /** Applies driver input, if anybody drives, and advances wheels and suspension. Call once per physics step. */
+  drive(hands: Controls | undefined, wet: number, dt: number) {
     const c = this.controller;
     if (!c) return;
+    // left alone it falls asleep, because brakes let it creep down a slope, until something hits it or somebody drives it
+    if (hands) this.body.wakeUp();
+    else if (this.body.isSleeping()) return;
     const { model } = this;
     const n = model.wheels.length;
+    const input = hands ?? (n === 2 ? STOOD : IDLE);
     const v = c.currentVehicleSpeed();
     const dead = this.health <= 0;
     const ratio = Math.abs(v) / model.top;
@@ -216,11 +222,15 @@ export class Vehicle {
     c.updateVehicle(dt, undefined, groups(GROUP.vehicle, GROUP.world));
     const grounded = model.wheels.some((_, i) => c.wheelIsInContact(i));
     const w = this.body.angvel();
-    if (grounded) this.body.applyImpulse({ x: 0, y: -model.mass * ratio * 5 * dt, z: 0 }, true);
-    else this.body.setAngvel({ x: w.x * 0.97, y: w.y + input.steer * dt * 1.6, z: w.z * 0.97 }, true);
+    if (grounded) this.body.applyImpulse({ x: 0, y: -model.mass * ratio * 5 * dt, z: 0 }, !!hands);
+    else this.body.setAngvel({ x: w.x * 0.97, y: w.y + input.steer * dt * 1.6, z: w.z * 0.97 }, !!hands);
     // two-wheelers balance themselves; cars that end up on their roof are nudged back over
     const up = UP.clone().applyQuaternion(this.rotation);
-    if (n === 2 || up.y < 0.35) {
+    // but a kickstand only holds one that stands still, so a hit knocks it over
+    const leaning = up.y < 0 || Math.abs(SIDEWAYS.clone().applyQuaternion(this.rotation).y) > 0.3;
+    const stood = !this.burnt && !leaning && Math.hypot(this.velocity.x, this.velocity.z) < 1;
+    const balanced = hands || this.occupied || stood;
+    if (n === 2 ? balanced : up.y < 0.35) {
       const tilt = n === 2 ? lean(v, this.steer, this.wheelbase) : 0;
       const side = new Vector3(this.forward.z, 0, -this.forward.x);
       const want = UP.clone().addScaledVector(side, tilt);
@@ -229,10 +239,13 @@ export class Vehicle {
       if (n === 2 && c.wheelIsInContact(0) && c.wheelIsInContact(1) && ahead && behind) {
         const along = new Vector3().copy(ahead).sub(behind);
         want.addScaledVector(along, -along.y / along.lengthSq());
+      } else if (n === 2 && !hands && grounded) {
+        // nor is one left hanging: standing on one tyre, it drops onto the other
+        want.crossVectors(this.forward, side);
       }
       want.normalize();
       const fix = up.cross(want).multiplyScalar(n === 2 ? 11 : 5);
-      this.body.setAngvel({ x: damp(w.x, fix.x, 12, dt), y: w.y, z: damp(w.z, fix.z, 12, dt) }, true);
+      this.body.setAngvel({ x: damp(w.x, fix.x, 12, dt), y: w.y, z: damp(w.z, fix.z, 12, dt) }, !!hands);
     }
   }
 
@@ -251,6 +264,16 @@ export class Vehicle {
       this.world.castRay(ahead, reach, true, undefined, groups(EVERYTHING, GROUP.vehicle), undefined, this.body) !==
       null
     );
+  }
+
+  /** A blast at `from` throws a scooter that nobody rides onto its side. Its own tank does too, which has no direction. */
+  topple(from: Vector3, speed: number) {
+    if (this.model.wheels.length !== 2 || this.occupied) return;
+    const away = this.position.clone().sub(from).setY(0);
+    if (away.lengthSq() < 0.01) away.set(this.forward.z, 0, -this.forward.x);
+    away.setLength(speed);
+    this.body.setLinvel(away, true);
+    this.body.setAngvel(UP.clone().cross(away), true);
   }
 
   /** Sets a simulated vehicle down somewhere, at rest. */

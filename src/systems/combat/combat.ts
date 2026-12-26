@@ -546,6 +546,7 @@ export class Combat {
       const { half, centre } = car.model;
       this.fire.ignite(car.position, half[0] + 1.2, 14, mine, centre + half[1]);
       const wheel = this.f.cars.wreck(car);
+      car.topple(at, 4);
       if (wheel) this.fire.blast.wheel(wheel.at, wheel.radius, this.f.ballistics.floor(wheel.at));
     }
     for (const v of this.f.cars.all) {
@@ -553,6 +554,7 @@ export class Combat {
       if (v === car || pain <= 0 || !v.simulated || !reached(v.position, v.model.centre)) continue;
       if (mine) this.holed.add(v);
       v.health = Math.max(0, v.health - pain * 0.4);
+      v.topple(at, pain / 25);
       this.f.struck(v, pain * 0.2);
     }
     for (const g of police.guards)

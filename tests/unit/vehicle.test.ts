@@ -37,12 +37,15 @@ const SALOON: typeof SCOOTER = {
   grip: 2.1,
 };
 
-/** Endless flat ground with one vehicle on it. */
-function track(kind: 'scooter' | 'sedan') {
+/** Endless ground with one vehicle on it, nose down a slope of so many radians. */
+function track(kind: 'scooter' | 'sedan', slope = 0) {
   const world = new World({ x: 0, y: -9.81, z: 0 });
   world.timestep = STEP;
   world.createCollider(
-    ColliderDesc.cuboid(500, 1, 500).setTranslation(0, -1, 0).setCollisionGroups(groups(GROUP.world, EVERYTHING)),
+    ColliderDesc.cuboid(500, 1, 500)
+      .setTranslation(0, -Math.cos(slope), -Math.sin(slope))
+      .setRotation({ x: Math.sin(slope / 2), y: 0, z: 0, w: Math.cos(slope / 2) })
+      .setCollisionGroups(groups(GROUP.world, EVERYTHING)),
   );
   const model = kind === 'scooter' ? SCOOTER : SALOON;
   return { world, v: new Vehicle(kind, model, world, new MeshBasicNodeMaterial(), 0, 0.1, 0, 0, true) };
@@ -119,6 +122,58 @@ describe('riding a scooter', () => {
     expect(radius).toBeLessThan(most);
     expect(radius).toBeGreaterThan(most / 2);
     expect(tilt).toBeLessThan(0.85);
+  });
+});
+
+/** Goes on for some seconds. Returns how upright it is then, and how far along the street. */
+function go(at: ReturnType<typeof track>, seconds: number, hands?: Parameters<Vehicle['drive']>[0]) {
+  for (let t = 0; t < seconds; t += STEP) {
+    at.v.drive(hands, 0, STEP);
+    at.world.step();
+    at.v.remember();
+    at.v.sync();
+  }
+  const { x, z } = at.v.body.rotation();
+  return { upright: 1 - 2 * (x * x + z * z), z: at.v.position.z };
+}
+
+describe('a scooter that nobody rides', () => {
+  beforeAll(() => init());
+  // Western Street, the steepest, climbs 41%
+  it.each([0, 0.1, 0.25, 0.39])('stands still on a slope of %f, until it is hit or ridden off', (slope) => {
+    const at = track('scooter', slope);
+    const settled = go(at, 5);
+    const later = go(at, 60);
+    expect(settled.z).toBeLessThan(3);
+    expect(later.z - settled.z).toBeCloseTo(0, 3);
+    expect(later.upright).toBeCloseTo(Math.cos(slope), 1);
+    expect(go(at, 3, { throttle: 1, steer: 0, handbrake: false }).z).toBeGreaterThan(later.z + 10);
+  });
+  it.each([true, false])('brakes to a stop on a steep street, with its rider still on: %s', (occupied) => {
+    const at = track('scooter', 0.39);
+    go(at, 1);
+    Object.assign(at.v, { occupied });
+    at.v.body.setLinvel({ x: 0, y: -3, z: 7 }, true);
+    const { z } = go(at, 6);
+    expect(go(at, 20).z).toBeCloseTo(z, 1);
+  });
+  it('is knocked over by a car on rails and by a blast, but not by a nudge, and stands up again for a rider', () => {
+    const at = track('scooter');
+    go(at, 5);
+    at.v.topple(at.v.position.clone().setX(-3), 0.5);
+    expect(go(at, 5).upright).toBeGreaterThan(0.95);
+    at.v.topple(at.v.position.clone().setX(-3), 4);
+    expect(go(at, 5).upright).toBeLessThan(0.5);
+    expect(go(at, 3, { throttle: 0, steer: 0, handbrake: false }).upright).toBeGreaterThan(0.95);
+    go(at, 5);
+    const { x, z } = at.v.position;
+    const car = new Vehicle('sedan', SALOON, at.world, new MeshBasicNodeMaterial(), x - 5, 0, z, Math.PI / 2, false);
+    for (let i = 0; i < 60; i++) {
+      car.follow(x - 5 + i * 0.1, 0, z, Math.PI / 2, 0, 6);
+      go(at, STEP);
+    }
+    expect(go(at, 5).upright).toBeLessThan(0.5);
+    expect(at.v.velocity.length()).toBeLessThan(0.01);
   });
 });
 
