@@ -23,7 +23,7 @@ Not available in Firefox: `--throttle`, the amount of memory the page uses, and 
 ## Choices that look odd
 
 - Shadow maps that cannot reach a pixel are skipped, except in Firefox, which refuses to compare depths inside a branch (`src/world/atmosphere/shadows.ts`).
-- Multisampling smooths edges on medium and high. Low has none, and ultra uses FXAA.
+- Multisampling smooths edges on medium. Low has none, and high and ultra use FXAA.
 - Cars that nobody is driving must be cleared away, and Rapier walks every shape only after something was removed. Without both, a long session fills up with parked cars.
 
 ## Tried or considered, and left out
