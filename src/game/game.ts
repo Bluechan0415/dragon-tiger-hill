@@ -1240,8 +1240,8 @@ export class Game {
       const touches = (o: Vehicle) =>
         o !== c && o.position.distanceTo(c.position) < o.model.half[2] + c.model.half[2] + 0.6;
       if (this.police.units.some((u) => u.car.position.distanceTo(c.position) < 5.5)) this.crime('ram');
-      // a wall or a post is nobody's business until you hit it very hard
-      else if (c.impact > (this.vehicleRegistry.all.some(touches) ? 5 : 12)) this.crime('wreck');
+      // a wall, a shop or a post is nobody's business, however hard you hit it
+      else if (c.impact > 5 && this.vehicleRegistry.all.some(touches)) this.crime('wreck');
       else continue;
       this.bolted = 2;
     }

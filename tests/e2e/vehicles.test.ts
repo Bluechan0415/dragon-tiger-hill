@@ -66,7 +66,7 @@ declare global {
   }
 }
 
-test('a hard crash makes the driver rest for a while before healing', async ({ page, play }) => {
+test('a hard crash makes the driver rest for a while before healing, and is no crime', async ({ page, play }) => {
   await forecourt(page, play);
   const health = await page.evaluate(() => {
     const { game, lab } = window;
@@ -78,7 +78,9 @@ test('a hard crash makes the driver rest for a while before healing', async ({ p
     });
   });
   expect(health).toEqual([62, 62, 62]);
-  expect((await play.run(7)).health).toBe(62);
+  const after = await play.run(7);
+  expect(after.health).toBe(62);
+  expect(after.heat).toBe(0);
   expect((await play.run(2)).health).toBeGreaterThan(62);
 });
 
