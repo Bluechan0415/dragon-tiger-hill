@@ -463,6 +463,7 @@ const RIDING: readonly (readonly [string, Text])[] = [
   ['A D', m.do_move],
   ['Space', m.do_jump],
   ['E', m.do_enter],
+  ['H', m.do_horn],
   ['R', m.do_radio],
   ['T', m.do_recover],
 ];
@@ -492,10 +493,12 @@ function Guide() {
       ? ([
           [m.key_click(), m.do_fire],
           [m.key_rclick(), m.do_aim],
-          ['R', m.pad_reload],
+          // at the wheel that key is the radio's, and an empty gun reloads by itself
+          ...(role ? [] : ([['R', m.pad_reload]] as const)),
         ] as const)
       : []),
     ...(owned > 1 || (owned === 1 && !weapon?.gun) ? ([['X', m.do_swap]] as const) : []),
+    ...(weapon?.grenades && !role ? ([['B', m.pad_grenade]] as const) : []),
   ];
   const hunted = heatLevel(useTrait(world, HeatState)?.points ?? 0) > 0;
   const paying: readonly (readonly [string, Text])[] = hunted ? [['V', m.do_bribe]] : [];
@@ -508,20 +511,16 @@ function Guide() {
   const atlas = useTrait(world, Atlas)?.open;
   if (useTrait(world, Counter)?.id || weapon?.scoped || lens || atlas) return null;
   const list = open
-    ? role === 'passenger'
-      ? PASSENGER
-      : role === 'driver'
-        ? ride?.kind === 'tram'
-          ? MOTORMAN
-          : RIDING
-        : [...WALKING.filter(([key]) => key !== 'Q' || !prompt?.take()), ...armed, ...paying]
+    ? role
+      ? [...(role === 'passenger' ? PASSENGER : ride?.kind === 'tram' ? MOTORMAN : RIDING), ...armed]
+      : [...WALKING.filter(([key]) => key !== 'Q' || !prompt?.take()), ...armed, ...paying]
     : [];
   const all = [...list, ['M', m.tab_map], ['G', open ? m.guide_hide : m.hud_guide], ['Esc', m.hud_menu]] as const;
   return (
     <dl
       aria-label={m.guide()}
       // a short screen has no room for the guide and a use prompt at once, so the guide gives way
-      className={`over absolute top-1/2 right-6 -translate-y-1/2 space-y-1.5 text-base font-semibold [@media(max-height:700px)]:space-y-0.5 [@media(max-height:700px)]:text-sm short:top-28 short:translate-y-0 short:gap-x-4 short:gap-y-1.5 short:space-y-0 short:grid-cols-2 ${asking ? 'short:hidden' : 'short:grid'}`}
+      className={`over absolute top-1/2 right-6 -translate-y-1/2 space-y-1.5 text-base font-semibold [@media(max-height:700px)]:space-y-0.5 [@media(max-height:700px)]:text-sm [@media(min-height:481px)_and_(max-height:600px)]:grid [@media(min-height:481px)_and_(max-height:600px)]:grid-cols-2 [@media(min-height:481px)_and_(max-height:600px)]:gap-x-4 [@media(min-height:481px)_and_(max-height:600px)]:gap-y-0.5 [@media(min-height:481px)_and_(max-height:600px)]:space-y-0 short:top-28 short:translate-y-0 short:gap-x-4 short:gap-y-1.5 short:space-y-0 short:grid-cols-2 ${asking ? 'short:hidden' : 'short:grid'}`}
     >
       {all.map(([key, label]) => (
         <div key={key} className="flex flex-row-reverse items-center gap-3">

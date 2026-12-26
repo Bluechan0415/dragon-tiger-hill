@@ -497,3 +497,30 @@ test('a new graphics setting reloads the page and puts you back where you were',
   await page.getByRole('button', { name: '繼續' }).click();
   expect(await play.run(0.3)).toMatchObject({ phase: 'playing', mode: 'vehicle' });
 });
+
+test('the desktop guide has the horn and the weapon keys at the wheel, and grenades only on foot', async ({
+  page,
+  play,
+}) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  const guide = page.getByLabel('按鍵', { exact: true });
+  await page.evaluate(() => {
+    window.game.combat.give('pistol', 40);
+    window.game.combat.give('grenade', 2);
+  });
+  await play.run(0.1);
+  await expect(guide).toContainText('B掟手榴彈');
+  await expect(guide).not.toContainText('響咹');
+  await page.evaluate(() => {
+    const { vehicleRegistry, player } = window.game;
+    const { x, y, z } = player.position;
+    player.board(vehicleRegistry.spawn('taxi', x, y, z, 0, true));
+  });
+  await play.run(0.1);
+  await expect(guide).toContainText('H響咹');
+  await expect(guide).toContainText('開槍');
+  await expect(guide).not.toContainText('入彈');
+  await expect(guide).not.toContainText('掟手榴彈');
+});
