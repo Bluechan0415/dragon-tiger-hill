@@ -271,7 +271,7 @@
   .stick:has(.joystick) .rest {
     display: none;
   }
-  /* The title paintings. Each drifts in for its third of the round, and fades into the next. */
+  /* The title paintings. Each drifts in for its share of the round, and fades into the next. */
   .backdrop {
     position: absolute;
     inset: 0;
@@ -309,7 +309,7 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     .backdrop img {
-      animation: painting 40s linear infinite both;
+      animation: painting 32s linear infinite both;
     }
     /* the first is already there, and the others wait for their turn */
     .backdrop img:nth-child(1) {
@@ -323,9 +323,6 @@
     }
     .backdrop img:nth-child(4) {
       animation-delay: 22.4s;
-    }
-    .backdrop img:nth-child(5) {
-      animation-delay: 30.4s;
     }
     .arrive {
       animation: arriving 500ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
@@ -364,13 +361,13 @@
       opacity: 0;
       transform: scale(1);
     }
-    4% {
+    5% {
       opacity: 1;
     }
-    20% {
+    25% {
       opacity: 1;
     }
-    24% {
+    30% {
       opacity: 0;
       transform: scale(1.06) translateX(-1%);
     }

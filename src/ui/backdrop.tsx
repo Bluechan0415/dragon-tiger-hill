@@ -2,7 +2,6 @@
 import { useSelector } from '@xstate/react';
 
 import { flow } from '../state/flow-machine';
-import chase from './title/chase.webp';
 import main from './title/main.webp';
 import neon from './title/neon.webp';
 import skyline from './title/skyline.webp';
@@ -13,7 +12,7 @@ export function Backdrop() {
   if (!shown) return null;
   return (
     <div aria-hidden="true" className="backdrop">
-      {[skyline, main, tram, neon, chase].map((src) => (
+      {[skyline, main, tram, neon].map((src) => (
         <img key={src} src={src} alt="" />
       ))}
       <div className="backdrop-rain" />
