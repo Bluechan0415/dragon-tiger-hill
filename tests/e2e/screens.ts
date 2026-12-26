@@ -397,28 +397,31 @@ export async function jobs(page: Page, play: Play, locale: Locale, sizes: readon
 export async function setbacks(page: Page, play: Play, locale: Locale, sizes: readonly Size[]) {
   const say = saying(locale);
   await play.speak(locale, 1_234_567, 0, 'low');
+  await play.open();
+  await begin(page, play);
+  // only the sheet on top is measured, so one game does for all of them
   await inOrder(['nicked', 'wiped'] as const, async (how) => {
-    await play.open();
-    await begin(page, play);
     await page.evaluate((h) => {
       window.flow.send({ type: 'DOWN', how: h });
     }, how);
     await expect(page.getByRole('alertdialog')).toBeVisible();
     await expect(page.getByRole('alertdialog')).toHaveCSS('opacity', '1');
     await look(page, play, how, sizes, [say('再嚟過', 'Try again')]);
+    await page.evaluate(() => {
+      window.flow.send({ type: 'RESPAWN' });
+    });
   });
-  await play.open();
-  await begin(page, play);
-  await play.reachChoice();
-  await look(page, play, 'the choice', sizes);
-  await play.open();
-  await begin(page, play);
   await page.evaluate(() => {
     window.flow.send({ type: 'ENDING' });
   });
   await look(page, play, 'the ending', sizes);
   await page.evaluate(() => {
     window.flow.send({ type: 'RESUME' });
+  });
+  // after the ending, which nothing leads to from the choice
+  await play.reachChoice();
+  await look(page, play, 'the choice', sizes);
+  await page.evaluate(() => {
     window.flow.send({ type: 'LOST' });
   });
   await look(page, play, 'graphics lost', sizes);
