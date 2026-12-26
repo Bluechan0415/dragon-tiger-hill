@@ -22,10 +22,12 @@ import { Rich } from './rich';
 
 function Dial({
   name,
+  min = 0,
   max,
   children,
 }: {
   readonly name: 'music' | 'effects' | 'sensitivity';
+  readonly min?: number;
   readonly max: number;
   readonly children: string;
 }) {
@@ -37,6 +39,7 @@ function Dial({
       <span aria-hidden="true">{children}</span>
       <Slider.Root
         className="relative flex h-13 touch-none items-center"
+        min={min}
         max={max}
         step={0.05}
         value={[value]}
@@ -241,7 +244,7 @@ function Options() {
       <Dial name="effects" max={1}>
         {m.effects()}
       </Dial>
-      <Dial name="sensitivity" max={2}>
+      <Dial name="sensitivity" min={0.1} max={2}>
         {m.look_speed()}
       </Dial>
       <Toggle name="invert">{m.invert()}</Toggle>
@@ -520,6 +523,8 @@ export function Sheet({ page }: { readonly page: 'options' | 'controls' }) {
         {label()}
       </Dialog.Trigger>
       <Dialog.Content
+        // without it the game's key reader keeps the arrow keys, and the page does not scroll
+        aria-modal="true"
         aria-describedby={undefined}
         className="clear absolute inset-0 z-10 overflow-y-auto overscroll-contain bg-enamel p-4 text-lg text-soot outline-none md:p-10"
       >
@@ -563,6 +568,12 @@ const escape = (e: KeyboardEvent) => {
   e.preventDefault();
   resume();
 };
+/** The key reader leaves every key to an open menu, so M is dealt with here too. */
+const chart = (e: React.KeyboardEvent) => {
+  if (e.code !== 'KeyM' || e.repeat) return;
+  e.preventDefault();
+  resume();
+};
 
 /** Only while a newer version is known. The page never loads it by itself. */
 export function UpdateButton() {
@@ -588,7 +599,9 @@ export function PauseMenu() {
     <Dialog.Root open onOpenChange={resume}>
       <Dialog.Content
         aria-describedby={undefined}
+        aria-modal="true"
         onEscapeKeyDown={escape}
+        onKeyDown={chart}
         className="clear absolute inset-0 z-10 overflow-y-auto overscroll-contain bg-enamel p-4 text-lg text-soot outline-none md:p-10 short:px-6 short:py-2"
       >
         {/* wider on a big screen, or the map sits small in the middle of a tall box */}

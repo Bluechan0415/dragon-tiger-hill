@@ -73,7 +73,7 @@ export function Loading() {
         </span>
       </div>
       {/* each step says where it will end, and the slow glide there goes on while the step holds up the page */}
-      <div aria-hidden data-loading-bar className="meter mt-3 w-full short:mt-2">
+      <div aria-hidden data-loading-bar className="meter mt-3 w-full ring-1 ring-enamel/45 short:mt-2">
         <div
           className="h-full origin-left bg-sodium motion-safe:transition-transform motion-safe:duration-[8s] motion-safe:ease-out"
           style={{ transform: `scaleX(${amount})` }}
@@ -205,13 +205,30 @@ export function Title() {
   );
 }
 
+/** The talk takes the keyboard rather than its button, which a key still held from the street would press. */
+const listen = (el: HTMLDialogElement) => {
+  focus(el);
+  const next = (e: KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.repeat && e.target === el) send('NEXT')();
+  };
+  el.addEventListener('keydown', next);
+  return () => {
+    el.removeEventListener('keydown', next);
+  };
+};
 export function Scene() {
   const { scene, line } = useSelector(flow, (s) => s.context);
   const said = SCENES[scene]?.at(line);
   if (!said) return null;
   const who = CAST[said.who];
   return (
-    <div className="absolute inset-0 flex flex-col justify-between">
+    <dialog
+      ref={listen}
+      open
+      aria-label={m.story()}
+      tabIndex={-1}
+      className="absolute inset-0 m-0 flex size-full max-h-none max-w-none flex-col justify-between border-0 bg-transparent p-0 text-inherit outline-none"
+    >
       {/* a click anywhere moves on, and the button below does the same for everyone else */}
       <button type="button" tabIndex={-1} aria-hidden="true" className="absolute inset-0" onClick={send('NEXT')} />
       <div className="h-[8%] bg-black short:hidden" />
@@ -233,7 +250,7 @@ export function Scene() {
         <div className="mx-auto mt-2 flex max-w-3xl shrink-0 justify-end gap-3 short:max-[720px]:gap-2">
           <button
             type="button"
-            className="flex min-h-13 items-center gap-2 px-4 text-lg font-semibold underline-offset-4 hover:underline short:max-[720px]:px-1"
+            className="flex min-h-13 items-center gap-2 rounded-[3px] border border-enamel/45 px-4 text-lg font-semibold underline-offset-4 hover:underline short:max-[720px]:px-2"
             onClick={send('SKIP')}
           >
             <span aria-hidden="true">
@@ -241,7 +258,7 @@ export function Scene() {
             </span>
             {m.skip_scene()}
           </button>
-          <button ref={focus} type="button" data-cuelume-tap="tap" className="arrow text-lg" onClick={send('NEXT')}>
+          <button type="button" data-cuelume-tap="tap" className="arrow text-lg" onClick={send('NEXT')}>
             <span aria-hidden="true">
               <Key>E</Key>
             </span>
@@ -249,7 +266,7 @@ export function Scene() {
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
 

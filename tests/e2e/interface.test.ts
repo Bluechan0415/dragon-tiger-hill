@@ -63,6 +63,10 @@ test('Escape opens and closes the pause menu, and M closes it', async ({ page, p
   await press(page, play, 'Escape');
   expect(await play.run(0.1)).toMatchObject({ phase: 'playing' });
   await press(page, play, 'Escape');
+  // the arrow keys belong to the page, not to the game
+  await page.getByRole('tab', { name: '操作' }).click();
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => page.getByRole('dialog').evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   await press(page, play, 'KeyM');
   expect(await play.run(0.1)).toMatchObject({ phase: 'playing' });
 });
@@ -144,6 +148,11 @@ test('language can be switched mid-game and is remembered', async ({ page, play 
 test('dialogue moves on with a click anywhere or E, and X skips the rest', async ({ page, play }) => {
   await play.open();
   await play.start();
+  await expect(page.getByText('叫得一杯凍檸水')).toBeVisible();
+  // a key still held from the street presses nothing
+  await page.keyboard.down('Space');
+  await page.keyboard.down('Space');
+  await page.keyboard.up('Space');
   await expect(page.getByText('叫得一杯凍檸水')).toBeVisible();
   await page.mouse.click(300, 200);
   await expect(page.getByText('幫佢畫咗三張通風圖')).toBeVisible();
