@@ -171,6 +171,7 @@
   "start": "Start",
   "continue_game": "Continue",
   "start_over": "Start over",
+  "start_over_about": "Your progress, money and guns will be gone for good. Your settings and records stay.",
   "next": "Next",
   "skip_scene": "Skip scene",
   "stopped_title": "Game crashed",

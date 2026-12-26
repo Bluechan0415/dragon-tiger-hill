@@ -14,7 +14,7 @@ import { useGame } from './context';
 import { canFill, fill, isTouch, needsHomeScreen } from './fullscreen';
 import { Key } from './key';
 import { LanguageButton } from './language-button';
-import { Sheet, UpdateButton } from './pause';
+import { Reset, Sheet, UpdateButton } from './pause';
 import { ProblemReport } from './problem';
 
 /** Puts the keyboard on the main action when a screen opens. */
@@ -186,17 +186,14 @@ export function Title() {
           {started ? m.continue_game() : m.start()}
         </button>
         {started && (
-          <button
-            type="button"
-            data-cuelume-tap
-            className="plate plain text-lg"
-            onClick={() => {
+          <Reset
+            label={m.start_over()}
+            about={m.start_over_about()}
+            onYes={() => {
               reset();
               play();
             }}
-          >
-            {m.start_over()}
-          </button>
+          />
         )}
         <Sheet page="controls" />
         <Sheet page="options" />

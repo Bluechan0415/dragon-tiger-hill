@@ -200,24 +200,30 @@ const startOver = async () => {
   await forget();
   location.reload();
 };
-function Reset() {
+/** Asks before it throws a game away. */
+export function Reset({
+  label,
+  about,
+  onYes,
+  className = '',
+}: {
+  readonly label: string;
+  readonly about: string;
+  readonly onYes: () => void;
+  readonly className?: string;
+}) {
   return (
     <AlertDialog.Root>
-      <AlertDialog.Trigger data-cuelume-tap className="plate plain mt-8 text-lg [&:hover]:border-enamel">
-        {m.reset_game()}
+      <AlertDialog.Trigger data-cuelume-tap className={`plate plain text-lg ${className}`}>
+        {label}
       </AlertDialog.Trigger>
       <AlertDialog.Content className="clear fixed inset-0 grid place-items-center overflow-y-auto bg-soot/75 p-4 text-soot outline-none">
         <div className="max-w-lg rounded-[3px] border-[3px] border-soot bg-enamel p-6">
           <AlertDialog.Title className="font-display text-3xl">{m.reset_sure()}</AlertDialog.Title>
-          <AlertDialog.Description className="mt-3">{m.reset_about()}</AlertDialog.Description>
+          <AlertDialog.Description className="mt-3">{about}</AlertDialog.Description>
           <div className="mt-6 flex flex-wrap gap-3">
             <AlertDialog.Cancel className="arrow text-lg">{m.reset_no()}</AlertDialog.Cancel>
-            <AlertDialog.Action
-              className="plate plain text-lg [&:hover]:border-enamel"
-              onClick={() => {
-                void startOver();
-              }}
-            >
+            <AlertDialog.Action className="plate plain text-lg [&:hover]:border-enamel" onClick={onYes}>
               {m.reset_yes()}
             </AlertDialog.Action>
           </div>
@@ -229,7 +235,6 @@ function Reset() {
 function Options() {
   return (
     <div className="max-w-xl">
-      <ProblemReport />
       <Dial name="music" max={1}>
         {m.music()}
       </Dial>
@@ -245,7 +250,17 @@ function Options() {
       {isTouch && canFill && <FullScreen />}
       <Language />
       <Graphics />
-      <Reset />
+      <div className="mt-8">
+        <ProblemReport />
+      </div>
+      <Reset
+        label={m.reset_game()}
+        about={m.reset_about()}
+        onYes={() => {
+          void startOver();
+        }}
+        className="mt-8 [&:hover]:border-enamel"
+      />
     </div>
   );
 }
