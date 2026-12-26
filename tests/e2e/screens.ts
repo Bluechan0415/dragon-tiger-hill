@@ -402,7 +402,7 @@ export async function setbacks(page: Page, play: Play, locale: Locale, sizes: re
   // only the sheet on top is measured, so one game does for all of them
   await inOrder(['nicked', 'wiped'] as const, async (how) => {
     await page.evaluate((h) => {
-      window.flow.send({ type: 'DOWN', how: h });
+      window.game['fall'](h);
     }, how);
     await expect(page.getByRole('alertdialog')).toBeVisible();
     await expect(page.getByRole('alertdialog')).toHaveCSS('opacity', '1');

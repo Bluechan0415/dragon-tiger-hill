@@ -48,3 +48,43 @@ test('a reload after a robbery keeps the signal, the shut shop and the rounds', 
   expect(after).toMatchObject({ cash: robbed.cash, shut: true, rounds: 3 });
   expect(after.signal).toBeGreaterThanOrEqual(48);
 });
+
+test('a defeat is paid for once, at once, and a reload does not get you out of it', async ({ page, play }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('dragon-tiger-hill')) return;
+    const state = { settings: { locale: 'en-HK' }, save: { version: 2, cash: 1000, chapter: 5 } };
+    localStorage.setItem('dragon-tiger-hill', JSON.stringify({ state, version: 0 }));
+  });
+  await play.open();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await play.run(0.3);
+  const down = await page.evaluate(() => {
+    const { game, flow } = window;
+    game['heat'](30);
+    // an officer has hold of you, and the last blow lands on the frame that would make it an arrest
+    game.police.update = () => {
+      game.police.nearest = 0;
+      return true;
+    };
+    for (let i = 0; i < 44; i++) game.tick(0.1);
+    const held = game.stats().phase;
+    game['harm'](200);
+    game.tick(0.1);
+    return { held, how: flow.getSnapshot().context.how, cash: game.businesses.cash };
+  });
+  expect(down).toEqual({ held: 'playing', how: 'wiped', cash: 900 });
+  await expect(page.locator('#cost')).toContainText('$100');
+  await play.open();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  expect(await play.run(0.1)).toMatchObject({ phase: 'playing', heat: 0 });
+  const after = await page.evaluate(() => {
+    const { game } = window;
+    // in the harbour, where you still are until the picture has faded
+    game.player.teleport(0, -2.5, -420);
+    game.tick(0.1);
+    game.respawn();
+    for (let i = 0; i < 60; i++) game.tick(1 / 30);
+    return { cash: game.businesses.cash, phase: game.stats().phase };
+  });
+  expect(after).toEqual({ cash: 810, phase: 'playing' });
+});

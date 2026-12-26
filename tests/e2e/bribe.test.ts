@@ -97,6 +97,10 @@ test('officers who are paid look away, and the signal drops a step', async ({ pl
 
 test('a wad you cannot afford is not thrown', async ({ play }) => {
   await ready(play, 50);
+  // the officers get you in the end, and that costs money too
+  await play.page.evaluate(() => {
+    window.game['fall'] = () => undefined;
+  });
   const poor = await throwAt(play, 24, 0);
   expect(poor.level).toBe(1);
   expect(await saved(play)).toBe(50);

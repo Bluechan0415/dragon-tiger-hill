@@ -1229,7 +1229,8 @@ export class Game {
     // at the title nothing has been taken out of the save yet
     if (phase() === 'title' || phase() === 'loading') return;
     this.keepGuns();
-    const heat = state.get(HeatState)?.points ?? 0;
+    // once you are down that is over, and has been paid for
+    const heat = phase() === 'down' ? 0 : (state.get(HeatState)?.points ?? 0);
     useStore.getState().record({ heat, shut: Object.fromEntries(this.businesses.shut) });
   }
   /** Chooses the music. Talk is calm. */
@@ -1346,7 +1347,8 @@ export class Game {
       riding: v !== null,
       armed: force.armed,
     });
-    const drowned = player.position.y < -1.2;
+    // not again while the picture fades on the way out of the water
+    const drowned = player.position.y < -1.2 && !this.afterFade;
     // explosions and bullets have already been taken off the stored value
     health -= vit.health - (state.get(Vitals)?.health ?? vit.health);
     const fighting = seen || this.combat.quiet < 9 || this.gunmen.standing.some((g) => g.sighted);
@@ -1354,8 +1356,8 @@ export class Game {
     U.hurt.value = damp(U.hurt.value, clamp((60 - health) / 60) + held * 0.4, 5, dt);
     const nextVitals = { health: Math.max(0, health), arrest: held };
     if (!unchanged(state.get(Vitals), nextVitals)) state.set(Vitals, nextVitals);
-    if (held >= 1) this.fall('nicked');
-    else if (health <= 0 || drowned) this.fall('wiped');
+    if (health <= 0 || drowned) this.fall('wiped');
+    else if (held >= 1) this.fall('nicked');
   }
 
   /** Throws a wad of notes at the officers after you, if there is a price for it and you have it. */
@@ -1386,9 +1388,14 @@ export class Game {
   /** Seconds played this session, and when in them you were killed or arrested. */
   played = 0;
   falls: number[] = [];
+  /** What the last of those cost. */
+  bill = 0;
   private fall(how: 'nicked' | 'wiped') {
+    if (phase() !== 'playing') return;
+    this.bill = loss(useStore.getState().save.cash, heatLevel(state.get(HeatState)?.points ?? 0));
     flow.send({ type: 'DOWN', how });
-    if (phase() !== 'down') return;
+    // at once, or loading the page again would get out of it
+    spend(this.bill, how === 'nicked' ? 'fine' : 'doctor');
     this.falls.push(this.played);
     announce({ type: how === 'nicked' ? 'arrested' : 'downed' });
   }
@@ -1399,8 +1406,6 @@ export class Game {
     this.combat.fumble();
     this.jobs.drop();
     this.accidents.drop();
-    const { cash } = useStore.getState().save;
-    spend(loss(cash, heatLevel(state.get(HeatState)?.points ?? 0)), how === 'nicked' ? 'fine' : 'doctor');
     state.set(HeatState, { points: 0, unseen: 0 });
     this.keep();
     state.set(Vitals, { health: 100, arrest: 0 });

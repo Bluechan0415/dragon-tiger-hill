@@ -6,10 +6,9 @@ import { type ReactNode, useId } from 'react';
 
 import { CAST, SCENES, TIGERS } from '../game/story';
 import { m, money, nameOf, TITLE } from '../i18n';
-import { loss } from '../logic/economy';
-import { heatLevel, SIGNALS } from '../logic/heat';
+import { SIGNALS } from '../logic/heat';
 import { flow } from '../state/flow-machine';
-import { Boot, HeatState, world } from '../state/observable-traits';
+import { Boot, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
 import { useGame } from './context';
 import { canFill, fill, isTouch, needsHomeScreen } from './fullscreen';
@@ -300,8 +299,6 @@ export function Down() {
   const game = useGame();
   const how = useSelector(flow, (s) => s.context.how);
   const fate = FATES[how];
-  const cash = useStore((s) => s.save.cash);
-  const cost = loss(cash, heatLevel(useTrait(world, HeatState)?.points ?? 0));
   return (
     <div
       role="alertdialog"
@@ -320,7 +317,7 @@ export function Down() {
           {fate.title()}
         </h2>
         <p id="cost" className="mt-4 text-xl font-semibold">
-          {fate.cost({ sum: money(cost) })}
+          {fate.cost({ sum: money(game.bill) })}
         </p>
         <button
           type="button"
