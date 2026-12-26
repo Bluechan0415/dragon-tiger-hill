@@ -22,6 +22,17 @@ export function steerLimit(speed: number, top: number, wheelbase: number, wheels
   const car = lerp(0.6, 0.11, clamp((Math.abs(speed) / top) * 1.15));
   return wheels === 2 ? Math.min(0.5, Math.atan((wheelbase * CORNERING) / Math.max(speed * speed, 0.01))) : car;
 }
+/**
+ * What a thumb on the screen's stick asks of a vehicle. A stick is round, so slanted it reaches only 0.7 of the gas and
+ * of the turn, where two keys give all of both: this makes it square. In a hard turn the vehicle slows down by itself,
+ * and it creeps forward when the thumb points straight to the side, or it would stand there with its wheels turned.
+ */
+export function thumbDrive({ x, y }: { x: number; y: number }, speed: number): { x: number; y: number } {
+  const [turn, back] = [clamp(x * 1.4, -1, 1), clamp(y * 1.4, -1, 1)];
+  const hard = clamp((Math.abs(turn) - 0.6) / 0.4);
+  if (back > 0.4 || !hard) return { x: turn, y: back };
+  return { x: turn, y: speed > lerp(30, 10, hard) ? 0.2 : Math.min(back, -0.5 * hard) };
+}
 /** Sideways tilt that balances a turn, as rise over run, towards the side the front wheel points to. */
 export const lean = (speed: number, steer: number, wheelbase: number): number =>
   clamp((speed * speed * Math.tan(steer)) / (wheelbase * 9.81), -LEAN, LEAN);

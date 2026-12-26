@@ -33,6 +33,7 @@ import { DEADLY, meet } from '../logic/collision';
 import { nerve, RECENT } from '../logic/difficulty';
 import { type Boss, FARE, LEADERS, loss, purse, spoils } from '../logic/economy';
 import { clearance } from '../logic/footprint';
+import { thumbDrive } from '../logic/gait';
 import { jumpDamage } from '../logic/glide';
 import {
   arrest,
@@ -858,10 +859,11 @@ export class Game {
     // AI drivers wrote their inputs last frame; only drop entries whose driver has gone
     for (const car of this.inputs.keys())
       if (!this.vehicleRegistry.has(car) || (car !== v && !this.driven(car))) this.inputs.delete(car);
+    const { x, y } = driving && intent.thumb && driving.kind !== 'tram' ? thumbDrive(intent, driving.speed) : intent;
     if (driving)
       this.inputs.set(driving, {
-        throttle: clamp(-intent.y + intent.gas, -1, 1),
-        steer: -intent.x,
+        throttle: clamp(-y + intent.gas, -1, 1),
+        steer: -x,
         handbrake: intent.held.jump,
       });
     this.played += dt;

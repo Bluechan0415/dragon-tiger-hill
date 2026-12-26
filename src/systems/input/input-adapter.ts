@@ -72,6 +72,8 @@ const pad = {
 export interface Intent {
   x: number;
   y: number;
+  /** Whether x and y come from the stick on the screen. */
+  thumb: boolean;
   lookX: number;
   lookY: number;
   /** Whether a finger rests on the view, even if it is not moving. */
@@ -244,6 +246,7 @@ export class InputAdapter {
     const intent: Intent = {
       x: move.x,
       y: move.y,
+      thumb: move === touch,
       lookX: this.mouseX * 0.0024 + b.vectors.look.x * 0.045 * turn + touch.lookX,
       lookY: this.mouseY * 0.0024 + b.vectors.look.y * 0.03 * turn + touch.lookY,
       steering: this.drag !== null,
