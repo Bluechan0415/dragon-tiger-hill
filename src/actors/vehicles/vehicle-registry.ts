@@ -82,7 +82,8 @@ export class VehicleRegistry {
       simulated,
       slot,
     );
-    v.mesh.userData['reach'] = kind === 'tram' ? TRAM_REACH : kind === 'scooter' ? PERSON_REACH : CAR_REACH;
+    const reach = kind === 'tram' ? TRAM_REACH : kind === 'scooter' ? PERSON_REACH : CAR_REACH;
+    Object.assign(v.mesh.userData, { reach, living: true });
     const { glass } = v.model;
     if (glass) v.mesh.add(Object.assign(new Mesh(glass, this.glass), { userData: v.mesh.userData }));
     this.all.push(v);

@@ -99,7 +99,7 @@ export class PedestrianBatch {
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
     this.mesh.layers.enable(MOVING);
-    this.mesh.userData['reach'] = PERSON_REACH;
+    Object.assign(this.mesh.userData, { reach: PERSON_REACH, living: true });
   }
   /** Draws someone as they stand now. Their bones have to be up to date. */
   add({ root, mesh: { geometry, skeleton, visible } }: Person) {

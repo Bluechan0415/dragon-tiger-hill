@@ -591,7 +591,7 @@ export class Person {
   seen(from: number, share: number, armed: boolean) {
     this.near = from <= 22 * share;
     this.shape();
-    this.mesh.userData['reach'] = armed ? undefined : PERSON_REACH;
+    Object.assign(this.mesh.userData, { reach: armed ? undefined : PERSON_REACH, living: true });
     this.mesh.visible = armed || from < PERSON_REACH * share + 1;
   }
 

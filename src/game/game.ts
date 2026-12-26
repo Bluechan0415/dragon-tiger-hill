@@ -22,7 +22,7 @@ import { tramPlatform } from '../actors/vehicles/tram-stops';
 import type { Controls, Vehicle } from '../actors/vehicles/vehicle';
 import { VehicleRegistry } from '../actors/vehicles/vehicle-registry';
 import { castWorld, createPhysics, GROUP } from '../core/physics';
-import { fading } from '../core/rendering/detail';
+import { fading, livingShare } from '../core/rendering/detail';
 import { detectTier, type Quality, type Tier, TIERS } from '../core/rendering/quality';
 import { Graphics } from '../core/rendering/renderer';
 import { U } from '../core/rendering/shared-uniforms';
@@ -797,7 +797,7 @@ export class Game {
       this.accumulator -= FIXED;
     }
     const part = this.accumulator / FIXED;
-    this.vehicleRegistry.sync(dt, this.camera.position, U.reach.value, part);
+    this.vehicleRegistry.sync(dt, this.camera.position, livingShare(), part);
     if (step) this.player.settle(part);
   }
 
@@ -1678,7 +1678,7 @@ export class Game {
     this.effects.hue.lerp(inside ? GROW_LAMP : PLAIN, 1 - Math.exp(-3.7 * dt));
     this.effects.light(this.player.position, this.camera.position, this.player.vehicle === null);
     for (const e of this.extras) if (e.root.position.distanceToSquared(this.camera.position) < 8000) e.update(dt);
-    if (phase() === 'title' || phase() === 'loading') this.vehicleRegistry.sync(0, this.camera.position, U.reach.value);
+    if (phase() === 'title' || phase() === 'loading') this.vehicleRegistry.sync(0, this.camera.position, livingShare());
   }
 
   /** Level of detail for people, and contact shadows for everyone and everything that moves. */
@@ -1690,14 +1690,14 @@ export class Game {
     for (const [i, p] of people.entries()) {
       const from = p.root.position.distanceTo(eye);
       // through a scope there is no such thing as too far to draw
-      p.seen(from, U.reach.value, this.combat.scoped || i >= people.length - armed.length);
+      p.seen(from, livingShare(), this.combat.scoped || i >= people.length - armed.length);
       if (p.mesh.visible || from < 60) p.root.updateWorldMatrix(true, true);
       if (from < 60) contactShadowPool.person(p, p.root.position.y, from, this.navigation.footing(p, p.root.position));
     }
     crowd.scoped = this.combat.scoped;
     pedestrians.mesh.userData['reach'] = this.combat.scoped ? undefined : PERSON_REACH;
     for (const w of crowd.walks) pedestrians.add(w.person);
-    this.drivers.show(vehicleRegistry.all, player.vehicle, eye, U.reach.value, pedestrians);
+    this.drivers.show(vehicleRegistry.all, player.vehicle, eye, livingShare(), pedestrians);
     pedestrians.commit();
     this.cigarettes.draw(crowd.walks, this.camera);
     if (!player.vehicle) {
