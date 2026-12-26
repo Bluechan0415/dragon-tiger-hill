@@ -69,6 +69,41 @@ test('E boards a tram without stealing it, and at the next stop sets you on the 
   expect(off.z).toBeLessThan(-259);
 });
 
+test('every platform has room to stand and a way through the railings to the tram', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  await play.chapter(5);
+  const walked = await page.evaluate(() => {
+    const { game, streets } = window;
+    // nothing in the road to walk into
+    game.traffic.update = () => undefined;
+    for (const c of game.vehicleRegistry.all) c.place(c.position.x, c.position.y - 200, c.position.z, c.heading);
+    const platforms = streets.TRAM_STOPS.flatMap((at) => ([1, -1] as const).map((dir) => ({ at, dir })));
+    return platforms.map(({ at, dir }) => {
+      const { x, y, z } = streets.tramPlatform(at, dir);
+      const { player } = game;
+      // eastbound trams stop on the north side, so the road is to the south
+      const toRoad = dir > 0 ? 0 : Math.PI;
+      player.teleport(x, y + 0.2, z, toRoad);
+      game.rig.snap(player.position, toRoad);
+      for (let i = 0; i < 30; i++) game.tick(1 / 30);
+      const pushed = Math.hypot(player.position.x - x, player.position.z - z);
+      const from = player.position.z;
+      const read = game.input.read.bind(game.input);
+      game.input.read = (ridden, dt) => ({ ...read(ridden, dt), y: -1 });
+      for (let i = 0; i < 36; i++) game.tick(1 / 30);
+      game.input.read = read;
+      return { name: `${at.name} ${dir}`, pushed, across: (player.position.z - from) * dir };
+    });
+  });
+  expect(walked).toHaveLength(10);
+  for (const { name, pushed, across } of walked) {
+    expect(pushed, name).toBeLessThan(0.2);
+    expect(across, name).toBeGreaterThan(2);
+  }
+});
+
 test('the camera cannot trap you at the controls of a tram', async ({ page, play }) => {
   await stop(page, play);
   await play.press('photo');
