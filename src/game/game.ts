@@ -22,7 +22,7 @@ import { tramPlatform } from '../actors/vehicles/tram-stops';
 import type { Controls, Vehicle } from '../actors/vehicles/vehicle';
 import { VehicleRegistry } from '../actors/vehicles/vehicle-registry';
 import { castWorld, createPhysics, GROUP } from '../core/physics';
-import { fading, livingShare } from '../core/rendering/detail';
+import { fading, livingShare, noticed } from '../core/rendering/detail';
 import { detectTier, type Quality, type Tier, TIERS } from '../core/rendering/quality';
 import { Graphics } from '../core/rendering/renderer';
 import { U } from '../core/rendering/shared-uniforms';
@@ -1745,6 +1745,12 @@ export class Game {
       const from = p.root.position.distanceTo(eye);
       // through a scope there is no such thing as too far to draw
       p.seen(from, livingShare(), this.combat.scoped || i >= people.length - armed.length);
+      // out of the picture, and too far off to throw a shadow into it
+      const { x, y, z } = p.root.position;
+      if (!noticed(this.camera, x, y, z, 40, Infinity)) {
+        p.mesh.visible = false;
+        continue;
+      }
       if (p.mesh.visible || from < 60) p.root.updateWorldMatrix(true, true);
       if (from < 60) contactShadowPool.person(p, p.root.position.y, from, this.navigation.footing(p, p.root.position));
     }
