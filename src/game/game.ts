@@ -641,6 +641,7 @@ export class Game {
       if (!waiting) this.play(dt, intent);
     } else if (mode === 'title' || mode === 'loading') this.simulate(dt);
     else if (mode === 'scene' || mode === 'choice' || mode === 'ending') this.converse(dt);
+    else if (mode === 'down') this.aftermath(dt, intent);
     if (mode === 'scene' && intent.pressed.enter) flow.send({ type: 'NEXT' });
     if (mode === 'scene' && intent.pressed.swap) flow.send({ type: 'SKIP' });
     if (mode === 'paused' && (intent.pressed.map || intent.pressed.chart)) flow.send({ type: 'RESUME' });
@@ -771,6 +772,31 @@ export class Game {
       { target: p, distance: this.player.vehicle ? 6.4 : 3.4, height: 1.45, fov: 44, behind: null, speed: 0 },
       false,
     );
+  }
+
+  /** The street goes on without you once you are down: wrecks burn, people run, and whoever fell stays there. */
+  private aftermath(dt: number, intent: Intent) {
+    const { player } = this;
+    const wiped = flow.getSnapshot().context.how === 'wiped';
+    const still: Intent = { ...intent, x: 0, y: 0, pressed: { ...intent.pressed, jump: false } };
+    this.combat.fumble();
+    this.inputs.clear();
+    this.simulate(dt, (h) => {
+      this.traffic.update(h, player.position, player.vehicle, U.storm.value, this.inputs);
+      if (wiped) player.busy = 1;
+      player.step(h, still, this.rig.yaw, { windX: 0, windZ: 0, storm: 0, lift: 0 });
+    });
+    this.combat.fire.update(dt, U.storm.value, this.camera.quaternion, player.position, player.vehicle);
+    if (wiped && !player.vehicle) player.person.play('fallB', 1, 0.08);
+    player.animate(dt, false);
+    this.crowd.update(dt, player.position, this.vehicleRegistry.all, null, U.storm.value);
+    this.rig.update(
+      dt,
+      { x: -dt * 0.05, y: 0 },
+      { target: player.position, distance: 6.4, height: 1.45, fov: 58, behind: null, speed: 0 },
+      useStore.getState().settings.shake,
+    );
+    this.effects.update(dt, player.vehicle, new Quaternion().copy(this.camera.quaternion));
   }
 
   private readonly clatter = (at: Vector3) => {

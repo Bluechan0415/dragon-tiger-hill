@@ -287,7 +287,8 @@ const FATES = {
 } as const;
 export function Down() {
   const game = useGame();
-  const fate = FATES[useSelector(flow, (s) => s.context.how)];
+  const how = useSelector(flow, (s) => s.context.how);
+  const fate = FATES[how];
   const cash = useStore((s) => s.save.cash);
   const cost = loss(cash, heatLevel(useTrait(world, HeatState)?.points ?? 0));
   return (
@@ -296,7 +297,12 @@ export function Down() {
       aria-modal="true"
       aria-labelledby="fate"
       aria-describedby="cost"
-      className="clear absolute inset-0 grid place-items-center bg-soot/65 p-6 text-center backdrop-grayscale"
+      // hidden until then, and a hidden button cannot be pressed by the key that was still braking
+      onAnimationStart={(e) => {
+        focus(e.currentTarget.querySelector('button'));
+      }}
+      className="fate clear absolute inset-0 grid place-items-center bg-soot/65 p-6 text-center backdrop-grayscale"
+      style={{ animationDelay: how === 'wiped' ? '2.4s' : '0.8s' }}
     >
       <div>
         <h2 id="fate" className="over font-display text-[min(3.75rem,13vw)] md:text-8xl">
@@ -306,7 +312,6 @@ export function Down() {
           {fate.cost({ sum: money(cost) })}
         </p>
         <button
-          ref={focus}
           type="button"
           className="arrow mt-6 text-xl"
           onClick={() => {

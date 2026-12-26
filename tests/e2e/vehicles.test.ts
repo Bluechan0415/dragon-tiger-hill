@@ -98,6 +98,38 @@ test('a driver taken to the clinic leaves an empty vehicle', async ({ page, play
   expect(after).toEqual({ phase: 'playing', riding: false, occupied: false });
 });
 
+test('the wreck goes on burning in front of you before the screen says you are dead', async ({ page, play }) => {
+  await forecourt(page, play);
+  const seen = await page.evaluate(async () => {
+    const { game, lab } = window;
+    game.board(lab.bus);
+    lab.bus.health = 0;
+    lab.run(1);
+    game['harm'](200);
+    lab.run(1);
+    const [from, phase] = [game.player.person.root.position.clone(), game.stats().phase];
+    const wreck = lab.bus.position.y;
+    await new Promise(requestAnimationFrame);
+    const screen = document.querySelector('[role=alertdialog]');
+    const hidden = screen && getComputedStyle(screen).visibility === 'hidden';
+    lab.bus.body.setLinvel({ x: 0, y: 4, z: 0 }, true);
+    let highest = wreck;
+    for (let i = 0; i < 90; i++) {
+      lab.run(1);
+      highest = Math.max(highest, lab.bus.position.y);
+    }
+    const { x, y, z } = game.player.person.root.position;
+    return { phase, hidden, moved: highest - wreck, floor: y, slid: Math.hypot(x - from.x, z - from.z) };
+  });
+  expect(seen.phase).toBe('down');
+  expect(seen.hidden).toBe(true);
+  expect(seen.moved).toBeGreaterThan(0.4);
+  expect(seen.floor).toBeCloseTo(55.4, 0);
+  expect(seen.slid).toBeLessThan(8);
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await expect(page.getByRole('button', { name: '再嚟過' })).toBeFocused();
+});
+
 test('crashing into a minibus never puts you behind its wheel', async ({ page, play }) => {
   // The 12 m run fits along the forecourt. Across it the scooter starts inside Hung Hing Ying.
   await forecourt(page, play, -Math.PI / 2);

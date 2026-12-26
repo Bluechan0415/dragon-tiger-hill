@@ -77,6 +77,7 @@ for (const locale of ['yue-HK', 'en-HK'] as const) {
         window.flow.send({ type: 'DOWN', how: fate });
       }, how);
       await expect(page.getByRole('alertdialog')).toBeVisible();
+      await expect(page.getByRole('alertdialog')).toHaveCSS('opacity', '1');
       await look(page, play, how);
       await page.evaluate(() => {
         window.flow.send({ type: 'RESPAWN' });

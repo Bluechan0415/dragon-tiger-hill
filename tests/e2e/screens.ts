@@ -403,6 +403,8 @@ export async function setbacks(page: Page, play: Play, locale: Locale, sizes: re
     await page.evaluate((h) => {
       window.flow.send({ type: 'DOWN', how: h });
     }, how);
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    await expect(page.getByRole('alertdialog')).toHaveCSS('opacity', '1');
     await look(page, play, how, sizes, [say('再嚟過', 'Try again')]);
   });
   await play.open();
