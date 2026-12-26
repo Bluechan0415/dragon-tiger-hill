@@ -1326,7 +1326,7 @@ export class Game {
     if (!heat) return;
     const { armed, ...sent } = forceFor(heat.points);
     const { killings } = this;
-    this.grabbed = grabs({ armed, health, killings, quiet: this.combat.quiet, before: this.grabbed });
+    this.grabbed = grabs({ armed, health, killings, quiet: this.combat.fired, before: this.grabbed });
     const force = { ...sent, armed, grabs: this.grabbed };
     const seen = this.police.update(dt, player, force, this.inputs);
     if (this.police.paid) notify(m.bribe_done, m.bribe_done_body, 'good');

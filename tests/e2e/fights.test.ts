@@ -189,9 +189,11 @@ test('armed officers shoot a healthy player up close and arrest a weak one, unle
       };
       game['harm'](hurt);
       game.killings = killings;
-      game.combat.quiet = 99;
+      game.combat.fired = 99;
       for (let i = 0, near = 0; i < 900 && near < 210 && game.stats().phase === 'playing'; i++) {
         game['heat'](60);
+        // shots from anybody else are none of your doing
+        game.combat.quiet = 0;
         const g = police.guards.at(0);
         police.guards.length = Math.min(1, police.guards.length);
         if (g) {

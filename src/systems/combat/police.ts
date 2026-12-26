@@ -512,7 +512,9 @@ export class Police {
       u.path = directions(car.position, goal);
     }
     const { x: gx = 0, z: gz = 0 } = player.vehicle?.forward ?? {};
-    u.guess = { x: damp(u.guess.x, gx * player.speed, 2.5, dt), z: damp(u.guess.z, gz * player.speed, 2.5, dt) };
+    // negative in reverse
+    const going = player.vehicle?.speed ?? 0;
+    u.guess = { x: damp(u.guess.x, gx * going, 2.5, dt), z: damp(u.guess.z, gz * going, 2.5, dt) };
     const [fx, fz] = u.sees ? [p.x + u.guess.x * 0.35, p.z + u.guess.z * 0.35] : [this.known.x, this.known.z];
     // follow the planned streets, always aiming a little ahead of the nearest point on them
     const clear = (to: Vector3) =>
@@ -532,12 +534,17 @@ export class Police {
     const steer = clamp(aim * 1.7, -1, 1);
     // a steep street costs your car about this much, and theirs has engine to spare
     const climb = 1 - 1.2 * clamp(car.forward.y, 0, 0.33);
-    const fast =
-      climb *
-      Math.min(most, this.most, Math.abs(aim) > 0.7 ? 7 : u.sees && d < 14 ? Math.max(4, player.speed + 3) : 20);
+    const standing = !player.vehicle && u.sees && player.speed < 2;
+    // with room to stop short of somebody on foot
+    const near = standing
+      ? Math.min(20, Math.max(1, (d - 7) * 0.7))
+      : u.sees && d < 14
+        ? Math.max(4, player.speed + 3)
+        : 20;
+    const fast = climb * Math.min(most, this.most, Math.abs(aim) > 0.7 ? 7 : near);
     // and wait rather than drive into you, or beside a railing that you stand behind
     const blocked = active
-      ? !player.vehicle && u.sees && !direct && d < 14 && player.speed < 2
+      ? standing && d < (direct ? 9 : 14)
       : d < 9 && (p.x - car.position.x) * car.forward.x + (p.z - car.position.z) * car.forward.z > 0;
     let throttle = clamp(((blocked ? 0 : active ? fast : Math.min(most, 8)) - car.speed) * 0.35, -1, 1);
     u.stuck = !blocked && Math.abs(car.speed) < 0.8 && d > 7 ? u.stuck + dt : 0;
@@ -552,9 +559,16 @@ export class Police {
       steer: u.reverse > 0 ? -steer : steer,
       handbrake: Math.abs(aim) > 1.1 && car.speed > 9,
     });
-    if (u.sees && player.vehicle && Math.abs(car.position.y - p.y) < 3)
+    if (direct && player.vehicle && Math.abs(car.position.y - p.y) < 3 && this.beside(car, player.vehicle, p))
       this.nearest = Math.min(this.nearest, Math.max(0, d - 2.6));
     return u.sees;
+  }
+  /** Whether no other vehicle stands between a patrol car and yours, or nobody could get out and take hold of you. */
+  private beside(car: Vehicle, own: Vehicle, p: Vector3) {
+    const from = car.position.clone().setY(car.position.y + 0.9);
+    const way = new Vector3(p.x, p.y + 1, p.z).sub(from);
+    const far = way.length();
+    return this.vehicleRegistry.cast(from, way.divideScalar(far || 1), far, own) === null;
   }
   private ahead(at: Vector3, path: readonly Stretch[]): [number, number] | null {
     let best: [number, number] | null = null;

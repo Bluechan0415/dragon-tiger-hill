@@ -101,6 +101,8 @@ export class Combat {
   readonly sight = { shown: false, x: 0, y: 0, wide: 0, foe: false, hit: 0, down: 0 };
   /** Seconds since anyone last fired. */
   quiet = 99;
+  /** Seconds since you last fired. */
+  fired = 99;
   private target: Foe | null = null;
   /** Vehicles the player has put holes in, whose blast is the player's doing. */
   private readonly holed = new WeakSet<Vehicle>();
@@ -183,6 +185,7 @@ export class Combat {
   update(dt: number, intent: Intent, busy: boolean) {
     const { player, input, camera, audio } = this.f;
     this.quiet += dt;
+    this.fired += dt;
     this.noise -= dt;
     const was = this.arms;
     const before = was.reloading;
@@ -357,7 +360,7 @@ export class Combat {
   private trigger(gun: Gun, from: Vector3, at: Vector3, fresh: boolean, late = 0) {
     const { arms, result } = pull(this.arms, fresh);
     if (gun === 'grenade' && result === 'fire') {
-      this.quiet = 0;
+      this.quiet = this.fired = 0;
       this.pitch();
       return;
     }
@@ -366,7 +369,7 @@ export class Combat {
     if (result !== 'fire') return;
     if (!fresh) arms.wait = Math.max(0, arms.wait - late);
     const { player, audio, effects, rig, crowd, ballistics } = this.f;
-    this.quiet = 0;
+    this.quiet = this.fired = 0;
     const [a, b] = SOUNDS[gun];
     audio.cue(b && Math.random() < 0.5 ? b : a);
     rig.jolt(gun === 'shotgun' ? 0.5 : 0.16);
