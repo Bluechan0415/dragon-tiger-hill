@@ -61,6 +61,9 @@ let houses: readonly Footprint[] = [];
 const housesNear = (x: number, z: number) =>
   FOOTPRINTS.filter((h) => Math.hypot(h.x - x, h.z - z) < Math.hypot(h.w, h.d) / 2 + 8);
 const walled = ([x, , z]: V3) => houses.some((h) => clearance(h, x, z) < 0.25);
+/** Whether another street is so close that the paving slopes to meet it, away from the height that `ground` gives. */
+const joins = (r: Road, x: number, z: number) =>
+  roadsNear(x, z, 22).some((n) => n.road !== r && n.d <= verge(n.road) + 2.5);
 
 /** Something flat, `w` across and `l` along, turned by `turn`, lying on the slope of the road. */
 function flat(
@@ -76,7 +79,8 @@ function flat(
 ) {
   const [c, n] = [Math.cos(turn), Math.sin(turn)];
   const corner = (x: number, z: number) => ground(r, s + (x * n + z * c) / STEP, off + x * c - z * n, up);
-  if (walled(ground(r, s, off, up))) return;
+  const [x, y, z] = ground(r, s, off, up);
+  if (walled([x, y, z]) || joins(r, x, z)) return;
   const corners: [V3, V3, V3, V3] = [
     corner(-w / 2, -l / 2),
     corner(w / 2, -l / 2),
@@ -92,7 +96,7 @@ function flat(
   }
   // nor may a sheet bridge a bend in the paving, or its middle touches the ground
   const middle = corners.reduce((sum, p) => sum + p[1], 0) / 4;
-  if (Math.abs(middle - ground(r, s, off, up)[1]) > 0.004) return;
+  if (Math.abs(middle - y) > 0.004) return;
   k.quad(st, ...corners);
 }
 
@@ -104,7 +108,7 @@ function drop(k: GeometryBuilder, d: Rng, r: Road, s: number, off: number) {
     return;
   }
   const [x, y, z] = ground(r, s, off, 0);
-  if (walled([x, y, z])) return;
+  if (walled([x, y, z]) || joins(r, x, z)) return;
   k.at(x, y, z, d.range(0, 6.3), () => {
     if (kind === 3) k.add(d.pick(PACKETS), can, new Matrix4().makeTranslation(0, 0.033, 0));
     else if (kind === 4) k.box(d.pick(PACKETS), 0, 0, 0, 0.16, 0.055, 0.07, 'b');
@@ -124,7 +128,7 @@ function bags(k: GeometryBuilder, d: Rng, r: Road, s: number, off: number) {
   const many = d.int(2, 3);
   for (let i = 0; i < many; i++) {
     const [x, y, z] = ground(r, s + (i - 1) * 0.15, off + d.range(-0.04, 0.04), 0);
-    if (walled([x, y, z])) continue;
+    if (walled([x, y, z]) || joins(r, x, z)) continue;
     const [wide, high] = [d.range(0.8, 1.15), d.range(0.7, 1)];
     k.at(x, y, z, d.range(0, 6.3), () => {
       const wrapper = d.pick(BAGS);
@@ -138,11 +142,7 @@ function bags(k: GeometryBuilder, d: Rng, r: Road, s: number, off: number) {
 
 /** Whether a place is clear of crossings, closures and the tram depot's gate. */
 function open(r: Road, x: number, z: number) {
-  return (
-    closed(x, z) < -3 &&
-    !(r.id === 'DVR' && inDepotMouth(x, 3)) &&
-    roadsNear(x, z, 22).every((n) => n.road === r || n.d > verge(n.road) + 2.5)
-  );
+  return closed(x, z) < -3 && !(r.id === 'DVR' && inDepotMouth(x, 3)) && !joins(r, x, z);
 }
 const clearOfStops = (x: number, z: number) => shelters.every(([sx, sz]) => Math.hypot(sx - x, sz - z) > 9);
 const heading = (r: Road, i: number, side: number) => Math.atan2(r.tz[i] * side, -r.tx[i] * side);

@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { GeometryBuilder } from '../../src/core/geometry/geometry-builder';
 import { clearance } from '../../src/logic/footprint';
 import { buildCity, FOOTPRINTS } from '../../src/world/buildings/city';
-import { roadsNear } from '../../src/world/layout';
+import { roadsNear, verge } from '../../src/world/layout';
 import { buildFurniture, shelters } from '../../src/world/streets/furniture';
 import { buildLitter, SMOKING } from '../../src/world/streets/litter';
 
@@ -25,10 +25,18 @@ const onCampus = ({ x, z }: { x: number; z: number }) =>
 const inside = ({ x, z }: { x: number; z: number }) =>
   FOOTPRINTS.some((f) => Math.abs(f.x - x) < f.w + f.d && Math.abs(f.z - z) < f.w + f.d && clearance(f, x, z) < 0);
 
+const streets = ({ x, z }: { x: number; z: number }) =>
+  roadsNear(x, z, 22).filter((n) => n.d < verge(n.road) + 2.1).length;
+
 it('keeps litter off the campus and out of the walls', () => {
   expect(dropped.length).toBeGreaterThan(5000);
   expect(dropped.filter(onCampus)).toEqual([]);
   expect(dropped.filter(inside)).toEqual([]);
+});
+
+// the paving there slopes to meet the other street, and a sheet of paper would hover over it
+it('drops nothing where the paving of one street runs into another', () => {
+  expect(dropped.filter((c) => streets(c) > 1)).toEqual([]);
 });
 
 it('gives smokers places out in the open, off the campus and away from the stops', () => {
