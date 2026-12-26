@@ -70,10 +70,11 @@ const MIX: readonly Kind[] = [
   'van',
   'van',
   'bus',
-  'scooter',
 ];
 /** How often a car in traffic is the fast red coupé, which is a find. */
 const COUPE = 0.01;
+/** How often it is somebody on a scooter. */
+const SCOOTER = 0.04;
 const LIMIT: Record<string, number> = {
   CRW: 15,
   DVR: 10,
@@ -90,8 +91,11 @@ const LIMIT: Record<string, number> = {
   WHI: 6,
 };
 /** Streets wide enough to leave a scooter at the kerb without holding anybody up, and how many stand around you. */
-const KERBS = new Set(['QRW', 'DVR', 'PFL', 'HIL', 'WAT', 'WES', 'CEN', 'SMI', 'PKF']);
-const PARKED = 5;
+const KERBS = new Set(['QRW', 'DVR', 'PFL', 'WAT', 'WES', 'CEN', 'SMI', 'PKF']);
+const PARKED = 2;
+/** How far apart they stand, in metres, and the steepest street that anybody leaves one on, as metres up for each along. */
+const APART = 60;
+const STEEP = 0.1;
 /** Comfortable deceleration for a tram running up to its stop, in m/s². */
 const TRAM_BRAKE = 2;
 /** Seconds a tram rests at the end of the line in plain view. */
@@ -318,13 +322,14 @@ export class Traffic {
       a.to - (dir * (LINES[edge].stop + 4)) / STEP,
     ];
     if ((last - first) * dir < 0) return;
-    const p = onRoad(a.road, this.r.range(first, last), -dir * (road(a.road).hw - 0.45));
+    const s = this.r.range(first, last);
+    if (Math.abs(onRoad(a.road, s + 1, 0).y - onRoad(a.road, s - 1, 0).y) > STEEP * 2 * STEP) return;
+    const p = onRoad(a.road, s, -dir * (road(a.road).hw - 0.45));
     const d = Math.hypot(p.x - focus.x, p.z - focus.z);
-    const near = (o: Vehicle) => Math.hypot(o.position.x - p.x, o.position.z - p.z) < 10;
+    const near = (o: Vehicle) =>
+      Math.hypot(o.position.x - p.x, o.position.z - p.z) < (this.parked.includes(o) ? APART : 10);
     if (d < 25 || d > CAR_REACH || this.seen(p) || this.vehicleRegistry.all.some(near)) return;
-    this.parked.push(
-      this.vehicleRegistry.spawn('scooter', p.x, p.y + 0.1, p.z, Math.atan2(p.tx * dir, p.tz * dir), true),
-    );
+    this.parked.push(this.vehicleRegistry.spawn('scooter', p.x, p.y, p.z, Math.atan2(p.tx * dir, p.tz * dir), true));
   }
   private spawn(focus: Vector3, near: number) {
     const edge = this.r.pick(this.edges);
@@ -340,7 +345,7 @@ export class Traffic {
     const d = Math.hypot(p.x - focus.x, p.z - focus.z);
     if (d < near || d > CAR_REACH || this.seen(p) || this.drivers.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 14))
       return;
-    const kind = this.r.chance(COUPE) ? 'coupe' : this.r.pick(MIX);
+    const kind = this.r.chance(COUPE) ? 'coupe' : this.r.chance(SCOOTER) ? 'scooter' : this.r.pick(MIX);
     if (kind === 'bus' && ['WES', 'CEN', 'THI', 'EAS', 'FIR', 'SEC', 'HIG', 'HIL', 'WHI', 'WAT', 'UD'].includes(a.road))
       return;
     const heading = Math.atan2(p.tx * dir, p.tz * dir);
