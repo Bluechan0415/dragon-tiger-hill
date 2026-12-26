@@ -270,6 +270,29 @@ test('the reset button in the settings starts from scratch', async ({ context, p
   expect(urls.filter((url) => url.endsWith('/mark'))).toEqual([]);
 });
 
+test('a reset holds when the game is also open in another tab', async ({ context, page }) => {
+  test.slow();
+  await host.open('/dragon-tiger-hill/');
+  await prepare(context);
+  await visit(page);
+  const other = await context.newPage();
+  await visit(other);
+  // wanted in the other tab, which saves that as it closes
+  await other.evaluate(() => {
+    const { game } = window;
+    game.begin();
+    game.crime('murder');
+  });
+  await page.getByRole('button', { name: '設定' }).click();
+  await page.getByRole('button', { name: '重設遊戲' }).click();
+  const loaded = [page, other].map((tab) => tab.waitForEvent('load'));
+  await page.getByRole('button', { name: '重新嚟過' }).click();
+  await Promise.all(loaded);
+  await other.goto('about:blank');
+  const heat = await page.evaluate(() => JSON.parse(localStorage.getItem('dragon-tiger-hill') ?? '').state.save.heat);
+  expect(heat).toBe(0);
+});
+
 test('a copy that cannot be saved leaves the game alone', async ({ context, page }) => {
   await host.open('/dragon-tiger-hill/');
   host.broken = true;

@@ -39,6 +39,20 @@ interface Store {
 
 /** Set once everything has been erased, because the game saves once more as the page closes. */
 let erased = false;
+const RESET = 'dragon-tiger-hill-reset';
+/** Tells the game in other tabs, which would put the old save back as they close. */
+const tellOthers = () => {
+  try {
+    localStorage.setItem(RESET, String(Date.now()));
+  } catch {
+    // storage switched off or full: they cannot save either
+  }
+};
+window.addEventListener('storage', ({ key }) => {
+  if (key !== RESET) return;
+  erased = true;
+  location.reload();
+});
 export const useStore = create<Store>()(
   persist(
     (set) => ({
@@ -51,6 +65,7 @@ export const useStore = create<Store>()(
         set((s) => ({ save: { ...s.save, ...patch } }));
       },
       reset: () => {
+        tellOthers();
         set({ save: FRESH });
       },
     }),
@@ -84,6 +99,7 @@ export const useStore = create<Store>()(
 /** Forgets the story and the settings for good, but not the records. Only a new page can save again. */
 export const erase = () => {
   const { records, trial } = useStore.getState().save;
+  tellOthers();
   useStore.setState({ settings: DEFAULTS, save: { ...FRESH, records, trial } });
   erased = true;
 };
