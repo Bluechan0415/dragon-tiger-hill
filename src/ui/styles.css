@@ -482,6 +482,36 @@
 .fate {
   animation: fate 1.2s ease-out backwards;
 }
+/* A pill from the clinic: the picture sways and its colours turn, and the interface over it stays still. Scaled up
+   so that no edge comes into view. The game clock sets how hard (--trip) and how far along (the delay). */
+@keyframes swim {
+  0% {
+    transform: scale(calc(1 + 0.09 * var(--trip))) rotate(calc(-1.1deg * var(--trip))) skewX(calc(1deg * var(--trip)));
+    filter: hue-rotate(calc(-60deg * var(--trip))) saturate(calc(1 + 0.9 * var(--trip)));
+  }
+  25% {
+    transform: scale(calc(1 + 0.11 * var(--trip))) rotate(calc(0.6deg * var(--trip))) skewX(calc(-1.1deg * var(--trip)));
+  }
+  50% {
+    transform: scale(calc(1 + 0.1 * var(--trip))) rotate(calc(1.1deg * var(--trip))) skewX(calc(0.7deg * var(--trip)));
+  }
+  75% {
+    transform: scale(calc(1 + 0.12 * var(--trip))) rotate(calc(-0.4deg * var(--trip)))
+      skewX(calc(-0.8deg * var(--trip)));
+  }
+  100% {
+    transform: scale(calc(1 + 0.1 * var(--trip))) rotate(calc(-0.8deg * var(--trip))) skewX(calc(0.9deg * var(--trip)));
+    filter: hue-rotate(calc(60deg * var(--trip))) saturate(calc(1 + 0.9 * var(--trip)));
+  }
+}
+#stage canvas.trip {
+  filter: sepia(calc(0.4 * var(--trip)));
+}
+@media (prefers-reduced-motion: no-preference) {
+  #stage canvas.swim {
+    animation: swim 2.8s ease-in-out infinite alternate paused;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

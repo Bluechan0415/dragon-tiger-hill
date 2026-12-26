@@ -28,6 +28,7 @@ const FROM: Record<Source, Text> = {
 const ON: Record<Expense, Text> = {
   arms: m.rec_on_arms,
   doctor: m.rec_on_doctor,
+  drugs: m.rec_on_drugs,
   bribe: m.rec_on_bribe,
   fine: m.rec_on_fine,
   claim: m.rec_on_claim,

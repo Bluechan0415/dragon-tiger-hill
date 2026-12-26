@@ -6,6 +6,7 @@ import { U } from '../core/rendering/shared-uniforms';
 import { trace } from '../core/trace';
 import { ORDER, UNARMED } from '../logic/arms';
 import { LEADERS } from '../logic/economy';
+import { TRIP } from '../logic/trip';
 import { PLACES, recess, STAGES } from '../logic/wat';
 import { flow, phase } from '../state/flow-machine';
 import { HeatState, Vitals, world } from '../state/observable-traits';
@@ -64,6 +65,7 @@ const schema = z.object({
     .nullable(),
   health: z.number().positive().max(100),
   unhurt: z.number().min(0).default(99),
+  trip: z.number().min(0).max(TRIP).default(0),
   killings: z.number().min(0).default(0),
   played: z.number().min(0).default(0),
   falls: z.array(z.number().min(0)).default([]),
@@ -126,6 +128,7 @@ function snapshot(game: Game): Snapshot {
     },
     health: world.get(Vitals)?.health,
     unhurt: game.unhurt,
+    trip: game.trip,
     killings: game.killings,
     played: game.played,
     falls: game.falls,
@@ -256,6 +259,7 @@ export function resume(game: Game) {
   world.set(HeatState, { points: kept.points, unseen: kept.unseen });
   world.set(Vitals, { health: kept.health });
   game.unhurt = kept.unhurt;
+  game.trip = kept.trip;
   game.killings = kept.killings;
   game.played = kept.played;
   game.falls = kept.falls;

@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { GUNS, take, UNARMED } from '../../src/logic/arms';
-import { expected, HEAL, loss, offers, purse, spoils, takings, VEST } from '../../src/logic/economy';
+import { expected, HEAL, loss, offers, PILL, purse, spoils, takings, VEST } from '../../src/logic/economy';
 import { CRIMES, signalFor } from '../../src/logic/heat';
 import { deliveryClock, deliveryPay } from '../../src/logic/jobs';
 import { ARMOUR } from '../../src/logic/vitals';
@@ -31,10 +31,15 @@ describe('counters', () => {
     expect(offers('dealer', { arms, health: 100, armour: 0, cash: rounds.price })[0].ok).toBe(true);
     expect(offers('dealer', { arms, health: 100, armour: 0, cash: rounds.price - 1 })[0].ok).toBe(false);
   });
-  it('list nothing in a shop, which is only there to be robbed, and a cure in the clinic', () => {
+  it('list nothing in a shop, which is only there to be robbed, and a cure and a pill in the clinic', () => {
     expect(offers('shop', { arms, health: 40, armour: 0, cash: 10_000 })).toEqual([]);
     expect(offers('clinic', { arms, health: 40, armour: 0, cash: HEAL })).toEqual([
       { kind: 'heal', price: HEAL, ok: true },
+      { kind: 'pill', price: PILL, ok: false },
+    ]);
+    expect(offers('clinic', { arms, health: 100, armour: 0, cash: PILL })).toEqual([
+      { kind: 'heal', price: HEAL, ok: false },
+      { kind: 'pill', price: PILL, ok: true },
     ]);
   });
   it('refuse what you cannot pay for or cannot carry', () => {
@@ -63,7 +68,7 @@ describe('counters', () => {
     expect(vest(0, 799)?.ok).toBe(false);
     expect(vest(ARMOUR, 10_000)?.ok).toBe(false);
     expect(vest(ARMOUR - 1, 10_000)?.ok).toBe(true);
-    expect(offers('clinic', { arms, health: 40, armour: 0, cash: 10_000 })).toHaveLength(1);
+    expect(offers('clinic', { arms, health: 40, armour: 0, cash: 10_000 })).toHaveLength(2);
   });
   it('make the first chapter pay for several magazines', () => {
     const [rounds] = offers('dealer', { arms, health: 100, armour: 0, cash: 600 });

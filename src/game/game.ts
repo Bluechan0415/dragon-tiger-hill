@@ -53,6 +53,7 @@ import { STATIONS } from '../logic/music';
 import type { Stretch } from '../logic/network';
 import { collect, restock } from '../logic/save';
 import { exposure } from '../logic/shelter';
+import { COMEDOWN, TRIP } from '../logic/trip';
 import { absorb, ARMOUR, mend } from '../logic/vitals';
 import { announce } from '../state/events';
 import { flow, phase } from '../state/flow-machine';
@@ -251,6 +252,9 @@ export class Game {
       },
       protect: () => {
         useStore.getState().record({ armour: ARMOUR });
+      },
+      dose: () => {
+        this.trip = TRIP;
       },
       threatening: (at) => {
         const to = at.clone().sub(camera.position).normalize();
@@ -844,6 +848,7 @@ export class Game {
       intent.pressed.kick = false;
       if (player.grounded) intent.pressed.jump = false;
     }
+    this.wearOff(dt);
     this.businesses.update(dt, intent);
     if (intent.pressed.guide) useStore.getState().set({ guide: !settings.guide });
     // the scope magnifies about four times, so the view turns that much slower
@@ -975,6 +980,15 @@ export class Game {
   }
   /** Seconds since the last wound. */
   unhurt = 99;
+  /** Seconds left of a pill from the clinic. Only play uses them up, so a conversation cannot hide the end of it. */
+  trip = 0;
+  private wearOff(dt: number) {
+    if (this.trip <= 0) return;
+    this.trip = Math.max(0, this.trip - dt);
+    if (this.trip > 0) return;
+    this.harm(Math.min(COMEDOWN, (state.get(Vitals)?.health ?? 0) - 1), 0);
+    notify(m.pill_over, m.pill_over_body, 'bad');
+  }
   /** Somebody else has fired, at you or at each other. */
   private returned(s: Shot) {
     const d = this.player.position.distanceTo(s.from);
@@ -1385,6 +1399,8 @@ export class Game {
     this.keep();
     state.set(Vitals, { health: 100, arrest: 0 });
     this.unhurt = 99;
+    // the clinic or the cells have seen it out
+    this.trip = 0;
     this.killings = 0;
     this.police.clear();
     flow.send({ type: 'RESPAWN' });

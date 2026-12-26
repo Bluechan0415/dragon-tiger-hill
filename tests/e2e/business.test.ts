@@ -76,6 +76,87 @@ test('the clinic heals for money', async ({ page, play }) => {
   expect(await purse(page)).toMatchObject({ cash: 800, health: 100 });
 });
 
+test('a pill from the clinic makes the picture swim, holds still in a pause, and costs health once it is over', async ({
+  page,
+  play,
+}) => {
+  const picture = () =>
+    page.locator('#stage canvas').evaluate((el) => {
+      const { animationName, animationDelay, transform, filter } = getComputedStyle(el);
+      return { animationName, animationDelay, transform, filter, trip: el.style.getPropertyValue('--trip') };
+    });
+  await ready(play);
+  const sober = await picture();
+  expect(sober).toMatchObject({ animationName: 'none', transform: 'none', filter: 'none', trip: '' });
+  await play.visit('clinic');
+  await play.press('enter');
+  await page.keyboard.down('KeyS');
+  await play.run(0.1);
+  await page.keyboard.up('KeyS');
+  await page.keyboard.press('KeyE');
+  await play.run(10);
+  expect((await purse(page)).cash).toBe(700);
+  const swimming = await picture();
+  expect(swimming).toMatchObject({ animationName: 'swim', trip: '1' });
+  expect(swimming.transform).not.toBe('none');
+  expect(swimming.filter).toContain('hue-rotate');
+
+  await page.evaluate(() => {
+    window.flow.send({ type: 'PAUSE' });
+  });
+  await play.run(40);
+  expect(await picture()).toEqual(sober);
+  await page.evaluate(() => {
+    window.flow.send({ type: 'RESUME' });
+  });
+  await play.run(0.1);
+  expect((await picture()).trip).toBe('1');
+
+  // a second one starts the clock again, and there is still only one end to it
+  await page.getByRole('button', { name: 'Ecstasy pill' }).click();
+  expect((await purse(page)).cash).toBe(400);
+  await play.press('kick');
+  expect((await play.run(28)).health).toBe(100);
+  expect((await play.run(2.5)).health).toBe(80);
+  await expect(page.getByText('The pill has worn off')).toBeVisible();
+  expect(await picture()).toEqual(sober);
+  expect((await play.run(40)).health).toBe(80);
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  test('without camera shake, or with reduced motion, a pill only tints the picture', async ({ page, play }) => {
+    await ready(play);
+    await play.visit('clinic');
+    await play.press('enter');
+    await page.getByRole('button', { name: 'Ecstasy pill' }).tap();
+    expect((await purse(page)).cash).toBe(700);
+    await page.getByRole('button', { name: 'Leave' }).tap();
+    await play.run(1);
+    const canvas = page.locator('#stage canvas');
+    const tinted = async () => {
+      await expect(canvas).toHaveCSS('animation-name', 'none');
+      await expect(canvas).toHaveCSS('transform', 'none');
+      await expect(canvas).toHaveCSS('filter', 'sepia(0.4)');
+    };
+    await expect(canvas).toHaveCSS('animation-name', 'swim');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await tinted();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await expect(canvas).toHaveCSS('animation-name', 'swim');
+    await page.evaluate(() => {
+      window.flow.send({ type: 'PAUSE' });
+    });
+    await page.getByRole('tab', { name: 'Options' }).tap();
+    await page.getByRole('switch', { name: 'Shake the camera on impact' }).tap();
+    await page.evaluate(() => {
+      window.flow.send({ type: 'RESUME' });
+    });
+    await play.run(0.1);
+    await tinted();
+  });
+});
+
 test('rest mends you only so far, and the clinic or a new chapter does the rest', async ({ page, play }) => {
   await ready(play);
   await play.visit('clinic');

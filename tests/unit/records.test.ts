@@ -30,6 +30,7 @@ describe('records', () => {
     [{ type: 'fell', damage: 12 }, { fell: 1 }],
     [{ type: 'earned', from: 'tiger', amount: 150 }, { 'earned.tiger': 150 }],
     [{ type: 'spent', on: 'doctor', amount: 300 }, { 'spent.doctor': 300 }],
+    [{ type: 'spent', on: 'drugs', amount: 300 }, { 'spent.drugs': 300 }],
     [{ type: 'bought', what: 'heal' }, { bought: 1 }],
     [{ type: 'robbed', shop: 'pawn', haul: 'safe' }, { robbed: 1 }],
     [{ type: 'bribed', taken: true }, { 'bribe.taken': 1 }],
