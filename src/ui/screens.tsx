@@ -305,8 +305,8 @@ export function Down() {
       aria-modal="true"
       aria-labelledby="fate"
       aria-describedby="cost"
-      // hidden until then, and a hidden button cannot be pressed by the key that was still braking
-      onAnimationStart={(e) => {
+      // hidden at first, and a hidden button takes no focus, nor the key that was still braking
+      onAnimationEnd={(e) => {
         focus(e.currentTarget.querySelector('button'));
       }}
       className="fate clear absolute inset-0 grid place-items-center bg-soot/65 p-6 text-center backdrop-grayscale"
