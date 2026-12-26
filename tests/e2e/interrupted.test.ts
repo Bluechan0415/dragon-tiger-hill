@@ -248,17 +248,17 @@ test('only the parked story vehicle counts, not another of its kind', async ({ p
     if (director.run) director.run = { ...director.run, step };
     const { x, y, z } = player.position;
     game.board(vehicleRegistry.spawn('coupe', x + 3, y, z, 0, true));
+    game.tick(1 / 30);
     const wrong = (director.run?.step ?? 0) - step;
     player.leave(() => false);
     const car = director.props.get('coupe');
     if (car) game.board(car);
+    game.tick(1 / 30);
     return [wrong, (director.run?.step ?? 0) - step];
   });
   expect(steps).toEqual([0, 1]);
 });
 
-test('landing with only the last glide ring left starts the flight again', async ({ page, play }) => {
-  await ready(play);
 test('a chapter that asks for any vehicle takes the one you already sit in', async ({ page, play }) => {
   await ready(play);
   await page.evaluate(() => {
@@ -347,6 +347,8 @@ test('a gamepad gets through the title, a defeat, the last choice and the ending
   expect(await pad('button')).toBe('playing');
 });
 
+test('landing with only the last glide ring left starts the flight again', async ({ page, play }) => {
+  await ready(play);
   await play.chapter(3);
   await page.evaluate(() => {
     const { game } = window;

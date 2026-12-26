@@ -93,6 +93,8 @@ export class Director {
   private posted = -1;
   /** Seconds since the last of the crew fell. */
   private calm = 0;
+  /** Seconds since the vehicle that the story waits for was lost. */
+  private lost = 0;
   /** Whether the ending is due once the last scene is over. */
   private finale = false;
   /** Where a failed attempt starts again. */
@@ -112,7 +114,9 @@ export class Director {
 
   private prop(name: string): Vehicle {
     const old = this.props.get(name);
+    if (old && old === this.s.player.vehicle) return old;
     if (old && this.s.vehicleRegistry.has(old) && old.health > 20 && old.position.y > 0) return old;
+    if (old) this.s.vehicleRegistry.remove(old);
     const p = PROPS[name];
     const v = this.s.vehicleRegistry.spawn(p.kind, p.x, p.y, p.z, p.heading, true);
     v.pinned = true;
@@ -215,11 +219,11 @@ export class Director {
       while (q.x[i] > 194) i++;
       const v = this.s.vehicleRegistry.spawn('van', q.x[i], q.y[i], q.z[i], Math.atan2(q.tx[i], q.tz[i]), true);
       Object.assign(v, { pinned: true, occupied: true });
+      this.van = v;
       this.quarry = new Runner(v, 'PFL', i);
     } else if (this.quarry) {
       const { x, y, z } = this.quarry.car.position;
       this.park({ x, y, z });
-      this.van = v;
       // held still until the driver gave up, it is left whole
       if (this.contact.held <= HOLD) this.quarry.car.health = 0;
       Object.assign(this.quarry.car, { pinned: false, occupied: false });
@@ -418,7 +422,20 @@ export class Director {
       if (away > 260) this.signal({ type: 'fail', reason: 'van' });
       else if (v.position.y < -2) this.signal({ type: 'hit', amount: 100 });
     }
-    if (step.kind === 'enter' && this.target) this.s.effects.hover(this.target, step.vehicle === 'minibus' ? 3.4 : 2.3);
+    if (step.kind === 'enter') {
+      if (this.target) this.s.effects.hover(this.target, step.vehicle === 'minibus' ? 3.4 : 2.3);
+      const own = this.props.get(step.vehicle);
+      this.lost = own && (own.burnt || own.position.y < 0) ? this.lost + dt : 0;
+      const car = player.driving;
+      // a named vehicle is the one parked for the story, not any other of its kind, unless that one has been wrecked
+      if (car && car.kind !== 'tram' && (!own || own === car || own.health <= 0))
+        this.signal({ type: 'entered', vehicle: car.kind });
+      else if (this.lost > REPLACE && this.run?.status === 'active')
+        this.s.fade(() => {
+          this.prop(step.vehicle);
+          this.show();
+        });
+    }
     if (step.kind === 'reach') {
       const t = TARGETS[step.at];
       if (Math.hypot(p.x - t.x, p.z - t.z) < step.radius && Math.abs(p.y - t.y) < 6)

@@ -1622,11 +1622,6 @@ export class Game {
     if (!tram) this.traffic.adopt(car);
     else if (!this.player.vehicle) this.rig.snap(car.position, car.heading);
     this.player.board(car);
-    const { step, props } = this.director;
-    // a named vehicle is the one parked for the story, not any other of its kind, unless that one has been wrecked
-    const own = step?.kind === 'enter' ? props.get(step.vehicle) : undefined;
-    if (!tram && (!own || own === car || own.health <= 0 || !this.vehicleRegistry.has(own)))
-      this.director.signal({ type: 'entered', vehicle: car.kind });
     notify(() => nameOf(car.model));
   }
   private honk(v: Vehicle) {
