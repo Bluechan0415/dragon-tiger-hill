@@ -566,6 +566,7 @@ export class Game {
   private heat(points: number) {
     const before = heatLevel(state.get(HeatState)?.points ?? 0);
     state.set(HeatState, { points, unseen: 0 });
+    this.police.alert();
     if (heatLevel(points) <= before) return;
     this.risen = 0;
     announce({ type: 'signalled', signal: SIGNALS[heatLevel(points)] });
@@ -1404,11 +1405,12 @@ export class Game {
     // the clinic or the cells have seen it out
     this.trip = 0;
     this.killings = 0;
-    this.police.clear();
     flow.send({ type: 'RESPAWN' });
     if (this.director.step) this.director.signal({ type: 'fail', reason: 'taken' });
     else
       this.fade(() => {
+        this.heat(0);
+        this.police.clear();
         this.player.leave(() => false);
         // the wounded come round at the clinic, the arrested by the pond
         const bed = how === 'wiped' ? BUSINESSES.find((b) => b.trade === 'clinic') : null;

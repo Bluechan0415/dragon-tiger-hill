@@ -6,6 +6,7 @@ import { BoxGeometry, type Material, Matrix4, Mesh, type Scene, Vector3 } from '
 import type { Firearm } from '../../actors/people/firearm-factory';
 import { type CharacterFlyweight, OFFICERS, Person } from '../../actors/people/person';
 import type { Player } from '../../actors/people/player';
+import { laneOf, overlap } from '../../actors/vehicles/crossings';
 import { directions, NET, onRoad } from '../../actors/vehicles/road-network';
 import type { Controls, Vehicle } from '../../actors/vehicles/vehicle';
 import type { VehicleRegistry } from '../../actors/vehicles/vehicle-registry';
@@ -187,6 +188,10 @@ export class Police {
   private lost = 0;
   /** Seconds before anyone can turn up where a train has left you. */
   private away = 0;
+  /** Somebody has just reported you, so more of them are sent to where you are. */
+  alert() {
+    this.lost = 0;
+  }
   /** Leaves everyone behind, to catch up later. */
   outrun(seconds: number) {
     this.clear();
@@ -260,11 +265,16 @@ export class Police {
       const e = NET.getEdgeAttributes(edge);
       if (e.road === 'HAT' || e.road === 'EGD') continue;
       const s = this.r.range(e.from, e.to);
-      const q = onRoad(e.road, s, 0);
+      const q = onRoad(e.road, s, laneOf(edge));
       const d = Math.hypot(q.x - p.x, q.z - p.z);
       if (d < 70 || d > LEFT_BEHIND || this.watched(new Vector3().copy(q))) continue;
       const dir = e.to > e.from ? 1 : -1;
-      const car = this.vehicleRegistry.spawn('patrol', q.x, q.y, q.z, Math.atan2(q.tx * dir, q.tz * dir), true);
+      const at = { ...q, heading: Math.atan2(q.tx * dir, q.tz * dir) };
+      const { half } = this.vehicleRegistry.models.patrol;
+      const taken = ({ position: { x, y, z }, heading, model }: Vehicle) =>
+        overlap(at, half, { x, y, z, heading }, model.half);
+      if (this.vehicleRegistry.all.some(taken)) continue;
+      const car = this.vehicleRegistry.spawn('patrol', at.x, at.y, at.z, at.heading, true);
       car.occupied = true;
       this.units.push({ car, path: [], replan: 0, stuck: 0, sees: false, reverse: 0, guess: { x: 0, z: 0 } });
       return;
@@ -568,10 +578,8 @@ export class Police {
     for (let i = this.guards.length - 1; i >= 0; i--) {
       const g = this.guards[i];
       const d = g.person.root.position.distanceTo(p);
-      const gone =
-        g.dead < 0
-          ? d > 85 || (this.living > force.foot && d > 30)
-          : (d > 85 || (g.dead > 40 && d > 30)) && !this.watched(g.person.root.position);
+      const over = g.dead < 0 ? this.living > force.foot : g.dead > 40;
+      const gone = (d > 85 || (over && d > 30)) && !this.watched(g.person.root.position);
       if (gone) {
         if (g.dead < 0) this.navigation.leave(g.agent);
         g.person.dispose();
@@ -581,8 +589,9 @@ export class Police {
     for (let i = this.units.length - 1; i >= 0; i--) {
       const u = this.units[i];
       const d = u.car.position.distanceTo(p);
-      const behind = force.cars > 0 && d > LEFT_BEHIND && !u.sees && !this.watched(u.car.position);
-      if (behind || d > 260 || u.car.position.y < -4 || (this.units.length > force.cars && d > 60)) {
+      const behind = force.cars > 0 && d > LEFT_BEHIND && !u.sees;
+      const over = this.units.length > force.cars && d > 60;
+      if (d > 260 || u.car.position.y < -4 || ((behind || over) && !this.watched(u.car.position))) {
         this.vehicleRegistry.remove(u.car);
         this.units.splice(i, 1);
       }
