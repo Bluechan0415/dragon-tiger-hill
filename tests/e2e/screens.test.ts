@@ -61,6 +61,8 @@ for (const [locale, deviceScaleFactor] of [
         const scooter = vehicleRegistry.all.find((c) => c.kind === 'scooter');
         if (scooter) player.board(scooter);
       });
+      // getting on is a step of the story, with a line of its own
+      await play.skipScenes();
       await play.run(0.3);
       await look(page, play, 'riding', DESKTOPS, [/km\/h/u]);
     });

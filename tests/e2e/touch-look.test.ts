@@ -46,6 +46,8 @@ test('the view goes where the finger goes, whatever the browser says of its move
     const scooter = vehicleRegistry.all.find((c) => c.kind === 'scooter');
     if (scooter) player.board(scooter);
   });
+  // getting on is a step of the story, with a line of its own
+  await play.skipScenes();
   await page.keyboard.down('KeyW');
   await play.run(2);
   await finger('touchStart', 450);

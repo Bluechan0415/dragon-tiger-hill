@@ -11,6 +11,8 @@ test('touch controls are thumb-sized and clear of the display', async ({ page, p
     if (scooter) player.board(scooter);
     for (let i = 0; i < 4; i++) window.game.crime('ram');
   });
+  // getting on is a step of the story, with a line of its own
+  await play.skipScenes();
   await play.run(1);
   await play.draw('riding');
   const keys = page.locator('#ui button');

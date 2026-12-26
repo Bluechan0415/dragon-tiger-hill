@@ -81,6 +81,8 @@ for (const locale of ['yue-HK', 'en-HK'] as const) {
       const scooter = vehicleRegistry.all.find((c) => c.kind === 'scooter');
       if (scooter) player.board(scooter);
     });
+    // getting on is a step of the story, with a line of its own
+    await play.skipScenes();
     await play.run(0.2);
     await look(page, play, 'riding, armed and wanted', TOUCH, [
       say('手煞', 'Handbrake'),
