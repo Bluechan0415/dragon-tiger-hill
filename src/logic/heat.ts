@@ -69,7 +69,7 @@ export function cool(h: Heat, dt: number, seen: boolean): Heat {
   if (h.points <= 0) return COLD;
   if (seen) return { points: h.points, unseen: 0 };
   const unseen = h.unseen + dt;
-  return { unseen, points: unseen > COOL_DELAY ? Math.max(0, h.points - COOL_RATE * dt) : h.points };
+  return { unseen, points: Math.max(0, h.points - COOL_RATE * clamp(unseen - COOL_DELAY, 0, dt)) };
 }
 /** The signal one notch lower, as when the officers have been paid. */
 export const eased = (h: Heat): Heat => ({ points: THRESHOLDS[Math.max(0, heatLevel(h.points) - 1)], unseen: 0 });

@@ -269,7 +269,7 @@ test('one bullet in the head kills with any gun, and a boss takes three', async 
   ]);
 });
 
-test('hitting a wall is nothing to the police, however hard', async ({ page, play }) => {
+test('hitting a wall is nothing to the police, however hard, unless you hit a patrol car', async ({ page, play }) => {
   await ready(play);
   const heat = await page.evaluate(() => {
     const { game } = window;
@@ -277,13 +277,21 @@ test('hitting a wall is nothing to the police, however hard', async ({ page, pla
     const car = game.vehicleRegistry.spawn('taxi', 98, 55.6, -40, 0, true);
     game.board(car);
     for (let i = 0; i < 60; i++) game.tick(1 / 30);
-    return [6, 10, 16].map((hard) => {
+    const { x, y, z } = car.position;
+    const patrol = game.vehicleRegistry.spawn('patrol', x + 3, y, z, 0, true);
+    const unit = { car: patrol, path: [], replan: 99, stuck: 0, sees: false, reverse: 0, guess: { x: 0, z: 0 } };
+    game.police.units.push(unit);
+    /** With a patrol car so many metres from the side of yours. */
+    const hit = (hard: number, away: number) => {
+      const { position, model } = car;
+      patrol.place(position.x + model.half[0] + patrol.model.half[0] + away, position.y, position.z, car.heading);
       car.bump(hard);
       game.tick(1 / 30);
       return game.stats().heat;
-    });
+    };
+    return { apart: [6, 10, 16].map((hard) => hit(hard, 1)), against: hit(6, 0.1) };
   });
-  expect(heat).toEqual([0, 0, 0]);
+  expect(heat).toEqual({ apart: [0, 0, 0], against: 14 });
 });
 
 test('officers reach the narrow forecourt from outside the camera view', async ({ page, play }) => {

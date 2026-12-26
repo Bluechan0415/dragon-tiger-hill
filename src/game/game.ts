@@ -51,6 +51,7 @@ import {
 import { clamp, damp, ease } from '../logic/math';
 import { STATIONS } from '../logic/music';
 import type { Stretch } from '../logic/network';
+import { gap } from '../logic/ram';
 import { collect, restock } from '../logic/save';
 import { exposure } from '../logic/shelter';
 import { COMEDOWN, TRIP } from '../logic/trip';
@@ -121,7 +122,7 @@ import { Wat } from './wat';
 
 const FIXED = 1 / 60;
 const UP = new Vector3(0, 1, 0);
-/** Metres from Max Hung within which nobody calls the police about shots. */
+/** Metres from Max Hung, or from the gang you have to beat, within which nobody calls the police about shots. */
 const TOWN = 100;
 /** Seconds a boss's bundle stays, and then for as long as you are within so many metres. */
 const STAY = 300;
@@ -218,9 +219,11 @@ export class Game {
       material: world.mats['body'],
       guns,
       crime: (c) => {
-        // nobody calls the police on a fight the police already know about, nor over a stray shot in it, but a death is always news
-        const known = this.director.step?.kind === 'clear' || this.wat.far <= TOWN;
-        if (!known || c === 'murder' || (c === 'assault' && !this.gunmen.standing.length)) this.crime(c);
+        // nobody calls the police about the shots in a fight they already know about, nor over a stray one that hits a bystander
+        const { step, target } = this.director;
+        const near = step?.kind === 'clear' && target && this.player.position.distanceTo(target) <= TOWN;
+        const known = near || this.wat.far <= TOWN;
+        if (!known || (c !== 'gunfire' && (c !== 'assault' || !this.gunmen.standing.length))) this.crime(c);
       },
       blasted: (at) => {
         blastBins(this.physics, at, this.clatter);
@@ -1282,9 +1285,8 @@ export class Game {
       // running the van down is the job, so it brings no trouble
       if (onQuarry) continue;
       if (this.bolted > 0) continue;
-      const touches = (o: Vehicle) =>
-        o !== c && o.position.distanceTo(c.position) < o.model.half[2] + c.model.half[2] + 0.6;
-      if (this.police.units.some((u) => u.car.position.distanceTo(c.position) < 5.5)) this.crime('ram');
+      const touches = (o: Vehicle) => o !== c && Math.abs(o.position.y - c.position.y) < 2 && gap(o, c) < 0.35;
+      if (this.police.units.some((u) => touches(u.car))) this.crime('ram');
       // a wall, a shop or a post is nobody's business, however hard you hit it
       else if (c.impact > 5 && this.vehicleRegistry.all.some(touches)) this.crime('wreck');
       else continue;

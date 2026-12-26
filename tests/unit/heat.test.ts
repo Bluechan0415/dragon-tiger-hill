@@ -85,6 +85,8 @@ describe('offending and cooling', () => {
   });
   it('falls by time, not by frame', () => {
     expect(cool({ points: 30, unseen: 20 }, 0.5, false).points).toBeCloseTo(27.75);
+    // the frame in which the wait ends only counts from there
+    expect(cool({ points: 30, unseen: COOL_DELAY - 0.4 }, 0.5, false).points).toBeCloseTo(29.55);
   });
   it('returns to cold and stays there', () => {
     expect(cool({ points: 1, unseen: 20 }, 1, false).points).toBe(0);

@@ -417,7 +417,7 @@ test('nobody shoots through a thick wall, on the campus, in the street or under 
   expect(found.open.hurt).toBeGreaterThan(0);
 });
 
-test('people run from armed gangsters before a shot is fired, and a stray hit in that fight is no crime', async ({
+test('people run from armed gangsters before a shot is fired, and only a stray hit in that very fight is no crime', async ({
   page,
   play,
 }) => {
@@ -445,16 +445,24 @@ test('people run from armed gangsters before a shot is fired, and a stray hit in
     game.tick(1 / 30);
     const scared = w.scared > 0;
     for (let i = 0; i < 240; i++) game.tick(1 / 30);
-    const heat = () => {
-      game.combat['f'].crime('assault');
+    const heat = (crime: 'assault' | 'officer' = 'assault') => {
+      game['heat'](0);
+      game.combat['f'].crime(crime);
       return game.stats().heat;
     };
+    const { x, y, z } = man.person.root.position;
+    game.player.teleport(x + 30, y, z);
     const during = heat();
+    const officer = heat('officer');
+    game.player.teleport(x + 130, y, z);
+    const elsewhere = heat();
     gunmen.clear();
-    return { scared, off: off(), during, after: heat() };
+    return { scared, off: off(), during, officer, elsewhere, after: heat() };
   });
   expect(seen.scared).toBe(true);
   expect(seen.off).toBeGreaterThan(18);
   expect(seen.during).toBe(0);
+  expect(seen.officer).toBeGreaterThan(0);
+  expect(seen.elsewhere).toBeGreaterThan(0);
   expect(seen.after).toBeGreaterThan(0);
 });
