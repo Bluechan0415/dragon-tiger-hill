@@ -38,6 +38,7 @@ import { clamp, damp } from '../logic/math';
 import type { Stretch } from '../logic/network';
 import { collect, restock } from '../logic/save';
 import { exposure } from '../logic/shelter';
+import { TRIP, tripStrength } from '../logic/trip';
 import { announce } from '../state/events';
 import { flow, phase } from '../state/flow-machine';
 import { keepRecords } from '../state/ledger';
@@ -53,6 +54,7 @@ import {
   Prompt,
   Ride,
   Stance,
+  Trip,
   unchanged,
   Vitals,
   Whereabouts,
@@ -231,6 +233,11 @@ export class Game {
       },
       heal: () => {
         state.set(Vitals, { health: 100 });
+      },
+      dose: () => {
+        state.set(Trip, { seconds: TRIP });
+        // a second pill starts the swim again from still, not from wherever the last one had got to
+        U.trip.value = tripStrength(TRIP);
       },
       threatening: (at) => {
         const to = at.clone().sub(camera.position).normalize();
@@ -596,6 +603,9 @@ export class Game {
     if (mode === 'paused' && (intent.pressed.map || intent.pressed.chart)) flow.send({ type: 'RESUME' });
     // what a fade ends in waits with the rest of the world
     if (mode !== 'paused' && !waiting) this.fadeStep(dt);
+    // a phone's large map holds the world (and the player), so it holds the trip as well; the HUD and the screen
+    // effects read the trip after this, so the last frame and the sway class go together
+    if (!waiting && phase() !== 'paused') this.buzz(dt);
     this.paint(dt);
     if (mode !== 'paused') {
       this.ambient(dt);
@@ -630,6 +640,16 @@ export class Game {
     this.rig.snap(player.position, player.heading);
   }
   private talking = false;
+
+  /** The screen trip of a clinic pill wears off on the game clock; paused time does not count against it. */
+  private buzz(dt: number) {
+    const was = state.get(Trip)?.seconds ?? 0;
+    const left = Math.max(0, was - dt);
+    // adding up thirds of a second leaves a sliver behind at thirty; it is over, and it must read as over
+    const seconds = left < 1e-9 ? 0 : left;
+    if (seconds !== was) state.set(Trip, { seconds });
+    U.trip.value = tripStrength(seconds);
+  }
 
   private fadeStep(dt: number) {
     if (this.fadeAt > 0) {
@@ -1706,6 +1726,8 @@ export class Game {
       health: state.get(Vitals)?.health ?? 0,
       level: this.lift,
       heat: state.get(HeatState)?.points ?? 0,
+      high: state.get(Trip)?.seconds ?? 0,
+      trip: U.trip.value,
       x: this.player.position.x,
       y: this.player.position.y,
       z: this.player.position.z,

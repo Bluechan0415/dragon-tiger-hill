@@ -7,15 +7,22 @@ export type Trade = 'dealer' | 'clinic' | 'shop';
 const ROUNDS: Record<Gun, number> = { pistol: 80, smg: 150, shotgun: 150, rifle: 220, sniper: 250, grenade: 200 };
 const PIECE: Record<Gun, number> = { pistol: 600, smg: 2500, shotgun: 3000, rifle: 6000, sniper: 9000, grenade: 200 };
 export const HEAL = 300;
+/** One ecstasy pill, sold over the counter at the night clinic. */
+export const PILL = 300;
 
 export type Offer = { price: number; ok: boolean } & (
   | { kind: 'rounds' | 'gun'; gun: Gun; count: number }
   | { kind: 'heal' }
+  | { kind: 'pill' }
 );
 /** What a counter lists. `ok` is false for what you cannot pay for or have no use or room for. */
 export function offers(trade: Trade, how: { arms: Arms; health: number; cash: number }): Offer[] {
   const { arms, health, cash } = how;
-  if (trade === 'clinic') return [{ kind: 'heal', price: HEAL, ok: cash >= HEAL && health < 100 }];
+  if (trade === 'clinic')
+    return [
+      { kind: 'heal', price: HEAL, ok: cash >= HEAL && health < 100 },
+      { kind: 'pill', price: PILL, ok: cash >= PILL },
+    ];
   if (trade === 'shop') return [];
   return ORDER.map((gun): Offer => {
     // grenades are sold one at a time, whether or not you have had one before

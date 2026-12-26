@@ -142,6 +142,8 @@ export interface Customer {
   cash(): number;
   give(gun: Gun, rounds: number): void;
   heal(): void;
+  /** A pill has just been bought and taken. */
+  dose(): void;
   /** A menu has opened or closed. */
   browsing(): void;
   /** A gun is up and pointed this way. */
@@ -189,18 +191,25 @@ export class Businesses {
   buy(at: number) {
     const offer = this.list().at(at);
     if (!offer?.ok) return;
-    spend(offer.price, offer.kind === 'heal' ? 'doctor' : 'arms');
+    spend(offer.price, offer.kind === 'heal' ? 'doctor' : offer.kind === 'pill' ? 'drugs' : 'arms');
     announce({ type: 'bought', what: offer.kind });
     if (offer.kind === 'heal') this.customer.heal();
+    else if (offer.kind === 'pill') this.customer.dose();
     else this.customer.give(offer.gun, offer.count);
     state.set(Counter, { sold: (state.get(Counter)?.sold ?? 0) + 1 });
     const what =
       offer.kind === 'heal'
         ? m.counter_healed
-        : offer.kind === 'rounds'
-          ? () => m.picked_rounds({ count: offer.count })
-          : () => m.picked_up({ gun: gunName(offer.gun) });
-    notify(what, () => money(-offer.price), 'good');
+        : offer.kind === 'pill'
+          ? m.pill_taken
+          : offer.kind === 'rounds'
+            ? () => m.picked_rounds({ count: offer.count })
+            : () => m.picked_up({ gun: gunName(offer.gun) });
+    notify(
+      what,
+      offer.kind === 'pill' ? m.pill_body : () => money(-offer.price),
+      offer.kind === 'pill' ? 'info' : 'good',
+    );
   }
 
   /** Runs the open menu, which takes over the controls, and any hold-up. */

@@ -35,6 +35,8 @@ export const U = {
   fogDensity: uniform(0.0009),
   speed: uniform(0),
   hurt: uniform(0),
+  /** How hard the screen trip of an ecstasy pill is running, 0 to 1. */
+  trip: uniform(0),
   brake: uniform(0),
   siren: uniform(0),
   exposure: uniform(1),

@@ -48,6 +48,10 @@ interface Chain
 export interface Nd extends Chain {
   readonly isNode: true;
 }
+/** A texture node, which can be read again at a uv of one's own. */
+export interface TextureNd extends Nd {
+  sample(v: Nd): TextureNd;
+}
 export interface UniformNd<T> extends Nd {
   value: T;
   setGroup(group: object): this;
@@ -122,5 +126,5 @@ export function pass(
   scene: object,
   camera: object,
   options?: object,
-): Nd & { getTextureNode(name?: string): Nd; getLinearDepthNode(): Nd; setResolutionScale(v: number): void };
+): Nd & { getTextureNode(name?: string): TextureNd; getLinearDepthNode(): Nd; setResolutionScale(v: number): void };
 export function renderOutput(color: Nd, toneMapping?: number, colorSpace?: string): Nd;

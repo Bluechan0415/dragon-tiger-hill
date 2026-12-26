@@ -19,7 +19,7 @@ export type Blow = 'kick' | 'umbrella';
 type Weapon = Gun | Blow | 'vehicle';
 export const SOURCES = ['mission', 'job', 'robbery', 'loot', 'tiger', 'photo'] as const;
 export type Source = (typeof SOURCES)[number];
-export const EXPENSES = ['arms', 'doctor', 'bribe', 'fine', 'claim'] as const;
+export const EXPENSES = ['arms', 'doctor', 'drugs', 'bribe', 'fine', 'claim'] as const;
 export type Expense = (typeof EXPENSES)[number];
 type Errand = 'food' | 'race' | 'fare';
 
@@ -40,7 +40,7 @@ export type GameEvent =
   | { type: 'fell'; damage: number }
   | { type: 'earned'; from: Source; amount: number }
   | { type: 'spent'; on: Expense; amount: number }
-  | { type: 'bought'; what: 'gun' | 'rounds' | 'heal' }
+  | { type: 'bought'; what: 'gun' | 'rounds' | 'heal' | 'pill' }
   | { type: 'robbed'; shop: string; haul: Haul }
   | { type: 'bribed'; taken: boolean }
   | { type: 'signalled'; signal: Signal }
