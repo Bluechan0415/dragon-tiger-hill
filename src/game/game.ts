@@ -1487,6 +1487,9 @@ export class Game {
       if (!unchanged(state.get(Prompt), riding)) state.set(Prompt, riding);
       return;
     }
+    prompt = this.businesses.notice();
+    // held at a till, the key robs it, and must not also put you in the car beside it
+    if (this.businesses.prompt()) intent.pressed.enter = false;
     const tram = this.traffic.boardable(p);
     // whoever is close enough to fight comes first
     const foe = this.police.nearest < KICK.reach || this.gunmen.kickable(p);

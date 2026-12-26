@@ -3,7 +3,7 @@ import { Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry, type Material, Vecto
 
 import { GeometryBuilder, hex, type Style } from '../../core/geometry/geometry-builder';
 import { canvas } from '../../core/rendering/textures';
-import { gunName, m, money } from '../../i18n';
+import { blank, gunName, m, money } from '../../i18n';
 import type { Arms, Gun } from '../../logic/arms';
 import { expected, type Haul, HOLDUP, type Offer, offers, SHUT, takings, type Trade } from '../../logic/economy';
 import type { Text } from '../../logic/mission-machine';
@@ -274,9 +274,14 @@ export class Businesses {
     if (!b || state.get(Counter)?.id) return null;
     const { haul } = b;
     if (!haul) return b.trade === 'clinic' ? m.see_doctor : m.deal;
-    if (this.shut.has(b.id)) return m.shop_shut;
+    if (this.shut.has(b.id)) return null;
     if (this.meter <= 0) return () => m.rob({ sum: money(expected(haul, this.customer.level())) });
     const left = Math.ceil(HOLDUP - this.meter);
     return () => m.robbing({ seconds: left });
+  }
+  /** What to say at a robbed shop, where the key is free for something else. */
+  notice(): Text {
+    const b = this.near();
+    return b && this.shut.has(b.id) ? m.shop_shut : blank;
   }
 }

@@ -240,6 +240,15 @@ test('armour from the dealer takes most of a bullet, but not a fall', async ({ p
 test('holding the use key at a counter takes the till, once', async ({ page, play }) => {
   await ready(play);
   await play.visit('pawn');
+  // a car within reach is not what the key is for here, until the shop has been robbed
+  await page.evaluate(() => {
+    const { player, vehicleRegistry } = window.game;
+    const { x, y, z } = player.position;
+    vehicleRegistry.spawn('sedan', x, y + 0.2, z - 2.4, Math.PI / 2, true);
+  });
+  await play.run(0.5);
+  await play.press('enter');
+  expect((await play.run(0)).mode).toBe('foot');
   const rob = () =>
     page.evaluate(() => {
       const { game } = window;
@@ -258,6 +267,8 @@ test('holding the use key at a counter takes the till, once', async ({ page, pla
   expect(first.heat).toBeGreaterThanOrEqual(30);
   await rob();
   expect((await purse(page)).cash).toBe(first.cash);
+  await play.press('enter');
+  expect((await play.run(0)).mode).toBe('vehicle');
 });
 
 test('on a short screen the key guide makes way for the use prompt', async ({ page, play }) => {
