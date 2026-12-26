@@ -130,6 +130,34 @@ test('the wreck goes on burning in front of you before the screen says you are d
   await expect(page.getByRole('button', { name: '再嚟過' })).toBeFocused();
 });
 
+test('a scooter at full speed crashes into a police car, and does not pass through it', async ({ page, play }) => {
+  await forecourt(page, play);
+  const crashes = await page.evaluate(() => {
+    const { game, lab } = window;
+    // along Connaught Road West, into the side of the car and into its tail
+    return [0, Math.PI / 2].map((heading) => {
+      const patrol = game.vehicleRegistry.spawn('patrol', -60, 4, -309, heading, true);
+      const scooter = game.vehicleRegistry.spawn('scooter', -67, 4, -309, Math.PI / 2, true);
+      lab.run(40);
+      game.player.board(scooter);
+      scooter.body.setLinvel({ x: 28, y: 0, z: 0 }, true);
+      let hardest = 0;
+      for (let i = 0; i < 40; i++) {
+        lab.run(1);
+        hardest = Math.max(hardest, scooter.impact);
+      }
+      const ahead = scooter.position.x - patrol.position.x;
+      game.player.leave(() => false);
+      for (const v of [patrol, scooter]) v.place(-60, 200, -309, 0);
+      return { hardest, ahead };
+    });
+  });
+  for (const { hardest, ahead } of crashes) {
+    expect(hardest).toBeGreaterThan(8);
+    expect(ahead).toBeLessThan(0);
+  }
+});
+
 test('crashing into a minibus never puts you behind its wheel', async ({ page, play }) => {
   // The 12 m run fits along the forecourt. Across it the scooter starts inside Hung Hing Ying.
   await forecourt(page, play, -Math.PI / 2);

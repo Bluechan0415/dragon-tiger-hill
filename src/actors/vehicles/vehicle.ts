@@ -2,6 +2,7 @@
 import {
   ColliderDesc,
   type DynamicRayCastVehicleController,
+  Ray as Beam,
   RigidBodyDesc,
   RigidBodyType,
   type RigidBody,
@@ -197,6 +198,7 @@ export class Vehicle {
     this.steer = damp(this.steer, input.steer * most, 9, dt);
     // the limit shrinks as a scooter gathers speed, faster than the bars would follow
     if (n === 2) this.steer = clamp(this.steer, -most, most);
+    if (n === 2) this.body.setSoftCcdPrediction(this.closing(dt) ? 1 : 0);
     const idle = !input.throttle ? model.mass * 0.0042 : 0;
     // at a standstill it is held, or anybody walking into it would roll it away
     const held = !input.throttle && Math.abs(v) < 0.6;
@@ -232,6 +234,23 @@ export class Vehicle {
       const fix = up.cross(want).multiplyScalar(n === 2 ? 11 : 5);
       this.body.setAngvel({ x: damp(w.x, fix.x, 12, dt), y: w.y, z: damp(w.z, fix.z, 12, dt) }, true);
     }
+  }
+
+  /**
+   * Whether another vehicle is right ahead of a fast scooter, which would be through its side before the physics saw them
+   * touch. Looking one step ahead stops that, but also catches on the road, so it is for that moment alone.
+   */
+  private closing(dt: number) {
+    const v = new Vector3().copy(this.body.linvel());
+    const speed = v.length();
+    if (speed < 15) return false;
+    const { x, y, z } = this.body.translation();
+    const reach = this.model.half[2] + speed * dt * 2;
+    const ahead = new Beam({ x, y: y + this.model.centre + this.model.half[1] * 0.8, z }, v.divideScalar(speed));
+    return (
+      this.world.castRay(ahead, reach, true, undefined, groups(EVERYTHING, GROUP.vehicle), undefined, this.body) !==
+      null
+    );
   }
 
   /** Sets a simulated vehicle down somewhere, at rest. */
