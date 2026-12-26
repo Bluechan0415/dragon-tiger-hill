@@ -506,7 +506,7 @@ export function Sheet({ page }: { readonly page: 'options' | 'controls' }) {
       </Dialog.Trigger>
       <Dialog.Content
         aria-describedby={undefined}
-        className="clear absolute inset-0 overflow-y-auto overscroll-contain bg-enamel p-4 text-lg text-soot outline-none md:p-10"
+        className="clear absolute inset-0 z-10 overflow-y-auto overscroll-contain bg-enamel p-4 text-lg text-soot outline-none md:p-10"
       >
         <div className="mx-auto max-w-5xl">
           <header className="mb-5 flex items-start justify-between gap-4">
@@ -568,7 +568,7 @@ export function PauseMenu() {
       <Dialog.Content
         aria-describedby={undefined}
         onEscapeKeyDown={escape}
-        className="clear absolute inset-0 overflow-y-auto overscroll-contain bg-enamel p-4 text-lg text-soot outline-none md:p-10 short:px-6 short:py-2"
+        className="clear absolute inset-0 z-10 overflow-y-auto overscroll-contain bg-enamel p-4 text-lg text-soot outline-none md:p-10 short:px-6 short:py-2"
       >
         {/* wider on a big screen, or the map sits small in the middle of a tall box */}
         <div className="mx-auto max-w-[max(64rem,min(110rem,150dvh))]">
