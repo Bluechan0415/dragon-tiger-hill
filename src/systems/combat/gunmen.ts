@@ -23,6 +23,8 @@ export interface Gunman extends Fighter {
   heading: number;
   /** Whether they have you in view now, which is also whether no wall is between you. */
   sighted: boolean;
+  /** Seconds until they look for you again. */
+  glance: number;
   /** Seconds until the next shot. */
   wait: number;
   /** Shots left in this burst. */
@@ -42,6 +44,8 @@ const THUGS = ['p2', 'p4', 'p6', 'p8'];
 /** How much each boss takes. */
 const BOSSES: Record<Boss, number> = { sung: 420, wat: 600 };
 const EYES = 1.55;
+/** Seconds between two looks at whether you are in view. */
+const GLANCE = 0.1;
 /** Metres beyond which a crew stays where it is, or it would follow you all over town. */
 const BEAT = 100;
 
@@ -107,6 +111,7 @@ export class Gunmen {
         look: this.r.range(0, 0.3),
         seen: 0,
         sighted: false,
+        glance: (this.list.length % 6) / 60,
         wait: this.r.range(0.8, 2),
         burst: 0,
         plan: 'hold',
@@ -206,7 +211,11 @@ export class Gunmen {
     const p = g.agent.position();
     const { root } = g.person;
     this.navigation.walk(g.person, p, dt);
-    g.sighted = this.sees(g, you);
+    g.glance -= dt;
+    if (g.glance <= 0) {
+      g.glance = GLANCE;
+      g.sighted = this.sees(g, you);
+    }
     const eye = root.position.clone().setY(root.position.y + EYES);
     const foe = this.ballistics.seek(g, eye, foes, g.sighted ? you : null, dt);
     const mark = foe ?? you;
