@@ -31,3 +31,6 @@ Not available in Firefox: `--throttle`, the amount of memory the page uses, and 
 - Drawing the ground after the buildings. It was slower in most places, because three.js already draws near things first.
 - One geometry for the whole city with indirect draws. WebGL 2 has no equivalent, and phones without WebGPU need the help most.
 - Baked lightmaps. The hour and the weather change all the time.
+- A cheaper check of the ground under a player who stands still. The controller takes about 0.13 ms a step at most resting places. The 2 ms once measured on campus came from a player who had been put inside a wall.
+- Asking how far a pixel is before reading the shadow map of people and vehicles. On high it saved nothing on the Radeon 890M.
+- Taking the height of distant pedestrians from the walking map. It saves 0.4 ms on ultra, but on slopes that map runs up to 0.7 m above the ground.
