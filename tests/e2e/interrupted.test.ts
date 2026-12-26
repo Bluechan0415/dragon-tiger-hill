@@ -367,7 +367,7 @@ test('a reload does not bring back the ones you have beaten', async ({ page, pla
   expect(await left()).toEqual(before);
 });
 
-test('a reload in the middle of the fight with AP Wat leaves him and his men where they were', async ({
+test('a reload in the middle of the fight with Max Chung leaves him and his men where they were', async ({
   page,
   play,
 }) => {

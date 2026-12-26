@@ -84,9 +84,9 @@ test('kills, money and distance are counted, survive a reload and can be read in
   expect(await rows('殺咗幾多人')).toEqual({
     總數: '5',
     差人: '1',
-    'AP Wat': '1',
+    'Max Chung': '1',
     宋維克: '1',
-    'AP Wat 同宋維克嘅手下': '1',
+    'Max Chung 同宋維克嘅手下': '1',
     途人: '1',
   });
   expect(await rows('用乜嘢殺')).toEqual({ 狙擊槍: '5' });

@@ -87,7 +87,7 @@ const schema = z.object({
     })
     .nullable(),
   job: job.nullable(),
-  /** AP Wat, and how many are left of him and his men. Not there when an older version set this aside. */
+  /** Max Chung, and how many are left of him and his men. Not there when an older version set this aside. */
   wat: z
     .object({
       stage: z.enum(STAGES),

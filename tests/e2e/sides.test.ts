@@ -24,7 +24,7 @@ const officers = (page: Page, count: number) =>
     return police.guards.length;
   }, count);
 
-test('officers and the men of AP Wat shoot at each other, and you are not wanted for it', async ({ page, play }) => {
+test('officers and the men of Max Chung shoot at each other, and you are not wanted for it', async ({ page, play }) => {
   await ready(page, play);
   expect(await officers(page, 3)).toBe(3);
   const seen = await page.evaluate(() => {

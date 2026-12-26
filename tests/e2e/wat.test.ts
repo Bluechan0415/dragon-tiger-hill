@@ -1,4 +1,4 @@
-/** AP Wat, who comes down to the pier in a storm, and what every boss has: a name over his head and something to leave. */
+/** Max Chung, who comes down to the pier in a storm, and what every boss has: a name over his head and something to leave. */
 import type { Page } from '@playwright/test';
 
 import { spoils } from '../../src/logic/economy';
@@ -18,7 +18,7 @@ const face = (page: Page, who: 'sung' | 'wat') =>
     for (let i = 0; i < 20; i++) game.tick(1 / 30);
   }, who);
 
-test('AP Wat comes out at the No. 8 signal, talks, fights, and pays once beaten', async ({ page, play }) => {
+test('Max Chung comes out at the No. 8 signal, talks, fights, and pays once beaten', async ({ page, play }) => {
   await play.speak('yue-HK', 120, 5);
   await play.open();
   await page.getByRole('button', { name: '繼續' }).click();
@@ -31,7 +31,7 @@ test('AP Wat comes out at the No. 8 signal, talks, fights, and pays once beaten'
     window.game.director['s'].heat(56);
   });
   expect(await play.run(0.2)).toMatchObject({ gunmen: 6 });
-  await expect(page.getByText('AP Wat 一個照開堂', { exact: false }).first()).toBeAttached();
+  await expect(page.getByText('Max Chung 一個照開堂', { exact: false }).first()).toBeAttached();
 
   // close enough to hear him
   await page.evaluate(() => {
@@ -65,7 +65,7 @@ test('AP Wat comes out at the No. 8 signal, talks, fights, and pays once beaten'
   expect(fight).toMatchObject({ cruel: false, down: true });
   expect(fight.shots).toBeGreaterThan(0);
   await play.run(0.1);
-  await expect(page.getByText('AP Wat 肥佬咗').first()).toBeAttached();
+  await expect(page.getByText('Max Chung 肥佬咗').first()).toBeAttached();
 
   const paid = await page.evaluate(() => {
     const { game } = window;
@@ -84,7 +84,7 @@ test('AP Wat comes out at the No. 8 signal, talks, fights, and pays once beaten'
   expect(await page.evaluate(() => window.game.wat.boss === undefined)).toBe(true);
 });
 
-test('nobody hears of AP Wat before the ledger names him', async ({ page, play }) => {
+test('nobody hears of Max Chung before the ledger names him', async ({ page, play }) => {
   await play.open();
   await play.start();
   await play.skipScenes();
@@ -117,7 +117,7 @@ test('once the story is over he also comes without a storm, a reload keeps him, 
     }
   });
   expect(await play.run(0)).toMatchObject({ gunmen: 6, level: 0 });
-  await expect(page.getByText('AP Wat 突擊測驗').first()).toBeAttached();
+  await expect(page.getByText('Max Chung 突擊測驗').first()).toBeAttached();
   const now = () =>
     page.evaluate(() => {
       const { gunmen, wat } = window.game;
@@ -149,7 +149,7 @@ test('once the story is over he also comes without a storm, a reload keeps him, 
     return [game.wat.here, game.gunmen.list.length, game.wat.clock.wait > 470];
   });
   expect(left).toEqual([false, 0, true]);
-  await expect(page.getByText('AP Wat 肥佬咗')).toHaveCount(0);
+  await expect(page.getByText('Max Chung 肥佬咗')).toHaveCount(0);
 });
 
 test('a boss has his name over his head, until he falls or a wall stands between', async ({ page, play }) => {
@@ -260,7 +260,7 @@ test('what a boss leaves can be taken once, and pays by the rules', async ({ pag
   expect(got.second).toEqual(got.first);
 });
 
-test('the umbrella and a kick both hurt AP Wat', async ({ page, play }) => {
+test('the umbrella and a kick both hurt Max Chung', async ({ page, play }) => {
   await play.speak('yue-HK', 120, 5);
   await play.open();
   await page.getByRole('button', { name: '繼續' }).click();

@@ -1,4 +1,4 @@
-/** AP Wat, who owns the ring that Sung runs, and the men he brings to the pier when a storm is up, or elsewhere later on. */
+/** Max Chung, who owns the ring that Sung runs, and the men he brings to the pier when a storm is up, or elsewhere later on. */
 import { Vector3 } from 'three/webgpu';
 
 import { m, nameOf } from '../i18n';
