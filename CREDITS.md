@@ -10,7 +10,7 @@ The Centennial entrances follow [HKU Estates routes 2 and 3](https://www.estates
 
 The original twin towers, signs and walkways of Meng Wah Complex follow the [Lands Department outlines](https://data.gov.hk/en/terms-and-conditions), © The Government of the Hong Kong Special Administrative Region. Visual references come from the [Estates Office](https://www.estates.hku.hk/campus-information/hku-buildings-and-developments/1980-1999/Meng-Wah-Complex) and [HKU Giving](https://giving.hku.hk/named-building/meng-wah-complex). The [first-floor plan, page 12](https://mech.hku.hk/wp-content/uploads/2025/12/Floor-plan-HWB-COB-YPB.pdf#page=12) and [accessible entrances](https://www.estates.hku.hk/campus-information/campus-accessibility/accessible-entrances-major-buildings-main-estate) place Eliot and May at separate exits. No photographs or plans are shipped with the game.
 
-The [HKU RoboCPS Lab route photographs](https://cps.hku.hk/contact/) show the junction of the A2 footbridge and the fifth floor of the Haking Wong Building. The covered walk and the corridor were drawn for the game.
+The [HKU RoboCPS Lab route photographs](https://cps.hku.hk/contact/) show where the A2 footbridge meets the fifth floor of the Haking Wong Building. The covered walk and corridor were drawn for the game.
 
 The two levels of University Street follow [HKU Estates routes 4 to 6](https://www.estates.hku.hk/campus-information/campus-accessibility/wheelchair-friendly-routes-hku-main-estate). The engineering frontage and hall use [HKU Giving](https://www.giving.hku.hk/zh/named-building/chow-yei-ching-building) and the photos by WoVhuman Fauor and GUALAMP Yeemenal listed in [the survey](references/places.json) as visual references. Those photos are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
@@ -68,7 +68,7 @@ The posters on them show Salt from maimai DX. Salt and maimai DX © SEGA. `scrip
 
 ## Music
 
-Every song is shortened, levelled and faded out at its end. All of them are also on the car radio.
+Every song is shortened, levelled and faded out at the end. All of them are also on the car radio.
 
 | Use         | Title                                                                                                | Author                  | Licence                                                       |
 | ----------- | ---------------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------- |
