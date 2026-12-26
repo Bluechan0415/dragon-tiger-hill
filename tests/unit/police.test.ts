@@ -118,3 +118,21 @@ it('takes no patrol car away while you are looking at it', () => {
   police.update(1 / 60, player, CALM, new Map());
   expect(registry.has(car)).toBe(false);
 });
+
+it('takes a while to replace the patrol cars that you outrun, one after another', () => {
+  const { police, player, patrol } = beat({ x: 0, y: 0, z: 0 });
+  const chase = { ...CALM, cars: 2 };
+  for (const z of [200, 210]) patrol(0, 0, z);
+  const seconds: number[] = [];
+  let now = 0;
+  police['addUnit'] = () => {
+    seconds.push(Math.round(now));
+    patrol(0, 0, 20);
+  };
+  for (; now < 20; now += 0.1) {
+    // a new crime every moment, so nobody gives up the search
+    police.alert();
+    police.update(0.1, player, chase, new Map());
+  }
+  expect(seconds).toEqual([4, 8]);
+});

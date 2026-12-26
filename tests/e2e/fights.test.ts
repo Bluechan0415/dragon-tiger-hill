@@ -340,7 +340,7 @@ test('officers on foot stay off an elevated road that has no way up', async ({ p
   expect(came[1]).toEqual({ n: 0, y: 15 });
 });
 
-test('another patrol car takes over once you have raced away from the others', async ({ play, page }) => {
+test('another patrol car takes over a while after you have raced away from the others', async ({ play, page }) => {
   await ready(play);
   const seen = await page.evaluate(() => {
     const { game, streets } = window;
@@ -362,10 +362,14 @@ test('another patrol car takes over once you have raced away from the others', a
     // they have only just lost sight of you
     police['lost'] = 0;
     at(620);
-    wait(4);
-    return { before, after: near(), all: police.units.length };
+    wait(3);
+    const soon = near();
+    police['lost'] = 0;
+    wait(5);
+    return { before, soon, after: near(), all: police.units.length };
   });
   expect(seen.before).toBeGreaterThan(2);
-  expect(seen.after).toBeGreaterThan(2);
+  expect(seen.soon).toBe(0);
+  expect(seen.after).toBeGreaterThan(0);
   expect(seen.all).toBeLessThanOrEqual(5);
 });

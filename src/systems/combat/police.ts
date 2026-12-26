@@ -70,6 +70,8 @@ interface Unit {
 
 /** Metres from which a patrol car has been shaken off, and another one nearer to you takes over. */
 const LEFT_BEHIND = 150;
+/** Seconds before it does, one car after another, or there would be no point in outrunning them. */
+const RELIEF = 4;
 
 /** A thrown wad, gone to pieces: a few flat notes in the colours of Hong Kong's. */
 function notes(material: Material): Mesh {
@@ -196,6 +198,8 @@ export class Police {
   private lost = 0;
   /** Seconds before anyone can turn up where a train has left you. */
   private away = 0;
+  /** Seconds until each of the cars that you have shaken off is replaced. */
+  private late: number[] = [];
   /** Somebody has just reported you, so more of them are sent to where you are. */
   alert() {
     this.lost = 0;
@@ -293,6 +297,7 @@ export class Police {
   update(dt: number, player: Player, force: Force, inputs: Map<Vehicle, Controls>): boolean {
     this.timer -= dt;
     this.away -= dt;
+    this.late = this.late.map((left) => left - dt).filter((left) => left > 0);
     if (this.timer < 0) {
       this.timer = 0.4;
       // nobody new turns up once they have lost you, and officers on foot only come for a vehicle when they can shoot at it
@@ -301,7 +306,7 @@ export class Police {
         this.addGuard(player.position);
       // cars are called in a little longer for a driver, or one fast corner would shake them all off
       const called = fresh || (player.vehicle !== null && this.lost < 6 && this.away <= 0);
-      if (called && this.units.length < force.cars) this.addUnit(player.position);
+      if (called && this.units.length + this.late.length < force.cars) this.addUnit(player.position);
     }
     this.settle(dt);
     this.nearest = Infinity;
@@ -614,6 +619,7 @@ export class Police {
       const behind = force.cars > 0 && d > LEFT_BEHIND && !u.sees;
       const over = this.units.length > force.cars && d > 60;
       if (d > 260 || u.car.position.y < -4 || ((behind || over) && !this.watched(u.car.position))) {
+        if (d > LEFT_BEHIND) this.late.push((this.late.at(-1) ?? 0) + RELIEF);
         this.vehicleRegistry.remove(u.car);
         this.units.splice(i, 1);
       }
@@ -630,7 +636,7 @@ export class Police {
       g.person.dispose();
     }
     for (const u of this.units) this.vehicleRegistry.remove(u.car);
-    this.guards.length = this.units.length = 0;
+    this.guards.length = this.units.length = this.late.length = 0;
     this.deal = null;
     this.wait = 0;
     this.wad.visible = false;
