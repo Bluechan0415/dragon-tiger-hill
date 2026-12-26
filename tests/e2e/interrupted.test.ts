@@ -145,6 +145,39 @@ test('changing graphics keeps what is left of a pill, and being knocked out ends
   expect((await play.run(12)).health).toBe(100);
 });
 
+test('changing graphics keeps an arrest and the signal going, and settles what cannot wait', async ({ page, play }) => {
+  await ready(play);
+  /** An officer who never lets go, for so many tenths of a second. */
+  const hold = (tenths: number) =>
+    page.evaluate((n) => {
+      const { game } = window;
+      game.police.update = () => {
+        game.police.nearest = 0;
+        return true;
+      };
+      for (let i = 0; i < n; i++) game.tick(0.1);
+      return game.stats().phase;
+    }, tenths);
+  await page.evaluate(() => {
+    const { game } = window;
+    game['heat'](60);
+    game['harm'](75);
+  });
+  expect(await hold(40)).toBe('playing');
+  await page.evaluate(() => {
+    const { game } = window;
+    const [walk] = game.crowd.walks;
+    // officers are bending down for your money, and somebody you have driven off from is on the phone
+    game.police['deal'] = { left: 1, takers: [], got: new Set(), all: true };
+    game.accidents.current = { walk, claim: { patience: 20, away: 5 }, seconds: 0 };
+  });
+  await reload(play);
+  expect((await play.run(0)).heat).toBe(26 + 9);
+  expect(await page.evaluate(() => window.game.risen)).toBeCloseTo(4);
+  // most of the way there already
+  expect(await hold(8)).toBe('down');
+});
+
 test('changing graphics keeps the help after a recent defeat', async ({ page, play }) => {
   await ready(play);
   await page.evaluate(() => {

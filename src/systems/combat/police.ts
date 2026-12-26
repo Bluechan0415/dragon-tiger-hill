@@ -119,7 +119,7 @@ export class Police {
   wait = 0;
   /** True for the one update in which the officers who were paid look the other way. */
   paid = false;
-  private deal: { left: number; takers: Guard[]; all: boolean } | null = null;
+  private deal: { left: number; takers: Guard[]; got: Set<Guard>; all: boolean } | null = null;
   private readonly wad: Mesh;
   private readonly r = rng(999);
   private timer = 0;
@@ -153,18 +153,24 @@ export class Police {
       g.agent.maxSpeed = 3;
       g.agent.requestMoveTarget(at);
     }
-    this.deal = { left: COUNT, takers, all: bought(seeing.length, takers.length) };
+    this.deal = { left: COUNT, takers, got: new Set(), all: bought(seeing.length, takers.length) };
     this.wait = AGAIN;
     this.wad.position.copy(at);
     this.wad.visible = true;
     return straight ? 'honest' : 'taken';
+  }
+  /** Whether the notes thrown down are enough for all of them, and nobody was hurt or left before getting to theirs. */
+  get agreed() {
+    if (!this.deal?.all) return false;
+    const { takers, got } = this.deal;
+    return takers.every((g) => g.dead < 0 && g.down <= 0 && (got.has(g) || this.guards.includes(g)));
   }
   /** Once the notes are gone, whether that was enough for all of them. */
   private settle(dt: number) {
     this.wait -= dt;
     this.paid = false;
     if (!this.deal || (this.deal.left -= dt) > 0) return;
-    this.paid = this.deal.all && this.deal.takers.every((g) => g.dead < 0 && g.down <= 0);
+    this.paid = this.agreed;
     this.deal = null;
     this.wad.visible = false;
   }
@@ -177,7 +183,9 @@ export class Police {
     g.person.root.rotation.y = g.heading;
     g.person.hold(null, this.material);
     g.person.aim = 0;
-    if (speed < 0.4 && g.person.root.position.distanceTo(this.wad.position) < 2) g.person.play('crouch', 1, 0.25);
+    const there = g.person.root.position.distanceTo(this.wad.position) < 2;
+    if (there) this.deal?.got.add(g);
+    if (speed < 0.4 && there) g.person.play('crouch', 1, 0.25);
     else g.person.move(speed);
     g.person.update(dt);
   }

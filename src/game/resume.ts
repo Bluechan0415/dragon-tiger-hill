@@ -6,6 +6,7 @@ import { U } from '../core/rendering/shared-uniforms';
 import { trace } from '../core/trace';
 import { ORDER, UNARMED } from '../logic/arms';
 import { LEADERS } from '../logic/economy';
+import { eased } from '../logic/heat';
 import { TRIP } from '../logic/trip';
 import { PLACES, recess, STAGES } from '../logic/wat';
 import { flow, phase } from '../state/flow-machine';
@@ -64,6 +65,7 @@ const schema = z.object({
     })
     .nullable(),
   health: z.number().positive().max(100),
+  arrest: z.number().min(0).max(1).default(0),
   unhurt: z.number().min(0).default(99),
   trip: z.number().min(0).max(TRIP).default(0),
   killings: z.number().min(0).default(0),
@@ -74,6 +76,7 @@ const schema = z.object({
   spare: rounds,
   points: z.number().min(0).max(100),
   unseen: z.number().min(0).default(0),
+  risen: z.number().min(0).default(99),
   minutes: z.number(),
   storm: z.number(),
   forecast: z.number(),
@@ -127,6 +130,7 @@ function snapshot(game: Game): Snapshot {
       taken: player.driving === v,
     },
     health: world.get(Vitals)?.health,
+    arrest: world.get(Vitals)?.arrest,
     unhurt: game.unhurt,
     trip: game.trip,
     killings: game.killings,
@@ -137,6 +141,7 @@ function snapshot(game: Game): Snapshot {
     spare: combat.arms.spare,
     points: world.get(HeatState)?.points,
     unseen: world.get(HeatState)?.unseen,
+    risen: game.risen,
     minutes: scenery.sky.minutes,
     storm: scenery.sky.storm,
     forecast: director.forecast,
@@ -162,12 +167,20 @@ function snapshot(game: Game): Snapshot {
   });
 }
 
+/** Officers who are still picking up your money, and whoever is about to report you, will not be there after a reload. */
+function settle({ police, accidents }: Game) {
+  const heat = world.get(HeatState);
+  if (heat && police.agreed) world.set(HeatState, eased(heat));
+  accidents.settle();
+}
+
 /** Loads the page again. Anything already played is set aside first, and picked up by `resume`. */
 export function reload(game: Game) {
   const now = phase();
   // only these have a place to come back to; anywhere else the title screen is where you were
   if (now === 'playing' || now === 'paused')
     try {
+      settle(game);
       sessionStorage.setItem(KEY, JSON.stringify(snapshot(game)));
     } catch {
       // storage switched off or full: the new setting still applies, from the title screen
@@ -257,7 +270,8 @@ export function resume(game: Game) {
   // after the step has been staged, which sets some of these itself
   combat.arms = { ...UNARMED, held: kept.held, loaded: kept.loaded, spare: kept.spare };
   world.set(HeatState, { points: kept.points, unseen: kept.unseen });
-  world.set(Vitals, { health: kept.health });
+  world.set(Vitals, { health: kept.health, arrest: kept.arrest });
+  game.risen = kept.risen;
   game.unhurt = kept.unhurt;
   game.trip = kept.trip;
   game.killings = kept.killings;

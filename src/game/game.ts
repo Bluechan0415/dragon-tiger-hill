@@ -565,7 +565,7 @@ export class Game {
   /** People and officers killed since the police last lost interest. */
   killings = 0;
   /** Seconds since the signal last went up. */
-  private risen = Infinity;
+  risen = 99;
   private heat(points: number) {
     const before = heatLevel(state.get(HeatState)?.points ?? 0);
     state.set(HeatState, { points, unseen: 0 });
