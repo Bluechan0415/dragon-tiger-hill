@@ -327,8 +327,8 @@ const UP = new Vector3(0, 1, 0);
 const AHEAD = new Vector3(0, 0, 1);
 /** A blow from over the right shoulder down across the body: the fist, seen from that shoulder, where the shaft points and how far the back turns. */
 const SWING = [
-  { at: 0, fist: [-0.2, -0.15, 0.15], shaft: [-0.2, 0.7, 0.5], twist: -0.2 },
-  { at: 0.08, fist: [-0.2, 0.22, 0], shaft: [-0.4, 0.8, -0.45], twist: -0.5 },
+  { at: 0, fist: [-0.32, 0.02, 0.24], shaft: [-0.5, 0.75, 0.4], twist: -0.2 },
+  { at: 0.08, fist: [-0.32, 0.26, 0.08], shaft: [-0.6, 0.75, -0.3], twist: -0.5 },
   { at: UMBRELLA.lands, fist: [0.04, 0.04, 0.5], shaft: [0.1, 0.05, 1], twist: 0.15 },
   { at: 0.26, fist: [0.4, -0.12, 0.32], shaft: [1, -0.15, 0.1], twist: 0.7 },
   { at: UMBRELLA.interval, fist: [0.2, -0.45, 0.25], shaft: [0.5, -0.7, 0.5], twist: 0 },
