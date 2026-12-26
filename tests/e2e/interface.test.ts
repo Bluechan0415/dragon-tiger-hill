@@ -67,6 +67,65 @@ test('Escape opens and closes the pause menu, and M closes it', async ({ page, p
   expect(await play.run(0.1)).toMatchObject({ phase: 'playing' });
 });
 
+test('one Esc resumes for good, and the mouse comes back as soon as the browser allows', async ({ page, play }) => {
+  await play.open();
+  // as a real browser does: Esc takes the mouse, refuses it for a second, and takes back one given while Esc is down
+  await page.evaluate(() => {
+    let holder: Element | null = null;
+    let refusing = 0;
+    let down = false;
+    const change = (to: Element | null) => {
+      setTimeout(() => {
+        holder = to;
+        document.dispatchEvent(new Event('pointerlockchange'));
+      });
+    };
+    Object.defineProperty(document, 'pointerLockElement', { get: () => holder });
+    document.exitPointerLock = () => {
+      change(null);
+    };
+    Element.prototype.requestPointerLock = function request() {
+      if (performance.now() < refusing) return Promise.reject(new Error('refused'));
+      change(this);
+      // judged once the event is over, when the page has heard all of it
+      setTimeout(() => {
+        if (down) change(null);
+      });
+      return Promise.resolve();
+    };
+    window.addEventListener('keydown', (e) => (down ||= e.key === 'Escape'), true);
+    window.addEventListener('keyup', (e) => (down &&= e.key !== 'Escape'), true);
+    window.addEventListener('test-esc', () => {
+      refusing = performance.now() + 1000;
+      change(null);
+    });
+  });
+  await play.start();
+  await play.skipScenes();
+  const held = () => page.evaluate(() => document.pointerLockElement !== null);
+  const userEsc = () => page.evaluate(() => window.dispatchEvent(new Event('test-esc')));
+  const phase = async () => (await play.run(0.1)).phase;
+  await expect.poll(held).toBe(true);
+
+  await userEsc();
+  await expect.poll(phase).toBe('paused');
+  await page.waitForTimeout(1100);
+  await page.keyboard.press('Escape', { delay: 100 });
+  await expect.poll(held).toBe(true);
+  expect(await phase()).toBe('playing');
+
+  // too soon for the browser: the game goes on, and the next key gets the mouse
+  await userEsc();
+  await expect.poll(phase).toBe('paused');
+  await page.keyboard.press('Escape');
+  expect(await phase()).toBe('playing');
+  expect(await held()).toBe(false);
+  await page.waitForTimeout(1100);
+  await page.keyboard.press('KeyW');
+  await expect.poll(held).toBe(true);
+  expect(await phase()).toBe('playing');
+});
+
 test('language can be switched mid-game and is remembered', async ({ page, play }) => {
   await play.open();
   await play.start();
