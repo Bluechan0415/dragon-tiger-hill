@@ -151,6 +151,7 @@ export class Explosives {
       at.y += b.v.y * dt;
       if (b.fuse > 0) continue;
       this.group.remove(b.mesh);
+      b.mesh.dispose();
       this.bombs.splice(i, 1);
       this.onBoom(at.clone());
     }
