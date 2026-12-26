@@ -191,8 +191,6 @@ export const faults = (page: Page, insets: Insets = {}) =>
     for (const [i, a] of things.entries())
       for (const b of things.slice(i + 1)) {
         if (a.e.contains(b.e) || b.e.contains(a.e)) continue;
-        // the key that zooms the large map sits on it
-        if ((a.e.matches('canvas') || b.e.matches('canvas')) && a.e.parentElement === b.e.parentElement) continue;
         for (const p of a.rects)
           for (const q of b.rects) {
             const x = Math.min(p.right, q.right) - Math.max(p.left, q.left);
@@ -220,6 +218,9 @@ export const faults = (page: Page, insets: Insets = {}) =>
       const k = Math.min(width / sheet.width, height / sheet.height);
       if ((sheet.width * sheet.height * k * k) / (width * height) < 0.7) wrong.add('the map is small in its box');
     }
+    const rows = ui.querySelector('.map-key');
+    if (rows && innerWidth > innerHeight && innerHeight >= 390 && rows.scrollHeight > rows.clientHeight + 1)
+      wrong.add('part of the map key is out of sight');
     return { wrong: Array.from(wrong), names: things.map((t) => t.name) };
   }, insets);
 

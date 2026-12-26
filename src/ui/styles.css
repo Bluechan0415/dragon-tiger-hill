@@ -574,11 +574,15 @@
 }
 .map-sheet .map-key {
   border-left: 3px solid var(--color-soot);
+  /* a shade along the bottom while more rows wait below: the first layer scrolls with them and covers it at the end */
+  background:
+    linear-gradient(transparent, var(--color-enamel) 60%) bottom / 100% 2rem no-repeat local,
+    linear-gradient(transparent, rgb(21 18 15 / 45%)) bottom / 100% 1rem no-repeat;
 }
 .map-sheet .map-key ul {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-@media (min-width: 1024px) and (min-height: 600px) {
+@media (min-width: 1024px) and (min-height: 900px) {
   .map-sheet {
     grid-template-columns: minmax(0, 1fr) 19rem;
   }

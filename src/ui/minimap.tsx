@@ -1,7 +1,7 @@
 /** Rotating street map, painted once from the survey and then re-projected every few frames. */
 import { useTrait } from 'koota/react';
 import { Maximize2 } from 'lucide-react';
-import { useId, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 
 import { onRoad } from '../actors/vehicles/road-network';
 import { context2d } from '../core/rendering/canvas';
@@ -358,20 +358,23 @@ function Swatch({ mark }: { readonly mark: Kind }) {
       aria-hidden="true"
       viewBox="-8 -8 40 40"
       data-mark={mark}
-      className="size-8 shrink-0 rounded-[3px] border-2 border-soot bg-[#1c2b29]"
+      className="size-8 shrink-0 rounded-[3px] border-2 border-soot bg-[#1c2b29] short:size-6"
     >
       <path d={path} fill={colour} />
     </svg>
   );
 }
-function MapKey() {
+function MapKey({ children }: { readonly children?: ReactNode }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="map-key min-h-0 overflow-y-auto p-2">
-      <h3 id={id} className="border-b-2 border-soot pb-1 font-bold">
-        {m.map_key()}
-      </h3>
-      <ul className="mt-2 grid gap-x-3 gap-y-1">
+    <section aria-labelledby={id} className="map-key min-h-0 overflow-y-auto p-2 short:py-1">
+      <div className="flex items-center justify-between gap-3 border-b-2 border-soot pb-1">
+        <h3 id={id} className="font-bold">
+          {m.map_key()}
+        </h3>
+        {children}
+      </div>
+      <ul className="mt-2 grid gap-x-3 gap-y-1 short:mt-1">
         {KINDS.map((mark) => (
           <li key={mark} className="flex items-center gap-2 leading-tight">
             <Swatch mark={mark} />
@@ -402,8 +405,16 @@ function Bearings() {
 }
 
 /** The whole district, live, with what every mark on it means beside or below it. */
-export function MapSheet({ className = '' }: { readonly className?: string }) {
-  const [zoomed, setZoomed] = useState(false);
+export function MapSheet({
+  zoomed,
+  className = '',
+  children,
+}: {
+  readonly zoomed: boolean;
+  readonly className?: string;
+  /** Goes beside the heading of the key. */
+  readonly children?: ReactNode;
+}) {
   return (
     <div className={`map-sheet overflow-hidden rounded-[3px] border-[3px] border-soot bg-enamel ${className}`}>
       <div className="relative min-h-0">
@@ -415,18 +426,30 @@ export function MapSheet({ className = '' }: { readonly className?: string }) {
           className={`block size-full min-h-0 bg-[#12343d] object-contain ${zoomed ? 'cursor-grab touch-none' : ''}`}
         />
         <Bearings />
-        <button
-          type="button"
-          className="plate absolute bottom-2 left-2 min-h-12 px-3 py-1 text-base font-bold"
-          onClick={() => {
-            setZoomed(!zoomed);
-          }}
-        >
-          {zoomed ? m.map_zoom_out() : m.map_zoom_in()}
-        </button>
       </div>
-      <MapKey />
+      <MapKey>{children}</MapKey>
     </div>
+  );
+}
+export function ZoomKey({
+  zoomed,
+  onZoom,
+  className = '',
+}: {
+  readonly zoomed: boolean;
+  readonly onZoom: (zoomed: boolean) => void;
+  readonly className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      className={`plate min-h-12 px-3 py-1 text-base font-bold ${className}`}
+      onClick={() => {
+        onZoom(!zoomed);
+      }}
+    >
+      {zoomed ? m.map_zoom_out() : m.map_zoom_in()}
+    </button>
   );
 }
 
@@ -464,9 +487,12 @@ const hold = (el: HTMLDialogElement | null) => {
   el?.focus({ preventScroll: true });
 };
 export function QuickMap() {
-  const at = useTrait(world, Atlas);
+  return useTrait(world, Atlas)?.open ? <LargeMap /> : null;
+}
+function LargeMap() {
+  const waits = useTrait(world, Atlas)?.waits;
+  const [zoomed, setZoomed] = useState(false);
   const id = useId();
-  if (!at?.open) return null;
   return (
     <div className="pointer-events-auto absolute inset-0 grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] place-items-center p-2">
       {/* a click beside the map closes it, and the button does the same for everyone else */}
@@ -474,22 +500,27 @@ export function QuickMap() {
         type="button"
         tabIndex={-1}
         aria-hidden="true"
-        className={`absolute inset-0 ${at.waits ? 'bg-soot/75' : 'bg-soot/45'}`}
+        className={`absolute inset-0 ${waits ? 'bg-soot/75' : 'bg-soot/45'}`}
         onClick={close}
       />
       <dialog
         ref={hold}
         open
-        aria-modal={at.waits}
+        aria-modal={waits}
         aria-labelledby={id}
         tabIndex={-1}
-        className="relative m-0 flex h-full max-h-[40rem] w-full max-w-[66rem] flex-col gap-2 rounded-[3px] border-[3px] border-soot bg-enamel p-2 text-soot outline-none portrait:max-h-none"
+        className="relative m-0 flex h-full max-h-[max(42.5rem,85dvh)] w-full max-w-[max(66rem,min(110rem,150dvh))] flex-col gap-2 rounded-[3px] border-[3px] border-soot bg-enamel p-2 text-soot outline-none portrait:max-h-none"
       >
-        <header className="flex items-center justify-between gap-3">
+        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <h2 id={id} className="flex items-center gap-3 text-xl font-bold">
             {m.tab_map()}
-            {at.waits && <span className="rounded-[3px] bg-soot px-2 py-0.5 text-sm text-enamel">{m.map_held()}</span>}
+            {waits && <span className="rounded-[3px] bg-soot px-2 py-0.5 text-sm text-enamel">{m.map_held()}</span>}
           </h2>
+          <ZoomKey
+            zoomed={zoomed}
+            onZoom={setZoomed}
+            className="ml-auto portrait:max-[640px]:order-last portrait:max-[640px]:w-full"
+          />
           <button type="button" className="arrow flex items-center gap-2 text-lg" onClick={close}>
             {m.close()}
             {!isTouch && (
@@ -499,7 +530,7 @@ export function QuickMap() {
             )}
           </button>
         </header>
-        <MapSheet className="min-h-0 flex-1" />
+        <MapSheet zoomed={zoomed} className="min-h-0 flex-1" />
       </dialog>
     </div>
   );

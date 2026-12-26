@@ -2,7 +2,7 @@
 import { useTrait } from 'koota/react';
 import { Camera } from 'lucide-react';
 import { AlertDialog, Dialog, Label, RadioGroup, Slider, Switch, Tabs } from 'radix-ui';
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 
 import { forget } from '../game/offline';
 import { reload } from '../game/resume';
@@ -15,7 +15,7 @@ import { Objective, Release, world } from '../state/observable-traits';
 import { erase, type Settings, useStore } from '../state/settings';
 import { useGame } from './context';
 import { canFill, fill, isTouch, unfill, useFullscreen } from './fullscreen';
-import { MapSheet } from './minimap';
+import { MapSheet, ZoomKey } from './minimap';
 import { ProblemReport } from './problem';
 import { RecordsPage } from './records';
 import { Rich } from './rich';
@@ -521,8 +521,14 @@ export function Sheet({ page }: { readonly page: 'options' | 'controls' }) {
 }
 
 function MapPage() {
+  const [zoomed, setZoomed] = useState(false);
   return (
-    <MapSheet className="h-[calc(100dvh-14.5rem)] min-h-[22rem] short:h-[calc(100dvh-2rem)] short:min-h-0 portrait:h-auto" />
+    <MapSheet
+      zoomed={zoomed}
+      className="h-[calc(100dvh-14.5rem)] min-h-[25rem] short:h-[calc(100dvh-9.25rem)] short:min-h-[14rem] portrait:h-auto"
+    >
+      <ZoomKey zoomed={zoomed} onZoom={setZoomed} />
+    </MapSheet>
   );
 }
 
@@ -596,7 +602,7 @@ export function PauseMenu() {
               ))}
             </Tabs.List>
             {PAGES.map(({ id, Page }) => (
-              <Tabs.Content key={id} value={id} className="pt-6 pb-10 short:pt-3">
+              <Tabs.Content key={id} value={id} className="pt-6 pb-10 short:pt-3 short:pb-2">
                 <Page />
               </Tabs.Content>
             ))}

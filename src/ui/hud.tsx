@@ -11,6 +11,7 @@ import { heatLevel, signalFor } from '../logic/heat';
 import type { Text } from '../logic/mission-machine';
 import { ARMOUR, MENDS } from '../logic/vitals';
 import {
+  Atlas,
   Counter,
   Camera35,
   Clock,
@@ -501,7 +502,9 @@ function Guide() {
   // a counter's menu takes the same side of the screen
   // nor anything bright over the black round a scope
   const lens = useTrait(world, Camera35)?.active;
-  if (useTrait(world, Counter)?.id || weapon?.scoped || lens) return null;
+  // and it would stick out from under the large map
+  const atlas = useTrait(world, Atlas)?.open;
+  if (useTrait(world, Counter)?.id || weapon?.scoped || lens || atlas) return null;
   const list = open
     ? role === 'passenger'
       ? PASSENGER
