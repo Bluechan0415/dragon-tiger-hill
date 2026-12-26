@@ -66,7 +66,7 @@ export const useStore = create<Store>()(
       },
       reset: () => {
         tellOthers();
-        set({ save: FRESH });
+        set({ save: afresh() });
       },
     }),
     {
@@ -96,10 +96,14 @@ export const useStore = create<Store>()(
     },
   ),
 );
+/** The story from the start. The records stay. */
+const afresh = (): Save => {
+  const { records, trial } = useStore.getState().save;
+  return { ...FRESH, records, trial };
+};
 /** Forgets the story and the settings for good, but not the records. Only a new page can save again. */
 export const erase = () => {
-  const { records, trial } = useStore.getState().save;
   tellOthers();
-  useStore.setState({ settings: DEFAULTS, save: { ...FRESH, records, trial } });
+  useStore.setState({ settings: DEFAULTS, save: afresh() });
   erased = true;
 };

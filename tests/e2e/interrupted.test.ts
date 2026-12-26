@@ -320,6 +320,18 @@ test('a reload keeps the umbrella in your hand, and a new start keeps it in reac
   expect((await play.run(0.1)).gun).toBe('umbrella');
 });
 
+test('starting over from the title keeps the records', async ({ page, play }) => {
+  await page.addInitScript(() => {
+    const save = { version: 2, cash: 5000, chapter: 3, trial: 70, records: { 'metres.foot': 4000 } };
+    localStorage.setItem('dragon-tiger-hill', JSON.stringify({ state: { save }, version: 0 }));
+  });
+  await play.open();
+  await page.getByRole('button', { name: '重新開始' }).click();
+  const { save } = await page.evaluate(() => JSON.parse(localStorage.getItem('dragon-tiger-hill') ?? '').state);
+  expect([save.cash, save.chapter, save.trial]).toEqual([120, 0, 70]);
+  expect(save.records['metres.foot']).toBeGreaterThanOrEqual(4000);
+});
+
 test('a reload keeps the taxi fare you are on', async ({ page, play }) => {
   await ready(play);
   const before = await page.evaluate(() => {
