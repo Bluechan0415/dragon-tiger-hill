@@ -70,6 +70,10 @@ const REASONS: Record<Failure, Text> = {
 
 /** Seconds a won fight stays on screen before the picture fades into what comes next. */
 const LULL = 1.1;
+/** Seconds of standing over the van until its driver gives up. */
+const HOLD = 4;
+/** Seconds until a lost vehicle is replaced. By then its fire is out, which would burn the next one too. */
+const REPLACE = 15;
 
 export class Director {
   run: Run | null = null;
@@ -78,6 +82,8 @@ export class Director {
   forecast = 0;
   target: { x: number; y: number; z: number } | null = null;
   quarry: Runner | null = null;
+  /** The van of the chase, also once it has stopped. It is not for driving. */
+  van: Vehicle | null = null;
   /** How you stand with the van: whether you are against it, how fast you were closing, and seconds since. */
   private readonly contact = { touching: false, closing: 0, since: 9, held: 0 };
   props = new Map<string, Vehicle>();
@@ -213,8 +219,10 @@ export class Director {
     } else if (this.quarry) {
       const { x, y, z } = this.quarry.car.position;
       this.park({ x, y, z });
-      this.quarry.car.health = 0;
-      this.quarry.car.pinned = false;
+      this.van = v;
+      // held still until the driver gave up, it is left whole
+      if (this.contact.held <= HOLD) this.quarry.car.health = 0;
+      Object.assign(this.quarry.car, { pinned: false, occupied: false });
       this.quarry = null;
     }
     if (step.kind === 'cool') this.s.heat(44);
@@ -406,7 +414,7 @@ export class Director {
       this.s.effects.hover(v.position, 3.4);
       // boxed in, or stood over until the driver gives up: nobody need get hurt
       this.contact.held = Math.abs(v.speed) < 1.2 && away < 6 ? this.contact.held + dt : 0;
-      if (this.contact.held > 4) this.signal({ type: 'hit', amount: 100 });
+      if (this.contact.held > HOLD) this.signal({ type: 'hit', amount: 100 });
       if (away > 260) this.signal({ type: 'fail', reason: 'van' });
       else if (v.position.y < -2) this.signal({ type: 'hit', amount: 100 });
     }

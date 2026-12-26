@@ -1432,7 +1432,7 @@ export class Game {
   /** The vehicle within reach of someone on foot, if any. */
   boardable(p: Vector3) {
     return this.vehicleRegistry.all
-      .filter((c) => c.kind !== 'tram' || (!c.occupied && !c.simulated))
+      .filter((c) => c !== this.director.van && (c.kind !== 'tram' || (!c.occupied && !c.simulated)))
       .filter((c) => c.health > 0 && c.position.distanceTo(p) < c.model.half[2] + 1.9)
       .filter((c) => Math.abs(c.speed) < SLOW && beside(c, p) < 1.9)
       .toSorted((a, b) => beside(a, p) - beside(b, p))
