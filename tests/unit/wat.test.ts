@@ -5,7 +5,7 @@ import { attend, pass, recess } from '../../src/logic/wat';
 const now = { level: 3, free: true, idle: false, away: 200, near: null, wait: 600, alone: 0 };
 const calm = { ...now, level: 0, idle: true };
 
-describe('Max Chung', () => {
+describe('Max Hung', () => {
   it('comes out at the No. 8 signal, out of your sight, when the story leaves room for him', () => {
     expect(attend('due', now)).toBe('here');
     expect(attend('due', { ...now, level: 2 })).toBe('due');
@@ -35,7 +35,7 @@ describe('Max Chung', () => {
   });
 });
 
-describe('the wait for Max Chung', () => {
+describe('the wait for Max Hung', () => {
   const clock = { wait: 100, alone: 20 };
   const roaming = { out: false, over: true, level: 0, far: Infinity };
   it('is 8 to 15 minutes', () => {

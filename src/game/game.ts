@@ -118,7 +118,7 @@ import { Wat } from './wat';
 
 const FIXED = 1 / 60;
 const UP = new Vector3(0, 1, 0);
-/** Metres from Max Chung within which nobody calls the police about shots. */
+/** Metres from Max Hung within which nobody calls the police about shots. */
 const TOWN = 100;
 /** Seconds a boss's bundle stays, and then for as long as you are within so many metres. */
 const STAY = 300;

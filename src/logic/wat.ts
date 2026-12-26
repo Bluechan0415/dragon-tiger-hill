@@ -1,5 +1,5 @@
 /**
- * When Max Chung holds class: once in every storm that reaches the No. 8 signal, and now and then once the story is over. No
+ * When Max Hung holds class: once in every storm that reaches the No. 8 signal, and now and then once the story is over. No
  * rendering.
  */
 export const STAGES = ['due', 'here', 'met', 'gone'] as const;
