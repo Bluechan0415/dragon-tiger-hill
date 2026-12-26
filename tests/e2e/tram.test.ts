@@ -220,7 +220,7 @@ const lever = (page: Page, throttle: number, seconds: number) =>
 test('Q kicks the driver out: the tram is yours, until the end of the line', async ({ page, play }) => {
   test.setTimeout(240_000);
   await stop(page, play);
-  await expect(page.getByText('踢走司機，自己揸').first()).toBeVisible();
+  await expect(page.getByText('踢司機落車，自己揸').first()).toBeVisible();
   await play.draw('prompt');
   await expect(page.getByText('踢', { exact: true })).toHaveCount(0);
   const cash = () => page.evaluate(() => window.game.businesses.cash);
@@ -353,7 +353,7 @@ test.describe('on a phone, at the controls', () => {
     await stop(page, play);
     await play.draw('phone-prompt');
     await expect(page.getByRole('button', { name: '踢', exact: true })).toHaveCount(0);
-    await page.getByRole('button', { name: '踢走司機，自己揸' }).tap();
+    await page.getByRole('button', { name: '踢司機落車，自己揸' }).tap();
     await play.run(0.1);
     expect(await page.evaluate(() => window.game.player.driving?.kind)).toBe('tram');
     expect(await lever(page, 1, 8)).toBeGreaterThan(10);
@@ -364,7 +364,7 @@ test.describe('on a phone, at the controls', () => {
     await stop(page, play);
     await away(page, play);
     await play.draw('phone-riding');
-    await page.getByRole('button', { name: '踢走司機，自己揸' }).tap();
+    await page.getByRole('button', { name: '踢司機落車，自己揸' }).tap();
     await play.run(0.1);
     expect(await page.evaluate(() => window.game.player.driving?.kind)).toBe('tram');
   });
