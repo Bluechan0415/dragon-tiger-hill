@@ -1,7 +1,7 @@
 /** Full-screen moments: loading, title, dialogue, the choice, setbacks and endings. */
 import { useSelector } from '@xstate/react';
 import { useTrait } from 'koota/react';
-import { Phone } from 'lucide-react';
+import { Phone, RotateCcwSquare } from 'lucide-react';
 import { type ReactNode, useId } from 'react';
 
 import { CAST, SCENES, TIGERS } from '../game/story';
@@ -94,6 +94,17 @@ export function Loading() {
           </span>
         ))}
       </div>
+      <p className="over mt-5 hidden items-center gap-3 text-base leading-snug font-semibold portrait:pointer-coarse:flex">
+        <RotateCcwSquare aria-hidden="true" size={32} strokeWidth={2.25} className="shrink-0 text-sodium" />
+        <span>
+          <span lang="zh-Hant-HK" className="block">
+            {m.turn_phone({}, ZH)}
+          </span>
+          <span lang="en" className="block text-sm">
+            {m.turn_phone({}, EN)}
+          </span>
+        </span>
+      </p>
       <LanguageButton className="corner" />
     </Curtain>
   );

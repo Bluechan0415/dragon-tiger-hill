@@ -170,6 +170,7 @@
   "skip_scene": "Skip scene",
   "stopped_title": "Game crashed",
   "stopped_body": "Your completed chapters are saved. If this happens again, switch Graphics to Low in the pause menu.",
+  "turn_phone": "Turn your phone sideways to see more and drive more easily",
   "lost_title": "Picture lost",
   "lost_body": "Your device took back its graphics memory, usually because another app needed it. Your completed chapters are saved, so reload to carry on. If it keeps happening, switch Graphics to Low in the pause menu.",
   "reload": "Reload",
