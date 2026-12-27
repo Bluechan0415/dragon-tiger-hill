@@ -37,6 +37,7 @@ function beat(at: { x: number; y: number; z: number }) {
   const player: Player = Object.assign(Object.create(Player.prototype), {
     position: new Vector3().copy(at),
     velocity: new Vector3(),
+    made: Infinity,
     vehicle: null,
   });
   const patrol = (x: number, y: number, z: number, heading = 0) => {
