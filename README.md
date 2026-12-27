@@ -96,7 +96,7 @@ Open `Dragon Tiger Hill.html` in a current browser. The game is a single file an
 | Settings and pause                    | Esc                     | Start                                |
 | Large map                             | M                       | D-pad left                           |
 | Show or hide the key guide            | G                       | D-pad down                           |
-| Next line of dialogue                 | E, Enter or a click     | Y                                    |
+| Next line of dialogue                 | E, Enter or a click     | A or Y                               |
 | Skip a scene                          | X                       | D-pad up                             |
 
 On phones, you get on-screen controls. Start switches to full screen where the browser allows it, and the sights automatically settle on the gunman closest to the middle of the view. Walk over someone you have beaten to pick up their ammunition and cash.

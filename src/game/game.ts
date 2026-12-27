@@ -670,9 +670,9 @@ export class Game {
     } else if (mode === 'title' || mode === 'loading') this.simulate(dt);
     else if (mode === 'scene' || mode === 'choice' || mode === 'ending') this.converse(dt);
     else if (mode === 'down') this.aftermath(dt, intent);
-    if (mode === 'scene' && intent.pressed.enter) flow.send({ type: 'NEXT' });
+    if (mode === 'scene' && (intent.pressed.enter || intent.confirm)) flow.send({ type: 'NEXT' });
     if (mode === 'scene' && intent.pressed.swap) flow.send({ type: 'SKIP' });
-    if (mode === 'title' || mode === 'choice' || mode === 'down' || mode === 'ending') pressButton(intent);
+    if (mode !== 'playing' && mode !== 'loading' && mode !== 'scene') pressButton(intent);
     if (mode === 'paused' && (intent.pressed.map || intent.pressed.chart)) flow.send({ type: 'RESUME' });
     // what a fade ends in waits with the rest of the world
     if (mode !== 'paused' && !waiting) this.fadeStep(dt);
