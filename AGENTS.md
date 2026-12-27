@@ -34,6 +34,8 @@ To compare with an older version, build it in a `git worktree` and pass its page
 
 After changing streets, buildings or anything solid, rebuild the map that people walk on: `bun run build && bun run navigation && bun run build`. A browser test fails if you forget.
 
+After that, or after any change to the scenery, also run `GPU=fast bun run sight && bun run build`. It works out what can be seen from where, takes half an hour on a fast graphics card, and has a test of its own.
+
 ## Things the code will not tell you
 
 - The players are from Hong Kong. Dialogue is spoken Cantonese (係, 嘅, 唔, 喺), never written Chinese (是, 的, 不, 在). Write the Cantonese line first and the English one from it. A test rejects the common mistakes, but it cannot judge tone, so read lines aloud.
@@ -60,6 +62,7 @@ Never edit these by hand:
 | `src/assets/audio/`                       | `bun scripts/bake-audio.ts`, needs ffmpeg                        |
 | `src/assets/surfaces/`                    | `bun scripts/bake-surfaces.ts`                                   |
 | `src/assets/navigation/`                  | `bun run navigation`                                             |
+| `src/world/sight/*.bin`                   | `bun run sight`                                                  |
 | `.claude/skills/` except `playtest`       | Other people's skills, pinned in `skills-lock.json`              |
 
 ## Finishing

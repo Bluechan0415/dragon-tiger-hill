@@ -66,6 +66,7 @@ const config = (web: boolean): UserConfig => ({
         'src/assets/surfaces',
         'src/assets/people',
         'src/assets/navigation',
+        'src/world/sight',
         'src/assets/shops',
       ],
       web,

@@ -192,6 +192,15 @@ test('people have an up-to-date map of where they can walk', async ({ page, play
   expect(stamp, 'the scenery changed: run `bun run build && bun run navigation && bun run build`').toBe(walkable.stamp);
 });
 
+test('the table of what can be seen from where is about this city', async ({ page, play }) => {
+  await play.open();
+  const { made, stamp } = await page.evaluate(() => {
+    const { sight } = window.game.world;
+    return { made: sight.made, stamp: sight.stamp() };
+  });
+  expect(made, 'the scenery changed: run `bun run build && GPU=fast bun run sight && bun run build`').toBe(stamp);
+});
+
 test('every chapter starts on top of the ground', async ({ page, play }) => {
   await play.open();
   await play.start();
