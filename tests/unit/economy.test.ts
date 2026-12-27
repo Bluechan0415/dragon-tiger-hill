@@ -49,19 +49,19 @@ describe('counters', () => {
     const ok = [30, 0.1, 0].map((trip) => offers('clinic', { arms, health: 100, armour: 0, cash: 10_000, trip })[1].ok);
     expect(ok).toEqual([false, false, true]);
   });
-  it('prices the RPG at 9,000 with two warheads and 1,500 per extra warhead until full', () => {
-    const fresh = offers('dealer', { arms: UNARMED, health: 100, armour: 0, cash: 9_000 }).find(
+  it('prices the RPG at 7,500 with two warheads and 600 per extra warhead until full', () => {
+    const fresh = offers('dealer', { arms: UNARMED, health: 100, armour: 0, cash: 7_500 }).find(
       (o) => 'gun' in o && o.gun === 'rpg',
     );
-    expect(fresh).toEqual({ kind: 'gun', gun: 'rpg', count: 2, price: 9_000, full: false, ok: true });
-    const owned = offers('dealer', { arms: take(UNARMED, 'rpg', 1), health: 100, armour: 0, cash: 1_500 }).find(
+    expect(fresh).toEqual({ kind: 'gun', gun: 'rpg', count: 2, price: 7_500, full: false, ok: true });
+    const owned = offers('dealer', { arms: take(UNARMED, 'rpg', 1), health: 100, armour: 0, cash: 600 }).find(
       (o) => 'gun' in o && o.gun === 'rpg',
     );
-    expect(owned).toEqual({ kind: 'rounds', gun: 'rpg', count: 1, price: 1_500, full: false, ok: true });
+    expect(owned).toEqual({ kind: 'rounds', gun: 'rpg', count: 1, price: 600, full: false, ok: true });
     const full = offers('dealer', { arms: take(UNARMED, 'rpg', 5), health: 100, armour: 0, cash: 20_000 }).find(
       (o) => 'gun' in o && o.gun === 'rpg',
     );
-    expect(full).toEqual({ kind: 'rounds', gun: 'rpg', count: 1, price: 1_500, full: true, ok: false });
+    expect(full).toEqual({ kind: 'rounds', gun: 'rpg', count: 1, price: 600, full: true, ok: false });
   });
   it('list nothing in a shop, which is only there to be robbed, and a cure and a pill in the clinic', () => {
     expect(offers('shop', { arms, health: 40, armour: 0, cash: 10_000 })).toEqual([]);

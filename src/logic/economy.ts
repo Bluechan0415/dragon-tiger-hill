@@ -11,7 +11,7 @@ const ROUNDS: Record<Gun, number> = {
   shotgun: 150,
   rifle: 360,
   sniper: 450,
-  rpg: 1500,
+  rpg: 600,
   grenade: 200,
 };
 const PIECE: Record<Gun, number> = {
@@ -20,7 +20,7 @@ const PIECE: Record<Gun, number> = {
   shotgun: 3000,
   rifle: 6000,
   sniper: 9000,
-  rpg: 9000,
+  rpg: 7500,
   grenade: 200,
 };
 export const HEAL = 200;
