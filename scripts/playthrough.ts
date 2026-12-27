@@ -72,11 +72,13 @@ const bot = await game.page.evaluateHandle(() => {
     corners: [] as Spot[],
     plan: 0,
   };
-  const walk = (i: ReturnType<typeof read>, to: Spot, sprint: boolean) => {
+  const hidden = () => ![...g.police.guards, ...g.police.units].some((o) => o.sees);
+  const beside = ({ x, z }: Spot) => Math.hypot(g.player.position.x - x, g.player.position.z - z) < 13;
+  const walk = (i: ReturnType<typeof read>, to: Spot, sprint: boolean, plan = 0.7) => {
     const p = g.player.position;
     state.plan -= 1 / 30;
     if (state.plan < 0) {
-      state.plan = 0.7;
+      state.plan = plan;
       state.corners = g.navigation.path(p, to).slice(1);
     }
     while (state.corners.length > 1 && Math.hypot(state.corners[0].x - p.x, state.corners[0].z - p.z) < 0.7)
@@ -193,7 +195,10 @@ const bot = await game.page.evaluateHandle(() => {
       } else {
         // The covered stairs are a useful escape on foot. Don't keep chasing passing cars,
         // especially a patrol car that is following the player.
-        walk(i, hideouts[state.hide % hideouts.length], true);
+        // Once there, stay for as long as nobody sees you, as a person would. A new plan every moment would
+        // go back and forth between two ways of the same length.
+        const hideout = hideouts[state.hide % hideouts.length];
+        if (!beside(hideout) || !hidden()) walk(i, hideout, true, 3);
       }
     } else if (step.kind === 'use' && target) {
       walk(i, target, true);
@@ -254,7 +259,8 @@ const bot = await game.page.evaluateHandle(() => {
       const { director, player } = g;
       const { step, target } = director;
       const hideout = hideouts[state.hide % hideouts.length];
-      if (Math.hypot(player.position.x - hideout.x, player.position.z - hideout.z) < (player.vehicle ? 35 : 13))
+      const { x, z } = player.position;
+      if (player.vehicle ? Math.hypot(x - hideout.x, z - hideout.z) < 35 : beside(hideout) && !hidden())
         state.hide += 1;
       const goal = step?.kind === 'cool' ? hideouts[state.hide % hideouts.length] : target;
       state.way = goal && player.vehicle ? drive(player.position, goal) : [];
