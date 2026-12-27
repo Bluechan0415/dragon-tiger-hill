@@ -71,7 +71,7 @@ describe('counters', () => {
     expect(stock(tec, 80)[1]).toMatchObject({ kind: 'rounds', gun: 'tec9', count: 12, price: 80, ok: true });
     const both = stock(take(tec, 'pistol', 24), 80);
     expect(both[0]).toMatchObject({ kind: 'rounds', gun: 'pistol', count: 12, price: 80, ok: true });
-    expect(both).not.toContainEqual(expect.objectContaining({ gun: 'tec9' }));
+    expect(both[1]).toMatchObject({ kind: 'rounds', gun: 'tec9', count: 12, price: 80, ok: true });
     expect(stock(take(arms, 'pistol', 96), 700)[1]).toMatchObject({ gun: 'tec9', count: 18, ok: true });
     expect(stock(take(tec, 'tec9', 96), 80)[1]).toMatchObject({ kind: 'rounds', full: true, ok: false });
   });

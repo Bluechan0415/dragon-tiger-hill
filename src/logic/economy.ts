@@ -52,9 +52,7 @@ export function offers(trade: Trade, how: { arms: Arms; health: number; armour: 
       { kind: 'pill', price: PILL, ok: cash >= PILL },
     ];
   if (trade === 'shop') return [];
-  // Only one row for pistol rounds, even with both guns. Keep the gun to credit on the offer.
-  const both = arms.loaded.pistol !== undefined && arms.loaded.tec9 !== undefined;
-  const guns = CARRIED.filter((gun) => gun !== 'tec9' || !both).map((gun): Offer => {
+  const guns = CARRIED.map((gun): Offer => {
     // ordnance is sold one at a time, whether or not you have had one before
     const owned = isThrowable(gun) || arms.loaded[gun] !== undefined;
     const ammo = ammoFor(gun);

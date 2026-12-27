@@ -42,7 +42,7 @@ test('the Tec-9 takes pistol rounds and shoots once per press', async ({ page, p
   const menu = page.getByRole('region', { name: /Uncle Ha/u });
   await menu.getByRole('button', { name: /Tec-9.*\$700/u }).click();
   expect((await purse(page)).cash).toBe(300);
-  await menu.getByRole('button', { name: /Pistol rounds.*12.*\$80/u }).click();
+  await menu.getByRole('button', { name: /Tec-9 rounds.*12.*\$80/u }).click();
   await play.press('kick');
   expect(await purse(page)).toMatchObject({ cash: 220, gun: 'tec9', loaded: 18 });
   await expect(page.getByText('Tec-9', { exact: true })).toBeVisible();
