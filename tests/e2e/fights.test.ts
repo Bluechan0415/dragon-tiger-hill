@@ -479,3 +479,41 @@ test('rounds you have no gun or room for are worth half their price', async ({ p
     { paid: 193, smg: undefined },
   ]);
 });
+
+test('a rocket takes a car or a gunman at once, but a boss only half way', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  const got = await page.evaluate(() => {
+    const { game, streets } = window;
+    const { player, combat, gunmen, vehicleRegistry } = game;
+    const at = (s: number) => streets.onRoad('CRW', s, -3);
+    const [here, there] = [at(100), at(120)];
+    const heading = Math.atan2(here.tx, here.tz);
+    player.teleport(here.x, here.y + 0.1, here.z, heading);
+    const fire = (p: typeof player.position) => {
+      const from = player.position.clone().setY(player.position.y + 1.5);
+      const dir = p.clone().sub(from).normalize();
+      combat.fire.launch(from.addScaledVector(dir, 1), dir);
+      for (let i = 0; i < 20; i++) game.tick(1 / 30);
+    };
+    const car = vehicleRegistry.spawn('sedan', there.x, there.y + 0.3, there.z, heading, true);
+    for (let i = 0; i < 10; i++) game.tick(1 / 30);
+    fire(car.position.clone().setY(car.position.y + 0.8));
+    const { burnt } = car;
+    vehicleRegistry.remove(car);
+    const left = [true, false].map((boss) => {
+      gunmen.post({ x: there.x, y: there.y, z: there.z }, 1, 0.5, ['pistol'], boss, 'sung');
+      const [man] = gunmen.standing;
+      combat.explode(man.person.root.position.clone(), null, false, 'rpg');
+      const share = Math.max(0, man.health / man.most);
+      gunmen.wound(man, Infinity);
+      return share;
+    });
+    return { burnt, left };
+  });
+  expect(got.burnt).toBe(true);
+  expect(got.left[0]).toBeGreaterThan(0.2);
+  expect(got.left[0]).toBeLessThanOrEqual(0.5);
+  expect(got.left[1]).toBe(0);
+});
