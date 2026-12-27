@@ -91,6 +91,11 @@ describe('offending and cooling', () => {
     // the frame in which the wait ends only counts from there
     expect(cool({ points: 30, unseen: 11.6 }, 0.5, false).points).toBeCloseTo(29.55);
   });
+  it('falls at the pace it is given, after the same wait', () => {
+    expect(cool({ points: 30, unseen: 12 }, 1, false, 0.5)).toEqual({ points: 27.75, unseen: 13 });
+    expect(cool({ points: 30, unseen: 0 }, 12, false, 0.5).points).toBe(30);
+    expect(cool({ points: 30, unseen: 20 }, 1, true, 0.5)).toEqual({ points: 30, unseen: 0 });
+  });
   it('returns to cold and stays there', () => {
     expect(cool({ points: 1, unseen: 20 }, 1, false).points).toBe(0);
     expect(cool({ points: 0, unseen: 4 }, 1, false)).toBe(COLD);

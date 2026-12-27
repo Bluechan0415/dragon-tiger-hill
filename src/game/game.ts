@@ -1427,10 +1427,10 @@ export class Game {
     if (this.police.paid) notify(m.bribe_done, m.bribe_done_body, 'good');
     // read again: the police add to it too, as when you shove one of them
     const now = state.get(HeatState) ?? heat;
-    // whoever waits in a cloud is known to be in it
+    // whoever waits in a cloud is known to be in it, so the signal falls at half speed
     const chest = player.position.clone().setY(player.position.y + 1);
     const wrapped = this.combat.fire.smoke.clouds.some((c) => blocks(c, chest, chest));
-    const cooled = cool(this.police.paid ? eased(now) : now, dt, seen || wrapped);
+    const cooled = cool(this.police.paid ? eased(now) : now, dt, seen, wrapped ? 0.5 : 1);
     if (cooled.points === 0) this.killings = 0;
     const storm = stormFor(cooled.points, this.director.forecast);
     const nextHeat = { ...cooled, storm };
