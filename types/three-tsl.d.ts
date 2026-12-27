@@ -125,3 +125,4 @@ export function pass(
   options?: object,
 ): Nd & { getTextureNode(name?: string): Nd; getLinearDepthNode(): Nd; setResolutionScale(v: number): void };
 export function renderOutput(color: Nd, toneMapping?: number, colorSpace?: string): Nd;
+export function rtt(node: Nd, width: number | null, height: number | null, options: { depthBuffer: boolean }): Nd;

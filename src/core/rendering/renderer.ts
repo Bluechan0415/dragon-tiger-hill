@@ -11,6 +11,7 @@ import {
   type Nd,
   pass,
   renderOutput,
+  rtt,
   saturate,
   screenUV,
   smoothstep,
@@ -127,7 +128,7 @@ export class Graphics {
         .mul(smoothstep(0.2, 0.75, edge));
       return saturate(sat.mul(vignette).add(grain).add(hurt));
     })();
-    const out = this.quality.msaa ? grade : fxaa(grade);
+    const out = this.quality.msaa ? grade : fxaa(rtt(grade, null, null, { depthBuffer: false }));
     this.pipeline = Object.assign(new RenderPipeline(this.renderer), { outputNode: out, outputColorTransform: false });
   }
 
