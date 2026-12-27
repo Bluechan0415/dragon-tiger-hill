@@ -315,7 +315,7 @@ it('goes on over a junction once a tram that somebody left standing there is gon
     }
     return through.size;
   };
-  over(20, 0);
-  expect(over(60, 1)).toBeGreaterThan(4);
+  over(15, 0);
+  expect(over(40, 1)).toBeGreaterThan(4);
   world.free();
 });
