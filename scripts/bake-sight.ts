@@ -98,5 +98,4 @@ const pack = async (name: string, tier: 'high' | 'medium') => {
   process.stdout.write(`${name}: ${meshes.length} meshes, ${(packed.length / 1e6).toFixed(2)} MB\n`);
 };
 await Promise.all([pack('fine', 'high'), pack('coarse', 'medium')]);
-process.stdout.write(`${kept.length} rooms, and ${list.length - kept.length} are inside something\n`);
 process.exit(0);
