@@ -8,30 +8,30 @@ export type Trade = 'dealer' | 'clinic' | 'shop';
 export const SMOKE_GRENADE = 300;
 /** One lot of rounds, which is a magazine, and a gun, which comes with two of them. */
 const ROUNDS: Record<Ammo, number> = {
-  pistol: 80,
-  smg: 150,
-  shotgun: 150,
-  rifle: 360,
-  sniper: 450,
-  rpg: 600,
+  pistol: 50,
+  smg: 100,
+  shotgun: 100,
+  rifle: 220,
+  sniper: 280,
+  rpg: 400,
   grenade: 200,
   smoke: SMOKE_GRENADE,
   flashbang: 200,
 };
 const PIECE: Record<Gun, number> = {
-  pistol: 600,
-  tec9: 700,
-  smg: 2500,
-  shotgun: 3000,
-  rifle: 6000,
-  sniper: 9000,
-  rpg: 7500,
+  pistol: 400,
+  tec9: 450,
+  smg: 1500,
+  shotgun: 1800,
+  rifle: 3600,
+  sniper: 5500,
+  rpg: 4500,
   grenade: ROUNDS.grenade,
   smoke: ROUNDS.smoke,
   flashbang: ROUNDS.flashbang,
 };
-export const HEAL = 200;
-export const VEST = 800;
+export const HEAL = 120;
+export const VEST = 500;
 /** What a ride on a tram costs, however far. */
 export const FARE = 5;
 /** One ecstasy pill, sold over the counter at the night clinic. */
@@ -71,8 +71,13 @@ export function offers(trade: Trade, how: { arms: Arms; health: number; armour: 
 export const HOLDUP = 3;
 /** Real seconds a robbed shop stays shut: six hours on the game's clock. */
 export const SHUT = (6 * 60) / 0.42;
-/** What a pedestrian has on them, $5 to $30 for a chance from 0 to 1: even without a miss, killing pays less than a side job. */
-export const purse = (chance: number) => 5 + Math.floor(chance * 6) * 5;
+/** The least and the most that the dead have on them. Even without a miss, one of them pays less than a side job. */
+const POCKETED = { pedestrian: [20, 100], officer: [100, 200] } as const;
+/** What this one has on them, in tens, for a chance from 0 to 1. */
+export function purse(who: keyof typeof POCKETED, chance: number): number {
+  const [least, most] = POCKETED[who];
+  return least + Math.floor(chance * ((most - least) / 10 + 1)) * 10;
+}
 /** Who leads a crew. */
 export const LEADERS = ['sung', 'wat'] as const;
 export type Boss = (typeof LEADERS)[number];
