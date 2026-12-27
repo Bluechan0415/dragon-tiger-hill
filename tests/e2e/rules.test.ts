@@ -1,4 +1,5 @@
 /** Rules that once broke without anyone noticing, mostly because tests ran at a gentler frame rate than people do. */
+import { TIERS } from '../../src/core/rendering/quality';
 import { expect, test } from './play';
 
 test('moves smoothly and hears every key at 144 frames a second', async ({ page, play }) => {
@@ -279,7 +280,8 @@ test('the high tier runs, and nobody has a pale or jagged outline', async ({ pag
     })),
   );
   expect(people.length).toBeGreaterThan(10);
-  for (const p of people) expect(p).toEqual({ smooth: true, shine: 0.3 });
+  // soft hair needs several samples per pixel; without them FXAA smooths the finished picture
+  for (const p of people) expect(p).toEqual({ smooth: TIERS.high.msaa > 0, shine: 0.3 });
 });
 
 test('the hand that holds up the umbrella is on its pole', async ({ play }) => {
