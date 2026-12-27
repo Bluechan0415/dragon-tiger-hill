@@ -199,6 +199,8 @@ test('keys and frame rate are on screen, and both can be put away', async ({ pag
   await play.start();
   await play.skipScenes();
   await expect(page.getByText('選單及設定')).toBeVisible();
+  // in a window this low the rest of the keys wait until the name of the chapter has gone
+  await play.run(8);
   await expect(page.getByText('上車', { exact: false }).first()).toBeVisible();
   await page.evaluate(() => {
     window.game.loop();
