@@ -1025,7 +1025,7 @@ export class Game {
     this.effects.shot(s.from, s.to);
     if (d < 90) this.combat.quiet = 0;
     this.audio.cue(
-      s.gun === 'shotgun' || s.gun === 'sniper' || s.gun === 'grenade'
+      s.gun === 'shotgun' || s.gun === 'sniper' || s.gun === 'rpg' || s.gun === 'grenade'
         ? 'shotgun-1'
         : `${s.gun}-${Math.random() < 0.5 ? 1 : 2}`,
       clamp(1 - d / 90) * 0.75,
@@ -1451,13 +1451,13 @@ export class Game {
   falls: number[] = [];
   /** What the last of those cost. */
   bill = 0;
-  /** What officers took off you then, and how many rounds of it, or 0 for the gun itself. */
+  /** What officers took off you then. */
   seized: ReturnType<typeof search> = null;
   private fall(how: 'nicked' | 'wiped') {
     if (phase() !== 'playing') return;
     const level = heatLevel(state.get(HeatState)?.points ?? 0);
     this.bill = loss(useStore.getState().save.cash, level);
-    this.seized = search(this.combat.arms, level, Math.random(), Math.random());
+    this.seized = search(this.combat.arms, level, Math.random);
     flow.send({ type: 'DOWN', how });
     // at once, or loading the page again would get out of it
     spend(this.bill, how === 'nicked' ? 'fine' : 'doctor');
