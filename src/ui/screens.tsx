@@ -5,7 +5,7 @@ import { Phone, RotateCcwSquare } from 'lucide-react';
 import { type ReactNode, useId } from 'react';
 
 import { CAST, SCENES, TIGERS } from '../game/story';
-import { m, money, nameOf, TITLE } from '../i18n';
+import { gunName, m, money, nameOf, TITLE } from '../i18n';
 import { SIGNALS } from '../logic/heat';
 import { flow } from '../state/flow-machine';
 import { Boot, world } from '../state/observable-traits';
@@ -313,6 +313,7 @@ export function Down() {
   const game = useGame();
   const how = useSelector(flow, (s) => s.context.how);
   const fate = FATES[how];
+  const { seized } = game;
   return (
     <div
       role="alertdialog"
@@ -332,6 +333,13 @@ export function Down() {
         </h2>
         <p id="cost" className="mt-4 text-xl font-semibold">
           {fate.cost({ sum: money(game.bill) })}
+          {seized && (
+            <span className="block">
+              {seized.count
+                ? m.seized_rounds({ count: seized.count, gun: gunName(seized.gun) })
+                : m.seized_gun({ gun: gunName(seized.gun) })}
+            </span>
+          )}
         </p>
         <button
           type="button"

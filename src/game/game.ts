@@ -31,7 +31,7 @@ import { dry, GRAZE, type Gun, GUNS, KICK, ORDER, room, rounds, steady, UNARMED 
 import { asking } from '../logic/bribe';
 import { DEADLY, meet } from '../logic/collision';
 import { nerve, RECENT } from '../logic/difficulty';
-import { type Boss, FARE, LEADERS, loss, purse, spoils } from '../logic/economy';
+import { type Boss, FARE, LEADERS, loss, purse, scrap, search, spoils } from '../logic/economy';
 import { clearance } from '../logic/footprint';
 import { thumbDrive } from '../logic/gait';
 import { jumpDamage } from '../logic/glide';
@@ -1140,14 +1140,24 @@ export class Game {
     if (out && left) this.effects.hover(left.person.root.position, 0.9);
     else this.effects.mark(null, 0);
   }
-  /** Takes a gun or its rounds, as far as there is room for them, and says what that came to. */
-  private gather(gun: Gun, count: number) {
+  /** Takes the rounds for a gun, or money for those of no use to you, and says what that came to. */
+  private gather(gun: Gun, count: number, gift = false) {
     const { arms } = this.combat;
-    const fits = Math.min(count, room(arms, gun));
-    this.combat.give(gun, count);
-    if (gun === 'grenade' ? fits > 0 : arms.loaded[gun] === undefined)
-      return () => (gun === 'grenade' ? `${gunName(gun)} ×${fits}` : m.picked_up({ gun: gunName(gun) }));
-    return () => (fits > 0 ? m.picked_rounds({ count: fits }) : m.no_room({ gun: gunName(gun) }));
+    const owned = arms.loaded[gun] !== undefined;
+    // guns are for sale: only a boss leaves you his, and somebody with none at all may help himself
+    const takes = owned || gift || gun === 'grenade' || ORDER.every((g) => g === 'grenade' || !(g in arms.loaded));
+    const fits = takes ? Math.min(count, room(arms, gun)) : 0;
+    if (takes) this.combat.give(gun, count);
+    const cash = scrap(gun, count - fits);
+    if (cash > 0) earn(cash, 'loot');
+    const got = () =>
+      gun === 'grenade'
+        ? `${gunName(gun)} ×${fits}`
+        : owned
+          ? m.picked_rounds({ count: fits })
+          : m.picked_up({ gun: gunName(gun) });
+    const sold = () => m.picked_scrap({ gun: gunName(gun), sum: money(cash) });
+    return () => [...(fits > 0 ? [got()] : []), ...(cash > 0 ? [sold()] : [])].join(' + ');
   }
   /** Puts what a boss had on him on the ground. */
   leave(who: Boss, at: Spot) {
@@ -1171,7 +1181,7 @@ export class Game {
       mesh.visible = false;
       const had = this.combat.arms.loaded.sniper !== undefined;
       const { cash, arms } = spoils(who, had, Math.random());
-      const named = arms.map(([gun, count]) => this.gather(gun, count));
+      const named = arms.map(([gun, count]) => this.gather(gun, count, true));
       this.keepGuns();
       this.audio.cue('rack', 0.7);
       earn(cash, 'loot');
@@ -1390,12 +1400,20 @@ export class Game {
   falls: number[] = [];
   /** What the last of those cost. */
   bill = 0;
+  /** What officers took off you then, and how many rounds of it, or 0 for the gun itself. */
+  seized: ReturnType<typeof search> = null;
   private fall(how: 'nicked' | 'wiped') {
     if (phase() !== 'playing') return;
-    this.bill = loss(useStore.getState().save.cash, heatLevel(state.get(HeatState)?.points ?? 0));
+    const level = heatLevel(state.get(HeatState)?.points ?? 0);
+    this.bill = loss(useStore.getState().save.cash, level);
+    this.seized = search(this.combat.arms, level, Math.random(), Math.random());
     flow.send({ type: 'DOWN', how });
     // at once, or loading the page again would get out of it
     spend(this.bill, how === 'nicked' ? 'fine' : 'doctor');
+    if (this.seized) {
+      this.combat.arms = this.seized.arms;
+      this.keepGuns();
+    }
     this.falls.push(this.played);
     announce({ type: how === 'nicked' ? 'arrested' : 'downed' });
   }
