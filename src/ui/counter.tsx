@@ -2,6 +2,7 @@
 import { useTrait } from 'koota/react';
 
 import { gunName, m, money } from '../i18n';
+import { isThrowable } from '../logic/arms';
 import type { Offer } from '../logic/economy';
 import { Counter, world } from '../state/observable-traits';
 import { BUSINESSES } from '../systems/economy/businesses';
@@ -14,7 +15,8 @@ const label = (o: Offer) => {
   if (o.kind === 'armour') return m.armour();
   if (o.kind === 'pill') return m.counter_pill();
   const what = { gun: gunName(o.gun), count: o.count };
-  if (o.gun === 'grenade') return `${what.gun} × ${what.count}`;
+  // grenades and smoke are thrown one at a time, not loaded in magazines
+  if (isThrowable(o.gun)) return `${what.gun} × ${what.count}`;
   return o.kind === 'gun' ? m.counter_gun(what) : m.counter_rounds(what);
 };
 

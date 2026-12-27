@@ -1,7 +1,11 @@
-/** Grenades in flight, fireballs, and fire which burns on, spreads to people for a moment and dies sooner in rain. */
+/**
+ * Grenades and smoke canisters in flight, fireballs, and fire which burns on, spreads to people for a moment and dies
+ * sooner in rain. A smoke canister leaves behind a cloud that hides people from each other for its own while.
+ */
 import { mix, oneMinus, smoothstep, uv, vec3 } from 'three/tsl';
 import {
   AdditiveBlending,
+  CylinderGeometry,
   Group,
   IcosahedronGeometry,
   InstancedMesh,
@@ -15,9 +19,12 @@ import {
 
 import type { Person } from '../../actors/people/person';
 import type { Vehicle } from '../../actors/vehicles/vehicle';
+import type { Throwable } from '../../logic/arms';
 import { burnt } from '../../logic/fire';
+import { SMOKE } from '../../logic/smoke';
 import { Blast } from '../presentation/blast';
 import type { Effects } from '../presentation/effects';
+import { SmokeScreen } from '../presentation/smoke-screen';
 import type { Ballistics } from './ballistics';
 
 const DOWN = new Vector3(0, -1, 0);
@@ -25,7 +32,7 @@ const UP = new Vector3(0, 1, 0);
 const PATCHES = 10;
 const TONGUES = 10;
 const ALIGHT = 8;
-/** Seconds from the throw to the bang, and between two helpings of damage from a fire. */
+/** Seconds from throwing a grenade to its bang, and between two helpings of damage from a fire. */
 const FUSE = 1.7;
 const BEAT = 0.25;
 
@@ -46,6 +53,7 @@ interface Bomb {
   mesh: Mesh;
   v: Vector3;
   fuse: number;
+  kind: Throwable;
 }
 
 const additive = () =>
@@ -55,11 +63,23 @@ export class Explosives {
   readonly group = new Group();
   readonly patches: Patch[] = [];
   readonly bombs: Bomb[] = [];
+  /** The clouds smoke canisters leave behind, drawn here and asked about by the ballistics. */
+  readonly smoke = new SmokeScreen();
   private readonly alight = new Map<Person, Alight>();
   private readonly flames: InstancedMesh;
   readonly blast = new Blast();
   private readonly body = new IcosahedronGeometry(0.11, 0);
   private readonly iron = Object.assign(new MeshBasicNodeMaterial(), { colorNode: vec3(0.03, 0.06, 0.03) });
+  /** A smoke canister in the air: a tall grey tin, nothing like the round green grenade. */
+  private readonly canister = new CylinderGeometry(0.05, 0.05, 0.18, 10);
+  private readonly tin = Object.assign(new MeshBasicNodeMaterial(), {
+    colorNode: mix(
+      vec3(0.4, 0.43, 0.46),
+      vec3(0.95, 0.56, 0.1),
+      // the amber band round the middle, as on the canister in the hand
+      smoothstep(0.38, 0.43, uv().y).mul(oneMinus(smoothstep(0.58, 0.63, uv().y))),
+    ),
+  });
   private beat = 0;
   private time = 0;
   private readonly m = new Matrix4();
@@ -67,6 +87,8 @@ export class Explosives {
   private readonly p = new Vector3();
 
   onBoom: (at: Vector3) => void = () => undefined;
+  /** A smoke canister has burnt down and burst into its cloud. No bang, no fire. */
+  onSmoke: (at: Vector3) => void = () => undefined;
   /** A helping of fire for whoever stands in a patch. */
   onBeat: (patch: Patch) => void = () => undefined;
 
@@ -86,11 +108,13 @@ export class Explosives {
     this.flames.frustumCulled = false;
     this.flames.visible = false;
     this.flames.renderOrder = 3;
-    this.group.add(this.flames, this.blast.group);
+    this.group.add(this.flames, this.blast.group, this.smoke.group);
   }
 
-  throw(from: Vector3, dir: Vector3) {
-    const mesh = new Mesh(this.body, this.iron);
+  /** Throws a grenade, or a smoke canister when `kind` says so. */
+  throw(from: Vector3, dir: Vector3, kind: Throwable = 'grenade') {
+    const smoke = kind === 'smoke';
+    const mesh = new Mesh(smoke ? this.canister : this.body, smoke ? this.tin : this.iron);
     mesh.position.copy(from);
     this.group.add(mesh);
     this.bombs.push({
@@ -99,7 +123,8 @@ export class Explosives {
         .clone()
         .multiplyScalar(13)
         .setY(dir.y * 13 + 3.5),
-      fuse: FUSE,
+      fuse: smoke ? SMOKE.fuse : FUSE,
+      kind,
     });
   }
   /** Something going up. */
@@ -116,14 +141,33 @@ export class Explosives {
   burn(person: Person, again: () => void) {
     if (this.alight.size < ALIGHT || this.alight.has(person)) this.alight.set(person, { left: 2.5, again });
   }
+  /** Takes every bomb, patch of fire and cloud out of the world, as when starting again. */
+  clear() {
+    for (const b of this.bombs) {
+      this.group.remove(b.mesh);
+      b.mesh.dispose();
+    }
+    this.bombs.length = 0;
+    this.patches.length = 0;
+    this.alight.clear();
+    this.smoke.clear();
+    this.flames.count = 0;
+    this.flames.visible = false;
+  }
 
   private fly(dt: number, own: Vehicle | null) {
     for (let i = this.bombs.length - 1; i >= 0; i--) {
       const b = this.bombs[i];
       const at = b.mesh.position;
+      const full = b.kind === 'smoke' ? SMOKE.fuse : FUSE;
       b.fuse -= dt;
       // it leaves the hand as small as it was in there, and grows until it can be seen from afar
-      b.mesh.scale.setScalar(Math.min(1, 0.5 + (FUSE - b.fuse) * 2));
+      b.mesh.scale.setScalar(Math.min(1, 0.5 + (full - b.fuse) * 2));
+      // a thrown canister tumbles, so its band shows however it is seen
+      if (b.kind === 'smoke') {
+        b.mesh.rotation.x += 5.5 * dt;
+        b.mesh.rotation.y += 3 * dt;
+      }
       b.v.y -= 9.8 * dt;
       const across = Math.hypot(b.v.x, b.v.z);
       // each ray reaches as far as this frame's movement, or a fast grenade is through the wall before it looks
@@ -153,7 +197,8 @@ export class Explosives {
       this.group.remove(b.mesh);
       b.mesh.dispose();
       this.bombs.splice(i, 1);
-      this.onBoom(at.clone());
+      if (b.kind === 'smoke') this.onSmoke(at.clone());
+      else this.onBoom(at.clone());
     }
   }
 
@@ -165,6 +210,8 @@ export class Explosives {
 
   update(dt: number, storm: number, facing: Quaternion, ear: Vector3, own: Vehicle | null) {
     this.time += dt;
+    // before anything new is let off, so a cloud born this frame gets its whole life
+    this.smoke.update(dt, facing);
     this.fly(dt, own);
     this.beat -= dt;
     const beat = this.beat <= 0;

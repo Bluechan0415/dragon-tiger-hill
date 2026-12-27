@@ -4,7 +4,7 @@ import { Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry, type Material, Vecto
 import { GeometryBuilder, hex, type Style } from '../../core/geometry/geometry-builder';
 import { canvas } from '../../core/rendering/textures';
 import { blank, gunName, m, money } from '../../i18n';
-import type { Arms, Gun } from '../../logic/arms';
+import { type Arms, type Gun, isThrowable } from '../../logic/arms';
 import { expected, type Haul, HOLDUP, type Offer, offers, SHUT, takings, type Trade } from '../../logic/economy';
 import type { Text } from '../../logic/mission-machine';
 import { announce } from '../../state/events';
@@ -212,9 +212,11 @@ export class Businesses {
           ? m.counter_armoured
           : offer.kind === 'pill'
             ? m.pill_taken
-            : offer.kind === 'rounds'
+            : offer.kind === 'rounds' && !isThrowable(offer.gun)
               ? () => m.picked_rounds({ count: offer.count })
-              : () => m.picked_up({ gun: gunName(offer.gun) });
+              : isThrowable(offer.gun)
+                ? () => m.picked_throwable({ gun: gunName(offer.gun) })
+                : () => m.picked_up({ gun: gunName(offer.gun) });
     notify(what, () => money(-offer.price), offer.kind === 'pill' ? 'info' : 'good');
   }
 

@@ -372,6 +372,7 @@ const KEYS: readonly (readonly [Text, Text, Text])[] = [
   [m.do_reload, keys('R'), m.gp_b],
   [m.do_swap, m.key_swap, m.gp_up],
   [m.do_grenade, keys('B'), m.gp_dright],
+  [m.do_smoke, keys('N'), m.gp_l3],
   [m.do_bribe, keys('V'), m.gp_r3],
   [m.do_camera, keys('C'), m.gp_lb],
   [m.do_horn, keys('H'), m.gp_r3],
@@ -397,6 +398,7 @@ const TOUCH: readonly (readonly [Text, Text])[] = [
   [m.do_sprint, m.touch_key],
   [m.do_reload, m.touch_key],
   [m.do_grenade, m.touch_key],
+  [m.do_smoke, m.touch_key],
   [m.do_bribe, m.touch_key],
   [m.do_camera, m.touch_key],
 ];

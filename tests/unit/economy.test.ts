@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { GUNS, take, UNARMED } from '../../src/logic/arms';
+import { type Arms, GUNS, room, rounds as ammo, take, UNARMED } from '../../src/logic/arms';
 import {
   expected,
   HEAL,
@@ -11,6 +11,7 @@ import {
   purse,
   scrap,
   search,
+  SMOKE_GRENADE,
   spoils,
   takings,
   VEST,
@@ -22,11 +23,13 @@ import { recess } from '../../src/logic/wat';
 
 const arms = take(UNARMED, 'pistol', 12);
 const chance = fc.double({ min: 0, max: 1, maxExcluded: true, noNaN: true });
+const smokeAt = (a: Arms, cash: number) =>
+  offers('dealer', { arms: a, health: 100, armour: 0, cash }).find((o) => 'gun' in o && o.gun === 'smoke');
 
 describe('counters', () => {
   it('sell rounds for guns you own and the other guns themselves', () => {
     const list = offers('dealer', { arms, health: 100, armour: 0, cash: 10_000 });
-    expect(list.map((o) => o.kind)).toEqual(['rounds', 'gun', 'gun', 'gun', 'gun', 'rounds', 'armour']);
+    expect(list.map((o) => o.kind)).toEqual(['rounds', 'gun', 'gun', 'gun', 'gun', 'rounds', 'rounds', 'armour']);
   });
   it('sell a gun with two magazines, and more rounds one magazine at a time', () => {
     const list = offers('dealer', { arms, health: 100, armour: 0, cash: 10_000 });
@@ -37,11 +40,78 @@ describe('counters', () => {
       GUNS.rifle.magazine * 2,
       GUNS.sniper.magazine * 2,
       GUNS.grenade.magazine,
+      GUNS.smoke.magazine,
       0,
     ]);
     const [rounds] = list;
     expect(offers('dealer', { arms, health: 100, armour: 0, cash: rounds.price })[0].ok).toBe(true);
     expect(offers('dealer', { arms, health: 100, armour: 0, cash: rounds.price - 1 })[0].ok).toBe(false);
+  });
+  it('sell smoke grenades one at a time for $300, after the ordnance and before armour', () => {
+    const list = offers('dealer', { arms, health: 100, armour: 0, cash: 10_000 });
+    expect(SMOKE_GRENADE).toBe(300);
+    expect(list).toHaveLength(8);
+    expect(list[5]).toMatchObject({ kind: 'rounds', gun: 'grenade', count: 1, price: 200, full: false, ok: true });
+    expect(list[6]).toEqual({
+      kind: 'rounds',
+      gun: 'smoke',
+      count: 1,
+      price: SMOKE_GRENADE,
+      full: false,
+      ok: true,
+    });
+    expect(list[7]).toMatchObject({ kind: 'armour', price: VEST, ok: true });
+  });
+  it('keep selling smoke one at a time when you already own some, even alongside grenades', () => {
+    const owned = take(take(arms, 'smoke', 3), 'grenade', 2);
+    const list = offers('dealer', { arms: owned, health: 100, armour: 0, cash: 10_000 });
+    expect(list[6]).toEqual({
+      kind: 'rounds',
+      gun: 'smoke',
+      count: 1,
+      price: SMOKE_GRENADE,
+      full: false,
+      ok: true,
+    });
+    expect(list[5]).toMatchObject({ kind: 'rounds', gun: 'grenade', count: 1, price: 200, full: false, ok: true });
+    // one purchase puts one more smoke in the pocket and leaves the grenades alone
+    const bought = take(owned, 'smoke', 1);
+    expect(ammo(bought, 'smoke')).toBe(ammo(owned, 'smoke') + 1);
+    expect(ammo(bought, 'grenade')).toBe(ammo(owned, 'grenade'));
+  });
+  it('refuse smoke when you cannot afford it', () => {
+    expect(smokeAt(arms, SMOKE_GRENADE - 1)).toEqual({
+      kind: 'rounds',
+      gun: 'smoke',
+      count: 1,
+      price: SMOKE_GRENADE,
+      full: false,
+      ok: false,
+    });
+    expect(smokeAt(arms, SMOKE_GRENADE)?.ok).toBe(true);
+    expect(smokeAt(arms, 0)).toMatchObject({ ok: false, full: false });
+  });
+  it('refuse smoke when the pockets are full, and only then', () => {
+    const full = take(arms, 'smoke', 100);
+    expect(room(full, 'smoke')).toBe(0);
+    expect(smokeAt(full, 10_000)).toEqual({
+      kind: 'rounds',
+      gun: 'smoke',
+      count: 1,
+      price: SMOKE_GRENADE,
+      full: true,
+      ok: false,
+    });
+    // cash is not the issue: even rich, a full pocket is full
+    expect(smokeAt(full, 0)).toMatchObject({ ok: false, full: true });
+    // full smoke pockets do not block the grenade next to them
+    const dealer = offers('dealer', { arms: full, health: 100, armour: 0, cash: 10_000 });
+    expect(dealer[5]).toMatchObject({ kind: 'rounds', gun: 'grenade', count: 1, price: 200, full: false, ok: true });
+    // one slot free, with exactly the price, is enough
+    const nearly = take(arms, 'smoke', 8);
+    expect(room(nearly, 'smoke')).toBe(1);
+    expect(smokeAt(nearly, SMOKE_GRENADE)).toMatchObject({ ok: true, full: false });
+    expect(smokeAt(nearly, SMOKE_GRENADE - 1)).toMatchObject({ ok: false, full: false });
   });
   it('sell no second pill while the first one lasts', () => {
     const ok = [30, 0.1, 0].map((trip) => offers('clinic', { arms, health: 100, armour: 0, cash: 10_000, trip })[1].ok);
@@ -180,10 +250,28 @@ describe('officers who search you', () => {
   it('never take the only gun', () => {
     expect(search(take(UNARMED, 'pistol', 40), 5, 0, 0)).toMatchObject({ gun: 'pistol', count: 14 });
   });
+  it('never seize throwables, whether you carry smoke, grenades or both', () => {
+    const ordnance = take(take(UNARMED, 'smoke', 8), 'grenade', 4);
+    expect(search(ordnance, 5, 0, 0)).toBeNull();
+    const carrying = take(ordnance, 'pistol', 24);
+    const seized = search(carrying, 5, 0, 0);
+    if (seized === null) throw new Error('expected rounds to be seized from the pistol');
+    expect(seized).toMatchObject({ gun: 'pistol', count: 6 });
+    expect(seized.arms.spare).toEqual({ smoke: 7, grenade: 3, pistol: 6 });
+    expect(ammo(seized.arms, 'smoke')).toBe(8);
+    expect(ammo(seized.arms, 'grenade')).toBe(4);
+  });
 });
 
 it('pays half the price for rounds of no use to you', () => {
   expect(scrap('pistol', GUNS.pistol.magazine)).toBe(40);
   expect(scrap('smg', GUNS.smg.magazine * 1.5)).toBe(113);
   expect(scrap('rifle', 0)).toBe(0);
+});
+
+it('pays half the dealer price for smoke grenades too', () => {
+  expect(scrap('smoke', 1)).toBe(150);
+  expect(scrap('smoke', GUNS.smoke.magazine)).toBe(150);
+  expect(scrap('smoke', 2)).toBe(300);
+  expect(scrap('grenade', 1)).toBe(100);
 });

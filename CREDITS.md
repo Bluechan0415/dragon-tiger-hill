@@ -113,6 +113,8 @@ Real recordings of adults, cut short and levelled.
 | [Female high-pitched scream SFX](https://opengameart.org/content/female-high-pitched-scream-sfx) | wuxiascrub                          | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | [Girly Scream](https://opengameart.org/content/girly-scream)                                     | Mariel Carmona Varo, edited by Ferk | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
+The ambulance, its livery and siren, the smoke grenade model and animated smoke were made for this game. The smoke button uses the [Lucide Cloud Fog icon](https://lucide.dev/icons/cloud-fog) under the [Lucide licence](https://lucide.dev/license).
+
 Everything else was made for this game: the city, the Main Building, other vehicles, shaders, signs, engine and weather sounds, and the story. That part is AGPL-3.0-or-later, like the code.
 
 The University of Hong Kong had no part in this project. Its buildings appear because the story happens there.

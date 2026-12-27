@@ -13,6 +13,7 @@ import { cornerRound, DEADLY, dreads, meet, shove } from '../../logic/collision'
 import { heard } from '../../logic/horn';
 import { wrapPi } from '../../logic/math';
 import { BEAT, type Oddity, oddity, ROUTINES } from '../../logic/oddity';
+import { obscured, type SmokeCloud } from '../../logic/smoke';
 import { stroll, type Way, ways } from '../../logic/stroll';
 import { COURT, GALLERY, MAIN, MAIN_PLAN } from '../../world/buildings/main-levels';
 import { closed, KERB, ROADS, roadsNear } from '../../world/layout';
@@ -157,6 +158,7 @@ export class Crowd {
   stages: readonly Spot[] = [];
   /** Where gunmen stand. Nobody comes near them, and whoever is there already runs. */
   armed: readonly Spot[] = [];
+  smoke: readonly SmokeCloud[] = [];
   /** Set while somebody looks through a scope, when the far ones have to move too. */
   scoped = false;
   private readonly map: readonly Way[];
@@ -314,8 +316,18 @@ export class Crowd {
     const way = this.map[to];
     w.agent.requestMoveTarget(this.navigation.wander(way, 1.4, true) ?? way);
   }
-  private gunman(p: Spot, within: number) {
-    return this.armed.find((a) => Math.hypot(a.x - p.x, a.z - p.z) < within && Math.abs(a.y - p.y) < 12);
+  /** Smoke can hide a threat from a pedestrian, but they still hear a shot or a horn. */
+  private hidden(p: Spot, threat: Spot) {
+    return (
+      this.smoke.length > 0 &&
+      obscured({ x: p.x, y: p.y + 1.6, z: p.z }, { x: threat.x, y: threat.y + 1, z: threat.z }, this.smoke)
+    );
+  }
+  private gunman(p: Spot, within: number, looking = false) {
+    // Keep new arrivals away from fights even when smoke hides the gunmen.
+    return this.armed.find(
+      (a) => Math.hypot(a.x - p.x, a.z - p.z) < within && Math.abs(a.y - p.y) < 12 && (!looking || !this.hidden(p, a)),
+    );
   }
   /** Everyone within earshot of a gunshot or crash runs the other way. */
   scare(x: number, y: number, z: number, radius: number) {
@@ -522,7 +534,7 @@ export class Crowd {
         this.scare(c.position.x, c.position.y, c.position.z, 12);
         this.onCry(w, true);
         if (c === driven) this.onBump();
-      } else if (met && w.scared < 1.5) {
+      } else if (met && w.scared < 1.5 && !this.hidden(p, c.position)) {
         // jump sideways, out of the car's path
         if (c === driven && dreads(across, c.speed, c.model.half)) this.onCry(w, false);
         stub(w);
@@ -537,7 +549,7 @@ export class Crowd {
         if (safe) w.agent.requestMoveTarget(safe);
       }
     }
-    const gunman = w.scared <= 0 && w.down <= 0 && this.gunman(p, WARY);
+    const gunman = w.scared <= 0 && w.down <= 0 && this.gunman(p, WARY, true);
     if (gunman) this.flee(w, gunman.x, gunman.z);
     // staging an accident needs them to walk
     if (w.claim) stub(w);

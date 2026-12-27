@@ -17,7 +17,7 @@ import { loadCharacterFlyweights, type CharacterFlyweight, Person, PERSON_REACH 
 import { Player } from '../actors/people/player';
 import { Drivers } from '../actors/vehicles/drivers';
 import { directions } from '../actors/vehicles/road-network';
-import { Traffic } from '../actors/vehicles/traffic';
+import { outsideStarSeafood, Traffic } from '../actors/vehicles/traffic';
 import { tramPlatform } from '../actors/vehicles/tram-stops';
 import type { Controls, Vehicle } from '../actors/vehicles/vehicle';
 import { VehicleRegistry } from '../actors/vehicles/vehicle-registry';
@@ -27,7 +27,7 @@ import { detectTier, type Quality, type Tier, TIERS } from '../core/rendering/qu
 import { Graphics } from '../core/rendering/renderer';
 import { U } from '../core/rendering/shared-uniforms';
 import { blank, gunName, m, money, nameOf } from '../i18n';
-import { dry, GRAZE, type Gun, GUNS, KICK, ORDER, room, rounds, steady, UNARMED } from '../logic/arms';
+import { dry, GRAZE, type Gun, GUNS, isThrowable, KICK, ORDER, room, rounds, steady, UNARMED } from '../logic/arms';
 import { asking } from '../logic/bribe';
 import { bruise, DEADLY, meet } from '../logic/collision';
 import { nerve, RECENT } from '../logic/difficulty';
@@ -235,8 +235,8 @@ export class Game {
       hurt: (amount) => {
         this.harm(amount);
       },
-      threw: () => {
-        announce({ type: 'threw', gun: 'grenade' });
+      threw: (gun) => {
+        announce({ type: 'threw', gun });
         this.keepGuns();
       },
     });
@@ -598,8 +598,11 @@ export class Game {
     this.audio.levels(settings.music, settings.effects);
     state.set(Vitals, { health: 100, arrest: 0 });
     this.combat.arms = UNARMED;
+    // a new go starts with no old smoke, fire or bombs hanging about
+    this.combat.fire.clear();
     for (const t of this.tigers) t.mesh.visible = !save.tigers.includes(t.index);
     for (const gun of save.guns) this.combat.give(gun, restock(save, gun));
+    if (save.smoke > 0) this.combat.give('smoke', restock(save, 'smoke'));
     state.set(HeatState, { points: save.heat, unseen: 0 });
     for (const [id, left] of Object.entries(save.shut)) this.businesses.shut.set(id, left);
     const start = Math.min(save.chapter, 5);
@@ -654,11 +657,14 @@ export class Game {
     U.t.value = this.time;
     const intent = this.input.read(this.player.vehicle !== null, dt);
     const waiting = atlas(mode, intent);
+    const clouds = this.combat.fire.smoke.clouds;
+    const smoky = clouds.some(outsideStarSeafood);
     if (mode === 'playing') {
       if (!waiting) this.play(dt, intent);
     } else if (mode === 'title' || mode === 'loading') this.simulate(dt);
     else if (mode === 'scene' || mode === 'choice' || mode === 'ending') this.converse(dt);
     else if (mode === 'down') this.aftermath(dt, intent);
+    if (smoky && !clouds.some(outsideStarSeafood)) this.traffic.dispatchAmbulance(this.player.position);
     if (mode === 'scene' && intent.pressed.enter) flow.send({ type: 'NEXT' });
     if (mode === 'scene' && intent.pressed.swap) flow.send({ type: 'SKIP' });
     if (mode === 'title' || mode === 'choice' || mode === 'down' || mode === 'ending') pressButton(intent);
@@ -675,11 +681,12 @@ export class Game {
     const pace = v ? clamp(Math.abs(v.speed) / v.model.top) : 0;
     // a tram has no gears to change
     const rpm = v && !rails ? clamp((Math.abs(v.speed) % 13) / 13) * 0.7 + pace * 0.3 : pace;
-    const siren = this.police.units.reduce(
-      (loudest, u) => Math.max(loudest, 1 - u.car.position.distanceTo(this.player.position) / 130),
-      0,
-    );
     const ear = this.player.position;
+    let siren = 0;
+    for (const { car } of this.police.units) siren = Math.max(siren, 1 - car.position.distanceTo(ear) / 130);
+    // The ambulance keeps wailing even at rest or with the player at the wheel.
+    for (const car of this.vehicleRegistry.all)
+      if (car.kind === 'ambulance' && !car.burnt) siren = Math.max(siren, 1 - car.position.distanceTo(ear) / 130);
     this.audio.update({
       rpm,
       rails,
@@ -688,7 +695,7 @@ export class Game {
       slip: v?.slip ?? 0,
       rain: U.rain.value * exposure(ROOFS, ear.x, ear.y, ear.z),
       gust: U.gust.value * U.storm.value,
-      siren: Math.max(0, siren),
+      siren,
       t: this.time,
       paused: mode === 'paused' || waiting,
     });
@@ -1010,7 +1017,7 @@ export class Game {
     this.effects.shot(s.from, s.to);
     if (d < 90) this.combat.quiet = 0;
     this.audio.cue(
-      s.gun === 'shotgun' || s.gun === 'sniper' || s.gun === 'grenade'
+      s.gun === 'shotgun' || s.gun === 'sniper' || isThrowable(s.gun)
         ? 'shotgun-1'
         : `${s.gun}-${Math.random() < 0.5 ? 1 : 2}`,
       clamp(1 - d / 90) * 0.75,
@@ -1173,14 +1180,15 @@ export class Game {
   private gather(gun: Gun, count: number, gift = false) {
     const { arms } = this.combat;
     const owned = arms.loaded[gun] !== undefined;
-    // guns are for sale: only a boss leaves you his, and somebody with none at all may help himself
-    const takes = owned || gift || gun === 'grenade' || ORDER.every((g) => g === 'grenade' || !(g in arms.loaded));
+    // guns are for sale: only a boss leaves you his, and somebody with none at all may help himself; throwables are
+    // always worth picking up
+    const takes = owned || gift || isThrowable(gun) || ORDER.every((g) => isThrowable(g) || !(g in arms.loaded));
     const fits = takes ? Math.min(count, room(arms, gun)) : 0;
     if (takes) this.combat.give(gun, count);
     const cash = scrap(gun, count - fits);
     if (cash > 0) earn(cash, 'loot');
     const got = () =>
-      gun === 'grenade'
+      isThrowable(gun)
         ? `${gunName(gun)} ×${fits}`
         : owned
           ? m.picked_rounds({ count: fits })
@@ -1259,9 +1267,14 @@ export class Game {
   /** Whether you were out of bullets a moment ago. */
   private spent = false;
   private keepGuns() {
-    const own: Gun[] = ORDER.filter((x) => this.combat.arms.loaded[x] !== undefined);
+    const own = ORDER.filter((x) => this.combat.arms.loaded[x] !== undefined);
     const left = Object.fromEntries(own.map((x) => [x, rounds(this.combat.arms, x)]));
-    useStore.getState().record({ guns: own, grenades: rounds(this.combat.arms, 'grenade'), rounds: left });
+    useStore.getState().record({
+      guns: own,
+      grenades: rounds(this.combat.arms, 'grenade'),
+      smoke: rounds(this.combat.arms, 'smoke'),
+      rounds: left,
+    });
   }
   /** Saves what a reload of the page would otherwise undo. */
   private keep() {

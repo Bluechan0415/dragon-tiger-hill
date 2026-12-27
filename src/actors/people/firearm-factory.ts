@@ -114,6 +114,36 @@ export function createGrenade(): Club {
   k.add({ mat: 'body', c: hex('#304530'), a: [0.6, 0, 0, 0] }, new IcosahedronGeometry(0.055, 0));
   return { geometry: k.geo('body', 0, 0).build(), grip: PALM, stance: null };
 }
+/** A smoke canister: a squat grey-teal drum with a bright amber band, a fuse head and pin, and a spoon down one
+ * side. Held in the palm at the same scale as the fragmentation grenade, upright above the closed fist. */
+export function createSmokeGrenade(): Club {
+  const k = new GeometryBuilder(0);
+  const can: Style = { mat: 'body', c: hex('#47686b'), a: [0.58, 0.24, 0.02, 0] };
+  const rim: Style = { mat: 'body', c: hex('#233a3d'), a: [0.5, 0.5, 0, 0] };
+  const steel: Style = { mat: 'body', c: hex('#8b9692'), a: [0.45, 0.62, 0, 0] };
+  const band: Style = { mat: 'body', c: hex('#ffb22e'), a: [0.6, 0.1, 0.34, 0] };
+  const pale: Style = { mat: 'body', c: hex('#e6efe4'), a: [0.6, 0.08, 0.12, 0] };
+  const drum = (style: Style, top: number, bottom: number, height: number, y: number) =>
+    k.add(style, new CylinderGeometry(top, bottom, height, 12), new Matrix4().makeTranslation(0, y, 0));
+  // the drum, bottom to top: dark foot, teal body, collars, the bright identification bands
+  drum(rim, 0.04, 0.034, 0.016, -0.072);
+  drum(can, 0.043, 0.043, 0.138, 0.005);
+  drum(band, 0.0452, 0.0452, 0.032, 0.008);
+  drum(pale, 0.0448, 0.0448, 0.007, 0.031);
+  drum(rim, 0.043, 0.045, 0.012, 0.078);
+  drum(steel, 0.027, 0.041, 0.018, 0.092);
+  drum(steel, 0.016, 0.016, 0.028, 0.108);
+  drum(rim, 0.018, 0.018, 0.008, 0.124);
+  // the spoon hangs from the fuse down the side, and the pin ring sticks out for a thumb
+  k.add(steel, new BoxGeometry(0.014, 0.022, 0.028), new Matrix4().makeTranslation(0, 0.104, 0.031));
+  k.add(steel, new BoxGeometry(0.012, 0.11, 0.01), new Matrix4().makeRotationX(-0.05).setPosition(0, 0.05, 0.051));
+  k.add(
+    steel,
+    new TorusGeometry(0.015, 0.0032, 5, 10),
+    new Matrix4().makeRotationY(Math.PI / 2).setPosition(0.028, 0.108, 0),
+  );
+  return { geometry: k.geo('body', 0, 0).build(), grip: PALM, stance: null };
+}
 export const createFirearms = (): ReadonlyMap<Gun, Firearm> =>
   new Map([
     [

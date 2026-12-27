@@ -1,7 +1,7 @@
 /** The player's side of a gunfight: aiming, shooting, what each shot meets, and what it does there. */
 import { type Material, type PerspectiveCamera, Vector3 } from 'three/webgpu';
 
-import { createGrenade, createUmbrella, type Firearm } from '../../actors/people/firearm-factory';
+import { createGrenade, createSmokeGrenade, createUmbrella, type Firearm } from '../../actors/people/firearm-factory';
 import type { Person } from '../../actors/people/person';
 import type { Player } from '../../actors/people/player';
 import type { Vehicle } from '../../actors/vehicles/vehicle';
@@ -16,8 +16,10 @@ import {
   GRAZE,
   GUNS,
   type Held,
+  isThrowable,
   lean,
   lob,
+  ORDER,
   pull,
   recoil,
   reload,
@@ -28,6 +30,7 @@ import {
   swap,
   take,
   THROW,
+  type Throwable,
   UMBRELLA,
   UNARMED,
 } from '../../logic/arms';
@@ -55,6 +58,7 @@ const SOUNDS: Record<Gun, readonly Cue[]> = {
   rifle: ['rifle-1', 'rifle-2'],
   sniper: ['shotgun-1'],
   grenade: ['rack'],
+  smoke: ['rack'],
 };
 export interface Field {
   ballistics: Ballistics;
@@ -75,8 +79,8 @@ export interface Field {
   /** Tells the story that a vehicle was hit. */
   struck(v: Vehicle, amount: number): void;
   hurt(amount: number): void;
-  /** A grenade has left your hand. */
-  threw(): void;
+  /** A grenade or a smoke canister has left your hand. */
+  threw(gun: Throwable): void;
   /** Something has blown up there. */
   blasted(at: Vector3): void;
 }
@@ -122,6 +126,14 @@ export class Combat {
     f.gunmen.foes = () => ENEMIES.crew.flatMap((side) => armed[side]());
     this.fire = new Explosives(f.ballistics, f.effects);
     f.effects.group.add(this.fire.group);
+    // Everyone checks sight against the clouds that are drawn.
+    f.ballistics.smoke = this.fire.smoke.clouds;
+    f.crowd.smoke = this.fire.smoke.clouds;
+    this.fire.onSmoke = (at) => {
+      this.fire.smoke.add(at.setY(f.ballistics.floor(at)));
+      // a canister cracking open: a little metal, no bang, and nobody's crime
+      this.f.audio.cue('metal-2', 0.3);
+    };
     this.fire.onBoom = (at) => {
       this.explode(at);
       this.fire.ignite(at, 1.8, 7, true);
@@ -145,6 +157,7 @@ export class Combat {
   }
   private readonly umbrella = createUmbrella();
   private readonly grenade = createGrenade();
+  private readonly smokeGrenade = createSmokeGrenade();
 
   private foes(): Foe[] {
     return [
@@ -211,12 +224,14 @@ export class Combat {
     if (!free) this.fumble();
     else if (this.windup > 0) this.wind(dt);
     this.fire.update(dt, U.storm.value, camera.quaternion, player.position, player.vehicle);
-    if (intent.pressed.grenade && free) this.pitch();
+    if (free && intent.pressed.smoke) this.pitch('smoke');
+    if (free && intent.pressed.grenade) this.pitch('grenade');
     const held = busy || player.mode === 'glide' ? null : this.arms.held;
     const gun = held === 'umbrella' ? null : held;
     const shape = held ? (this.shape(held) ?? null) : null;
     const inHand = player.person.toss > 0 ? null : shape;
-    player.person.hold(riding ? null : this.windup > 0 ? this.grenade : inHand, this.f.material);
+    const throwing = this.kind === 'smoke' ? this.smokeGrenade : this.grenade;
+    player.person.hold(riding ? null : this.windup > 0 ? throwing : inHand, this.f.material);
     this.sight.hit = Math.max(0, this.sight.hit - dt);
     this.sight.down = Math.max(0, this.sight.down - dt);
     const scoped = gun === 'sniper' && !riding && intent.held.aim;
@@ -304,12 +319,15 @@ export class Combat {
         .at(0) ?? null
     );
   }
-  /** Seconds until the grenade in the hand leaves it, or 0. */
+  /** Seconds until the throwable in the hand leaves it, or 0. */
   private windup = 0;
-  /** Starts to throw a grenade. It is only taken from the pocket once it leaves the hand. */
-  private pitch() {
-    if (!lob(this.arms)) return;
-    this.arms = { ...this.arms, wait: GUNS.grenade.interval };
+  /** Which throwable is being wound up for. */
+  private kind: Throwable = 'grenade';
+  /** Starts to throw a grenade or a smoke canister. It is only taken from the pocket once it leaves the hand. */
+  private pitch(kind: Throwable) {
+    if (this.windup > 0 || !lob(this.arms, kind)) return;
+    this.kind = kind;
+    this.arms = { ...this.arms, wait: GUNS[kind].interval };
     this.windup = THROW.lands;
     this.f.player.person.toss = THROW.interval;
     this.f.audio.cue('rack', 0.8);
@@ -320,17 +338,19 @@ export class Combat {
     const way = camera.getWorldDirection(new Vector3());
     player.face(Math.atan2(way.x, way.z), dt);
     this.windup = Math.max(0, this.windup - dt);
-    const next = lob({ ...this.arms, wait: 0 });
+    const kind = this.kind;
+    const next = lob({ ...this.arms, wait: 0 }, kind);
     if (this.windup > 0 || !next) return;
     this.arms = { ...next, wait: this.arms.wait };
     const shoulder = player.position.clone().setY(player.position.y + 1.5);
-    if (this.arms.held === 'grenade' && this.target) way.copy(this.chest(this.target)).sub(shoulder).normalize();
+    if (kind === 'grenade' && this.arms.held === kind && this.target)
+      way.copy(this.chest(this.target)).sub(shoulder).normalize();
     const hand = player.person.grasp('R', new Vector3());
     // a hand poked through a wall is not a way through it
-    this.fire.throw(ballistics.clear(shoulder, hand, 0, null) ? hand : shoulder, way);
-    this.f.threw();
+    this.fire.throw(ballistics.clear(shoulder, hand, 0, null) ? hand : shoulder, way, kind);
+    this.f.threw(kind);
   }
-  /** Gives up a throw that is cut short. The grenade never left the pocket. */
+  /** Gives up a throw that is cut short. The throwable never left the pocket. */
   fumble() {
     const { person } = this.f.player;
     if (this.windup > 0) person.hold(null, this.f.material);
@@ -365,9 +385,9 @@ export class Combat {
   }
   private trigger(gun: Gun, from: Vector3, at: Vector3, fresh: boolean, late = 0) {
     const { arms, result } = pull(this.arms, fresh);
-    if (gun === 'grenade' && result === 'fire') {
+    if (isThrowable(gun) && result === 'fire') {
       this.quiet = this.fired = 0;
-      this.pitch();
+      this.pitch(gun);
       return;
     }
     this.arms = arms;
@@ -634,13 +654,16 @@ export class Combat {
     // there is no swinging it from a seat
     const stowed = this.f.player.vehicle !== null;
     const held = stowed && this.arms.held === 'umbrella' ? null : this.arms.held;
+    // Count the same weapons that swap() cycles through. Smoke has its own button.
+    const drawable = ORDER.filter((g) => loaded[g] !== undefined).length;
     state.set(Weapon, {
       gun: held ?? '',
-      owned: Object.keys(loaded).length + (stowed ? 0 : 1),
+      owned: drawable + (stowed ? 0 : 1),
       loaded: held ? (loaded[held] ?? 0) : 0,
       spare: held ? (spare[held] ?? 0) : 0,
       reloading: reloading > 0,
       grenades: rounds(this.arms, 'grenade'),
+      smoke: rounds(this.arms, 'smoke'),
       scoped: this.scoped,
     });
   }

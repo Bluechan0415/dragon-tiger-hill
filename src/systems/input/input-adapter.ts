@@ -16,6 +16,7 @@ export const BUTTONS = [
   'swap',
   'guide',
   'grenade',
+  'smoke',
   'chart',
   'bribe',
 ] as const;
@@ -37,6 +38,7 @@ const keys = {
   swap: [k('KeyX')],
   guide: [k('KeyG')],
   grenade: [k('KeyB')],
+  smoke: [k('KeyN')],
   bribe: [k('KeyV')],
   move: Keyboard.vector({
     up: [k('KeyW'), k('ArrowUp')],
@@ -47,7 +49,7 @@ const keys = {
 } as const;
 const pad = {
   jump: ['south'],
-  sprint: ['leftStick', 'rightBumper'],
+  sprint: ['rightBumper'],
   enter: ['north'],
   kick: ['west'],
   photo: ['leftBumper'],
@@ -60,6 +62,7 @@ const pad = {
   swap: ['dpadUp'],
   guide: ['dpadDown'],
   grenade: ['dpadRight'],
+  smoke: ['leftStick'],
   // every button has a job already: this one only changes weapon on foot, which the d-pad does as well
   bribe: ['rightStick'],
   chart: ['dpadLeft'],
@@ -108,6 +111,7 @@ const each = (f: (b: Button) => boolean): Record<Button, boolean> => ({
   swap: f('swap'),
   guide: f('guide'),
   grenade: f('grenade'),
+  smoke: f('smoke'),
   chart: f('chart'),
   bribe: f('bribe'),
 });

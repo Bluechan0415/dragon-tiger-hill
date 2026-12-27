@@ -69,11 +69,17 @@ for (const locale of ['yue-HK', 'en-HK'] as const) {
     await page.evaluate(() => {
       const { combat } = window.game;
       combat.give('grenade', 4);
+      combat.give('smoke', 1);
       combat.give('sniper', 10);
       combat.draw('sniper');
     });
     await play.run(0.2);
-    const keys = [say('開鏡', 'Scope'), say('掟錢', 'Bribe'), say('掟手榴彈', 'Throw grenade')];
+    const keys = [
+      say('開鏡', 'Scope'),
+      say('掟錢', 'Bribe'),
+      say('掟手榴彈', 'Throw grenade'),
+      say('掟煙霧彈', 'Throw smoke grenade'),
+    ];
     await look(page, play, 'every key at once', TOUCH, keys);
 
     await page.evaluate(() => {

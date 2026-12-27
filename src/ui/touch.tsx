@@ -11,6 +11,7 @@ import {
   Bomb,
   Camera,
   CircleStop,
+  CloudFog,
   Crosshair,
   DoorOpen,
   Footprints,
@@ -249,6 +250,7 @@ function Strip() {
   const ride = useTrait(world, Ride);
   const photo = useTrait(world, Camera35)?.active;
   const grenades = useTrait(world, Weapon)?.grenades;
+  const smoke = useTrait(world, Weapon)?.smoke;
   const sniping = useTrait(world, Weapon)?.gun === 'sniper';
   const hunted = heatLevel(useTrait(world, HeatState)?.points ?? 0) > 0;
   return (
@@ -261,6 +263,9 @@ function Strip() {
       {!photo && !ride?.kind && hunted && <PadKey name="bribe" label={m.pad_bribe()} icon={Banknote} />}
       {!photo && !ride?.kind && !!grenades && (
         <PadKey name="grenade" label={m.pad_grenade()} tag={m.gun_grenade()} icon={Bomb} />
+      )}
+      {!photo && !ride?.kind && !!smoke && (
+        <PadKey name="smoke" label={m.pad_smoke()} tag={m.tag_smoke()} icon={CloudFog} />
       )}
       {ride?.kind && <PadKey name="radio" label={m.pad_radio()} tag={m.tag_radio()} icon={Radio} />}
       {ride?.role === 'driver' && ride.kind !== 'tram' && ride.speed < STUCK && !ride.stuck && (

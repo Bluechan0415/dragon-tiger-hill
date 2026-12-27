@@ -1,12 +1,30 @@
 /** Prices, what each invented counter will sell you, and how long a hold-up takes. No rendering. */
-import { type Arms, type Gun, GUNS, ORDER, room } from './arms';
+import { type Arms, CARRIED, type Gun, GUNS, isThrowable, ORDER, room } from './arms';
 import { clamp } from './math';
 import { ARMOUR } from './vitals';
 
 export type Trade = 'dealer' | 'clinic' | 'shop';
+/** One smoke grenade, sold over the gun dealer's counter. */
+export const SMOKE_GRENADE = 300;
 /** One lot of rounds, which is a magazine, and a gun, which comes with two of them. */
-const ROUNDS: Record<Gun, number> = { pistol: 80, smg: 150, shotgun: 150, rifle: 360, sniper: 450, grenade: 200 };
-const PIECE: Record<Gun, number> = { pistol: 600, smg: 2500, shotgun: 3000, rifle: 6000, sniper: 9000, grenade: 200 };
+const ROUNDS: Record<Gun, number> = {
+  pistol: 80,
+  smg: 150,
+  shotgun: 150,
+  rifle: 360,
+  sniper: 450,
+  grenade: 200,
+  smoke: SMOKE_GRENADE,
+};
+const PIECE: Record<Gun, number> = {
+  pistol: 600,
+  smg: 2500,
+  shotgun: 3000,
+  rifle: 6000,
+  sniper: 9000,
+  grenade: 200,
+  smoke: SMOKE_GRENADE,
+};
 export const HEAL = 200;
 export const VEST = 800;
 /** What a ride on a tram costs, however far. */
@@ -32,9 +50,9 @@ export function offers(
       { kind: 'pill', price: PILL, ok: cash >= PILL && trip <= 0 },
     ];
   if (trade === 'shop') return [];
-  const guns = ORDER.map((gun): Offer => {
-    // grenades are sold one at a time, whether or not you have had one before
-    const owned = gun === 'grenade' || arms.loaded[gun] !== undefined;
+  const guns = CARRIED.map((gun): Offer => {
+    // ordnance is sold one at a time, whether or not you have had one before
+    const owned = isThrowable(gun) || arms.loaded[gun] !== undefined;
     const price = owned ? ROUNDS[gun] : PIECE[gun];
     const count = GUNS[gun].magazine * (owned ? 1 : 2);
     const full = room(arms, gun) < count;
@@ -80,7 +98,7 @@ const SEIZED = [0, 0.2, 0.4, 0.6, 0.8, 1];
  * The cheaper the gun, the sooner it is that one. `a` and `b` are chances from 0 to 1.
  */
 export function search(arms: Arms, level: number, a: number, b: number) {
-  const own = ORDER.filter((g) => g !== 'grenade' && arms.loaded[g] !== undefined);
+  const own = ORDER.filter((g) => !isThrowable(g) && arms.loaded[g] !== undefined);
   if (level === 0 || !own.length) return null;
   let left = b * own.reduce((sum, g) => sum + 1 / PIECE[g], 0);
   const gun = own.find((g) => (left -= 1 / PIECE[g]) < 0) ?? own[0];

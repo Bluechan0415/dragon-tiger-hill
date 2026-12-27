@@ -19,6 +19,8 @@ const schema = z.object({
   guns: z.array(z.enum(ORDER)).default([]),
   // saves from before the count was kept go on getting four
   grenades: z.int().min(0).default(4),
+  /** Smoke grenades left in the pocket. Saves from before smoke was sold get none. */
+  smoke: z.int().min(0).default(0),
   /** What is left of your body armour. */
   armour: z.number().min(0).max(ARMOUR).catch(0),
   ending: z.enum(['court', 'harbour']).nullable().default(null),
@@ -39,6 +41,7 @@ export const FRESH: Save = {
   photos: [],
   guns: [],
   grenades: 4,
+  smoke: 0,
   armour: 0,
   ending: null,
   trial: null,
@@ -55,8 +58,11 @@ export function parseSave(text: string | null): Save {
   }
 }
 /** What a gun comes with when you carry on: what you had left. A save from before rounds were kept gets a fresh supply. */
-export const restock = (s: Save, gun: Gun) =>
-  gun === 'grenade' ? s.grenades : (s.rounds[gun] ?? GUNS[gun].magazine * 4);
+export const restock = (s: Save, gun: Gun): number => {
+  if (gun === 'grenade') return s.grenades;
+  if (gun === 'smoke') return s.smoke;
+  return s.rounds[gun] ?? GUNS[gun].magazine * 4;
+};
 /** Adds an item to a collection once. */
 export const collect = <T>(list: readonly T[], item: T): T[] => (list.includes(item) ? [...list] : [...list, item]);
 /** Completion percentage shown on the pause screen. */

@@ -6,7 +6,9 @@ import {
   damage,
   dry,
   fallBack,
+  GRAZE,
   GUNS,
+  isThrowable,
   KICK,
   lob,
   lean,
@@ -14,6 +16,7 @@ import {
   pull,
   recoil,
   reload,
+  room,
   rounds,
   settle,
   spread,
@@ -22,6 +25,7 @@ import {
   strike,
   swap,
   take,
+  THROWABLES,
   threat,
   tracer,
   UMBRELLA,
@@ -334,6 +338,89 @@ describe('grenades', () => {
     expect(lob(UNARMED)).toBeNull();
     expect(fallBack(armed, armed).held).toBe('pistol');
     expect(dry(armed)).toBe(true);
+  });
+});
+
+describe('throwables', () => {
+  it('list smoke and grenade as thrown, with smoke kept out of the drawn order', () => {
+    expect(GUNS.smoke).toMatchObject({
+      damage: 0,
+      pellets: 0,
+      interval: 1,
+      magazine: 1,
+      reload: 0.6,
+      spread: 0,
+      range: 30,
+      auto: false,
+      bloom: 0,
+      climb: 0,
+    });
+    expect([...THROWABLES]).toEqual(['grenade', 'smoke']);
+    expect(THROWABLES.every((gun) => isThrowable(gun))).toBe(true);
+    expect(isThrowable('smoke')).toBe(true);
+    expect(isThrowable('grenade')).toBe(true);
+    expect(isThrowable('pistol')).toBe(false);
+    expect(ORDER).not.toContain('smoke');
+    expect(GRAZE.smoke).toBe(0);
+  });
+  it('never draws a throwable, even into empty hands, but still draws a firearm', () => {
+    expect(take(UNARMED, 'smoke', 2)).toMatchObject({ held: null, loaded: { smoke: 1 }, spare: { smoke: 1 } });
+    expect(take(UNARMED, 'grenade', 2)).toMatchObject({ held: null, loaded: { grenade: 1 }, spare: { grenade: 1 } });
+    expect(take(take(UNARMED, 'pistol', 0), 'smoke', 2)).toMatchObject({ held: 'pistol', loaded: { pistol: 0 } });
+    // a firearm picked up when the hand is empty is still drawn
+    expect(take(take(UNARMED, 'smoke', 2), 'pistol', 6).held).toBe('pistol');
+    expect(take(take(take(UNARMED, 'pistol', 0), 'smoke', 2), 'smg', 30).held).toBe('smg');
+  });
+  it('keeps smoke and grenades in separate pockets, and lobs each separately', () => {
+    const armed = take(take(take(UNARMED, 'pistol', 24), 'grenade', 2), 'smoke', 2);
+    const thrown = lob(armed, 'smoke');
+    if (thrown === null) throw new Error('expected the first smoke grenade to be thrown');
+    expect(rounds(thrown, 'smoke')).toBe(1);
+    expect(rounds(thrown, 'grenade')).toBe(2);
+    expect(thrown).toMatchObject({ held: 'pistol', wait: GUNS.smoke.interval, spare: { smoke: 0, grenade: 1 } });
+    // the hand is busy until the throw is over
+    expect(lob(thrown, 'smoke')).toBeNull();
+    const second = lob(settle(thrown, GUNS.smoke.interval), 'smoke');
+    if (second === null) throw new Error('expected the second smoke grenade to be thrown');
+    expect(second).toMatchObject({ loaded: { smoke: 0 }, spare: { smoke: 0 } });
+    expect(rounds(second, 'grenade')).toBe(2);
+    // nothing left in the smoke pocket, and the default is still a grenade
+    const rested = settle(second, GUNS.smoke.interval);
+    expect(lob(rested, 'smoke')).toBeNull();
+    const grenade = lob(rested);
+    if (grenade === null) throw new Error('expected a grenade to be thrown by default');
+    expect(rounds(grenade, 'grenade')).toBe(1);
+    expect(rounds(grenade, 'smoke')).toBe(0);
+    // smoke has its own pocket of eight, like grenades
+    expect(room(armed, 'smoke')).toBe(7);
+    expect(room(take(armed, 'smoke', 6), 'smoke')).toBe(1);
+    expect(room(take(armed, 'smoke', 7), 'smoke')).toBe(0);
+    expect(rounds(thrown, 'grenade')).toBe(2);
+  });
+  it('keeps throwables out of swapping, dry and the firearm fallback', () => {
+    const armed = take(take(UNARMED, 'pistol', 24), 'smoke', 8);
+    const seen: (string | null)[] = [];
+    let a = armed;
+    for (let i = 0; i < 8; i++) {
+      a = swap(a);
+      seen.push(a.held);
+    }
+    expect(seen).toEqual(['umbrella', null, 'pistol', 'umbrella', null, 'pistol', 'umbrella', null]);
+    expect(seen).not.toContain('smoke');
+    expect(dry(take(UNARMED, 'smoke', 2))).toBe(false);
+    expect(dry(take(take(UNARMED, 'smoke', 2), 'grenade', 2))).toBe(false);
+    expect(dry(take(take(UNARMED, 'pistol', 0), 'smoke', 2))).toBe(true);
+    // only smoke is left, so the hand falls back to the umbrella rather than smoke
+    const started = take(take(UNARMED, 'pistol', 1), 'smoke', 4);
+    const emptyPistol: Arms = {
+      ...started,
+      loaded: { ...started.loaded, pistol: 0 },
+      spare: { ...started.spare, pistol: 0 },
+    };
+    expect(fallBack(started, emptyPistol)).toMatchObject({ held: 'umbrella', reloading: 0 });
+    // and smoke is never picked ahead of a firearm that still has rounds
+    const withSmg = { ...take(take(emptyPistol, 'smg', 30), 'smoke', 1), held: 'pistol' as const };
+    expect(fallBack(started, withSmg).held).toBe('smg');
   });
 });
 

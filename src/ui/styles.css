@@ -435,6 +435,33 @@
     background: var(--fill, var(--color-sodium));
   }
 }
+/* Seven keys along the top wrap a narrow strip to a third row: the goal, and the news on a short upright phone, wait
+   below it. Past 700px the strip stays on one row and clears both by itself. */
+@media (max-width: 700px) {
+  .touch:has(.strip > :nth-child(7)) .goal {
+    top: 12rem;
+  }
+  @media (orientation: portrait) and (max-height: 700px) {
+    .touch:has(.strip > :nth-child(7)) .notice {
+      top: 12rem;
+    }
+  }
+}
+/* On a short desktop window the news reaches down to the two-column key guide. While a notice is up the guide folds
+   into the one narrow column it has on a tall window: that clears the news sideways, and with the tighter leading it
+   still fits between the wallet and the ammunition. Shorter than 481px it already uses its short layout under the
+   news. Not in a layer, to beat the grid and spacing utilities on the guide. */
+@media (min-height: 481px) and (max-height: 620px) {
+  .guide-with-news {
+    display: flex;
+    flex-direction: column;
+    row-gap: 1px;
+    line-height: 1;
+  }
+  .guide-with-news > * {
+    margin-block: 0;
+  }
+}
 #stage,
 #stage canvas {
   position: fixed;

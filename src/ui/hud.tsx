@@ -214,6 +214,7 @@ export const NAMES: Record<string, Text> = {
   rifle: m.gun_rifle,
   sniper: m.gun_sniper,
   grenade: m.gun_grenade,
+  smoke: m.gun_smoke,
   umbrella: m.gun_umbrella,
 };
 /** What is in your hand and how many rounds are left. */
@@ -499,6 +500,7 @@ function Guide() {
       : []),
     ...(owned > 1 || (owned === 1 && !weapon?.gun) ? ([['X', m.do_swap]] as const) : []),
     ...(weapon?.grenades && !role ? ([['B', m.pad_grenade]] as const) : []),
+    ...(weapon?.smoke && !role ? ([['N', m.pad_smoke]] as const) : []),
   ];
   const hunted = heatLevel(useTrait(world, HeatState)?.points ?? 0) > 0;
   const paying: readonly (readonly [string, Text])[] = hunted ? [['V', m.do_bribe]] : [];
@@ -509,6 +511,8 @@ function Guide() {
   const lens = useTrait(world, Camera35)?.active;
   // and it would stick out from under the large map
   const atlas = useTrait(world, Atlas)?.open;
+  // on a short screen the news reaches the two-column guide, so the guide folds into one column beside it until it has gone
+  const news = Boolean(useTrait(world, Notice)?.title());
   if (useTrait(world, Counter)?.id || weapon?.scoped || lens || atlas) return null;
   const list = open
     ? role
@@ -520,7 +524,7 @@ function Guide() {
     <dl
       aria-label={m.guide()}
       // a short screen has no room for the guide and a use prompt at once, so the guide gives way
-      className={`over absolute top-1/2 right-6 -translate-y-1/2 space-y-1.5 text-base font-semibold [@media(max-height:700px)]:space-y-0.5 [@media(max-height:700px)]:text-sm [@media(min-height:481px)_and_(max-height:600px)]:grid [@media(min-height:481px)_and_(max-height:600px)]:grid-cols-2 [@media(min-height:481px)_and_(max-height:600px)]:gap-x-4 [@media(min-height:481px)_and_(max-height:600px)]:gap-y-0.5 [@media(min-height:481px)_and_(max-height:600px)]:space-y-0 short:top-28 short:translate-y-0 short:gap-x-4 short:gap-y-1.5 short:space-y-0 short:grid-cols-2 ${asking ? 'short:hidden' : 'short:grid'}`}
+      className={`over absolute top-1/2 right-6 -translate-y-1/2 space-y-1.5 text-base font-semibold [@media(max-height:700px)]:space-y-0.5 [@media(max-height:700px)]:text-sm [@media(min-height:481px)_and_(max-height:600px)]:grid [@media(min-height:481px)_and_(max-height:600px)]:grid-cols-2 [@media(min-height:481px)_and_(max-height:600px)]:gap-x-4 [@media(min-height:481px)_and_(max-height:600px)]:gap-y-0.5 [@media(min-height:481px)_and_(max-height:600px)]:space-y-0 short:top-28 short:translate-y-0 short:gap-x-4 short:gap-y-1.5 short:space-y-0 short:grid-cols-2 ${asking ? 'short:hidden' : 'short:grid'} ${news ? 'guide-with-news' : ''}`}
     >
       {all.map(([key, label]) => (
         <div key={key} className="flex flex-row-reverse items-center gap-3">
