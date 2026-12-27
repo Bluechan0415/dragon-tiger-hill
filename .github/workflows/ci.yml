@@ -56,7 +56,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/setup
-      - run: bun run test:mutation
+      # only what has changed is tested again, except on Mondays
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: reports/stryker-incremental.json
+          key: mutation-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: mutation-
+      # without the summary, to which each of the thousands of small runs would add a report
+      - run: env -u GITHUB_STEP_SUMMARY bun run test:mutation --concurrency 100% --incremental --incrementalFile reports/stryker-incremental.json ${{ github.event_name == 'schedule' && '--force' || '' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: mutation-report, path: reports/mutation, if-no-files-found: ignore }
