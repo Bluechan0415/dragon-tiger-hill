@@ -23,7 +23,7 @@ Not available in Firefox: `--throttle`, the amount of memory the page uses, and 
 ## Choices that look odd
 
 - Shadow maps that cannot reach a pixel are skipped, except in Firefox, which refuses to compare depths inside a branch (`src/world/atmosphere/shadows.ts`).
-- What walls and hills hide is not drawn. That never changes, so `bun run sight` looks around from 49,000 places once and the build carries the answer, 2.7 MB for high and ultra and 1.1 MB for medium and low (`src/world/sight/sight.ts`). A camera anywhere else sees everything. What is hidden still casts its shadow.
+- What walls and hills hide is not drawn. That never changes, so `bun run sight` looks around from 54,000 places once and the build carries the answer, 3.3 MB for high and ultra and 1.3 MB for medium and low (`src/world/sight/sight.ts`). A camera anywhere else sees everything. What is hidden still casts its shadow. [Changing the map](map-changes.md) explains how to renew it.
 - Multisampling smooths edges on medium. Low has none, and high and ultra use FXAA.
 - Cars that nobody is driving must be cleared away, and Rapier walks every shape only after something was removed. Without both, a long session fills up with parked cars.
 
