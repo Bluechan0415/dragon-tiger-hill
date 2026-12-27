@@ -155,7 +155,7 @@ export async function buildWorld(
   const packed = await attachment(`src/world/sight/${lite ? 'coarse' : 'fine'}.bin`);
   sight.use(await new Response(packed.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   const focus = (eye: Vector3) => {
-    // sight.update(eye) has to wait: on the lower settings its table leaves out buildings in plain view on the campus
+    sight.update(eye);
     if (detail.update(eye, gfx.reach)) sky.shadows.expire();
     grove?.update(eye);
   };

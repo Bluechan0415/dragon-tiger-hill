@@ -52,8 +52,8 @@ export class Sight {
     if (table.byteLength < 12) return;
     const [meshes, rooms, stamp] = new Int32Array(table, 0, 3);
     this.made = stamp;
-    // made for another version of the city
-    if (meshes !== this.meshes.length) return;
+    // made for another version of the city: slower without it, but with it new buildings could be missing
+    if (meshes !== this.meshes.length || stamp !== this.stamp()) return;
     new Int32Array(table, 12, rooms).forEach((room, i) => this.rooms.set(room, i));
     this.seen = new Uint8Array(table, 12 + rooms * 4);
   }

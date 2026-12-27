@@ -7,10 +7,10 @@ const HERE = new Vector3(1, 1, 1);
 const THERE = new Vector3(100, 1, 1);
 const box = () => new Mesh(new BoxGeometry());
 /** Ten things, of which only the last two are seen from here. */
-const city = (count = 10) => {
+const city = (count = 10, off = 0) => {
   const meshes = Array.from({ length: count }, box);
   const sight = new Sight(meshes);
-  const head = Int32Array.from([10, 1, 5, roomOf(HERE.x, HERE.y, HERE.z)]);
+  const head = Int32Array.from([10, 1, sight.stamp() + off, roomOf(HERE.x, HERE.y, HERE.z)]);
   sight.use(Uint8Array.from([...new Uint8Array(head.buffer), 0, 0b11]).buffer);
   return { sight, shown: () => meshes.map((m) => m.layers.isEnabled(0)) };
 };
@@ -24,9 +24,10 @@ it('leaves out what is not seen from the room you are in, and brings it back in 
 });
 
 it('hides nothing by a table for another city', () => {
-  const { sight, shown } = city(11);
-  sight.update(HERE);
-  expect(shown().every(Boolean)).toBe(true);
+  for (const { sight, shown } of [city(11), city(10, 1)]) {
+    sight.update(HERE);
+    expect(shown().every(Boolean)).toBe(true);
+  }
 });
 
 it('has a stamp that changes when something moves', () => {
