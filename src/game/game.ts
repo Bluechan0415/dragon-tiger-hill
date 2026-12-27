@@ -29,7 +29,7 @@ import { U } from '../core/rendering/shared-uniforms';
 import { blank, gunName, m, money, nameOf } from '../i18n';
 import { dry, GRAZE, type Gun, GUNS, KICK, ORDER, room, rounds, steady, UNARMED } from '../logic/arms';
 import { asking } from '../logic/bribe';
-import { DEADLY, meet } from '../logic/collision';
+import { bruise, DEADLY, meet } from '../logic/collision';
 import { nerve, RECENT } from '../logic/difficulty';
 import { type Boss, FARE, LEADERS, loss, purse, scrap, search, spoils } from '../logic/economy';
 import { clearance } from '../logic/footprint';
@@ -909,6 +909,7 @@ export class Game {
     this.crowd.armed = this.gunmen.standing.map((g) => g.person.root.position);
     this.crowd.update(dt, player.position, this.vehicleRegistry.all, driving, U.storm.value);
     this.ram(driving);
+    this.bump(dt);
     this.justice(dt, hurt);
     // down or nicked: nothing more is paid, reached or boarded
     if (phase() === 'down') return;
@@ -1069,6 +1070,27 @@ export class Game {
       this.thump();
     }
     this.under = new Set(crew);
+  }
+  /** Seconds until another vehicle can hurt you, so that one collision counts once. */
+  private bruised = 0;
+  /** Being run into by a vehicle costs you a little health. */
+  private bump(dt: number) {
+    const { player } = this;
+    // nor by the one you have just got out of
+    this.bruised = player.vehicle ? 1.5 : this.bruised - dt;
+    if (this.bruised > 0) return;
+    for (const c of this.vehicleRegistry.all) {
+      const { along, across } = c.local(player.position);
+      // running into you has already stopped it, so what it has just lost counts too
+      const speed = Math.abs(c.speed) + c.impact;
+      const toward = c.impact > 2 || along * c.speed > 0;
+      if (!toward || Math.abs(c.position.y - player.position.y) > 2.5) continue;
+      if (meet(along, across, speed, c.model.half) !== 'hit') continue;
+      this.harm(bruise(speed));
+      this.audio.crash(0.3);
+      this.bruised = 1.5;
+      return;
+    }
   }
   /** A very fast vehicle can take something off whoever it kills. */
   private maim(person: Person, v: Vehicle | null) {
