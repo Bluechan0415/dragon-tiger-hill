@@ -281,8 +281,7 @@ test('hitting a wall is nothing to the police, however hard, unless you hit a pa
     for (let i = 0; i < 60; i++) game.tick(1 / 30);
     const { x, y, z } = car.position;
     const patrol = game.vehicleRegistry.spawn('patrol', x + 3, y, z, 0, true);
-    const unit = { car: patrol, path: [], replan: 99, stuck: 0, sees: false, reverse: 0, guess: { x: 0, z: 0 } };
-    game.police.units.push(unit);
+    game.police.enlist(patrol).replan = 99;
     /** With a patrol car so many metres from the side of yours. */
     const hit = (hard: number, away: number) => {
       const { position, model } = car;

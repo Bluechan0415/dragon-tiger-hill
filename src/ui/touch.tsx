@@ -49,6 +49,7 @@ import {
   NAMES,
   Pace,
   PhotoHint,
+  Shouts,
   Speedometer,
   TramCard,
   Trouble,
@@ -412,6 +413,7 @@ function Acting() {
         <Goal />
       </div>
       <BossTags />
+      <Shouts />
       <Sights />
       <div className="absolute top-3 right-4 flex items-start gap-2 portrait:flex-col-reverse portrait:items-end">
         <Trouble />
