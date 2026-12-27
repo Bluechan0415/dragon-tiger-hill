@@ -477,7 +477,12 @@ export async function createStandardMaterials(o: MatOptions) {
     slots.emissiveNode = col
       .mul(cityGlow(wp, vec3(0, 1, 0), 0.6))
       .mul(0.6)
-      .add(col.mul(U.sunCol).mul(back));
+      .add(
+        col
+          .mul(U.sunCol)
+          .mul(back)
+          .mul(oneMinus(U.overcast.mul(0.92))),
+      );
     return Object.assign(m, slots);
   };
 

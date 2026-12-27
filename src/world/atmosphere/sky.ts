@@ -23,6 +23,7 @@ import {
   smoothstep,
   step,
   texture,
+  vec2,
   vec3,
 } from 'three/tsl';
 /** Sky dome, sun and moon, image-based light, fog and the hour of the day at 22.28°N 114.14°E. */
@@ -94,7 +95,7 @@ function domeColor(noise: Texture, full: boolean) {
     // two cloud decks scrolling with the wind; the storm fills them in
     const p = d.xz.div(max(d.y, 0.045).add(0.12));
     // the cloud travels with the same wind as the rain, so it races once the storm is up
-    const drift = carried.mul(0.004).add(U.wind.mul(U.t.mul(0.0006)));
+    const drift = carried.mul(-0.004).add(U.wind.yx.mul(vec2(-0.06, 0.06)));
     const n1 = texture(noise, p.mul(0.055).add(drift)).r;
     const n2 = texture(noise, p.mul(0.19).add(drift.mul(1.8))).g;
     const n3 = texture(noise, p.mul(0.52).add(drift.mul(2.6))).b;

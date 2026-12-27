@@ -371,7 +371,7 @@ export async function createLiteMaterials(lamps: Lamps, size: number, soft: bool
       .mul(mix(0.75, 1.3, nse(wp.xz.mul(0.05)).r));
     const back = saturate(dot(normalize(away), U.sunDir)).toVar();
     const light = lit(n, above(0.6), 0.8, 0.4, vec3(0, 1, 0), 0.6).add(
-      U.sunCol.mul(back.mul(back).mul(back).mul(back).mul(0.45)),
+      U.sunCol.mul(back.mul(back).mul(back).mul(back).mul(0.45)).mul(oneMinus(U.overcast.mul(0.92))),
     );
     const alpha = edge(t.a, 0.42);
     return basic(
@@ -505,7 +505,7 @@ export async function createLiteMaterials(lamps: Lamps, size: number, soft: bool
     );
   };
   const water = (skyline: Texture, plane: { far: number; span: number; tall: number }): Material => {
-    const flow = U.wind.mul(U.t.mul(0.012));
+    const flow = U.wind.yx.mul(vec2(-1.2, 1.2));
     const a = nse(wp.xz.mul(0.011).add(flow.mul(0.7))).rg.sub(0.5);
     const b = nse(wp.xz.mul(0.06).add(flow.mul(1.4)))
       .rg.sub(0.5)
