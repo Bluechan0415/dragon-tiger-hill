@@ -50,6 +50,26 @@ const tellOthers = () => {
     // storage switched off or full: they cannot save either
   }
 };
+const PLACE = 'dragon-tiger-hill-place';
+/** Where you were when the page closed. Null once play goes on from there or starts afresh. */
+export const lastPlace = {
+  read: () => {
+    try {
+      return localStorage.getItem(PLACE);
+    } catch {
+      return null;
+    }
+  },
+  write: (text: string | null) => {
+    if (erased && text !== null) return;
+    try {
+      if (text === null) localStorage.removeItem(PLACE);
+      else localStorage.setItem(PLACE, text);
+    } catch {
+      // storage switched off or full: the chapter starts again
+    }
+  },
+};
 /** What was stored without the settings, which come first and may differ from tab to tab. */
 const progress = (text: string | null) => text?.slice(text.indexOf('"save":'));
 /** Only the game that saved last goes on. One in another tab would put its older save back as it closes, so it starts again. */
@@ -81,6 +101,7 @@ export const useStore = create<Store>()(
       },
       reset: () => {
         tellOthers();
+        lastPlace.write(null);
         set({ save: afresh() });
       },
     }),
@@ -119,6 +140,7 @@ const afresh = (): Save => {
 /** Forgets the story and the settings for good, but not the records. Only a new page can save again. */
 export const erase = () => {
   tellOthers();
+  lastPlace.write(null);
   useStore.setState({ settings: DEFAULTS, save: afresh() });
   erased = true;
 };

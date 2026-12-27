@@ -4,12 +4,14 @@ import { useTrait } from 'koota/react';
 import { Phone, RotateCcwSquare } from 'lucide-react';
 import { type ReactNode, useId } from 'react';
 
+import { carryOn } from '../game/resume';
 import { CAST, SCENES, TIGERS } from '../game/story';
 import { gunName, m, money, nameOf, TITLE } from '../i18n';
 import { SIGNALS } from '../logic/heat';
+import { begun } from '../logic/save';
 import { flow } from '../state/flow-machine';
 import { Boot, world } from '../state/observable-traits';
-import { useStore } from '../state/settings';
+import { lastPlace, useStore } from '../state/settings';
 import { useGame } from './context';
 import { canFill, fill, isTouch, needsHomeScreen } from './fullscreen';
 import { Key } from './key';
@@ -169,11 +171,11 @@ function HomeTip() {
 
 export function Title() {
   const game = useGame();
-  const started = useStore((s) => s.save.chapter > 0);
+  const started = useStore((s) => begun(s.save)) || lastPlace.read() !== null;
   const reset = useStore((s) => s.reset);
   const play = () => {
     if (isTouch && canFill) void fill();
-    game.begin();
+    carryOn(game);
   };
   return (
     <main className="marquee clear pointer-events-auto absolute inset-0 flex flex-col overflow-y-auto p-5 pb-8 md:p-12 short:py-4 [&>:first-child]:mt-auto">

@@ -4,8 +4,7 @@ import { expect, inOrder, type Play, test } from './play';
 const ready = async (play: Play) => {
   await play.speak('en-HK', 1000);
   await play.open();
-  await play.page.getByRole('button', { name: 'Start' }).click();
-  await play.run(0.3);
+  await play.start();
   await play.skipScenes();
 };
 const purse = (page: Play['page']) =>

@@ -142,7 +142,7 @@ test('language can be switched mid-game and is remembered', async ({ page, play 
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
   await expect(page.getByText("Ride Auntie Lin's delivery scooter", { exact: true })).toBeVisible();
   await play.open();
-  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeVisible();
 });
 
 test('dialogue moves on with a click anywhere or E, and X skips the rest', async ({ page, play }) => {

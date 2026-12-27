@@ -4,8 +4,7 @@ import { expect, type Play, test } from './play';
 const ready = async (play: Play) => {
   await play.speak('en-HK', 100);
   await play.open();
-  await play.page.getByRole('button', { name: 'Start' }).click();
-  await play.run(0.3);
+  await play.start();
   await play.skipScenes();
 };
 /** Carries the player, on whatever they ride, to one stop after another until the job is over. */

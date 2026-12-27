@@ -577,9 +577,15 @@ export class Game {
     const before = heatLevel(state.get(HeatState)?.points ?? 0);
     state.set(HeatState, { points, unseen: 0 });
     this.police.alert();
+    this.keepHeat(before, points);
     if (heatLevel(points) <= before) return;
     this.risen = 0;
     announce({ type: 'signalled', signal: SIGNALS[heatLevel(points)] });
+  }
+
+  /** Saves the signal as it changes, because a browser that crashes never says goodbye. */
+  private keepHeat(before: number, points: number) {
+    if (heatLevel(points) !== before) useStore.getState().record({ heat: points });
   }
 
   /** Begins (or continues) play from the title screen. */
@@ -1380,6 +1386,7 @@ export class Game {
     const storm = stormFor(cooled.points, this.director.forecast);
     const nextHeat = { ...cooled, storm };
     if (!unchanged(now, nextHeat)) state.set(HeatState, nextHeat);
+    this.keepHeat(heatLevel(now.points), nextHeat.points);
     const held = arrest(vit.arrest, dt, {
       distance: now.points > 0 && (v || force.grabs) ? this.police.nearest : Infinity,
       speed: player.speed,

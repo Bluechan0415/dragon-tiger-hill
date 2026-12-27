@@ -41,8 +41,7 @@ for (const [locale, zoomIn, zoomOut] of [
   test(`shop names show on the large map only when zoomed in, ${locale}`, async ({ page, play }) => {
     await play.speak(locale);
     await play.open();
-    await page.getByRole('button', { name: locale === 'en-HK' ? 'Start' : '開始' }).click();
-    await play.run(0.3);
+    await play.start();
     await play.skipScenes();
     await page.keyboard.down('KeyM');
     await play.run(0.1);

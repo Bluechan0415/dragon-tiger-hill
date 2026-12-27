@@ -14,7 +14,7 @@ import { Game } from './game';
 import { keep } from './offline';
 import { watch } from './release';
 import { follow, listen } from './report';
-import { resume } from './resume';
+import { remember, resume } from './resume';
 import { swim } from './trip';
 
 /** The street graph, for the bot that plays the story in the tests. */
@@ -46,6 +46,7 @@ export async function boot(stage: HTMLElement): Promise<Game> {
   follow(game);
   swim(game);
   flow.send({ type: 'READY' });
+  remember(game);
   // kept for the next try if the graphics chip was lost on the way
   if (phase() !== 'lost') resume(game);
   void keep();
