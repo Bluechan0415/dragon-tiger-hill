@@ -142,7 +142,6 @@ test('whoever closes the page comes back to the same place, car, wounds and step
   expect(before.health).toBeLessThan(75);
   // leaves the way closing does, for a page of the same site that is not the game
   await page.goto('./version.txt');
-  await page.close();
 
   const next = await context.newPage();
   const again = new Play(next);
