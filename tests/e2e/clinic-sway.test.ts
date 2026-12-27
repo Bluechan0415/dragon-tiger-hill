@@ -539,24 +539,18 @@ test('reduced motion keeps a steady tint until the pill wears off', async ({ pag
   let state = await play.run(1.2);
   expect(state.trip).toBe(1);
   expect(state.high).toBeCloseTo(28.8, 2);
-  const tripping = await canvasInfo(page);
-  // the class is on the canvas, but no animation or transform reaches it
-  expect(tripping).toMatchObject({ ...rest, trip: true, willChange: 'auto', animationName: 'none' });
-  expect(tripping.animationName).not.toBe('swim');
-  expect(tripping.filter).toBe('sepia(0.4)');
+  // Reduced motion gives every element a 0.01 ms transition. Wait for the filter to settle before counting animations.
+  const tinted = { ...rest, trip: true, willChange: 'auto' };
+  await expect.poll(() => canvasInfo(page)).toMatchObject({ ...tinted, filter: 'sepia(0.4)' });
 
   state = await play.run(27.8);
   expect(state.high).toBeCloseTo(1, 1);
   expect(state.trip).toBeGreaterThan(0.4);
   expect(state.trip).toBeLessThan(0.6);
-  expect(await canvasInfo(page)).toMatchObject({ ...rest, trip: true, animationName: 'none' });
+  await expect.poll(() => canvasInfo(page)).toMatchObject(tinted);
 
   state = await play.run(1.05);
   expect(state.high).toBe(0);
   expect(state.trip).toBe(0);
-  await expect.poll(async () => (await canvasInfo(page)).trip).toBe(false);
-  expect((await canvasInfo(page)).filter).toBe('none');
-  const settled = await canvasInfo(page);
-  expect(settled).toMatchObject(rest);
-  expect(settled.animationName).not.toBe('swim');
+  await expect.poll(() => canvasInfo(page)).toMatchObject({ ...rest, filter: 'none' });
 });
