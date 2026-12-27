@@ -1,11 +1,18 @@
 import { beforeAll, expect, it, vi } from 'vitest';
 
 import { GeometryBuilder } from '../../src/core/geometry/geometry-builder';
+import { clearance } from '../../src/logic/footprint';
 import { buildCampus, SPOTS } from '../../src/world/buildings/campus';
+import { centennialSites } from '../../src/world/buildings/campus-centennial';
+import { eastSites } from '../../src/world/buildings/campus-east';
+import { mengWahSites } from '../../src/world/buildings/campus-meng-wah';
+import { scienceSites } from '../../src/world/buildings/campus-science';
+import { engineeringSites } from '../../src/world/buildings/engineering';
 import { GALLERY, GRAND_STAIR, MAIN, MAIN_PLAN, MUSEUM, STOREY, TILE } from '../../src/world/buildings/main-levels';
 import { LIBRARY, LIBRARY_PLAN, READING_ROOM } from '../../src/world/buildings/main-library';
 import { boxes, tri } from '../../src/world/colliders';
 import { PLACES, roadsNear } from '../../src/world/layout';
+import { plan } from '../../src/world/plan';
 
 // Survey the generated solids without a browser canvas or GPU.
 vi.mock('../../src/world/atmosphere/lightmap', () => ({ addLight: () => undefined }));
@@ -36,6 +43,20 @@ it('puts the actual campus buildings at their map pins', () => {
   }
   expect(SPOTS.museum.z).toBeGreaterThan(MAIN.z + 31 * MAIN_PLAN);
   expect(SPOTS.museum.z).toBeLessThan(MUSEUM.z);
+});
+
+it('shows every campus building on the map, and none on the grass south of the Centennial Campus', () => {
+  const { buildings } = plan(boxes);
+  const built = (x: number, z: number) =>
+    buildings.some((b) => clearance({ x: b.x, z: b.z, ry: b.ry, w: b.hx * 2, d: b.hz * 2 }, x, z) < 0);
+  const sites = [centennialSites, eastSites, engineeringSites, mengWahSites, scienceSites].flat();
+  expect(sites.filter(({ x, z }) => !built(x, z))).toEqual([]);
+  for (const [x, z] of [
+    [-190, 80],
+    [-250, 100],
+    [-150, 110],
+  ])
+    expect(built(x, z), `${x}, ${z}`).toBe(false);
 });
 
 it('keeps both Main entrance stairs within the walking mesh slope limit', () => {

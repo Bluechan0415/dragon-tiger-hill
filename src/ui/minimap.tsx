@@ -15,10 +15,11 @@ import { clearOfMarks, openAt } from '../logic/shops';
 import { Atlas, HeatState, Objective, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
 import { BUSINESSES } from '../systems/economy/businesses';
-import { FOOTPRINTS } from '../world/buildings/city';
 import { MAIN, MAIN_PLAN } from '../world/buildings/main-levels';
 import { fronts } from '../world/buildings/shopfronts';
-import { BOUNDS, PADS, PLACES, ROADS, SIZE } from '../world/layout';
+import { boxes as solid } from '../world/colliders';
+import { BOUNDS, PLACES, ROADS, SIZE } from '../world/layout';
+import { plan } from '../world/plan';
 import { useGame } from './context';
 import { isTouch } from './fullscreen';
 import { Key } from './key';
@@ -40,15 +41,19 @@ function mapSheet(): HTMLCanvasElement {
   g.fillRect(BOUNDS.minX, BOUNDS.minZ, SIZE.x, SIZE.z);
   g.fillStyle = '#1b3a2c';
   g.fillRect(BOUNDS.minX, 140, SIZE.x, 400);
-  g.fillStyle = '#5c3a2c';
-  for (const p of PADS) g.fillRect(p.x0, p.z0, p.x1 - p.x0, p.z1 - p.z0);
-  g.fillStyle = '#33423f';
-  for (const f of FOOTPRINTS) {
-    g.save();
-    g.translate(f.x, f.z);
-    g.rotate(-f.ry);
-    g.fillRect(-f.w / 2, -f.d / 2, f.w, f.d);
-    g.restore();
+  const { buildings, paving } = plan(solid);
+  for (const [colour, solids] of [
+    ['#5c3a2c', paving],
+    ['#3f514d', buildings],
+  ] as const) {
+    g.fillStyle = colour;
+    for (const f of solids) {
+      g.save();
+      g.translate(f.x, f.z);
+      g.rotate(-f.ry);
+      g.fillRect(-f.hx, -f.hz, f.hx * 2, f.hz * 2);
+      g.restore();
+    }
   }
   g.fillStyle = '#a9573f';
   g.fillRect(MAIN.x - 39 * MAIN_PLAN, MAIN.z - 35 * MAIN_PLAN, 78 * MAIN_PLAN, 70 * MAIN_PLAN);
