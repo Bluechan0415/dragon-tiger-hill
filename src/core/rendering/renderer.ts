@@ -77,6 +77,12 @@ export class Graphics {
     return new Graphics(renderer, quality);
   }
 
+  /** Gives everything back at once. A phone may keep the page that you left for a while, and has no room for two games. */
+  release() {
+    const device: unknown = Reflect.get(this.renderer.backend, 'device');
+    if ('GPUDevice' in window && device instanceof GPUDevice) device.destroy();
+  }
+
   /** Which graphics API actually ended up in use. */
   get backend(): 'WebGPU' | 'WebGL 2' {
     return 'isWebGPUBackend' in this.renderer.backend ? 'WebGPU' : 'WebGL 2';

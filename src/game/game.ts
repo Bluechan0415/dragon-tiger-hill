@@ -434,8 +434,9 @@ export class Game {
       flow.send({ type: 'PAUSE' });
       game.keep();
     });
-    window.addEventListener('pagehide', () => {
+    window.addEventListener('pagehide', ({ persisted }) => {
       game.keep();
+      if (!persisted) gfx.release();
     });
     progress(m.load_ready, 0.99);
     await breathe();
