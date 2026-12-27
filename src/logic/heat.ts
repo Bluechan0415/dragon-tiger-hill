@@ -13,9 +13,9 @@ const FORCE = [
   { foot: 0, cars: 0, skill: 0.39 },
   { foot: 2, cars: 0, skill: 0 },
   { foot: 3, cars: 2, skill: 0.39 },
-  { foot: 4, cars: 3, skill: 0.5 },
-  { foot: 5, cars: 4, skill: 0.6 },
-  { foot: 6, cars: 5, skill: 0.6 },
+  { foot: 4, cars: 4, skill: 0.5 },
+  { foot: 5, cars: 5, skill: 0.6 },
+  { foot: 6, cars: 6, skill: 0.6 },
 ] as const;
 
 export const CRIMES = {

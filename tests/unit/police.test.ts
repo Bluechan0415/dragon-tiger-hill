@@ -136,3 +136,46 @@ it('takes a while to replace the patrol cars that you outrun, one after another'
   }
   expect(seconds).toEqual([4, 8]);
 });
+
+it('takes a moment to turn up after the first crime, and then comes one at a time', () => {
+  const { police, player, patrol } = beat({ x: 0, y: 0, z: 0 });
+  player.mode = 'foot';
+  const seconds: number[] = [];
+  let now = 0;
+  police['addGuard'] = () => undefined;
+  police['addUnit'] = () => {
+    seconds.push(Math.round(now * 10) / 10);
+    patrol(0, 0, 20);
+  };
+  for (; now < 12; now += 0.1) {
+    police.alert();
+    police.update(0.1, player, { ...CALM, foot: 2, cars: 3 }, new Map());
+  }
+  expect(seconds).toHaveLength(3);
+  expect(seconds[0]).toBeGreaterThanOrEqual(3);
+  for (const [i, at] of seconds.slice(1).entries()) expect(at - seconds[i]).toBeGreaterThanOrEqual(1.5);
+});
+
+/** How long cars go on coming for somebody out of sight and off at 10 m/s, and how far along the last was sent to. */
+const sent = (armed: boolean) => {
+  const { police, player } = beat({ x: 0, y: 0, z: 0 });
+  const from: number[] = [];
+  police['addGuard'] = () => undefined;
+  police['addUnit'] = (_, seen) => {
+    from.push(Math.round(seen?.x ?? NaN));
+  };
+  player.mode = 'foot';
+  for (let i = 0; i < 300; i++) {
+    player.position.x += 1;
+    police.update(0.1, player, { ...CALM, foot: 1, cars: 1, armed }, new Map());
+  }
+  return { last: Math.max(...from), seconds: from.length * 0.4 };
+};
+
+it('sends a second wave to where you were last seen, but only once guns are drawn', () => {
+  const [calm, wanted] = [sent(false), sent(true)];
+  expect(calm.seconds).toBeLessThan(5);
+  expect(wanted.seconds).toBeGreaterThan(12);
+  // three seconds on their way, four of radio, and no idea after that
+  expect(wanted.last).toBeLessThan(75);
+});
