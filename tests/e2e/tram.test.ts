@@ -10,10 +10,13 @@ async function stop(page: Page, play: Play) {
   await play.skipScenes();
   await play.chapter(5);
   await page.evaluate(() => {
-    const { game } = window;
-    const tram = game.traffic.restoreTram({ x: 30, y: 4.4, z: -250 }, Math.PI / 2);
+    const { game, streets } = window;
+    const water = streets.TRAM_STOPS.find((s) => s.id === 'water-street');
+    if (!water) throw new Error('No Water Street stop');
+    const tram = game.traffic.restoreTram(streets.onRoad('DVR', water.s, -1.5), Math.PI / 2);
     if (!tram) throw new Error('No tram');
-    game.player.teleport(tram.position.x + 4.4, 4.7, tram.position.z - 8.4);
+    const platform = streets.tramPlatform(water, 1);
+    game.player.teleport(platform.x, platform.y + 0.14, platform.z);
   });
   await play.run(0.5);
 }

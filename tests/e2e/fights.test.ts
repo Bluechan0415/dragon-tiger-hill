@@ -356,12 +356,12 @@ test('another patrol car takes over a while after you have raced away from the o
       player.teleport(x, y + 0.3, z, 0);
       game.rig.snap(player.position, 0);
     };
-    at(300);
+    at(346); // Connaught Road West at x = 128, measured from the new western bend.
     wait(18);
     const before = near();
     // they have only just lost sight of you
     police['lost'] = 0;
-    at(620);
+    at(518); // The eastern end of the road.
     wait(3);
     const soon = near();
     police['lost'] = 0;

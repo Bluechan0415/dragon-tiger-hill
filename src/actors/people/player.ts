@@ -96,7 +96,6 @@ export class Player {
       ColliderDesc.capsule(HALF, RADIUS).setCollisionGroups(groups(GROUP.player, EVERYTHING)),
     );
     this.kcc = world.createCharacterController(0.03);
-    this.kcc.enableAutostep(0.42, 0.15, false);
     this.kcc.enableSnapToGround(0.45);
     this.kcc.setMaxSlopeClimbAngle(0.95);
     this.kcc.setApplyImpulsesToDynamicBodies(true);
@@ -206,23 +205,22 @@ export class Player {
         : undefined;
     const railed = this.railed(d, dt);
     for (const v of railed) v.setBodyType(RigidBodyType.Fixed, false);
+    // A stopped tram still creeps a fraction of a millimetre. Rapier
+    // can turn that drift into a full sideways step on the rail bed.
+    const stepping = Math.hypot(d.x, d.z) > 0.0001;
+    if (stepping !== this.kcc.autostepEnabled()) {
+      if (stepping) this.kcc.enableAutostep(0.42, 0.15, false);
+      else this.kcc.disableAutostep();
+    }
     const mask = groups(GROUP.player, EVERYTHING ^ GROUP.player);
     this.kcc.computeColliderMovement(this.body, d, undefined, mask, over);
     let m = this.kcc.computedMovement();
     // On broad slabs the downward push can stop a whole step against the flat floor alone.
     // Sweep sideways again without the push. A wall or a vehicle still stops the full capsule.
-    if (
-      this.grounded &&
-      d.y < 0 &&
-      Math.hypot(m.x, m.z) < Math.hypot(d.x, d.z) * 0.1 &&
-      this.kcc.numComputedCollisions() === 1
-    ) {
-      const floor = this.kcc.computedCollision(0);
-      if (floor && floor.normal1.y > 0.9999 && floor.collider?.collisionGroups() === groups(GROUP.world, EVERYTHING)) {
-        d.y = 0;
-        this.kcc.computeColliderMovement(this.body, d, undefined, mask, over);
-        m = this.kcc.computedMovement();
-      }
+    if (this.grounded && d.y < 0 && Math.hypot(m.x, m.z) < Math.hypot(d.x, d.z) * 0.1 && this.onlyFloor()) {
+      d.y = 0;
+      this.kcc.computeColliderMovement(this.body, d, undefined, mask, over);
+      m = this.kcc.computedMovement();
     }
     for (const v of railed) v.setBodyType(RigidBodyType.KinematicPositionBased, false);
     const p = this.body.translation();
@@ -248,6 +246,21 @@ export class Player {
       return soft ? 0 : fallDamage(falling);
     }
     return 0;
+  }
+
+  /** Rapier can report the same slab twice in one sweep. Every contact must be on its flat top. */
+  private onlyFloor() {
+    const count = this.kcc.numComputedCollisions();
+    if (!count) return false;
+    const first = this.kcc.computedCollision(0);
+    const floor = first?.collider;
+    if (!first || first.normal1.y <= 0.9999 || floor?.collisionGroups() !== groups(GROUP.world, EVERYTHING))
+      return false;
+    for (let i = 1; i < count; i++) {
+      const hit = this.kcc.computedCollision(i);
+      if (!hit || hit.normal1.y <= 0.9999 || hit.collider?.handle !== floor.handle) return false;
+    }
+    return true;
   }
 
   /**

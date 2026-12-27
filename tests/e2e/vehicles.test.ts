@@ -475,15 +475,15 @@ test('a minibus stops at the upper floors that hang over a steep street, without
     const { game, lab } = window;
     const { bus } = lab;
     // Pokfield Road climbs to the first-floor bay of this tong lau. Measure both faces from the road.
-    const [x, z] = [-407.5, -80];
+    const [x, z] = [-452.2, 93.29];
     const y = window.streets.groundY(x, z) + 0.4;
     const face = (height: number) => {
       const hit = window.cast(game.physics, { x, y: height, z }, { x: -1, y: 0, z: 0 }, 12);
       if (hit === null) throw new Error('Missing tong lau frontage');
       return x - hit;
     };
-    const wall = face(36.5);
-    const bay = face(37.5);
+    const wall = face(51.5);
+    const bay = face(52.5);
     bus.place(x, y, z, -Math.PI / 2);
     lab.run(20);
     game.player.teleport(x + 2, y, z);
@@ -518,7 +518,8 @@ test('a street lamp stops a slow minibus and is knocked flat by a fast one', asy
       });
       return found;
     };
-    const ram = (x: number, speed: number) => {
+    const ram = (i: number, speed: number) => {
+      const { x } = window.streets.onRoad('CRW', i, 8.55);
       const before = stands(x);
       bus.place(x, 4, -312.45, 0);
       game.player.teleport(x + 3, 4, -312.45);
@@ -527,7 +528,7 @@ test('a street lamp stops a slow minibus and is knocked flat by a fast one', asy
       lab.run(120);
       return { before, after: stands(x), past: bus.position.z + 303.45 };
     };
-    return { fast: ram(72, 16), slow: ram(16, 5) };
+    return { fast: ram(328, 16), slow: ram(300, 5) };
   });
   expect(seen.slow).toMatchObject({ before: true, after: true });
   expect(seen.slow.past).toBeLessThan(-3);
