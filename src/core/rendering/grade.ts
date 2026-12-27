@@ -17,7 +17,7 @@ export const grade = Fn(([linear]: [Nd]) => {
   const toned = srgb.add(mix(vec3(-0.008, 0.008, 0.016), vec3(0.016, 0.006, -0.012), luma));
   const d = screenUV.sub(0.5).toVar();
   const edge = dot(d, d).mul(2);
-  const out = mix(vec3(luma), toned, mix(0.96, 0.84, U.storm)).mul(oneMinus(edge.mul(mix(0.3, 0.5, U.storm))));
+  const out = mix(vec3(luma), toned, mix(0.96, 0.84, U.storm)).mul(oneMinus(edge.mul(0.3)));
   return saturate(out.add(vec3(0.5, 0.04, 0.02).mul(U.hurt).mul(edge)));
 });
 
