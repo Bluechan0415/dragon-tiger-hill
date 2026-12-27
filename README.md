@@ -105,7 +105,7 @@ Yellow cows graze on the hills above the campus. Press E beside one to ride it. 
 
 Trams call at five stops along Des Voeux Road West, from Kennedy Town to Western Market. Wait on the pavement by a stop, and the tram holds its doors for you for a few seconds. Press E to board for $5, and E again to get off, at a stop or on the way. H rings the bell and R changes the radio station. Press Q (X on a gamepad) beside it or on board to kick the driver out and drive it yourself.
 
-If something goes wrong, Settings and the error screens have a button that copies a problem report as text. Nothing is sent automatically.
+If something goes wrong, Settings and the error screens have a button that copies a problem report as text.
 
 ## Build
 
