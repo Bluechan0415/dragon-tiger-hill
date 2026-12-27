@@ -40,6 +40,7 @@ export const Weapon = trait({
   reloading: false,
   grenades: 0,
   smoke: 0,
+  flashbang: 0,
   scoped: false,
 });
 /** On your feet, off the ground long enough to open the umbrella, or hanging from it. */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { collect, completion, FRESH, parseSave, restock } from '../../src/logic/save';
+import { take, UNARMED } from '../../src/logic/arms';
+import { collect, completion, FRESH, parseSave, restock, saveArms } from '../../src/logic/save';
 
 describe('saves', () => {
   it('round-trips', () => {
@@ -28,6 +29,15 @@ describe('saves', () => {
     expect(restock(parseSave(JSON.stringify({ ...old, grenades: 2 })), 'grenade')).toBe(2);
     expect(restock(old, 'pistol')).toBeGreaterThan(4);
   });
+  it('saves flashbangs separately and gives old saves none', () => {
+    const old = parseSave('{"version":2,"cash":5,"chapter":1,"smoke":2}');
+    expect(restock(old, 'flashbang')).toBe(0);
+    const arms = take(take(UNARMED, 'smoke', 2), 'flashbang', 3);
+    const back = parseSave(JSON.stringify({ ...old, ...saveArms(arms) }));
+    expect(restock(back, 'flashbang')).toBe(3);
+    expect(restock(back, 'smoke')).toBe(2);
+    expect(back.guns).toEqual([]);
+  });
   it('gives back the smoke grenades you had left, and none to a save from before they were sold', () => {
     expect(FRESH.version).toBe(2);
     expect(FRESH.smoke).toBe(0);
@@ -48,6 +58,15 @@ describe('saves', () => {
     expect(restock(back, 'pistol')).toBe(5);
     expect(restock(back, 'smoke')).toBe(2);
     expect(restock(back, 'smg')).toBeGreaterThan(4);
+  });
+  it('keeps the Tec-9 and counts shared pistol rounds exactly once', () => {
+    const tec = take(UNARMED, 'tec9', 36);
+    for (const arms of [tec, take(tec, 'pistol', 24)]) {
+      const back = parseSave(JSON.stringify({ ...FRESH, ...saveArms(arms) }));
+      const restored = back.guns.reduce((a, gun) => take(a, gun, restock(back, gun)), UNARMED);
+      expect(restored.loaded).toEqual(arms.loaded);
+      expect(restored.spare).toEqual(arms.spare);
+    }
   });
   it('keeps the signal, the shut shops and your rounds across a reload', () => {
     const save = { ...FRESH, guns: ['pistol' as const], heat: 70, shut: { exchange: 600 }, rounds: { pistol: 3 } };

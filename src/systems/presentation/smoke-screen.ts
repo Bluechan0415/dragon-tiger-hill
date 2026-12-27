@@ -15,7 +15,7 @@ import {
 
 import { U } from '../../core/rendering/shared-uniforms';
 import { rng } from '../../core/rng';
-import { aged, cloudAt, SMOKE, type SmokeCloud } from '../../logic/smoke';
+import { aged, cloudAt, density, intersects, SMOKE, type SmokeCloud } from '../../logic/smoke';
 import { soft } from './blast';
 
 /** Billboards for one cloud. */
@@ -86,7 +86,7 @@ const PUFFS: readonly Puff[] = (() => {
       orbit: 0.02 + rnd() * 0.035,
       orbitRate: 0.25 + rnd() * 0.35,
       size: 0.82 + rnd() * 0.3,
-      alpha: 0.24 + rnd() * 0.12,
+      alpha: 0.39 + rnd() * 0.1,
       pulse: 0.35 + rnd() * 0.45,
       phase: phase(),
       warm: rnd() * 2 - 1,
@@ -102,7 +102,7 @@ const PUFFS: readonly Puff[] = (() => {
       orbit: 0.03 + rnd() * 0.05,
       orbitRate: 0.2 + rnd() * 0.4,
       size: 0.62 + rnd() * 0.28,
-      alpha: 0.15 + rnd() * 0.09,
+      alpha: 0.3 + rnd() * 0.12,
       pulse: 0.3 + rnd() * 0.55,
       phase: phase(),
       warm: rnd() * 2 - 1,
@@ -118,7 +118,7 @@ const PUFFS: readonly Puff[] = (() => {
       orbit: 0.05 + rnd() * 0.06,
       orbitRate: 0.25 + rnd() * 0.45,
       size: 0.42 + rnd() * 0.26,
-      alpha: 0.1 + rnd() * 0.08,
+      alpha: 0.16 + rnd() * 0.1,
       pulse: 0.4 + rnd() * 0.6,
       phase: phase(),
       warm: rnd() * 2 - 1,
@@ -163,6 +163,18 @@ export class SmokeScreen {
     this.clouds.push(cloudAt(at.x, at.y, at.z));
   }
 
+  /** A blast clears every bank of smoke containing it. The fireball must show on this very frame. */
+  disperse(at: Vector3, facing: Quaternion) {
+    let changed = false;
+    for (const cloud of this.clouds) {
+      if (density(cloud) === 0 || !intersects(cloud, at, at)) continue;
+      cloud.recovery = SMOKE.dispersal + SMOKE.refill;
+      changed = true;
+    }
+    if (changed) this.draw(facing);
+    return changed;
+  }
+
   /** Ages the clouds and redraws every puff facing the camera. `facing` is the camera's quaternion. */
   update(dt: number, facing: Quaternion) {
     if (!this.clouds.length) return;
@@ -170,7 +182,10 @@ export class SmokeScreen {
     const next = aged(this.clouds, dt);
     this.clouds.length = 0;
     this.clouds.push(...next);
+    this.draw(facing);
+  }
 
+  private draw(facing: Quaternion) {
     const night = U.night.value;
     const shade = 1 - 0.1 * U.storm.value;
     // Unlit smoke keeps its own colour: sunlit white in the day, a cooler moonlit grey at night, both readable.
@@ -180,6 +195,8 @@ export class SmokeScreen {
 
     let drawn = 0;
     for (const cloud of this.clouds) {
+      const strength = density(cloud);
+      if (strength === 0) continue;
       const left = cloud.left;
       // The same canister keeps its orientation and tint as older clouds clear.
       const turn = cloud.x * 1.73 + cloud.z * 2.31;
@@ -190,10 +207,11 @@ export class SmokeScreen {
       const arrive = Math.min(1, age / BURST);
       // The last seconds thin the cloud while it swells a little, as if the smoke were dispersing on the air.
       const losing = Math.min(1, Math.max(0, 1 - left / RECEDE));
-      const weight = arrive * (1 - losing * losing);
+      const weight = strength * arrive * (1 - losing * losing);
       const radiusK = 0.22 + 0.78 * grow;
       const heightK = 0.24 + 0.76 * grow;
-      const sizeK = (0.26 + 0.74 * grow) * (1 + 0.16 * losing);
+      // The returning wisps puff out as they thicken, keeping their original drift.
+      const sizeK = (0.7 + 0.3 * strength) * (0.26 + 0.74 * grow) * (1 + 0.16 * losing);
       const { x: cx, y: cy, z: cz, radius, height } = cloud;
 
       for (let k = 0; k < PUFFS.length; k++) {
@@ -215,7 +233,7 @@ export class SmokeScreen {
         this.size.setScalar(radius * p.size * sizeK * (1 + 0.075 * Math.sin(rhythm + p.phase)));
         this.mesh.setMatrixAt(drawn, this.m.compose(this.at, facing, this.size));
         // Light from above: higher rolls are paler, and each puff carries a little warm or cool variation.
-        const tone = 0.86 + 0.18 * q + 0.07 * p.warm + warm;
+        const tone = 0.78 + 0.28 * q + 0.11 * p.warm + warm;
         this.tint.setRGB(red * tone, green * tone, blue * tone);
         this.mesh.setColorAt(drawn, this.tint);
         this.fade.setX(drawn, opacity);

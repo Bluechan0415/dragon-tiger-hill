@@ -23,6 +23,7 @@ import {
   Repeat2,
   RotateCcw,
   RotateCw,
+  Sun,
   Swords,
   Telescope,
   TramFront,
@@ -251,6 +252,7 @@ function Strip() {
   const photo = useTrait(world, Camera35)?.active;
   const grenades = useTrait(world, Weapon)?.grenades;
   const smoke = useTrait(world, Weapon)?.smoke;
+  const flashbang = useTrait(world, Weapon)?.flashbang;
   const sniping = useTrait(world, Weapon)?.gun === 'sniper';
   const hunted = heatLevel(useTrait(world, HeatState)?.points ?? 0) > 0;
   return (
@@ -266,6 +268,9 @@ function Strip() {
       )}
       {!photo && !ride?.kind && !!smoke && (
         <PadKey name="smoke" label={m.pad_smoke()} tag={m.tag_smoke()} icon={CloudFog} />
+      )}
+      {!photo && !ride?.kind && !!flashbang && (
+        <PadKey name="flashbang" label={m.pad_flashbang()} tag={m.tag_flashbang()} icon={Sun} />
       )}
       {ride?.kind && <PadKey name="radio" label={m.pad_radio()} tag={m.tag_radio()} icon={Radio} />}
       {ride?.role === 'driver' && ride.kind !== 'tram' && ride.speed < STUCK && !ride.stuck && (

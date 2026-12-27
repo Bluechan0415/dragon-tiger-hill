@@ -34,7 +34,7 @@ import {
 
 const pistol = take(UNARMED, 'pistol', 30);
 const both = take(pistol, 'smg', 40);
-const total = (a: Arms) => ORDER.reduce((n, g) => n + (a.loaded[g] ?? 0) + (a.spare[g] ?? 0), 0);
+const total = (a: Arms) => [...Object.values(a.loaded), ...Object.values(a.spare)].reduce((n, count) => n + count, 0);
 const level = (y: number) => ({ x: 0, y, z: 0, dx: 0, dy: 0, dz: 1 });
 
 describe('picking up guns', () => {
@@ -112,6 +112,40 @@ describe('reloading', () => {
   });
 });
 
+describe('Tec-9', () => {
+  it('fires one round per tap, at most 500 times a minute', () => {
+    const shot = pull(take(UNARMED, 'tec9', 36), true);
+    expect(shot.result).toBe('fire');
+    expect(shot.arms).toMatchObject({ loaded: { tec9: 17 }, wait: 60 / 500 });
+    expect(pull(settle(shot.arms, 0.119), true).result).toBe('wait');
+    expect(pull(settle(shot.arms, 1), false).result).toBe('wait');
+    expect(pull(settle(shot.arms, 0.12), true).arms.loaded.tec9).toBe(16);
+  });
+  it('hits for 20 and shoots less accurately than a rifle', () => {
+    expect(GUNS.tec9.pellets).toBe(1);
+    expect(damage('tec9', 10, false)).toBe(20);
+    for (const aiming of [true, false])
+      for (const kick of [0, 1]) {
+        const how = { aiming, kick, speed: 0 };
+        expect(spread('tec9', how)).toBeGreaterThan(spread('rifle', how));
+      }
+  });
+  it('takes 2.5 seconds to refill its own magazine from the shared pistol reserve', () => {
+    const guns = swap(take(pistol, 'tec9', 18));
+    const loading = reload({ ...guns, loaded: { pistol: 9, tec9: 2 } });
+    expect(loading.reloading).toBe(2.5);
+    expect(settle(loading, 2.49).loaded.tec9).toBe(2);
+    const full = settle(loading, 2.5);
+    expect(full.loaded).toEqual({ pistol: 9, tec9: 18 });
+    expect(full.spare).toEqual({ pistol: 2 });
+    expect(rounds(full, 'tec9')).toBe(20);
+    expect(room(full, 'tec9')).toBe(room(full, 'pistol'));
+    const last = settle(reload({ ...full, held: 'pistol' }), 2);
+    expect(last.loaded).toEqual({ pistol: 11, tec9: 18 });
+    expect(rounds(last, 'tec9')).toBe(18);
+  });
+});
+
 describe('the trigger', () => {
   it('fires, kicks and waits before the next shot', () => {
     const { arms, result } = pull(pistol, true);
@@ -167,7 +201,7 @@ describe('where shots go', () => {
     expect(damage('pistol', 500, false)).toBeCloseTo(34 * 0.3);
   });
   it('a bullet in the head kills with any gun, from any distance', () => {
-    for (const gun of ['pistol', 'smg', 'shotgun', 'rifle', 'sniper'] as const)
+    for (const gun of ['pistol', 'tec9', 'smg', 'shotgun', 'rifle', 'sniper'] as const)
       for (const far of [1, 40, 400]) expect(damage(gun, far, true)).toBe(Infinity);
   });
   it('gunmen miss more when you are far off, moving, newly seen or behind cover', () => {
@@ -342,7 +376,7 @@ describe('grenades', () => {
 });
 
 describe('throwables', () => {
-  it('list smoke and grenade as thrown, with smoke kept out of the drawn order', () => {
+  it('list all throwables, keeping the two canisters out of the drawn order', () => {
     expect(GUNS.smoke).toMatchObject({
       damage: 0,
       pellets: 0,
@@ -355,12 +389,14 @@ describe('throwables', () => {
       bloom: 0,
       climb: 0,
     });
-    expect([...THROWABLES]).toEqual(['grenade', 'smoke']);
+    expect([...THROWABLES]).toEqual(['grenade', 'smoke', 'flashbang']);
     expect(THROWABLES.every((gun) => isThrowable(gun))).toBe(true);
     expect(isThrowable('smoke')).toBe(true);
     expect(isThrowable('grenade')).toBe(true);
     expect(isThrowable('pistol')).toBe(false);
     expect(ORDER).not.toContain('smoke');
+    expect(ORDER).not.toContain('flashbang');
+    expect(GRAZE.flashbang).toBe(0);
     expect(GRAZE.smoke).toBe(0);
   });
   it('never draws a throwable, even into empty hands, but still draws a firearm', () => {
@@ -370,6 +406,12 @@ describe('throwables', () => {
     // a firearm picked up when the hand is empty is still drawn
     expect(take(take(UNARMED, 'smoke', 2), 'pistol', 6).held).toBe('pistol');
     expect(take(take(take(UNARMED, 'pistol', 0), 'smoke', 2), 'smg', 30).held).toBe('smg');
+  });
+  it('throws a flashbang without spending other ordnance or switching guns', () => {
+    const armed = take(take(take(take(UNARMED, 'pistol', 12), 'grenade', 1), 'smoke', 2), 'flashbang', 1);
+    const thrown = lob(armed, 'flashbang');
+    expect(thrown).toMatchObject({ held: 'pistol', loaded: { pistol: 12, flashbang: 0, grenade: 1, smoke: 1 } });
+    expect(thrown && lob(settle(thrown, 1), 'flashbang')).toBeNull();
   });
   it('keeps smoke and grenades in separate pockets, and lobs each separately', () => {
     const armed = take(take(take(UNARMED, 'pistol', 24), 'grenade', 2), 'smoke', 2);

@@ -29,10 +29,7 @@ const tapSmoke = async (play: Play) => {
   await play.page.keyboard.up('KeyN');
 };
 
-test('pressing the left stick throws smoke without sprinting, and the right bumper only sprints', async ({
-  page,
-  play,
-}) => {
+test('the gamepad keeps sprint, smoke, grenade and flashbang controls separate', async ({ page, play }) => {
   await page.addInitScript(() => {
     const pad = {
       id: 'pad',
@@ -54,13 +51,18 @@ test('pressing the left stick throws smoke without sprinting, and the right bump
       await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
       const { held, pressed } = window.game.input.read(false);
       Object.assign(pad.buttons[index], { pressed: false, value: 0 });
-      return { sprint: held.sprint, smoke: pressed.smoke };
+      return { sprint: held.sprint, smoke: pressed.smoke, grenade: pressed.grenade, flashbang: pressed.flashbang };
     };
-    return [await press(5), await press(10)];
+    const plain = [await press(5), await press(10), await press(15)];
+    await press(6);
+    Object.assign(pad.buttons[6], { pressed: true, value: 1 });
+    return [...plain, await press(15)];
   });
   expect(buttons).toEqual([
-    { sprint: true, smoke: false },
-    { sprint: false, smoke: true },
+    { sprint: true, smoke: false, grenade: false, flashbang: false },
+    { sprint: false, smoke: true, grenade: false, flashbang: false },
+    { sprint: false, smoke: false, grenade: true, flashbang: false },
+    { sprint: false, smoke: false, grenade: false, flashbang: true },
   ]);
 });
 
@@ -147,7 +149,7 @@ test('smoke is thrown by hand: one is spent at release, and it bursts into a dra
   expect(got.waited).toBeLessThanOrEqual(42);
   expect(got.clouds).toBe(1);
   expect(got.cloud).not.toBeNull();
-  expect(got.cloud?.radius).toBe(3.5);
+  expect(got.cloud?.radius).toBe(5);
   expect(got.cloud?.height).toBe(4.6);
   expect(got.cloud?.left).toBeGreaterThan(39.9);
   expect(got.cloud?.left).toBeLessThanOrEqual(40);
@@ -155,6 +157,47 @@ test('smoke is thrown by hand: one is spent at release, and it bursts into a dra
   expect(got.patches).toBe(0);
   expect(got.drawn.visible).toBe(true);
   expect(got.drawn.count).toBeGreaterThan(0);
+});
+
+test('a grenade opens a five-second gap in smoke when it explodes and leaves the remaining lifetime intact', async ({
+  page,
+  play,
+}) => {
+  await ready(play);
+  await forecourt(play);
+  const result = await page.evaluate(() => {
+    const { game } = window;
+    const { fire } = game.combat;
+    const { smoke } = fire;
+    const at = game.player.position.clone().set(-10, 55.05, -61);
+    const eye = at.clone().setY(at.y + 1.5);
+    const sight = () => game.combat['f'].ballistics.smoked(eye, game.player.position);
+    const tick = () => game.tick(1 / 30);
+    smoke.add(at);
+    fire.throw(eye, at.clone().set(0, 0, 0));
+    for (let i = 0; i < 30; i++) tick();
+    const before = smoke.mesh.visible && sight();
+    for (let i = 0; i < 30 && fire.bombs.length; i++) tick();
+    const left = smoke.clouds[0].left;
+    const blast = { fire: fire.patches.length, drawn: smoke.mesh.visible, blocked: sight() };
+    for (let i = 0; i < 149; i++) tick();
+    const gap = { drawn: smoke.mesh.visible, blocked: sight(), left: smoke.clouds[0].left };
+    tick();
+    const start = { drawn: smoke.mesh.visible, blocked: sight(), left: smoke.clouds[0].left };
+    for (let i = 0; i < 15; i++) tick();
+    const wisps = { drawn: smoke.mesh.visible, blocked: sight(), left: smoke.clouds[0].left };
+    for (let i = 0; i < 45; i++) tick();
+    const back = { drawn: smoke.mesh.visible, blocked: sight(), left: smoke.clouds[0].left };
+    return { before, left, blast, gap, start, wisps, back };
+  });
+  expect(result.before).toBe(true);
+  expect(result.blast).toEqual({ fire: 1, drawn: false, blocked: false });
+  expect(result.gap).toEqual({ drawn: false, blocked: false, left: result.left });
+  expect(result.start).toEqual(result.gap);
+  expect(result.wisps).toMatchObject({ drawn: true, blocked: false });
+  expect(result.wisps.left).toBeCloseTo(result.left - 0.5);
+  expect(result.back).toMatchObject({ drawn: true, blocked: true });
+  expect(result.back.left).toBeCloseTo(result.left - 2);
 });
 
 test('a cloud stands for forty seconds, still drawn with a moment left and gone after forty-one', async ({ play }) => {

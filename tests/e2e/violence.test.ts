@@ -611,7 +611,8 @@ test('the police take a while to turn up after a train ride', async ({ page, pla
     game['heat'](60);
   });
   const force = () => page.evaluate(() => window.game.police.guards.length + window.game.police.units.length);
-  await play.run(3);
+  // three seconds until anybody comes
+  await play.run(6);
   expect(await force()).toBeGreaterThan(0);
   await play.press('enter');
   await play.run(6);

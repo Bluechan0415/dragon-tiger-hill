@@ -126,14 +126,14 @@ test('changing graphics keeps the time since the last wound', async ({ page, pla
   expect((await play.run(2)).health).toBeGreaterThan(40);
 });
 
-test('changing graphics keeps what is left of a pill, and being knocked out ends it', async ({ page, play }) => {
+test('stacked pills survive a graphics change and end on knockout', async ({ page, play }) => {
   await ready(play);
   await page.evaluate(() => {
-    window.game.trip = 10;
+    window.game.trip = 40;
   });
   await play.run(5);
   await reload(play);
-  expect((await play.run(4)).health).toBe(100);
+  expect((await play.run(34)).health).toBe(100);
   expect((await play.run(1.5)).health).toBe(80);
   await page.evaluate(() => {
     const { game } = window;

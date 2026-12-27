@@ -8,6 +8,7 @@ import type { VehicleRegistry } from '../../actors/vehicles/vehicle-registry';
 import { castWorld } from '../../core/physics';
 import type { Rng } from '../../core/rng';
 import { type Gun, GUNS, stray, strike, threat } from '../../logic/arms';
+import type { FlashTarget } from '../../logic/flashbang';
 import { prefer } from '../../logic/sides';
 import { obscured, type SmokeCloud } from '../../logic/smoke';
 
@@ -28,7 +29,7 @@ export interface Shot {
   mark: Mark;
 }
 /** Somebody armed, apart from the player. */
-export interface Fighter {
+export interface Fighter extends FlashTarget {
   /** What the other side shoots at. */
   mark: Mark;
   /** Whom they are fighting, or null while that is the player or nobody. */

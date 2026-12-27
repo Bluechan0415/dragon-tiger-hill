@@ -3,23 +3,47 @@ import { describe, expect, it } from 'vitest';
 import { aged, blocks, cloudAt, obscured, SMOKE, type SmokeCloud } from '../../src/logic/smoke';
 
 const at = (x: number, y: number, z: number) => ({ x, y, z });
-const fresh = cloudAt(0, 0, 0);
 
 describe('smoke clouds', () => {
-  it('defines one kind of grenade: forty seconds, a 3.5 m radius, 4.6 m tall, a 1.2 s fuse', () => {
-    expect(SMOKE).toEqual({ seconds: 40, radius: 3.5, height: 4.6, fuse: 1.2, limit: 40 });
+  it('covers a ten-metre stretch for forty seconds of active smoke', () => {
+    const fresh = cloudAt(0, 0, 0);
+    expect(SMOKE).toEqual({ seconds: 40, radius: 5, height: 4.6, fuse: 1.2, limit: 40, dispersal: 5, refill: 2 });
+    expect(blocks(fresh, at(-10, 2, 5), at(10, 2, 5))).toBe(true);
+    expect(blocks(fresh, at(-10, 2, 5.01), at(10, 2, 5.01))).toBe(false);
   });
 
   it('sets a new cloud down at full life on the ground it is given', () => {
     const cloud = cloudAt(12, 3.5, -8);
-    expect(cloud).toEqual({ x: 12, y: 3.5, z: -8, radius: SMOKE.radius, height: SMOKE.height, left: SMOKE.seconds });
+    expect(cloud).toEqual({
+      x: 12,
+      y: 3.5,
+      z: -8,
+      radius: SMOKE.radius,
+      height: SMOKE.height,
+      left: SMOKE.seconds,
+      recovery: 0,
+    });
     expect(cloud.left).toBe(40);
-    expect(cloud.radius).toBe(3.5);
+    expect(cloud.radius).toBe(5);
     expect(cloud.height).toBe(4.6);
   });
 });
 
 describe('smoke lifetime', () => {
+  const fresh = cloudAt(0, 0, 0);
+
+  it('only spends the part of a step after the smoke returns, even at the end of its life', () => {
+    const dispersed = { ...fresh, recovery: 7, left: 0.75 };
+    const [hidden, other] = aged([dispersed, fresh], 4.75);
+    expect(hidden).toEqual({ ...dispersed, recovery: 2.25 });
+    expect(other.left).toBe(35.25);
+    expect(blocks(hidden, at(-10, 2, 0), at(10, 2, 0))).toBe(false);
+    const [back] = aged([hidden], 0.5);
+    expect(back).toEqual({ ...fresh, left: 0.5, recovery: 1.75 });
+    expect(blocks(back, at(-10, 2, 0), at(10, 2, 0))).toBe(false);
+    expect(aged([dispersed], 5.75)).toEqual([]);
+  });
+
   it('lasts forty seconds and clears exactly at forty', () => {
     expect(aged([fresh], 0.001)[0]?.left).toBeCloseTo(39.999);
     expect(aged([fresh], 20)[0]?.left).toBe(20);
@@ -110,6 +134,9 @@ describe('smoke lifetime', () => {
 });
 
 describe('what a cloud blocks', () => {
+  // Keep the geometry cases on a fixed cylinder independent of grenade tuning.
+  const fresh = { ...cloudAt(0, 0, 0), radius: 3.5 };
+
   it('blocks a straight line through its middle at any height between the ground and its top', () => {
     expect(blocks(fresh, at(-10, 2, 0), at(10, 2, 0))).toBe(true);
     expect(blocks(fresh, at(-10, 0, 0), at(10, 0, 0))).toBe(true);
@@ -255,13 +282,13 @@ describe('what a cloud blocks', () => {
   });
 
   it('uses each cloud’s own radius and height rather than the default grenade size', () => {
-    const small: SmokeCloud = { x: 5, y: 1, z: -3, radius: 1, height: 2, left: 10 };
+    const small: SmokeCloud = { ...fresh, x: 5, y: 1, z: -3, radius: 1, height: 2, left: 10 };
     expect(blocks(small, at(5 - 10, 2, -3), at(5 + 10, 2, -3))).toBe(true);
     expect(blocks(small, at(5, 2, -3 - 10), at(5, 2, -3 + 10))).toBe(true);
     // Inside the default height (4.6 m) but above this cloud's 2 m top.
     expect(blocks(small, at(5 - 10, 3.01, -3), at(5 + 10, 3.01, -3))).toBe(false);
     expect(blocks(small, at(5, 3.01, -3), at(5, 3.01, -3))).toBe(false);
-    // Inside the default radius (3.5 m) but outside this cloud's 1 m radius.
+    // Inside the default radius but outside this cloud's 1 m radius.
     expect(blocks(small, at(5 - 10, 2, -3 + 1.01), at(5 + 10, 2, -3 + 1.01))).toBe(false);
     expect(blocks(small, at(5, 2, -3 + 1.5), at(5, 3, -3 + 1.5))).toBe(false);
     expect(blocks(small, at(5 - 10, 2, -3 + 0.99), at(5 + 10, 2, -3 + 0.99))).toBe(true);
@@ -278,11 +305,12 @@ describe('what a cloud blocks', () => {
 
 describe('smoke in the way', () => {
   it('is clear with no clouds, and with clouds that miss the line', () => {
+    const fresh = cloudAt(0, 0, 0);
     const [from, to] = [at(-10, 2, 0), at(10, 2, 0)];
     expect(obscured(from, to, [])).toBe(false);
-    expect(obscured(at(-10, 2, 5), at(10, 2, 5), [fresh])).toBe(false);
-    expect(obscured(at(-10, 2, 0), at(-4, 2, 0), [fresh])).toBe(false);
-    expect(obscured(at(0, 2, 5), at(0, 10, 5), [fresh])).toBe(false);
+    expect(obscured(at(-10, 2, 6), at(10, 2, 6), [fresh])).toBe(false);
+    expect(obscured(at(-10, 2, 0), at(-6, 2, 0), [fresh])).toBe(false);
+    expect(obscured(at(0, 2, 6), at(0, 10, 6), [fresh])).toBe(false);
   });
 
   it('is hidden if any one of several clouds is in the way, wherever it is in the list', () => {

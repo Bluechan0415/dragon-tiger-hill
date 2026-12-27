@@ -3,6 +3,7 @@ import type { PerspectiveCamera, Vector3 } from 'three/webgpu';
 
 import { noticed } from '../../core/rendering/detail';
 import { rng } from '../../core/rng';
+import type { FlashTarget } from '../../logic/flashbang';
 import { heard, pullOver } from '../../logic/horn';
 import { clamp, damp, lerp, wrapPi } from '../../logic/math';
 import { turns } from '../../logic/network';
@@ -26,7 +27,7 @@ import type { Controls, Vehicle } from './vehicle';
 import type { Kind } from './vehicle-model-factory';
 import { CAR_REACH, type VehicleRegistry, TRAM_REACH } from './vehicle-registry';
 
-export interface Driver {
+export interface Driver extends FlashTarget {
   car: Vehicle;
   edge: string;
   s: number;
@@ -657,6 +658,7 @@ export class Traffic {
         if (d.call <= 0) d.call = undefined;
       }
     }
+    if (d.stunned) v = 0;
     d.v = Math.min(damp(d.v, v, v < d.v ? 4 : 0.9, dt), Math.max(0, left) / dt);
     if (d.tram && stop && (toStop <= 0.04 || (d.v * dt) / STEP >= toStop)) {
       this.berth(d, stop, dt);

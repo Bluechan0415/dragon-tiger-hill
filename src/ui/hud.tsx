@@ -209,12 +209,14 @@ export function TramCard() {
 
 export const NAMES: Record<string, Text> = {
   pistol: m.gun_pistol,
+  tec9: m.gun_tec9,
   smg: m.gun_smg,
   shotgun: m.gun_shotgun,
   rifle: m.gun_rifle,
   sniper: m.gun_sniper,
   grenade: m.gun_grenade,
   smoke: m.gun_smoke,
+  flashbang: m.gun_flashbang,
   umbrella: m.gun_umbrella,
 };
 /** What is in your hand and how many rounds are left. */
@@ -501,6 +503,7 @@ function Guide() {
     ...(owned > 1 || (owned === 1 && !weapon?.gun) ? ([['X', m.do_swap]] as const) : []),
     ...(weapon?.grenades && !role ? ([['B', m.pad_grenade]] as const) : []),
     ...(weapon?.smoke && !role ? ([['N', m.pad_smoke]] as const) : []),
+    ...(weapon?.flashbang && !role ? ([['Z', m.pad_flashbang]] as const) : []),
   ];
   const hunted = heatLevel(useTrait(world, HeatState)?.points ?? 0) > 0;
   const paying: readonly (readonly [string, Text])[] = hunted ? [['V', m.do_bribe]] : [];

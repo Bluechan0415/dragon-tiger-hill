@@ -11,7 +11,8 @@ import {
 import { describe, expect, it } from 'vitest';
 
 import { U } from '../../src/core/rendering/shared-uniforms';
-import { SMOKE } from '../../src/logic/smoke';
+import { obscured, SMOKE } from '../../src/logic/smoke';
+import { Blast } from '../../src/systems/presentation/blast';
 import { SmokeScreen } from '../../src/systems/presentation/smoke-screen';
 
 /** Every screen here is only updated by hand, so time is exact. */
@@ -107,6 +108,7 @@ describe('SmokeScreen', () => {
         radius: SMOKE.radius,
         height: SMOKE.height,
         left: SMOKE.seconds,
+        recovery: 0,
       });
       screen.update(STEP, FACE);
       expect(screen.clouds).toBe(live);
@@ -128,6 +130,7 @@ describe('SmokeScreen', () => {
       expect(seen.visible).toBe(true);
       expect(seen.count).toBeGreaterThan(48);
       expect(seen.count).toBeLessThanOrEqual(56);
+      expect(opacity(seen)).toBeGreaterThan(14);
       // every centre sits inside the footprint and between the ground and the top
       for (const p of seen.puffs) {
         expect(Math.hypot(p.x - at.x, p.z - at.z)).toBeLessThanOrEqual(SMOKE.radius * 1.09);
@@ -154,6 +157,89 @@ describe('SmokeScreen', () => {
     } finally {
       U.night.value = previous;
     }
+  });
+
+  it('keeps smoke gone for five seconds, then fades it in over two seconds while its clock runs', () => {
+    const screen = new SmokeScreen();
+    const at = new Vector3(0, 1, 0);
+    const across = () => obscured(new Vector3(-12, 1, 0), new Vector3(12, 1, 0), screen.clouds);
+    screen.add(new Vector3(-4, 0, 0));
+    screen.add(new Vector3(4, 0, 0));
+    screen.update(8, FACE);
+    expect(across()).toBe(true);
+    expect(screen.disperse(at, FACE)).toBe(true);
+    expect(look(screen)).toMatchObject({ visible: false, count: 0 });
+    for (let i = 0; i < 149; i++) screen.update(STEP, FACE);
+    expect(across()).toBe(false);
+    expect(screen.mesh.visible).toBe(false);
+    expect(screen.clouds.map((c) => c.left)).toEqual([32, 32]);
+    screen.update(STEP, FACE);
+    expect(screen.mesh.visible).toBe(false);
+    expect(screen.clouds.map((c) => c.left)).toEqual([32, 32]);
+    const advance = (seconds: number) => {
+      screen.update(seconds, FACE);
+      return opacity(look(screen));
+    };
+    const first = advance(0.5);
+    expect(across()).toBe(false);
+    const middle = advance(0.5);
+    const later = advance(0.5);
+    expect(across()).toBe(true);
+    const full = advance(0.5);
+    expect(first).toBeGreaterThan(0);
+    expect(first).toBeLessThan(middle);
+    expect(middle).toBeLessThan(later);
+    expect(later).toBeLessThan(full);
+    const uninterrupted = new SmokeScreen();
+    uninterrupted.add(new Vector3(-4, 0, 0));
+    uninterrupted.add(new Vector3(4, 0, 0));
+    uninterrupted.update(10, FACE);
+    expect(look(screen)).toEqual(look(uninterrupted));
+    screen.update(30, FACE);
+    expect(screen.clouds).toEqual([]);
+  });
+
+  it('lets another grenade scatter thin smoke as it returns', () => {
+    const screen = new SmokeScreen();
+    const at = new Vector3(0, 1, 0);
+    screen.add(at);
+    screen.update(3, FACE);
+    screen.disperse(at, FACE);
+    screen.update(5.5, FACE);
+    expect(screen.mesh.visible).toBe(true);
+    expect(obscured(at, at, screen.clouds)).toBe(false);
+    expect(screen.disperse(at, FACE)).toBe(true);
+    screen.update(5, FACE);
+    expect(screen.mesh.visible).toBe(false);
+    expect(screen.clouds[0].left).toBe(36.5);
+  });
+
+  it('leaves a gap through the blast plume only when the grenade dispersed smoke', () => {
+    const screen = new SmokeScreen();
+    screen.add(new Vector3());
+    screen.update(2, FACE);
+    for (const x of [10, 0]) {
+      const at = new Vector3(x, 1, 0);
+      const blast = new Blast();
+      blast.burst(at, 0, screen.disperse(at, FACE));
+      blast.update(2, FACE);
+      expect(blast['smoke'].mesh.visible).toBe(x === 10);
+    }
+  });
+
+  it('keeps smoke above or outside a blast and forgets dispersed clouds when cleared', () => {
+    const screen = new SmokeScreen();
+    screen.add(new Vector3(0, 0, 0));
+    screen.add(new Vector3(0, 6, 0));
+    screen.add(new Vector3(5.01, 0, 0));
+    screen.update(2, FACE);
+    screen.disperse(new Vector3(0, 1, 0), FACE);
+    expect(screen.mesh.count).toBe(112);
+    screen.update(2, FACE);
+    expect(screen.clouds.map((c) => c.left)).toEqual([38, 36, 36]);
+    screen.clear();
+    screen.update(5, FACE);
+    expect(look(screen)).toMatchObject({ visible: false, count: 0, cloud: 0 });
   });
 
   it('reads as smoke at night too, a little darker and cooler than by day', () => {

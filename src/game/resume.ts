@@ -7,7 +7,6 @@ import { CARRIED, UNARMED } from '../logic/arms';
 import { LEADERS } from '../logic/economy';
 import { eased } from '../logic/heat';
 import { RIDES } from '../logic/records';
-import { TRIP } from '../logic/trip';
 import { PLACES, recess, STAGES } from '../logic/wat';
 import { flow, phase } from '../state/flow-machine';
 import { HeatState, Vitals, world } from '../state/observable-traits';
@@ -56,7 +55,8 @@ const schema = z.object({
   health: z.number().positive().max(100),
   arrest: z.number().min(0).max(1).default(0),
   unhurt: z.number().min(0).default(99),
-  trip: z.number().min(0).max(TRIP).default(0),
+  trip: z.number().min(0).default(0),
+  tripStarted: z.number().min(0).default(0),
   killings: z.number().min(0).default(0),
   played: z.number().min(0).default(0),
   falls: z.array(z.number().min(0)).default([]),
@@ -122,6 +122,7 @@ function snapshot(game: Game): Snapshot {
     arrest: world.get(Vitals)?.arrest,
     unhurt: game.unhurt,
     trip: game.trip,
+    tripStarted: game.tripStarted,
     killings: game.killings,
     played: game.played,
     falls: game.falls,
@@ -263,6 +264,7 @@ export function resume(game: Game) {
   game.risen = kept.risen;
   game.unhurt = kept.unhurt;
   game.trip = kept.trip;
+  game.tripStarted = kept.tripStarted;
   game.killings = kept.killings;
   game.played = kept.played;
   game.falls = kept.falls;

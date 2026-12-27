@@ -16,6 +16,7 @@ import { rng } from '../../core/rng';
 import { KICK } from '../../logic/arms';
 import { AGAIN, bought, COUNT, honest, SEE } from '../../logic/bribe';
 import { cornerRound, shove } from '../../logic/collision';
+import type { FlashTarget } from '../../logic/flashbang';
 import { clamp, damp, wrapPi } from '../../logic/math';
 import type { Stretch } from '../../logic/network';
 import { swerve } from '../../logic/swerve';
@@ -57,7 +58,7 @@ export interface Guard extends Fighter {
   aside: number;
   shoved: number;
 }
-interface Unit {
+interface Unit extends FlashTarget {
   car: Vehicle;
   path: Stretch[];
   replan: number;
@@ -150,7 +151,7 @@ export class Police {
   /** Throws notes down at `at`. Money is only worth throwing when an officer on foot is close enough to see it. */
   bribe(at: Vector3, chance: number): 'taken' | 'honest' | 'nobody' {
     const seeing = this.guards.filter((g) => {
-      return g.dead < 0 && g.down <= 0 && this.spots(g, at, SEE, null);
+      return g.dead < 0 && !g.stunned && g.down <= 0 && this.spots(g, at, SEE, null);
     });
     if (!seeing.length) return 'nobody';
     const straight = honest(chance);
@@ -170,7 +171,7 @@ export class Police {
   get agreed() {
     if (!this.deal?.all) return false;
     const { takers, got } = this.deal;
-    return takers.every((g) => g.dead < 0 && g.down <= 0 && (got.has(g) || this.guards.includes(g)));
+    return takers.every((g) => g.dead < 0 && !g.stunned && g.down <= 0 && (got.has(g) || this.guards.includes(g)));
   }
   /** Once the notes are gone, whether that was enough for all of them. */
   private settle(dt: number) {
@@ -373,6 +374,11 @@ export class Police {
       g.person.update(dt);
       return false;
     }
+    if (g.stunned) {
+      g.person.play('crouch', 1, 0.1);
+      g.person.update(dt);
+      return false;
+    }
     this.keepOut(g, dt);
     const at = g.agent.position();
     this.navigation.walk(g.person, at, dt);
@@ -535,6 +541,10 @@ export class Police {
 
   private stepUnit(u: Unit, dt: number, player: Player, active: boolean, inputs: Map<Vehicle, Controls>) {
     const { car } = u;
+    if (u.stunned) {
+      inputs.set(car, { throttle: 0, steer: 0, handbrake: true });
+      return false;
+    }
     const p = player.position;
     const d = Math.hypot(p.x - car.position.x, p.z - car.position.z);
     u.sees = active && this.sight(car.position.x, car.position.y + 1.9, car.position.z, p, 75);

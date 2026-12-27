@@ -10,6 +10,7 @@ import type { Vehicle } from '../../actors/vehicles/vehicle';
 import { noticed } from '../../core/rendering/detail';
 import { rng } from '../../core/rng';
 import { cornerRound, DEADLY, dreads, meet, shove } from '../../logic/collision';
+import type { FlashTarget } from '../../logic/flashbang';
 import { heard } from '../../logic/horn';
 import { wrapPi } from '../../logic/math';
 import { BEAT, type Oddity, oddity, ROUTINES } from '../../logic/oddity';
@@ -93,7 +94,7 @@ function sensible(a: Spot, b: Spot) {
   return true;
 }
 
-export interface Walk {
+export interface Walk extends FlashTarget {
   person: Person;
   agent: CrowdAgent;
   at: number;
@@ -534,7 +535,7 @@ export class Crowd {
         this.scare(c.position.x, c.position.y, c.position.z, 12);
         this.onCry(w, true);
         if (c === driven) this.onBump();
-      } else if (met && w.scared < 1.5 && !this.hidden(p, c.position)) {
+      } else if (!w.stunned && met && w.scared < 1.5 && !this.hidden(p, c.position)) {
         // jump sideways, out of the car's path
         if (c === driven && dreads(across, c.speed, c.model.half)) this.onCry(w, false);
         stub(w);
@@ -548,6 +549,11 @@ export class Crowd {
         );
         if (safe) w.agent.requestMoveTarget(safe);
       }
+    }
+    if (w.stunned && w.down <= 0) {
+      w.person.play('crouch', 1, 0.1);
+      w.person.update(dt);
+      return;
     }
     const gunman = w.scared <= 0 && w.down <= 0 && this.gunman(p, WARY, true);
     if (gunman) this.flee(w, gunman.x, gunman.z);

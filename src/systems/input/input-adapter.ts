@@ -17,6 +17,7 @@ export const BUTTONS = [
   'guide',
   'grenade',
   'smoke',
+  'flashbang',
   'chart',
   'bribe',
 ] as const;
@@ -39,6 +40,7 @@ const keys = {
   guide: [k('KeyG')],
   grenade: [k('KeyB')],
   smoke: [k('KeyN')],
+  flashbang: [k('KeyZ')],
   bribe: [k('KeyV')],
   move: Keyboard.vector({
     up: [k('KeyW'), k('ArrowUp')],
@@ -63,6 +65,7 @@ const pad = {
   guide: ['dpadDown'],
   grenade: ['dpadRight'],
   smoke: ['leftStick'],
+  flashbang: ['dpadRight'],
   // every button has a job already: this one only changes weapon on foot, which the d-pad does as well
   bribe: ['rightStick'],
   chart: ['dpadLeft'],
@@ -112,6 +115,7 @@ const each = (f: (b: Button) => boolean): Record<Button, boolean> => ({
   guide: f('guide'),
   grenade: f('grenade'),
   smoke: f('smoke'),
+  flashbang: f('flashbang'),
   chart: f('chart'),
   bribe: f('bribe'),
 });
@@ -268,8 +272,12 @@ export class InputAdapter {
     const shoot = riding ? b.actions.sprint : b.actions.fire;
     const { fire, aim, clicked, wheel } = this.mouse;
     this.mouse.clicked = this.mouse.wheel = false;
-    const padded = (n: Button, how: 'held' | 'pressed') =>
-      n === 'fire' ? shoot[how] : n === 'aim' && riding ? false : b.actions[n][how];
+    const padded = (n: Button, how: 'held' | 'pressed') => {
+      // Holding LT changes D-pad right from a grenade to a flashbang.
+      if (n === 'grenade' || n === 'flashbang')
+        return !riding && b.actions.aim.held === (n === 'flashbang') && b.actions[n][how];
+      return n === 'fire' ? shoot[how] : n === 'aim' && riding ? false : b.actions[n][how];
+    };
     const intent: Intent = {
       x: move.x,
       y: move.y,

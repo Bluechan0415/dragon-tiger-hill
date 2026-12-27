@@ -208,7 +208,10 @@ export class Gunmen {
         }
         continue;
       }
-      this.step(g, dt, you, foes);
+      if (g.stunned) {
+        g.person.play('crouch', 1, 0.1);
+        g.person.update(dt);
+      } else this.step(g, dt, you, foes);
     }
   }
   private step(g: Gunman, dt: number, you: Mark, foes: readonly Mark[]) {
