@@ -202,7 +202,7 @@ test('each counter lists its own goods, and greys out what you can no longer pay
   await play.visit('dealer');
   await play.press('enter');
   const goods = page.getByRole('region', { name: /Uncle Ha/u }).getByRole('listitem');
-  await expect(goods).toHaveCount(7);
+  await expect(goods).toHaveCount(8);
   const pistol = goods.first().getByRole('button');
   await pistol.click();
   await expect(pistol).toHaveText(/rounds/u);
