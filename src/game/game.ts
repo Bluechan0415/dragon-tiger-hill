@@ -121,6 +121,8 @@ import { COURSES, LANDMARKS, SCENES, syncTargets, TARGETS, TIGERS } from './stor
 import { Wat } from './wat';
 
 const FIXED = 1 / 60;
+/** Seconds after a kick in which another one counts as fighting on. */
+const PATIENCE = 6;
 const UP = new Vector3(0, 1, 0);
 /** Metres from Max Hung, or from the gang you have to beat, within which nobody calls the police about shots. */
 const TOWN = 100;
@@ -574,6 +576,8 @@ export class Game {
   killings = 0;
   /** Seconds since the signal last went up. */
   risen = 99;
+  /** Seconds since you last kicked an officer. */
+  private kicked = 99;
   private heat(points: number) {
     const before = heatLevel(state.get(HeatState)?.points ?? 0);
     state.set(HeatState, { points, unseen: 0 });
@@ -1342,6 +1346,7 @@ export class Game {
     }
     this.bolted -= dt;
     this.risen += dt;
+    this.kicked += dt;
     this.dazed -= dt;
     for (const c of this.vehicleRegistry.all) {
       if (!c.simulated || c.health > 0 || c.burnt || this.director.quarry?.car === c) continue;
@@ -1633,6 +1638,11 @@ export class Game {
     if (police.nearest > KICK.reach && (!player.grounded || player.busy > 0)) return;
     player.act('kick', 0.75);
     const officer = police.kick(p);
+    // one kick gets you free, but whoever keeps kicking is not giving up, and those still standing draw their guns again
+    if (officer) {
+      if (this.kicked < PATIENCE) this.combat.fired = 2;
+      this.kicked = 0;
+    }
     const foe = officer ?? gunmen.kickable(p);
     if (foe) {
       const at = foe.person.root.position;

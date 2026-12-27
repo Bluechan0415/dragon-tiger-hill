@@ -5,7 +5,6 @@ import {
   arrest,
   COLD,
   cool,
-  COOL_DELAY,
   CRIMES,
   forceFor,
   GRAB,
@@ -74,19 +73,23 @@ describe('offending and cooling', () => {
     expect(cool({ points: 30, unseen: 6 }, 1, true)).toEqual({ points: 30, unseen: 0 });
   });
   it('waits before falling, then falls steadily', () => {
-    expect(cool({ points: 30, unseen: 0 }, COOL_DELAY, false).points).toBe(30);
-    expect(cool({ points: 30, unseen: COOL_DELAY }, 1, false)).toEqual({ points: 25.5, unseen: COOL_DELAY + 1 });
+    expect(cool({ points: 30, unseen: 0 }, 12, false).points).toBe(30);
+    expect(cool({ points: 30, unseen: 12 }, 1, false)).toEqual({ points: 25.5, unseen: 13 });
   });
-  it('starts to fall after twelve seconds, at every signal', () => {
-    for (const p of [10, 30, 50, 75, 95]) {
-      expect(cool({ points: p, unseen: 11 }, 1, false).points).toBe(p);
-      expect(cool({ points: p, unseen: 11.5 }, 1, false).points).toBeLessThan(p);
+  it('starts to fall later the higher the signal', () => {
+    const waits = [10, 30, 60, 75, 95].map((p) => forceFor(p).search);
+    expect(waits).toEqual(waits.toSorted((a, b) => a - b));
+    expect(waits.slice(2)).toEqual([...new Set(waits.slice(2))]);
+    for (const p of [10, 30, 60, 75, 95]) {
+      const { search } = forceFor(p);
+      expect(cool({ points: p, unseen: search - 1 }, 1, false).points).toBe(p);
+      expect(cool({ points: p, unseen: search - 0.5 }, 1, false).points).toBeLessThan(p);
     }
   });
   it('falls by time, not by frame', () => {
     expect(cool({ points: 30, unseen: 20 }, 0.5, false).points).toBeCloseTo(27.75);
     // the frame in which the wait ends only counts from there
-    expect(cool({ points: 30, unseen: COOL_DELAY - 0.4 }, 0.5, false).points).toBeCloseTo(29.55);
+    expect(cool({ points: 30, unseen: 11.6 }, 0.5, false).points).toBeCloseTo(29.55);
   });
   it('returns to cold and stays there', () => {
     expect(cool({ points: 1, unseen: 20 }, 1, false).points).toBe(0);

@@ -101,7 +101,7 @@ export class Combat {
   readonly sight = { shown: false, x: 0, y: 0, wide: 0, foe: false, hit: 0, down: 0 };
   /** Seconds since anyone last fired. */
   quiet = 99;
-  /** Seconds since you last fired. */
+  /** Seconds since you last fired, or kept kicking officers. */
   fired = 99;
   private target: Foe | null = null;
   /** Vehicles the player has put holes in, whose blast is the player's doing. */

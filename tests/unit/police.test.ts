@@ -16,7 +16,7 @@ import { prepareFleet } from './traffic-fleet';
 vi.mock('../../src/world/atmosphere/lightmap', () => ({ addLight: () => undefined }));
 beforeAll(prepareFleet);
 
-const CALM: Force = { foot: 0, cars: 0, armed: false, skill: 0, grabs: true };
+const CALM: Force = { foot: 0, cars: 0, armed: false, skill: 0, grabs: true, search: 12, tips: Infinity };
 
 /** The police in an empty world, with you at a place, on foot or in a vehicle. */
 function beat(at: { x: number; y: number; z: number }) {
@@ -167,7 +167,7 @@ const sent = (armed: boolean) => {
   player.mode = 'foot';
   for (let i = 0; i < 300; i++) {
     player.position.x += 1;
-    police.update(0.1, player, { ...CALM, foot: 1, cars: 1, armed }, new Map());
+    police.update(0.1, player, { ...CALM, foot: 1, cars: 1, armed, search: 16 }, new Map());
   }
   return { last: Math.max(...from), seconds: from.length * 0.4 };
 };
@@ -178,4 +178,24 @@ it('sends a second wave to where you were last seen, but only once guns are draw
   expect(wanted.seconds).toBeGreaterThan(12);
   // three seconds on their way, four of radio, and no idea after that
   expect(wanted.last).toBeLessThan(75);
+});
+
+/** How far they think you got, 200 m on, after losing you in the street or where nobody passes. */
+const told = (outside: boolean) => {
+  const { police, player } = beat({ x: 0, y: 0, z: 0 });
+  police['addGuard'] = police['addUnit'] = () => undefined;
+  police['outside'] = () => outside;
+  player.mode = 'foot';
+  const force = { ...CALM, foot: 1, cars: 1, armed: true, search: 40, tips: 10 };
+  for (let i = 0; i < 200; i++) {
+    player.position.x += 1;
+    police.update(0.1, player, force, new Map());
+  }
+  return police['known'].x;
+};
+
+it('hears from people in the street where you went, but not from a closed courtyard', () => {
+  // on their way for three seconds, four of radio, and one report ten seconds later
+  expect(told(false)).toBeLessThan(75);
+  expect(told(true)).toBeGreaterThan(150);
 });
