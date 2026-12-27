@@ -263,12 +263,8 @@ export async function createLiteMaterials(lamps: Lamps, size: number, soft: bool
       .mul(mix(vc.rgb, vec3(1), glassy))
       .mul(mix(mix(0.72, 1.14, grime), 1, glassy))
       .toVar();
-    const flicker = step(vc.a.oneMinus(), hash(floor(U.t.mul(14)).add(tag.w.mul(97))).add(0.001));
     const self = mix(
-      paint
-        .mul(tag.z.mul(12))
-        .mul(mix(vc.a, 1, U.night))
-        .mul(flicker.mul(0.85).add(0.15)),
+      paint.mul(tag.z.mul(12)).mul(mix(vc.a, 1, U.night)),
       t.rgb
         .mul(glow)
         .mul(fract(h.mul(457.3)).mul(0.6).add(0.55))
@@ -586,11 +582,12 @@ function createLitePackingStrategy(S: Record<Surface, { metres: number }>): Geom
         layer: kind.layer + aux[3],
         u: u / d[i * 4],
         v: v / d[i * 4 + 1],
-        tag: [kind.looks / 255, aux[1], (aux[0] * 997) % 1],
+        tag: [kind.looks / 255, aux[1], (Math.round(aux[0] * 997) & 255) / 255],
         alpha: 0,
       };
     }
-    if (p.mat === 'neon') return { layer: 0, u, v, tag: [0, aux[2] / 12, aux[0] % 1], alpha: 0.15 };
+    // without bloom a lamp at full power is plain white, so it gets a third and keeps its colour
+    if (p.mat === 'neon') return { layer: 0, u, v, tag: [0, aux[2] / 36, aux[0] % 1], alpha: 0.15 };
     if (p.mat === 'road')
       return { layer: (aux[0] / 24) * 255, u, v, tag: [aux[1] > 3.5 ? 1 : 0, aux[2], aux[3]], alpha: d[i * 4] };
     if (p.mat === 'sign') return { layer: (aux[0] % 1) * 255, u, v, tag: [aux[1], aux[2] / 12, aux[3]], alpha: 1 };
