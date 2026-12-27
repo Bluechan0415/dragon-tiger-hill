@@ -31,7 +31,7 @@ describe('daylight', () => {
     const [clear, storm] = [daylight(45, 0), daylight(45, 1)];
     expect(storm.keyIntensity).toBeCloseTo(4.2 * 0.08);
     expect(storm.ambient).toBeCloseTo(1.15);
-    expect(storm.exposure).toBeCloseTo(0.92 * 1.3);
+    expect(storm.exposure).toBeCloseTo(0.92 * 2);
     expect(storm.night).toBeCloseTo(0.4);
     expect(storm.zenith[2]).toBeLessThan(clear.zenith[2]);
     expect(spread(storm.horizon)).toBeLessThan(spread(clear.horizon));

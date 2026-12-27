@@ -5,8 +5,7 @@ import { expect, type Play, test } from './play';
 const ready = async (play: Play) => {
   await play.speak('en-HK', 1000);
   await play.open();
-  await play.page.getByRole('button', { name: 'Start' }).click();
-  await play.run(0.3);
+  await play.start();
   await play.skipScenes();
 };
 
@@ -377,7 +376,7 @@ test('foot officers and patrol cars cannot see you through live smoke, and see y
     officer.agent.teleport(spot);
     // nobody new turns up or chases meanwhile: the direct checks below are what is being measured
     game['heat'](0);
-    const force = { foot: 1, cars: 0, armed: false, skill: 0, grabs: true };
+    const force = { foot: 1, cars: 0, armed: false, skill: 0, grabs: true, search: 12, tips: Infinity };
     const foot = () => {
       officer.agent.teleport(spot);
       return police['stepGuard'](officer, 1 / 30, player, force, []);

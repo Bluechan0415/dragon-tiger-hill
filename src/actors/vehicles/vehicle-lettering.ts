@@ -162,6 +162,7 @@ const PLATES: Record<Kind, readonly Board[]> = {
   bus: plates([5.427, 0.46], [-5.427, 0.505]),
   tram: [4.14, -4.14].map((out) => ({ out, y: 2.26, width: 0.42, height: 0.22 })),
   scooter: [{ out: -0.952, y: 0.59, width: 0.22, height: 0.175 }],
+  cow: [],
 };
 const both = (sign: SignName, board: Board): readonly (readonly [SignName, Board])[] =>
   [1, -1].map((side) => [sign, { ...board, out: side * board.out }] as const);

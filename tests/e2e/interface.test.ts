@@ -142,7 +142,7 @@ test('language can be switched mid-game and is remembered', async ({ page, play 
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
   await expect(page.getByText("Ride Auntie Lin's delivery scooter", { exact: true })).toBeVisible();
   await play.open();
-  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeVisible();
 });
 
 test('dialogue moves on with a click anywhere or E, and X skips the rest', async ({ page, play }) => {
@@ -199,6 +199,8 @@ test('keys and frame rate are on screen, and both can be put away', async ({ pag
   await play.start();
   await play.skipScenes();
   await expect(page.getByText('選單及設定')).toBeVisible();
+  // in a window this low the rest of the keys wait until the name of the chapter has gone
+  await play.run(8);
   await expect(page.getByText('上車', { exact: false }).first()).toBeVisible();
   await page.evaluate(() => {
     window.game.loop();

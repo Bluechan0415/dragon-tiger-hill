@@ -24,6 +24,7 @@ import { MOVING } from '../../core/geometry/geometry-builder';
 import { EVERYTHING, GROUP, groups } from '../../core/physics';
 import { lean, steerLimit } from '../../logic/gait';
 import { clamp, damp, lerp } from '../../logic/math';
+import { Cow } from './cow';
 import { registration } from './registration';
 import type { Kind, VehicleModel } from './vehicle-model-factory';
 import type { WheelInstancePool } from './wheel-instance-pool';
@@ -72,6 +73,7 @@ export class Vehicle {
   private whirl = 0;
   private blurred = false;
   readonly wheelbase: number;
+  readonly cow: Cow | null;
   private controller: DynamicRayCastVehicleController | null = null;
   private lastSpeed = 0;
   readonly velocity = new Vector3();
@@ -95,6 +97,11 @@ export class Vehicle {
     this.mesh.castShadow = true;
     this.mesh.layers.enable(MOVING);
     this.mesh.receiveShadow = true;
+    this.cow = kind === 'cow' ? new Cow(material) : null;
+    if (this.cow) {
+      this.mesh.layers.disableAll();
+      this.mesh.add(this.cow.root);
+    }
     flat.setFromAxisAngle(UP, heading);
     const desc = (simulated ? RigidBodyDesc.dynamic() : RigidBodyDesc.kinematicPositionBased())
       .setTranslation(x, y, z)
@@ -188,7 +195,7 @@ export class Vehicle {
     const n = model.wheels.length;
     const input = hands ?? (n === 2 ? STOOD : IDLE);
     const v = c.currentVehicleSpeed();
-    const dead = this.health <= 0;
+    const dead = this.health <= 0 && !this.cow;
     const ratio = Math.abs(v) / model.top;
     const braking = input.throttle * v < -0.4 && Math.abs(v) > 1.2;
     const pull =
@@ -210,7 +217,8 @@ export class Vehicle {
     const held = !input.throttle && Math.abs(v) < 0.6;
     // each wheel takes the same share of the weight, so two need more of it to stop like four
     const brake = braking || input.handbrake || held ? model.mass * 0.0416 * (n > 2 ? 1 : 1.5) : idle;
-    const grip = model.grip * lerp(1, 0.8, wet);
+    // hooves hold in the wet as well as in the dry
+    const grip = model.grip * lerp(1, 0.8, this.cow ? 0 : wet);
     for (const [i, w] of model.wheels.entries()) {
       const front = w.z > 0;
       c.setWheelSteering(i, front ? this.steer : 0);
@@ -229,9 +237,10 @@ export class Vehicle {
     // but a kickstand only holds one that stands still, so a hit knocks it over
     const leaning = up.y < 0 || Math.abs(SIDEWAYS.clone().applyQuaternion(this.rotation).y) > 0.3;
     const stood = !this.burnt && !leaning && Math.hypot(this.velocity.x, this.velocity.z) < 1;
-    const balanced = hands || this.occupied || stood;
+    const balanced = hands || this.occupied || stood || this.cow;
     if (n === 2 ? balanced : up.y < 0.35) {
-      const tilt = n === 2 ? lean(v, this.steer, this.wheelbase) : 0;
+      // four legs hardly lean
+      const tilt = n === 2 ? lean(v, this.steer, this.wheelbase) * (this.cow ? 0.25 : 1) : 0;
       const side = new Vector3(this.forward.z, 0, -this.forward.x);
       const want = UP.clone().addScaledVector(side, tilt);
       // a scooter with both wheels down follows the ground, or one tyre hangs over a slope and the other sinks into it
@@ -268,7 +277,7 @@ export class Vehicle {
 
   /** A blast at `from` throws a scooter that nobody rides onto its side. Its own tank does too, which has no direction. */
   topple(from: Vector3, speed: number) {
-    if (this.model.wheels.length !== 2 || this.occupied) return;
+    if (this.model.wheels.length !== 2 || this.occupied || this.cow) return;
     const away = this.position.clone().sub(from).setY(0);
     if (away.lengthSq() < 0.01) away.set(this.forward.z, 0, -this.forward.x);
     away.setLength(speed);
@@ -353,6 +362,7 @@ export class Vehicle {
     this.impact = this.hardest;
     this.hardest = 0;
     this.roll += this.speed * dt;
+    this.cow?.update(dt, this.speed, this.occupied);
     if (dt <= 0) return;
     this.whirl = damp(this.whirl, (Math.abs(this.speed) * dt) / this.model.wheels[0].r, 6, dt);
     // spokes that move most of the way to the next one in a frame seem to stand still or run backwards
@@ -382,7 +392,7 @@ export class Vehicle {
       .copy(wheels.length === 2 ? RIDER : DRIVER)
       .applyQuaternion(root.quaternion)
       .negate()
-      .add(new Vector3(...seat).applyQuaternion(this.rotation))
+      .add(new Vector3(seat[0], seat[1] + (this.cow?.bounce ?? 0), seat[2]).applyQuaternion(this.rotation))
       .add(this.chassis);
   }
 
@@ -434,6 +444,7 @@ export class Vehicle {
     this.controller = null;
     this.world.removeRigidBody(this.body);
     this.dropGlass();
+    this.cow?.dispose();
     this.mesh.removeFromParent();
     this.mesh.dispose();
   }

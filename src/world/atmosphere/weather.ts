@@ -112,7 +112,7 @@ function rain(count: number) {
       opacityNode: varying(
         visible
           .mul(sqrt(thin.div(thick)))
-          .mul(0.7)
+          .mul(0.35)
           .mul(smoothstep(1.5, 7, far))
           .mul(oneMinus(smoothstep(0.35, 0.5, p.length().div(wide)))),
       ).mul(oneMinus(smoothstep(0.1, 0.5, uv().y.sub(0.5).abs()))),

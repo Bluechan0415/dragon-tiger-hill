@@ -272,7 +272,9 @@ function Strip() {
       {!photo && !ride?.kind && !!flashbang && (
         <PadKey name="flashbang" label={m.pad_flashbang()} tag={m.tag_flashbang()} icon={Sun} />
       )}
-      {ride?.kind && <PadKey name="radio" label={m.pad_radio()} tag={m.tag_radio()} icon={Radio} />}
+      {ride?.kind && ride.kind !== 'cow' && (
+        <PadKey name="radio" label={m.pad_radio()} tag={m.tag_radio()} icon={Radio} />
+      )}
       {ride?.role === 'driver' && ride.kind !== 'tram' && ride.speed < STUCK && !ride.stuck && (
         <PadKey name="recover" label={m.pad_recover()} tag={m.tag_recover()} icon={RotateCcw} />
       )}

@@ -52,7 +52,8 @@ beforeAll(async () => {
 }, 60_000);
 
 describe('a car with fewer triangles', () => {
-  it.each(KINDS)('keeps the shape and the shading of the %s', (kind: Kind) => {
+  // a cow has a body of its own instead of a model
+  it.each(KINDS.filter((kind) => kind !== 'cow'))('keeps the shape and the shading of the %s', (kind: Kind) => {
     const { geometry, shut = geometry, far } = near[kind];
     // from far away nobody can see in, so what is inside may go
     for (const [full, light] of [

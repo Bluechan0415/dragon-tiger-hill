@@ -4,8 +4,7 @@ import { expect, inOrder, type Play, test } from './play';
 const ready = async (play: Play) => {
   await play.speak('en-HK', 1000);
   await play.open();
-  await play.page.getByRole('button', { name: 'Start' }).click();
-  await play.run(0.3);
+  await play.start();
   await play.skipScenes();
 };
 const purse = (page: Play['page']) =>
@@ -243,7 +242,7 @@ test('each counter lists its own goods, and greys out what you can no longer pay
   await play.visit('dealer');
   await play.press('enter');
   const goods = page.getByRole('region', { name: /Uncle Ha/u }).getByRole('listitem');
-  await expect(goods).toHaveCount(10);
+  await expect(goods).toHaveCount(11);
   const pistol = goods.first().getByRole('button');
   await pistol.click();
   await expect(pistol).toHaveText(/rounds/u);

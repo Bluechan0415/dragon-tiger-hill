@@ -15,6 +15,7 @@ export const RIDES = [
   'minibus',
   'bus',
   'tram',
+  'cow',
 ] as const;
 type Ride = (typeof RIDES)[number];
 export type Travel = 'foot' | 'umbrella' | Ride;

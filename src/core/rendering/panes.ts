@@ -17,7 +17,7 @@ import { SHOP_COLS, SHOP_ROWS, SHUTTER } from '../../logic/shops';
 import { attachment } from '../attachment';
 import { rng } from '../rng';
 import { context2d } from './canvas';
-import { canvas, type Surfaces } from './textures';
+import { canvas, once, type Surfaces } from './textures';
 
 /** The drawings are laid out on a 256 grid, whatever size they are painted at. */
 const N = 256;
@@ -218,7 +218,7 @@ export async function paneTexture(surfaces: Surfaces, size: number) {
       }
   }
   image.close();
-  const t = new DataArrayTexture(data, size, size, layers);
+  const t = once(new DataArrayTexture(data, size, size, layers));
   return Object.assign(t, {
     format: RGBAFormat,
     type: UnsignedByteType,

@@ -214,6 +214,7 @@ export const NAMES: Record<string, Text> = {
   shotgun: m.gun_shotgun,
   rifle: m.gun_rifle,
   sniper: m.gun_sniper,
+  rpg: m.gun_rpg,
   grenade: m.gun_grenade,
   smoke: m.gun_smoke,
   flashbang: m.gun_flashbang,
@@ -470,6 +471,8 @@ const RIDING: readonly (readonly [string, Text])[] = [
   ['R', m.do_radio],
   ['T', m.do_recover],
 ];
+/** A cow has no radio. */
+const COWBOY = RIDING.filter(([key]) => key !== 'R');
 const MOTORMAN: readonly (readonly [string, Text])[] = [
   ['W S', m.do_drive],
   ['E', m.do_enter],
@@ -519,18 +522,31 @@ function Guide() {
   if (useTrait(world, Counter)?.id || weapon?.scoped || lens || atlas) return null;
   const list = open
     ? role
-      ? [...(role === 'passenger' ? PASSENGER : ride?.kind === 'tram' ? MOTORMAN : RIDING), ...armed]
+      ? [
+          ...(role === 'passenger'
+            ? PASSENGER
+            : ride?.kind === 'tram'
+              ? MOTORMAN
+              : ride?.kind === 'cow'
+                ? COWBOY
+                : RIDING),
+          ...armed,
+        ]
       : [...WALKING.filter(([key]) => key !== 'Q' || !prompt?.take()), ...armed, ...paying]
     : [];
   const all = [...list, ['M', m.tab_map], ['G', open ? m.guide_hide : m.hud_guide], ['Esc', m.hud_menu]] as const;
   return (
     <dl
       aria-label={m.guide()}
-      // a short screen has no room for the guide and a use prompt at once, so the guide gives way
-      className={`over absolute top-1/2 right-6 -translate-y-1/2 space-y-1.5 text-base font-semibold [@media(max-height:700px)]:space-y-0.5 [@media(max-height:700px)]:text-sm [@media(min-height:481px)_and_(max-height:600px)]:grid [@media(min-height:481px)_and_(max-height:600px)]:grid-cols-2 [@media(min-height:481px)_and_(max-height:600px)]:gap-x-4 [@media(min-height:481px)_and_(max-height:600px)]:gap-y-0.5 [@media(min-height:481px)_and_(max-height:600px)]:space-y-0 short:top-28 short:translate-y-0 short:gap-x-4 short:gap-y-1.5 short:space-y-0 short:grid-cols-2 ${asking ? 'short:hidden' : 'short:grid'} ${news ? 'guide-with-news' : ''}`}
+      // a short screen has no room for the guide and a use prompt at once, so the guide gives way.
+      // a low one has no room for all of it beside the news, which leaves the ways to the map, the guide and the menu
+      className={`over absolute top-1/2 right-6 -translate-y-1/2 space-y-1.5 text-base font-semibold [@media(max-height:700px)]:space-y-0.5 [@media(max-height:700px)]:text-sm [@media(min-height:481px)_and_(max-height:600px)]:grid-cols-2 [@media(min-height:481px)_and_(max-height:600px)]:gap-x-4 [@media(min-height:481px)_and_(max-height:600px)]:gap-y-0.5 [@media(min-height:481px)_and_(max-height:600px)]:space-y-0 short:top-28 short:translate-y-0 short:gap-x-4 short:gap-y-1.5 short:space-y-0 short:grid-cols-2 ${asking ? 'short:hidden' : 'short:grid'} ${news ? '' : '[@media(min-height:481px)_and_(max-height:600px)]:grid'}`}
     >
-      {all.map(([key, label]) => (
-        <div key={key} className="flex flex-row-reverse items-center gap-3">
+      {all.map(([key, label], i) => (
+        <div
+          key={key}
+          className={`flex flex-row-reverse items-center gap-3 ${news && i < list.length ? '[@media(min-height:481px)_and_(max-height:600px)]:hidden' : ''}`}
+        >
           <dt className="flex min-w-20 [text-shadow:none]">
             <Key>{key}</Key>
           </dt>

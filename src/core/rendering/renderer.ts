@@ -77,6 +77,12 @@ export class Graphics {
     return new Graphics(renderer, quality);
   }
 
+  /** Gives everything back at once. A phone may keep the page that you left for a while, and has no room for two games. */
+  release() {
+    const device: unknown = Reflect.get(this.renderer.backend, 'device');
+    if ('GPUDevice' in window && device instanceof GPUDevice) device.destroy();
+  }
+
   /** Which graphics API actually ended up in use. */
   get backend(): 'WebGPU' | 'WebGL 2' {
     return 'isWebGPUBackend' in this.renderer.backend ? 'WebGPU' : 'WebGL 2';
@@ -112,7 +118,7 @@ export class Graphics {
       const toned = ldr.add(mix(vec3(-0.008, 0.008, 0.016), vec3(0.016, 0.006, -0.012), smoothstep(0.05, 0.85, luma)));
       const sat = mix(vec3(luma), toned, mix(1.12, 0.92, U.storm));
       const edge = screenUV.sub(0.5).length();
-      const vignette = float(1).sub(smoothstep(0.42, 0.95, edge).mul(mix(0.5, 0.72, U.storm)));
+      const vignette = float(1).sub(smoothstep(0.42, 0.95, edge).mul(0.5));
       const grain = hash(dot(screenUV, vec3(1920.7, 81_113.3, 0).xy).add(fract(U.t).mul(977)))
         .sub(0.5)
         .mul(0.02);

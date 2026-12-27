@@ -33,6 +33,7 @@ import { MOVING } from '../../core/geometry/geometry-builder';
 import { simplifierReady, simplify } from '../../core/geometry/lod';
 import { fading } from '../../core/rendering/detail';
 import type { Suit } from '../../core/rendering/dress';
+import { once } from '../../core/rendering/textures';
 import { THROW, UMBRELLA } from '../../logic/arms';
 import { inPlace } from '../../logic/gait';
 import { clamp, lerp } from '../../logic/math';
@@ -251,6 +252,7 @@ export async function loadCharacterFlyweights(
     lite ? new Texture() : pictures(leads, 'normal', 1280),
     simplifierReady,
   ]);
+  if (lite) for (const t of [map, colour]) once(t);
   const flyweights = CAST_NAMES.map((name): [string, CharacterFlyweight][] => {
     const lead = leads.includes(name);
     const layer = (lead ? leads : street).indexOf(name);

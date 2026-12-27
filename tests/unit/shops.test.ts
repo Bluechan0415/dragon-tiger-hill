@@ -15,7 +15,7 @@ import {
   SPECIALS,
 } from '../../src/logic/shops';
 import { buildCity } from '../../src/world/buildings/city';
-import { bays } from '../../src/world/buildings/shopfronts';
+import { bays, fronts as built } from '../../src/world/buildings/shopfronts';
 import {
   HORIZONTAL,
   NEIGHBOURS,
@@ -26,7 +26,8 @@ import {
   TENANTS,
   verticalIndex,
 } from '../../src/world/buildings/signs';
-import { groundY, roadName, roadsNear } from '../../src/world/layout';
+import { groundY, roadName, roadsNear, verge } from '../../src/world/layout';
+import { roadsideBanks } from '../../src/world/streets/roads';
 
 vi.mock('../../src/world/atmosphere/lightmap', () => ({ addLight: vi.fn<() => void>() }));
 vi.mock('../../src/i18n', () => ({ m: {} }));
@@ -185,6 +186,11 @@ it('installs the right signs on the built streets and retains the two fictional 
   }
   expect(signs.size).toBeGreaterThan(120);
   expect(signs.has(0) && signs.has(1)).toBe(true);
+  const walled = built.filter(({ x, z }) => {
+    const [{ road, i, side, d }] = roadsNear(x, z, 22);
+    return d > verge(road) + 0.3 && roadsideBanks(road, side)[i]?.kind === 'wall';
+  });
+  expect(walled.map((f) => f.name)).toEqual([]);
   for (const row of order.values()) {
     const positions = row.toSorted((a, b) => a.at - b.at).map((s) => s.survey);
     expect(positions).toEqual(positions.toSorted((a, b) => a - b));

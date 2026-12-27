@@ -7,7 +7,9 @@ export function pressButton({ x, y, confirm }: Intent) {
   const way = Math.abs(x) > Math.abs(y) ? x : y;
   const lean = Math.abs(way) > 0.5 ? Math.sign(way) : 0;
   if (lean && lean !== leant) {
-    const answers = [...document.querySelectorAll<HTMLElement>('dialog[open] button')];
+    // a page opened from the menu lies over the menu
+    const open = [...document.querySelectorAll('dialog[open], [role$="dialog"][data-state="open"]')].at(-1);
+    const answers = [...(open?.querySelectorAll('button') ?? [])].filter((b) => !b.disabled && b.checkVisibility());
     const at = answers.findIndex((b) => b === document.activeElement);
     answers.at(clamp(at + lean, 0, answers.length - 1))?.focus({ focusVisible: true });
   }

@@ -32,6 +32,9 @@ export interface Force {
   skill: number;
   /** Whether those on foot try to take hold of you, rather than shoot. */
   grabs: boolean;
+  /** Seconds for which they look for you after losing you, and between two reports of where you are in that time. */
+  search: number;
+  tips: number;
 }
 
 export interface Guard extends Fighter {
@@ -76,8 +79,6 @@ const RELIEF = 4;
 /** Seconds from the first crime until anybody turns up, and between one arrival and the next. */
 const RESPONSE = 3;
 const PACE = 1.5;
-/** Seconds after losing you for which armed officers send more cars to where you were last seen. */
-const SWEEP = 16;
 
 /** A thrown wad, gone to pieces: a few flat notes in the colours of Hong Kong's. */
 function notes(material: Material): Mesh {
@@ -133,6 +134,8 @@ export class Police {
   private timer = 0;
   /** What patrol cars never go faster than, in m/s. */
   private most = Infinity;
+  /** How far from where you were last seen patrol cars look for you, in metres. */
+  private stray = 90;
 
   constructor(
     private readonly scene: Scene,
@@ -202,6 +205,8 @@ export class Police {
   private readonly known = new Vector3();
   /** Seconds since anyone last had eyes on you. */
   private lost = 0;
+  /** Seconds since they last heard where you are, while they look for you. */
+  private tip = 0;
   /** Seconds before anyone can turn up where a train has left you. */
   private away = 0;
   /** Whether anybody has been sent after you yet. */
@@ -252,14 +257,29 @@ export class Police {
     return !this.ballistics.smoked(new Vector3(x, y + 1.6, z), p.clone().setY(p.y + 1));
   }
 
+  /** The flyover, if that is where you are. */
+  private flyover(p: Spot) {
+    return roadsNear(p.x, p.z, 8, true).find((n) => Math.abs(n.y - p.y) < 3);
+  }
+  /** Whether you are where people pass: not on a roof, in a closed courtyard or on an elevated road with no way up. */
+  private outside(p: Vector3) {
+    if (this.flyover(p)) return true;
+    const [{ road, i }] = roadsNear(p.x, p.z, 2000);
+    return this.navigation.reaches(p, { x: road.x[i], y: road.y[i], z: road.z[i] });
+  }
   /** A pavement out of your view to come from. Between large buildings most places are inside one of them. */
   private approach(p: Vector3): Spot | null {
-    // nobody turns up on a roof or an elevated road that has no way up from the street
-    const [{ road, i }] = roadsNear(p.x, p.z, 2000);
-    if (!this.navigation.reaches(p, { x: road.x[i], y: road.y[i], z: road.z[i] })) return null;
+    if (!this.outside(p)) return null;
+    const deck = this.flyover(p);
     for (let tries = 0; tries < 8; tries++) {
       const a = this.r.range(0, 6.28);
       const d = this.r.range(30, 55);
+      if (deck) {
+        const way = onRoad(deck.road.id, deck.i + (Math.sign(a - 3.14) * d) / STEP, 2);
+        const at = this.navigation.stand(way);
+        if (at && !this.watched(new Vector3().copy(at)) && this.navigation.reaches(at, p, 90)) return at;
+        continue;
+      }
       const [x, z] = [p.x + Math.sin(a) * d, p.z + Math.cos(a) * d];
       // a steep street is well above or below you that far on
       const [street] = roadsNear(x, z, 30);
@@ -269,8 +289,8 @@ export class Police {
     }
     return null;
   }
-  private addGuard(p: Vector3) {
-    const at = this.approach(p);
+  private addGuard(p: Vector3, seen = p) {
+    const at = this.approach(this.lost > 0 ? seen : p);
     const flyweight = this.flyweights.get(this.r.pick(OFFICERS));
     if (!flyweight || !at) return;
     const agent = this.navigation.enter(at, 5.9, 0.36);
@@ -301,12 +321,17 @@ export class Police {
   }
   /** Sends a car after you, from around `seen`. */
   private addUnit(p: Vector3, seen = p) {
+    // the flyover runs one way, and from anywhere else it is a long way round
+    const deck = this.flyover(p);
     // most streets are too far off or in view
     for (let tries = 0; tries < 12; tries++) {
-      const edge = this.r.pick(NET.edges());
+      const edge = this.r.pick(
+        tries < 8 && deck ? NET.edges().filter((k) => NET.getEdgeAttributes(k).road === deck.road.id) : NET.edges(),
+      );
       const e = NET.getEdgeAttributes(edge);
       if (e.road === 'HAT' || e.road === 'EGD') continue;
       const s = this.r.range(e.from, e.to);
+      if (deck?.road.id === e.road && (deck.i - s) * (e.to - e.from) <= 0) continue;
       const q = onRoad(e.road, s, laneOf(edge));
       const d = Math.hypot(q.x - p.x, q.z - p.z);
       const off = Math.hypot(q.x - seen.x, q.z - seen.z);
@@ -335,20 +360,27 @@ export class Police {
       this.timer = 0.4;
       const before = this.guards.length + this.units.length;
       // nobody new turns up once they have lost you, and officers on foot only come for a vehicle when they can shoot at it
-      const fresh = this.lost < 4 && this.away <= 0;
+      const fresh = this.lost < (force.armed ? force.search : 4) && this.away <= 0;
       if (fresh && this.living < force.foot && (player.mode === 'foot' || (force.armed && player.vehicle)))
-        this.addGuard(player.position);
+        this.addGuard(player.position, this.known);
       // cars are called in a little longer for a driver, or one fast corner would shake them all off
-      const called = this.lost < (force.armed ? SWEEP : player.vehicle ? 6 : 4) && this.away <= 0;
+      const called = this.lost < (force.armed ? force.search : player.vehicle ? 6 : 4) && this.away <= 0;
       if (called && this.units.length + this.late.length < force.cars) this.addUnit(player.position, this.known);
       if (this.guards.length + this.units.length > before) this.timer = PACE;
     }
     this.settle(dt);
     this.nearest = Infinity;
     this.most = force.armed ? 17 : Infinity;
+    this.stray = force.armed ? 45 : 90;
     if (force.foot === 0) this.lost = 0;
     // with guns out, they also radio which way you went
     if (this.lost < (force.armed ? 4 : 1.5)) this.known.copy(player.position);
+    this.tip = this.lost < 4 ? 0 : this.tip + dt;
+    if (this.tip > force.tips && this.lost < force.search && this.outside(player.position)) {
+      this.tip = 0;
+      this.known.copy(player.position);
+      for (const o of [...this.guards, ...this.units]) o.replan = 0;
+    }
     const foes = force.skill > 0 ? this.foes() : [];
     const seen = [
       ...this.guards.map((g) => this.stepGuard(g, dt, player, force, foes)),
@@ -551,7 +583,7 @@ export class Police {
     u.replan -= dt;
     if (u.replan < 0) {
       u.replan = this.lost < 5 ? 2.2 : 9;
-      const stray = this.lost < 5 ? 0 : 90;
+      const stray = this.lost < 5 ? 0 : this.stray;
       // with nobody left to look for, they drive off the way they are from you
       const far = 200 / (d || 1);
       const goal = !active

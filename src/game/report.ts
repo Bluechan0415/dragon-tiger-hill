@@ -9,8 +9,8 @@ import { useStore } from '../state/settings';
 import type { Game } from './game';
 
 /** Characters for this visit, and for what is kept of it for the next one. Every character is a single byte. */
-const NOW = 2700;
-const LATER = 1700;
+const NOW = 3400;
+const LATER = 1900;
 const KEY = 'dragon-tiger-hill-report';
 /** Seconds between looks at the game, between copies kept for later, and at first between two measurements of memory. */
 const LOOK = 0.5;
@@ -20,9 +20,16 @@ const SAMPLES = 12;
 
 const now = () => performance.now() / 1000;
 const mb = (bytes: number) => Math.round(bytes / 2 ** 20);
-const heap = () => {
-  const memory: unknown = 'memory' in performance ? performance.memory : null;
-  return memory instanceof Object && 'usedJSHeapSize' in memory ? `${mb(Number(memory.usedJSHeapSize))}` : '-';
+/** A number that only some browsers have, or `-`. */
+const read = (from: unknown, name: string): string => {
+  const value: unknown = from instanceof Object ? Reflect.get(from, name) : null;
+  return ['string', 'number', 'boolean'].includes(typeof value) && value !== ''
+    ? JSON.stringify(value).replaceAll('"', '')
+    : '-';
+};
+const memory = (name: string) => {
+  const bytes = Number(read(Reflect.get(performance, 'memory'), name));
+  return bytes ? String(mb(bytes)) : '-';
 };
 /** Storage may be full, switched off or out of bounds, and a report is never worth an error. */
 function recall(): string {
@@ -44,6 +51,7 @@ const before = recall();
 let game: Game | null = null;
 let started = '';
 let limits = '';
+let machine = '';
 /** When the game last drew the display, how often each frame rate was seen, and the longest frame so far. */
 let seen = 0;
 const rates = Array.from({ length: 241 }, () => 0);
@@ -61,10 +69,10 @@ let samples: string[] = [];
 let every = SAMPLE;
 /** Every reading of a long visit would not fit, so when there are too many, every other one goes. */
 function sample({ gfx, vehicleRegistry, crowd }: Game) {
-  const { textures, geometries, renderTargets, total } = gfx.renderer.info.memory;
+  const { textures, texturesSize, geometries, renderTargets, total } = gfx.renderer.info.memory;
   const things = `${vehicleRegistry.all.length}/${crowd.walks.length}`;
   samples.push(
-    `${stamp(now())} ${gfx.pace.fps} ${textures} ${geometries} ${renderTargets} ${mb(total)} ${heap()} ${things}`,
+    `${stamp(now())} ${gfx.pace.fps} ${textures} ${geometries} ${renderTargets} ${mb(total)} ${mb(texturesSize)} ${memory('usedJSHeapSize')} ${things}`,
   );
   if (samples.length <= SAMPLES) return;
   samples = samples.filter((_, i) => i % 2 === 0);
@@ -98,6 +106,8 @@ function device(): string[] {
     `gpu ${chipName()} ${limits}`,
     `screen ${width}x${height} window ${innerWidth}x${innerHeight} dpr ${devicePixelRatio.toFixed(2)} touch ${navigator.maxTouchPoints} full ${document.fullscreenElement ? 1 : 0} app ${matchMedia('(display-mode: browser)').matches ? 0 : 1}`,
     `ua ${navigator.userAgent} cores ${navigator.hardwareConcurrency}`,
+    `machine ${machine} ram ${read(navigator, 'deviceMemory')}GB heap limit ${memory('jsHeapSizeLimit')}MB net ${read(Reflect.get(navigator, 'connection'), 'effectiveType')}`,
+    `opened by ${read(performance.getEntriesByType('navigation')[0], 'type')} discarded ${read(document, 'wasDiscarded')} canvas ${game ? `${game.gfx.renderer.domElement.width}x${game.gfx.renderer.domElement.height}` : '-'}`,
   ];
 }
 function play({ gfx, player, director, world, veil, audio }: Game): string[] {
@@ -113,7 +123,7 @@ function play({ gfx, player, director, world, veil, audio }: Game): string[] {
     `at ${phase()} chapter ${save.chapter} ${director.mission?.id ?? 'roam'} step ${director.run?.step ?? '-'} xyz ${[x, y, z].map(Math.round).join(',')} heading ${Math.round((player.heading * 180) / Math.PI)} ${player.vehicle?.kind ?? player.mode} ${Math.round(player.speed * 3.6)}km/h`,
     `clock ${stamp(world.sky.minutes)} storm ${world.sky.storm.toFixed(2)} wet ${U.wet.value.toFixed(2)} hurt ${U.hurt.value.toFixed(2)} veil ${veil.toFixed(2)} signal ${signalFor(heat?.points ?? 0)} sound ${audio.state}`,
     `set music ${music} effects ${effects} look ${sensitivity} invert ${invert ? 1 : 0} shake ${shake ? 1 : 0} ${locale}`,
-    'time fps textures geometries targets MB heap cars/people',
+    'time fps textures geometries targets MB of-textures heap cars/people',
     ...samples,
   ];
 }
@@ -221,6 +231,31 @@ export function follow(running: Game) {
     }
   }, 1 / LOOK);
   void adapter(running);
+  void model();
+}
+/** Calls something that only some browsers have. */
+const ask = async (from: unknown, name: string, ...how: unknown[]): Promise<unknown> => {
+  const method: unknown = from instanceof Object ? Reflect.get(from, name) : null;
+  const answer: unknown = typeof method === 'function' ? await Reflect.apply(method, from, how) : null;
+  return answer;
+};
+/** Make, system and charge, from the browsers that tell. It leaves the device only when the player copies the report. */
+async function model() {
+  const agent: unknown = Reflect.get(navigator, 'userAgentData');
+  const hints = ['model', 'platformVersion', 'architecture', 'fullVersionList'];
+  const [about, battery, room] = await Promise.all([
+    ask(agent, 'getHighEntropyValues', hints).catch(() => null),
+    ask(navigator, 'getBattery').catch(() => null),
+    ask(navigator.storage, 'estimate').catch(() => null),
+  ]);
+  const browsers: unknown = about instanceof Object ? Reflect.get(about, 'fullVersionList') : null;
+  const versions = Array.isArray(browsers) ? browsers.map((b) => `${read(b, 'brand')} ${read(b, 'version')}`) : [];
+  machine = [
+    ...['model', 'platform', 'platformVersion', 'architecture'].map((name) => read(about, name)),
+    versions.join(', ') || '-',
+    `battery ${read(battery, 'level')} charging ${read(battery, 'charging')}`,
+    `storage ${mb(Number(read(room, 'usage')) || 0)}/${mb(Number(read(room, 'quota')) || 0)}MB`,
+  ].join(' ');
 }
 /** What the graphics chip allows. */
 async function adapter({ gfx }: Game) {

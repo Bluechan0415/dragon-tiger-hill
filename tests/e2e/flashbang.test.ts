@@ -109,7 +109,7 @@ test('a flashbang interrupts pursuit, gunfire and pedestrian movement for five s
     guard.sees = gunman.sighted = true;
     guard.seen = gunman.seen = 3;
     guard.wait = gunman.wait = 0;
-    const force = { foot: 1, cars: 1, armed: true, skill: 1, grabs: true };
+    const force = { foot: 1, cars: 1, armed: true, skill: 1, grabs: true, search: 12, tips: Infinity };
     const inputs = new Map();
     const frame = () => {
       const dt = 1 / 30;

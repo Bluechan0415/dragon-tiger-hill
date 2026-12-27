@@ -209,16 +209,11 @@ export class Player {
     const mask = groups(GROUP.player, EVERYTHING ^ GROUP.player);
     this.kcc.computeColliderMovement(this.body, d, undefined, mask, over);
     let m = this.kcc.computedMovement();
-    // On broad slabs the downward push can stop a whole step against the flat floor alone.
+    // The downward push can stop a whole step against a broad flat floor, or between a slope and the wall it meets.
     // Sweep sideways again without the push. A wall or a vehicle still stops the full capsule.
-    if (
-      this.grounded &&
-      d.y < 0 &&
-      Math.hypot(m.x, m.z) < Math.hypot(d.x, d.z) * 0.1 &&
-      this.kcc.numComputedCollisions() === 1
-    ) {
-      const floor = this.kcc.computedCollision(0);
-      if (floor && floor.normal1.y > 0.9999 && floor.collider?.collisionGroups() === groups(GROUP.world, EVERYTHING)) {
+    if (this.grounded && d.y < 0 && Math.hypot(m.x, m.z) < Math.hypot(d.x, d.z) * 0.1) {
+      const met = Array.from({ length: this.kcc.numComputedCollisions() }, (_, i) => this.kcc.computedCollision(i));
+      if (met.every((c) => c?.collider?.collisionGroups() === groups(GROUP.world, EVERYTHING))) {
         d.y = 0;
         this.kcc.computeColliderMovement(this.body, d, undefined, mask, over);
         m = this.kcc.computedMovement();
@@ -353,7 +348,7 @@ export class Player {
       const v = this.vehicle;
       this.position.copy(v.position);
       this.heading = v.heading;
-      const open = v.kind === 'scooter';
+      const open = v.kind === 'scooter' || v.kind === 'cow';
       this.person.root.visible = true;
       v.carry(root);
       this.person.play(open ? 'ride' : 'drive', 1, 0.05);
@@ -379,6 +374,7 @@ export class Player {
     if (photo) this.person.root.visible = false;
     this.person.clasp(this.mode === 'glide');
     this.person.update(dt);
+    this.vehicle?.cow?.straddle(this.person.bones);
     if (this.mode === 'glide') this.carry();
   }
   /** Puts the handle of the umbrella into whichever hand is raised. */

@@ -326,7 +326,10 @@ test('a story vehicle that is wrecked before you reach it is replaced', async ({
   expect(now).toEqual({ coupes: 1, whole: true });
 });
 
-test('a gamepad gets through the title, a defeat, the last choice and the ending', async ({ page, play }) => {
+test('a gamepad gets through the title, a talk, the menu, a defeat, the last choice and the ending', async ({
+  page,
+  play,
+}) => {
   await page.addInitScript(() => {
     const pad = {
       id: 'pad',
@@ -359,8 +362,22 @@ test('a gamepad gets through the title, a defeat, the last choice and the ending
     }, what);
   await play.open();
   await expect(page.getByRole('button', { name: '開始' })).toBeFocused();
-  expect(await pad('button')).not.toBe('title');
+  expect(await pad('button')).toBe('scene');
+  const next = page.getByRole('button', { name: '下一句' });
+  await expect(next).toBeVisible();
+  const line = () => page.getByRole('dialog').innerText();
+  const said = await line();
+  await pad('button');
+  expect(await line()).not.toBe(said);
   await play.skipScenes();
+  await page.evaluate(() => {
+    window.flow.send({ type: 'PAUSE' });
+  });
+  await expect(page.getByRole('button', { name: '繼續', exact: true })).toBeFocused();
+  await pad('stick');
+  await expect(page.getByRole('button', { name: '繼續', exact: true })).not.toBeFocused();
+  await page.getByRole('button', { name: '繼續', exact: true }).focus();
+  expect(await pad('button')).toBe('playing');
   await page.evaluate(() => {
     window.game['harm'](1000);
   });

@@ -82,7 +82,7 @@ export class VehicleRegistry {
       simulated,
       slot,
     );
-    const reach = kind === 'tram' ? TRAM_REACH : kind === 'scooter' ? PERSON_REACH : CAR_REACH;
+    const reach = kind === 'tram' ? TRAM_REACH : kind === 'scooter' || kind === 'cow' ? PERSON_REACH : CAR_REACH;
     Object.assign(v.mesh.userData, { reach, living: true });
     const { glass } = v.model;
     if (glass) v.mesh.add(Object.assign(new Mesh(glass, this.glass), { userData: v.mesh.userData }));
@@ -173,11 +173,11 @@ export class VehicleRegistry {
       // never nearer on a slow machine: the shape of a car is easy to see, and the processor gains nothing
       v.mesh.geometry = away > 40 ? v.model.far : v.model.geometry;
       // the far one has its windows painted on
-      for (const pane of v.mesh.children) pane.visible = away <= 40;
+      if (!v.cow) for (const pane of v.mesh.children) pane.visible = away <= 40;
       // A passing double-decker can enclose the chase camera. Don't draw its inside walls over Kit.
       const inside = away < 12 && v.pierce(eye, v.forward) === 0;
       v.mesh.visible = from < Number(v.mesh.userData['reach']) && !inside;
-      if (inside) continue;
+      if (inside || v.cow) continue;
       if (from < 65 && !v.burnt) this.lettering?.add(v);
       if (from < WHEEL_REACH + 3) v.writeWheels(this.wheelPool, away < WHEEL_DETAIL);
     }

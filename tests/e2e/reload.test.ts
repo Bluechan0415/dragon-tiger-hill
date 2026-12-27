@@ -1,5 +1,7 @@
 /** What a reload of the page must not undo. */
-import { expect, test } from './play';
+import type { Page } from '@playwright/test';
+
+import { expect, Play, test } from './play';
 
 test('a reload after a robbery keeps the signal, the shut shop and the rounds', async ({ page, play }) => {
   // only when there is no save yet, so that the reload reads what the game wrote
@@ -9,13 +11,12 @@ test('a reload after a robbery keeps the signal, the shut shop and the rounds', 
     const state = { settings: { locale: 'en-HK' }, save };
     localStorage.setItem('dragon-tiger-hill', JSON.stringify({ state, version: 0 }));
   });
-  const enter = async (button: string) => {
+  const enter = async () => {
     await play.open();
-    await page.getByRole('button', { name: button }).click();
-    await play.run(0.3);
+    await play.start();
     await play.skipScenes();
   };
-  await enter('Start');
+  await enter();
   await play.visit('exchange');
   const robbed = await page.evaluate(() => {
     const { game } = window;
@@ -33,7 +34,7 @@ test('a reload after a robbery keeps the signal, the shut shop and the rounds', 
   expect(robbed.shut).toBe(true);
   expect(robbed.cash).toBeGreaterThan(120);
 
-  await enter('Start');
+  await enter();
   const after = await page.evaluate(() => {
     const { game } = window;
     game.tick(1 / 30);
@@ -87,4 +88,92 @@ test('a defeat is paid for once, at once, and a reload does not get you out of i
     return { cash: game.businesses.cash, phase: game.stats().phase };
   });
   expect(after).toEqual({ cash: 810, phase: 'playing' });
+});
+
+/** Where you are and how you are doing. */
+const state = (page: Page) =>
+  page.evaluate(() => {
+    const { game } = window;
+    const { position, vehicle } = game.player;
+    const { phase, health, heat } = game.stats();
+    const { mission, run } = game.director;
+    return {
+      phase,
+      health,
+      heat,
+      cash: game.businesses.cash,
+      vehicle: vehicle?.kind,
+      mission: mission?.id,
+      step: run?.step,
+      x: Math.round(position.x),
+      z: Math.round(position.z),
+      pistol: game.combat.arms.loaded.pistol,
+      hour: Math.floor(game.world.sky.minutes / 60),
+    };
+  });
+/** Goes some way into the first chapter, and gets into trouble in a car up the hill. */
+const midway = async (page: Page, play: Play) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('dragon-tiger-hill')) return;
+    const save = { version: 2, cash: 3000, chapter: 0, guns: ['pistol'] };
+    const settings = { locale: 'en-HK' };
+    localStorage.setItem('dragon-tiger-hill', JSON.stringify({ state: { settings, save }, version: 0 }));
+  });
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  await page.evaluate(() => {
+    const { game } = window;
+    const { director, player } = game;
+    if (director.run) director.run = { ...director.run, step: 2 };
+    const at = game.navigation.stand({ x: -100, y: 40, z: -60 }) ?? player.position;
+    game.board(game.vehicleRegistry.spawn('sedan', at.x, at.y + 0.3, at.z, 0, true));
+    game.combat.arms.loaded.pistol = 5;
+    game['heat'](95);
+    game['harm'](30, 0);
+    game.tick(1 / 30);
+  });
+};
+
+test('whoever closes the page comes back to the same place, car, wounds and step', async ({ context, page, play }) => {
+  await midway(page, play);
+  const before = await state(page);
+  expect(before).toMatchObject({ phase: 'playing', vehicle: 'sedan', mission: 'm1', step: 2, heat: 95, pistol: 5 });
+  expect(before.health).toBeLessThan(75);
+  // leaves the way closing does, for a page of the same site that is not the game
+  await page.goto('./version.txt');
+
+  const next = await context.newPage();
+  const again = new Play(next);
+  await again.open();
+  await next.getByRole('button', { name: 'Continue' }).click();
+  expect(await state(next)).toEqual(before);
+  // the place is used up, so that a crash later on does not bring back what has been spent since
+  expect(await next.evaluate(() => localStorage.getItem('dragon-tiger-hill-place'))).toBeNull();
+
+  // starting over forgets it, and the signal with it
+  await again.open();
+  await next.getByRole('button', { name: 'Start over' }).click();
+  await next.getByRole('alertdialog').getByRole('button').last().click();
+  await expect.poll(async () => (await state(next)).phase).not.toBe('title');
+  expect(await state(next)).toMatchObject({ mission: 'm1', step: 0, heat: 0, cash: 120, health: 100 });
+});
+
+test('the signal is saved as it changes, in case the browser crashes', async ({ page, play }) => {
+  await play.speak('en-HK');
+  await play.open();
+  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start over' })).toHaveCount(0);
+  await play.start();
+  await play.skipScenes();
+  const kept = () =>
+    page.evaluate(() => Number(JSON.parse(localStorage.getItem('dragon-tiger-hill') ?? '').state.save.heat));
+  await page.evaluate(() => {
+    window.game['heat'](95);
+  });
+  expect(await kept(), 'saved at once').toBe(95);
+  await page.evaluate(() => {
+    window.game['heat'](0);
+  });
+  expect(await kept(), 'and once it is over').toBe(0);
 });
