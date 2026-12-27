@@ -161,6 +161,9 @@ export async function createStandardMaterials(o: MatOptions) {
     shops = await shopTexture(),
     leaves = foliageAtlas(),
     streaks = neonStreaks(o.reflectSamples);
+  // the graphics chip gets the only copy
+  const none = new Uint8Array(4);
+  for (const s of Object.values(S)) Object.assign(s, { colour: none, bumps: none });
   const wp = positionWorld,
     vc = attribute('color', 'vec3'),
     aux = attribute('aux', 'vec4'),
