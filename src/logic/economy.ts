@@ -16,7 +16,7 @@ const ROUNDS: Record<Ammo, number> = {
   grenade: 200,
   smoke: SMOKE_GRENADE,
   flashbang: 200,
-  rice: 60,
+  rice: 200,
 };
 const PIECE: Record<Gun, number> = {
   pistol: 600,

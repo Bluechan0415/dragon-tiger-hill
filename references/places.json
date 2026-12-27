@@ -2142,9 +2142,9 @@
         }
       ],
       "game": {
-        "x": -319,
-        "z": -250,
-        "from": [-297, -247]
+        "x": -314,
+        "z": -237,
+        "from": [-299, -234]
       },
       "source": "src/world/streets/transit.ts#tramway"
     },
@@ -2944,7 +2944,7 @@
       ],
       "game": {
         "x": -207,
-        "z": -209.5,
+        "z": -207,
         "from": [-223, -250]
       },
       "source": "src/world/buildings/kwan-yick-west.ts#kwanYickOne"
@@ -3014,6 +3014,32 @@
         "from": [174, -252]
       },
       "source": "src/world/buildings/kwan-yick.ts#kwanYick"
+    },
+    {
+      "id": "pool",
+      "name": "Kennedy Town Swimming Pool",
+      "zh": "堅尼地城游泳池",
+      "lat": 22.2860944,
+      "lon": 114.1314952,
+      "references": [
+        {
+          "page": "https://www.openstreetmap.org/way/557525860",
+          "download": null,
+          "kind": "map",
+          "author": "OpenStreetMap contributors",
+          "licence": "ODbL 1.0",
+          "use": "Pool footprint and orientation along Kennedy Town Praya",
+          "used": true,
+          "checked": true,
+          "evidence": "The tapered roof and glass frontage in kennedyPool follow the edge of the tram corridor."
+        }
+      ],
+      "game": {
+        "x": -382,
+        "z": -167,
+        "from": [-357, -155]
+      },
+      "source": "src/world/buildings/kennedy-pool.ts#kennedyPool"
     },
     {
       "id": "westwood",
@@ -3171,9 +3197,7 @@
         "from": [334, -59]
       },
       "source": "src/world/streets/stations.ts#bonhamExit"
-    }
-  ],
-  "missing": [
+    },
     {
       "id": "belcher-bay",
       "name": "Belcher Bay and its park",
@@ -3204,8 +3228,25 @@
           "use": "View over the water",
           "used": false,
           "checked": true
+        },
+        {
+          "page": "https://www.openstreetmap.org/way/26201751",
+          "download": null,
+          "kind": "map",
+          "author": "OpenStreetMap contributors",
+          "licence": "ODbL 1.0",
+          "use": "Park footprint along the waterfront",
+          "used": true,
+          "checked": true,
+          "evidence": "The planted strip follows the turn of the shore southwest of the pool."
         }
-      ]
+      ],
+      "game": {
+        "x": -446,
+        "z": -102,
+        "from": [-419, -92]
+      },
+      "source": "src/world/landscape/nature.ts#plant"
     },
     {
       "id": "tang-chi-ngong",
@@ -3681,39 +3722,6 @@
     }
   ],
   "missing": [
-    {
-      "id": "belcher-bay",
-      "name": "Belcher Bay and its park",
-      "zh": "卑路乍灣公園",
-      "lat": 22.28461,
-      "lon": 114.1298,
-      "references": [
-        {
-          "page": "https://commons.wikimedia.org/wiki/File:Belcher_Bay_Park_Central_Lawn_201412.jpg",
-          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Belcher_Bay_Park_Central_Lawn_201412.jpg/1920px-Belcher_Bay_Park_Central_Lawn_201412.jpg",
-          "kind": "photo",
-          "author": "Wing1990hk",
-          "licence": "CC BY 3.0",
-          "date": "2014-12-29",
-          "side": "Central lawn",
-          "use": "Palms, lawn and pavilion",
-          "used": false,
-          "checked": true
-        },
-        {
-          "page": "https://commons.wikimedia.org/wiki/File:Belcher_Bay_1.jpg",
-          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Belcher_Bay_1.jpg/1920px-Belcher_Bay_1.jpg",
-          "kind": "photo",
-          "author": "Minghong",
-          "licence": "CC BY-SA 4.0",
-          "date": "2008-01-20",
-          "side": "Panorama from the shore",
-          "use": "View over the water",
-          "used": false,
-          "checked": true
-        }
-      ]
-    },
     {
       "id": "west-point-filters",
       "name": "West Point Filters bungalow (Lung Fu Shan Environmental Education Centre)",

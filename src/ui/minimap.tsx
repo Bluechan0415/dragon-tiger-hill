@@ -200,6 +200,20 @@ function Minimap() {
   return <canvas ref={follow(useGame())} aria-hidden="true" className="size-full rounded-full" />;
 }
 
+// The through tramway and waterfront road both change names. Split
+// them once so the live map only has to place the visible labels.
+const STREETS = ROADS.flatMap((r) => {
+  const parts = [];
+  for (let start = 0; start < r.n - 1;) {
+    const street = roadName(r, start);
+    let end = start + 1;
+    while (end < r.n - 1 && roadName(r, end).id === street.id) end++;
+    parts.push({ r, street, start, end });
+    start = end;
+  }
+  return parts;
+});
+
 /**
  * Street and place names, written along the roads the way a survey sheet does it. Places come first, the big ones before
  * the small. A name that would land on another, or on a mark, moves or is left out.
@@ -250,24 +264,26 @@ function letter(
       [0, -1.1, 1.1].map((lines) => ({ x: p.x, z: p.z + (lines * 12) / k, turn: 0 })),
     );
   g.fillStyle = '#f3f3ee';
-  for (const r of ROADS) {
-    if (!dense) continue;
-    for (let start = 0; start < r.n - 1;) {
-      const street = roadName(r, start);
-      let end = start + 1;
-      while (end < r.n - 1 && roadName(r, end).id === street.id) end++;
-      if ((end - start) * 2 >= (k >= READABLE ? 28 : 100)) {
-        write(
-          nameOf(street),
-          11,
-          [0.5, 0.3, 0.75].map((along) => {
-            const i = start + Math.floor((end - start) * along);
-            const a = Math.atan2(r.tz[i], r.tx[i]);
-            return { x: r.x[i], z: r.z[i], turn: Math.abs(a) > Math.PI / 2 ? a + Math.PI : a };
-          }),
-        );
-      }
-      start = end;
+  if (dense) {
+    for (const { r, street, start, end } of STREETS) {
+      // At shop scale a street can be much longer than the view. Put
+      // its name on the stretch on screen, even at the western tip.
+      const outside = (i: number) =>
+        r.x[i] < view.minX || r.x[i] > view.maxX || r.z[i] < view.minZ || r.z[i] > view.maxZ;
+      let first = start,
+        last = end;
+      while (first < last && outside(first)) first++;
+      while (last > first && outside(last)) last--;
+      if (r.s[last] - r.s[first] < (k >= READABLE ? 28 : 100)) continue;
+      write(
+        nameOf(street),
+        11,
+        [0.5, 0.3, 0.75, 0.15, 0.88].map((along) => {
+          const i = first + Math.floor((last - first) * along);
+          const a = Math.atan2(r.tz[i], r.tx[i]);
+          return { x: r.x[i], z: r.z[i], turn: Math.abs(a) > Math.PI / 2 ? a + Math.PI : a };
+        }),
+      );
     }
   }
   // shops come last, so that they only take room that nothing else wants

@@ -11,7 +11,7 @@ import type { Text } from '../../logic/mission-machine';
 import { announce } from '../../state/events';
 import { Counter, notify, world as state } from '../../state/observable-traits';
 import { earn, spend } from '../../state/purse';
-import { SEALMANWOOD } from '../../world/buildings/city';
+import { SIUWOO } from '../../world/buildings/city';
 import { riceStall } from '../../world/buildings/rice-stall';
 import { fronts } from '../../world/buildings/shopfronts';
 import { groundY } from '../../world/layout';
@@ -59,12 +59,12 @@ export const BUSINESSES: readonly Business[] = [
     ry: 0,
   },
   {
-    id: 'sealmanwood',
+    id: 'siuwoo',
     trade: 'rice',
     name: m.biz_rice,
-    zh: '小慢活煲仔飯',
-    en: 'Sealmanwood Clay Pot Rice',
-    ...SEALMANWOOD,
+    zh: '肖活煲仔飯',
+    en: 'Siuwoo Clay Pot Rice',
+    ...SIUWOO,
   },
   {
     id: 'exchange',
@@ -171,6 +171,16 @@ export interface Customer {
   robbery(haul: Haul): void;
 }
 
+function purchaseMessage(offer: Offer): Text {
+  if (offer.kind === 'heal') return m.counter_healed;
+  if (offer.kind === 'armour') return m.counter_armoured;
+  if (offer.kind === 'pill') return m.pill_taken;
+  if (offer.gun === 'rice') return m.rice_bought;
+  if (isThrowable(offer.gun)) return () => m.picked_throwable({ gun: gunName(offer.gun) });
+  if (offer.kind === 'rounds') return () => m.picked_rounds({ count: offer.count });
+  return () => m.picked_up({ gun: gunName(offer.gun) });
+}
+
 export class Businesses {
   readonly group = new Group();
   // The city has already fitted these branches to bays. Use each branch's persistent ID, never the chain name.
@@ -243,21 +253,7 @@ export class Businesses {
     else if (offer.kind === 'pill') this.customer.dose();
     else this.customer.give(offer.gun, offer.count);
     state.set(Counter, { sold: (state.get(Counter)?.sold ?? 0) + 1 });
-    const what =
-      'gun' in offer && offer.gun === 'rice'
-        ? m.rice_bought
-        : offer.kind === 'heal'
-          ? m.counter_healed
-          : offer.kind === 'armour'
-            ? m.counter_armoured
-            : offer.kind === 'pill'
-              ? m.pill_taken
-              : offer.kind === 'rounds' && !isThrowable(offer.gun)
-                ? () => m.picked_rounds({ count: offer.count })
-                : isThrowable(offer.gun)
-                  ? () => m.picked_throwable({ gun: gunName(offer.gun) })
-                  : () => m.picked_up({ gun: gunName(offer.gun) });
-    notify(what, () => money(-offer.price), offer.kind === 'pill' ? 'info' : 'good');
+    notify(purchaseMessage(offer), () => money(-offer.price), offer.kind === 'pill' ? 'info' : 'good');
   }
 
   /** Runs the open menu, which takes over the controls, and any hold-up. */

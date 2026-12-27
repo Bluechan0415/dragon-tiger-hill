@@ -156,7 +156,7 @@ const STORY: readonly Zone[] = [
   [-144, -216, RING],
   [-303, -244, RING],
   [-386, -114, RING],
-  [-414, -50, RING],
+  [-414, -29, RING],
   [-300, 8, RING],
   [-100, -51, RING],
   [160, -41, RING],

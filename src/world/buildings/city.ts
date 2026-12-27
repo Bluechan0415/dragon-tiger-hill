@@ -81,10 +81,10 @@ reserve(124, 141, -20, 6);
 reserve(306, 324, -185, -164);
 // Keep the seaward side of the tram curve clear for the pool, park,
 // depot tracks and promenade. No procedural infill in the harbour.
-for (let x = -520; x <= -150; x += C) {
-  const tram = road('DVR');
+const tram = road('DVR');
+for (let x = BOUNDS.minX; x <= -150; x += C) {
   const i = tram.x.findIndex((v) => v >= x);
-  reserve(x, x, -342, tram.z[i]);
+  reserve(x, x, BOUNDS.minZ, tram.z[i]);
 }
 // HKU Station C1 lift tower and stairs.
 reserve(-205, -187, -70, -50);
@@ -428,7 +428,7 @@ function office(k: GeometryBuilder, r: Rng, w: number, d: number, floors: number
 
 export const CAFE = { x: 0, z: 0, ry: 0 };
 /** Beside Fairwood, turned towards the Whitty Street crossing. The service counter faces local +Z. */
-export const SEALMANWOOD = { x: -67.7, y: 4.56, z: -206.75, ry: -2.53 };
+export const SIUWOO = { x: -67.7, y: 4.56, z: -206.75, ry: -2.53 };
 const low = () => 'low';
 export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlocks) {
   const r = rng(1842);
@@ -658,7 +658,7 @@ export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlock
         }
   dressShopfronts(k);
   // Like the other counters, the sign and fittings are drawn by Businesses.
-  const stall = SEALMANWOOD;
+  const stall = SIUWOO;
   k.at(stall.x, stall.y, stall.z, stall.ry, () => {
     solid(k, 0, -0.32, -0.36, 2.44, 1.32, 1.22);
     solid(k, 0, 1, -0.9, 2.44, 1.3, 0.14);

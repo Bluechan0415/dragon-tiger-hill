@@ -77,13 +77,17 @@ const street = room((n, r) => {
   if (!outranks(n, r)) return -9;
   // The tram bend at Western Street misses the cut edge by up to 65.1 mm between samples.
   if (n.id === 'DVR' && r.id === 'WES') return n.hw - 0.066;
+  // The Hill Road turn meets the concave edge of Shing Sai Road.
+  if (n.id === 'CRW' && r.id === 'HIL') return n.hw - 0.045;
   // On Water Street the carriageway also meets a bend. Lap the seam like the footway below.
   return n.id === 'PFL' && r.id === 'WAT' ? n.hw - 0.028 : n.hw;
 }, false);
 /** A pavement gives way to every carriageway and to the pavements of busier roads. */
 // Carry the kerb and the adjoining paving 28 mm past the sampled edge.
 // Tangents on a bend otherwise miss the chords of the through pavement.
-const path = room((n, r) => (outranks(n, r) ? n.hw + n.walk : n.hw) - 0.028);
+const path = room(
+  (n, r) => (outranks(n, r) ? n.hw + n.walk : n.hw) - (n.id === 'DVR' && r.id === 'WES' ? 0.066 : 0.028),
+);
 /**
  * The strip in front of buildings gives way to every road. Whatever it meets has been eased towards its own neighbours,
  * so it takes the height that is really there.

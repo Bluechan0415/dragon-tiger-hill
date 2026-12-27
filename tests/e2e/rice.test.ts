@@ -1,14 +1,14 @@
 import { expect, test } from './play';
 
-test('Sealmanwood sells a bag that breaks on impact without a grenade blast', async ({ page, play }) => {
-  await play.speak('en-HK', 60);
+test('Siuwoo sells a bag that breaks on impact without a grenade blast', async ({ page, play }) => {
+  await play.speak('en-HK', 200);
   await play.open();
   await page.evaluate(() => window.game.begin());
   await play.skipScenes();
-  expect(await play.visit('sealmanwood')).toBe(true);
+  expect(await play.visit('siuwoo')).toBe(true);
   await play.press('enter');
-  const counter = page.getByRole('region', { name: 'Sealmanwood Clay Pot Rice' });
-  const order = counter.getByRole('button', { name: /Clay pot rice takeaway × 1.*\$60/u });
+  const counter = page.getByRole('region', { name: 'Siuwoo Clay Pot Rice' });
+  const order = counter.getByRole('button', { name: /Clay pot rice takeaway × 1.*\$200/u });
   await expect(order).toBeEnabled();
   await play.press('enter');
   await expect(order).toBeDisabled();
@@ -53,6 +53,16 @@ test('Sealmanwood sells a bag that breaks on impact without a grenade blast', as
     health: 100,
   });
   expect(outcome.heat).toBeGreaterThan(0);
+  // A bag hitting a high facade spills onto the pavement at its foot.
+  const drop = await page.evaluate(() => {
+    const { player, combat } = window.game;
+    const hit = player.position.clone();
+    hit.y += 12;
+    combat.fire.igniteRice(hit);
+    const [, spill] = combat.fire.patches;
+    return spill.p.y - player.position.y;
+  });
+  expect(Math.abs(drop)).toBeLessThan(0.5);
 });
 
 test('rice fire takes 20% of maximum health each second in a storm and stops at the edge', async ({ page, play }) => {

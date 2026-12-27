@@ -153,22 +153,23 @@ export class Explosives {
   fireball(at: Vector3, dispersed: boolean) {
     this.blast.burst(at, this.ballistics.floor(at), dispersed);
   }
-  /** Sets the ground alight. Wrecks and grenade fires give way to a timed fire. */
-  ignite(at: Vector3, radius: number, seconds: number, mine: boolean, over = 0) {
-    const p = at.clone().setY(this.ballistics.floor(at));
-    const patch: Patch = { p, radius, left: seconds, mine, over };
+  /** Wrecks and grenade fires give way to a timed fire. */
+  private addPatch(patch: Patch) {
     this.patches.push(patch);
     if (this.patches.length > PATCHES) {
       const oldest = this.patches.findIndex((fire) => !fire.rice);
-      this.patches.splice(oldest, 1);
+      this.patches.splice(Math.max(0, oldest), 1);
     }
-    return patch;
+  }
+  ignite(at: Vector3, radius: number, seconds: number, mine: boolean, over = 0) {
+    const p = at.clone().setY(this.ballistics.floor(at));
+    this.addPatch({ p, radius, left: seconds, mine, over });
   }
   /** Sample the pavement on impact, once. A wall that stops the damage also keeps the flames on this side. */
   igniteRice(at: Vector3) {
     const { radius, seconds } = RICE_FIRE;
-    const patch = this.ignite(at, radius, seconds, true);
-    const { p } = patch;
+    // A high throw can hit a wall well above the usual eight-metre ground check.
+    const p = at.clone().setY(this.ballistics.floor(at, 128));
     const from = p.clone().setY(p.y + 0.5);
     const flames = [p];
     for (let i = 1; i < RICE_TONGUES; i++) {
@@ -177,7 +178,7 @@ export class Explosives {
       const y = this.ballistics.floor(spot);
       if (Math.abs(y - p.y) < 2 && this.ballistics.open(from, spot.setY(y + 0.1))) flames.push(spot.setY(y));
     }
-    patch.rice = { started: this.time, flames };
+    this.addPatch({ p, radius, left: seconds, mine: true, over: 0, rice: { started: this.time, flames } });
   }
   /** Someone walks away burning. `again` hurts them once more. */
   burn(person: Person, again: () => void) {

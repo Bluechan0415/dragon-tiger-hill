@@ -68,12 +68,12 @@ function wire(k: GeometryBuilder, a: V3, b: V3) {
 
 function siding(k: GeometryBuilder, points: number[][]) {
   const curve = new CatmullRomCurve3(points.map(([x, z]) => new Vector3(x, 0, z)));
-  const n = 48;
+  const n = 112;
   const track = Array.from({ length: n + 1 }, (_, i) => {
     const [v, t] = [curve.getPointAt(i / n), curve.getTangentAt(i / n)];
     // Cross Shing Sai at grade before climbing onto the yard.
     const near = roadsNear(v.x, v.z, 14)[0];
-    const y = 4.4 + KERB * (near ? clamp((near.d - near.road.hw + 1) / 1.8) : 1);
+    const y = 4.4 + KERB * (near ? clamp((near.d - near.road.hw + 0.9) / 0.9) : 1);
     return (offset: number, height: number): V3 => [v.x - t.z * offset, y + height, v.z + t.x * offset];
   });
   for (const [i, a] of track.entries()) {

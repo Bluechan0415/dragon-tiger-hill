@@ -29,10 +29,10 @@ const rice = (a: Arms, cash: number) => offers('rice', { arms: a, cash, health: 
 const flash = (a: Arms, cash: number) => stock(a, cash).at(-2);
 
 describe('counters', () => {
-  it('sells a single takeaway only at Sealmanwood, subject to cash and bag space', () => {
-    expect(rice(arms, 60)).toEqual([{ kind: 'rounds', gun: 'rice', count: 1, price: 60, full: false, ok: true }]);
-    expect(rice(arms, 59)[0].ok).toBe(false);
-    expect(rice(take(arms, 'rice', 99), 60)[0]).toMatchObject({ full: true, ok: false });
+  it('sells a single takeaway only at Siuwoo, subject to cash and bag space', () => {
+    expect(rice(arms, 200)).toEqual([{ kind: 'rounds', gun: 'rice', count: 1, price: 200, full: false, ok: true }]);
+    expect(rice(arms, 199)[0].ok).toBe(false);
+    expect(rice(take(arms, 'rice', 99), 200)[0]).toMatchObject({ full: true, ok: false });
     expect(stock(arms, 1000).some((o) => 'gun' in o && o.gun === 'rice')).toBe(false);
   });
   it('sell rounds for guns you own and the other guns themselves', () => {

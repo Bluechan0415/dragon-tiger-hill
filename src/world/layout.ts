@@ -246,11 +246,16 @@ const DEFS: RoadDef[] = [
       [-170, -140, 33],
       [-156, -168, 29],
       [-146, -216, 20],
-      [-143, -248, 14.5],
-      [-135, -280, 7.2],
-      [-118, -299, 4.1],
-      [-99, -309, 3.66],
-      [-77, -310, 3.6],
+      // Stay on the inland side of the curved expressway until the
+      // ramp has descended to the level of the eastbound lanes.
+      [-142, -239, 15.2],
+      [-136, -254, 12],
+      [-124, -266, 9.1],
+      [-106, -278, 5.8],
+      [-90, -293, 3.65],
+      [-78, -305, 3.6],
+      [-65, -310, 3.6],
+      [-52, -312, 3.6],
     ],
   },
   {
@@ -495,8 +500,11 @@ const DEFS: RoadDef[] = [
       [-335, -110, 8.5],
       [-343, -94, 9.8],
       [-355, -80, 10],
-      [-390, -51, 16],
-      [-414, -50, 20],
+      [-390, -51, 14],
+      [-403, -39, 16],
+      [-414, -29, 16],
+      [-450, 4, 16],
+      [-474, 26, 16],
     ],
   },
   {
@@ -508,9 +516,12 @@ const DEFS: RoadDef[] = [
     lanes: 2,
     pts: [
       // Keep the compressed return to Pokfield above the Praya.
-      [-414, -50, 20],
-      [-426, -17, 27],
-      [-440, 40, 41],
+      [-414, -29, 16],
+      [-405, -17, 17],
+      [-404, -4, 21],
+      [-414, 16, 27],
+      [-438, 46, 37],
+      [-450, 73, 45],
       [-452, 102, 52.5],
       [-417, 143, 55.5],
       [-378, 132, 55.9],
@@ -935,15 +946,23 @@ function baseHeight(x: number, z: number) {
   h -= smooth(-280, -480, x) * smooth(-150, 40, z) * 9;
   // The Praya follows the flat reclaimed ground. The hill starts behind
   // Belcher's Street, not at the latitude of the Queen's Road shops.
-  if (x < -278 && z < 70) {
+  if (x < -236 && z < 90) {
     const inland = z - section(x, tramLine);
-    const shore = 4.4 + smooth(15, 47, inland) * 3.6 + Math.max(0, inland - 51) * 0.32;
-    const shelf = lerp(shore, 8 + Math.max(0, z + 130) * 0.22, smooth(-330, -302, x));
-    h = lerp(
-      h,
-      shelf,
-      smooth(-278, -315, x) * smooth(70, -24, z) * Math.max(smooth(-303, -345, x), smooth(-43, -72, z)),
+    // The north-south part of the curve is steep in plan. Measure
+    // across the rails there so the ground behind the shops stays low.
+    const along = x < -315 ? roadsNear(x, z, 80).find((n) => n.road.tram) : undefined;
+    const back = along ? along.d * along.side : inland;
+    const level = 4.4 + 3.6 * smooth(17, 44, back);
+    const belcher = Math.max(0, x + z + 437);
+    const rise = Math.max(0, z + 125);
+    const south = lerp(
+      8 + Math.min(8, Math.max(0, -x - 346) * 0.12) + belcher * 0.37,
+      8 + rise * 0.32,
+      smooth(-362, -318, x),
     );
+    const shelf = lerp(level, south, smooth(28, 54, back));
+    const face = Math.max(smooth(-300, -346, x), smooth(-43, -82, z));
+    h = lerp(h, shelf, smooth(-236, -280, x) * smooth(90, 22, z) * face);
   }
   if (x < -130 && z < -95 && z < section(x, tramLine) + 24) {
     const water = shoreZ(x);
@@ -1032,7 +1051,9 @@ function carvedHeight(x: number, z: number) {
     const gate = n.road.id === 'PFL' && n.side < 0 && x > 111 && x < 149;
     const apron = gate ? 5.1 : returnBend ? 3.2 : n.road.id === 'QRW' && x > -230 && x < 0 ? 1.9 : 1.6;
     const turn = n.road.id === 'THI' && x < 77 ? smooth(77, 42, x) * smooth(-91, -114, z) : 0;
-    const w = 1 - smooth(e + apron, e + (n.road.hill ? 9 : 7 + turn * 10), n.d);
+    // Spread the descent on the outside of the Pokfield bend over the bank towards Belcher's Street.
+    const bank = n.road.id === 'PKF' && n.side > 0 ? smooth(2, 18, z) * smooth(62, 36, z) : 0;
+    const w = 1 - smooth(e + apron, e + (n.road.hill ? 9 : 7 + turn * 10 + bank * 5), n.d);
     if (w <= 0) continue;
     const p = w ** 6;
     ws += p;

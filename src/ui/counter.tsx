@@ -30,7 +30,7 @@ export function CounterMenu() {
   return (
     <section
       aria-label={b.name()}
-      className="plate pointer-events-auto absolute top-1/2 left-1/2 max-h-[92dvh] w-[min(24rem,92vw)] -translate-1/2 overflow-auto p-3 short:pointer-coarse:landscape:grid short:pointer-coarse:landscape:w-[min(38rem,92vw)] short:pointer-coarse:landscape:grid-cols-[1fr_auto] short:pointer-coarse:landscape:gap-2"
+      className="plate pointer-events-auto absolute top-1/2 left-1/2 max-h-[92dvh] w-[min(24rem,92vw)] -translate-1/2 overflow-auto p-3 pointer-coarse:flex pointer-coarse:flex-col short:pointer-coarse:landscape:grid short:pointer-coarse:landscape:w-[min(38rem,92vw)] short:pointer-coarse:landscape:grid-cols-[1fr_auto] short:pointer-coarse:landscape:gap-2"
     >
       <h2 className="mb-2 flex items-center justify-between gap-4 text-xl font-bold short:pointer-coarse:landscape:mb-0">
         <span>{b.name()}</span>
@@ -42,7 +42,7 @@ export function CounterMenu() {
         </p>
       )}
       {/* Two abreast on a sideways phone, with Leave up beside the balance. */}
-      <ul className="short:pointer-coarse:landscape:col-span-2 short:pointer-coarse:landscape:row-start-2 short:pointer-coarse:landscape:grid short:pointer-coarse:landscape:grid-cols-2 short:pointer-coarse:landscape:gap-x-2">
+      <ul className="pointer-coarse:overflow-y-auto short:pointer-coarse:landscape:col-span-2 short:pointer-coarse:landscape:row-start-2 short:pointer-coarse:landscape:grid short:pointer-coarse:landscape:grid-cols-2 short:pointer-coarse:landscape:gap-x-2">
         {game.businesses.list(counter).map((o, i) => (
           <li key={'gun' in o ? o.gun : o.kind} className="only:col-span-full">
             <button

@@ -235,7 +235,7 @@ const BARS: Record<
     breaks?: boolean;
   }
 > = {
-  'pavement railing': { at: [-350, 4.6, -240.7], way: 0, back: 7, cars: true, vault: true, breaks: true },
+  'pavement railing': { at: [0, 0, 0], way: 0, back: 7, cars: true, vault: true, breaks: true },
   'flyover parapet': { at: [0, 0, 0], way: 0, back: 5, cars: true },
   'hillside railing': { at: [0, 0, 0], way: 0, back: 5, cars: true, vault: true },
   'forecourt wall': { at: [-23, 55.1, -68.2], way: Math.PI, back: 6, cars: true },
@@ -255,6 +255,7 @@ for (const [name, bar] of Object.entries(BARS))
         traffic.update = () => undefined;
         let [spot, heading] = [{ x: at[0], y: at[1], z: at[2] }, way];
         for (const [on, road, i, off] of [
+          ['pavement railing', 'DVR', 174, 9.3],
           ['flyover parapet', 'FLY', 60, 4.35],
           ['hillside railing', 'HAT', 74, -4.95],
         ] as const)

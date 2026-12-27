@@ -135,14 +135,14 @@ for (const locale of ['yue-HK', 'en-HK'] as const) {
 }
 
 test('a clay pot rice takeaway can be bought and thrown by touch', async ({ page, play }) => {
-  await play.speak('yue-HK', 60);
+  await play.speak('yue-HK', 200);
   await play.open();
   await page.evaluate(() => window.game.begin());
   await play.skipScenes();
-  await play.visit('sealmanwood');
+  await play.visit('siuwoo');
   await play.press('enter');
-  const counter = page.getByRole('region', { name: '小慢活煲仔飯' });
-  await counter.getByRole('button', { name: /外賣煲仔飯/u }).tap();
+  const counter = page.getByRole('region', { name: '肖活煲仔飯' });
+  await counter.getByRole('button', { name: /外賣煲仔飯.*\$200/u }).tap();
   await play.press('kick');
   const button = page.getByRole('button', { name: '掟煲仔飯' });
   await button.tap();
