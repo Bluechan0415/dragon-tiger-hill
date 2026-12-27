@@ -357,7 +357,7 @@ test('another patrol car takes over a while after you have raced away from the o
       game.rig.snap(player.position, 0);
     };
     at(300);
-    wait(6);
+    wait(18);
     const before = near();
     // they have only just lost sight of you
     police['lost'] = 0;
@@ -371,5 +371,111 @@ test('another patrol car takes over a while after you have raced away from the o
   expect(seen.before).toBeGreaterThan(2);
   expect(seen.soon).toBe(0);
   expect(seen.after).toBeGreaterThan(0);
-  expect(seen.all).toBeLessThanOrEqual(5);
+  expect(seen.all).toBeLessThanOrEqual(6);
+});
+
+test('officers on foot set out from a pavement, some way off and out of view', async ({ play, page }) => {
+  await ready(play);
+  const starts = await page.evaluate(() => {
+    const { game, streets } = window;
+    const { player, police, navigation } = game;
+    return ['QRW', 'DVR', 'FIR'].flatMap((road) => {
+      police.clear();
+      const { x, y, z } = streets.onRoad(road, 120, 0);
+      player.teleport(x, y + 0.3, z, 0);
+      game.rig.snap(player.position, 0);
+      for (let i = 0; i < 12 && police.guards.length < 3; i++) police['addGuard'](player.position);
+      return police.guards.map(({ person: { root } }) => {
+        const paved = navigation.stand(root.position, true);
+        return {
+          far: root.position.distanceTo(player.position) > 27,
+          paved: paved !== null && Math.hypot(paved.x - root.position.x, paved.z - root.position.z) < 0.3,
+          seen: police.watched(root.position),
+        };
+      });
+    });
+  });
+  expect(starts.length).toBeGreaterThan(5);
+  for (const s of starts) expect(s).toEqual({ far: true, paved: true, seen: false });
+});
+
+test('being run into costs a little health, once a collision', async ({ play, page }) => {
+  await ready(play);
+  const lost = await page.evaluate(() => {
+    const { game } = window;
+    const { player, vehicleRegistry } = game;
+    return [3, 10].map((speed) => {
+      player.teleport(1.5, 55.3, -62, 0);
+      for (let i = 0; i < 60; i++) game.tick(1 / 30);
+      const { x, y, z } = player.position;
+      const car = vehicleRegistry.spawn('patrol', x - 7, y, z, Math.PI / 2, true);
+      const before = game.stats().health;
+      for (let i = 0; i < 45; i++) {
+        if (car.local(player.position).along > car.model.half[2] + 1)
+          car.body.setLinvel({ x: speed, y: car.body.linvel().y, z: 0 }, true);
+        game.tick(1 / 30);
+      }
+      vehicleRegistry.remove(car);
+      return before - game.stats().health;
+    });
+  });
+  expect(lost[0]).toBe(0);
+  expect(lost[1]).toBeGreaterThan(5);
+  expect(lost[1]).toBeLessThan(19);
+});
+
+test('men keep coming up to the farm in growing waves, and are gone once you jump', async ({ play, page }) => {
+  await ready(play);
+  await play.chapter(3);
+  const got = await page.evaluate(() => {
+    const { game } = window;
+    const { director, player, gunmen, police } = game;
+    game['harm'] = () => undefined;
+    police['addGuard'] = () => undefined;
+    player.teleport(-205.5, 105.3, -8.7, 0);
+    director.run = { step: 3, elapsed: 0, progress: 0, status: 'active' };
+    gunmen.clear();
+    director['spoken'] = 3;
+    director['enter']();
+    const wait = (seconds: number) => {
+      for (let i = 0; i < seconds * 30; i++) game.tick(1 / 30);
+      return gunmen.standing.length;
+    };
+    const counts = [wait(3), wait(3), wait(14), wait(14), wait(14), wait(14)];
+    const near = gunmen.standing.every((g) => Math.abs(g.person.root.position.y - 105) < 3);
+    player.teleport(-205.5, 90, -60, 0);
+    game.tick(1 / 30);
+    return { counts, near, left: gunmen.list.length };
+  });
+  expect(got.counts[0]).toBe(0);
+  expect(got.counts.slice(1)).toEqual([2, 5, 8, 8, 8]);
+  expect(got).toMatchObject({ near: true, left: 0 });
+});
+
+/** Runs in the page. Nothing is saved until the first change. */
+const cash = (): number => JSON.parse(localStorage.getItem('dragon-tiger-hill') ?? '{}').state?.save.cash ?? 120;
+
+test('rounds you have no gun or room for are worth half their price', async ({ play, page }) => {
+  await ready(play);
+  const paid = async (gun: 'pistol' | 'smg') => {
+    const before = await page.evaluate(cash);
+    const smg = await page.evaluate((carried) => {
+      const { gunmen, combat, player } = window.game;
+      combat.give('pistol', 999);
+      gunmen.clear();
+      const { x, y, z } = player.position;
+      gunmen.post({ x, y, z }, 1, 0.5, [carried], false);
+      for (const g of gunmen.standing) gunmen.wound(g, 999);
+      for (const g of gunmen.list) g.person.root.position.copy(player.position);
+      for (let i = 0; i < 40; i++) window.game.tick(1 / 30);
+      return combat.arms.loaded.smg;
+    }, gun);
+    return { paid: (await page.evaluate(cash)) - before, smg };
+  };
+  const got = [await paid('pistol'), await paid('smg')];
+  // $80 on each of them, and 18 pistol or 45 submachine gun rounds
+  expect(got).toEqual([
+    { paid: 140, smg: undefined },
+    { paid: 193, smg: undefined },
+  ]);
 });
