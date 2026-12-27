@@ -53,14 +53,16 @@ for (const locale of ['yue-HK', 'en-HK'] as const) {
       const scooter = vehicleRegistry.all.find((c) => c.kind === 'scooter');
       if (scooter) player.board(scooter);
     });
+    // getting on is a step of the story, with a line of its own
+    await play.skipScenes();
     await play.run(0.3);
     await look(page, play, 'riding');
     await page.evaluate(() => {
       window.flow.send({ type: 'PAUSE' });
     });
     const tabs = page.getByRole('tab');
-    await expect(tabs).toHaveCount(5);
-    await inOrder([0, 1, 2, 3, 4], async (i) => {
+    await expect(tabs).toHaveCount(6);
+    await inOrder([0, 1, 2, 3, 4, 5], async (i) => {
       await tabs.nth(i).click();
       await look(page, play, `menu ${i + 1}`);
     });
@@ -77,6 +79,7 @@ for (const locale of ['yue-HK', 'en-HK'] as const) {
         window.flow.send({ type: 'DOWN', how: fate });
       }, how);
       await expect(page.getByRole('alertdialog')).toBeVisible();
+      await expect(page.getByRole('alertdialog')).toHaveCSS('opacity', '1');
       await look(page, play, how);
       await page.evaluate(() => {
         window.flow.send({ type: 'RESPAWN' });

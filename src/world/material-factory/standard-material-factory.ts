@@ -15,6 +15,7 @@ import {
   fract,
   fwidth,
   hash,
+  interleavedGradientNoise,
   max,
   min,
   mix,
@@ -22,7 +23,6 @@ import {
   normalWorld,
   normalize,
   oneMinus,
-  positionLocal,
   positionWorld,
   pow,
   reflect,
@@ -37,22 +37,30 @@ import {
   vec2,
   vec3,
   normalGeometry,
-  instanceIndex,
 } from 'three/tsl';
 /** The material library: physically based TSL node materials that all share one weather and lighting model. */
 import type { Material, MeshStandardMaterialParameters, Texture } from 'three/webgpu';
 import { DoubleSide, MeshBasicNodeMaterial, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 
-import { dress } from '../../core/rendering/dress';
+import { dress, type Suit } from '../../core/rendering/dress';
 import { shopTexture } from '../../core/rendering/panes';
 import { U } from '../../core/rendering/shared-uniforms';
 import type { Surf } from '../../core/rendering/textures';
 import { foliageAtlas, noiseTexture, surfaces } from '../../core/rendering/textures';
-import { SHUTTER } from '../../logic/shops';
-import { glowTex, heightTex, openness, relief, ripples, sparkTex, wetness } from '../atmosphere/lightmap';
+import { SHUTTER, SHOP_COLS, SHOP_ROWS } from '../../logic/shops';
+import {
+  glowTex,
+  heightTex,
+  levelled,
+  mapUV,
+  openness,
+  relief,
+  ripples,
+  sparkTex,
+  wetness,
+} from '../atmosphere/lightmap';
 import { signAtlas } from '../buildings/signs';
-import { BOUNDS, SIZE } from '../layout';
-import { roadFinish } from './road-finish';
+import { bodyGlow, puddleMask, roadMarkings, signGlow, openSky, soakFactor, streetlight, swayed } from './shared';
 import { trading, nameVisible } from './trading';
 
 export interface MatOptions {
@@ -63,7 +71,6 @@ export interface MatOptions {
   smooth: boolean;
 }
 
-const mapUV = (xz: Nd) => vec2(xz.x.sub(BOUNDS.minX).div(SIZE.x), xz.y.sub(BOUNDS.minZ).div(SIZE.z));
 const FRESNEL = Fn(([c]: [Num]) => pow(oneMinus(saturate(c)), 5));
 
 /** Pools of street light: sampled a little way out along the surface normal so walls catch what is in front of them. */
@@ -71,20 +78,10 @@ const cityGlow = Fn(([wp, n, floorBias]: [Nd, Nd, Num]) => {
   const q = mapUV(wp.xz.add(n.xz.mul(2.2)));
   const g = texture(heightTex, mapUV(wp.xz)).r;
   const h = max(wp.y.sub(g), 0).mul(floorBias);
-  const pool = texture(glowTex, q)
-    .rgb.mul(exp(h.negate().div(9)))
+  return levelled(texture(glowTex, q).rgb.toVar())
+    .mul(exp(h.negate().div(9)))
     .mul(mix(1.0, 0.7, n.y.max(0)))
-    .mul(U.night)
-    .mul(6)
-    .toVar();
-  // where many lamps overlap the pools add up to more than a white wall can show, so they level off below 2
-  const over = max(max(pool.r, max(pool.g, pool.b)).sub(1), 0).toVar();
-  return pool.mul(
-    over
-      .mul(2)
-      .add(1)
-      .div(over.add(1).mul(over.add(1))),
-  );
+    .mul(U.night);
 });
 
 /** Wet-street neon: march the reflected ray through plausible lamp heights and read the emitter map. */
@@ -96,7 +93,7 @@ const neonStreaks = (samples: number) =>
     const slope = R.xz.div(max(R.y, 0.05));
     // interleaved gradient noise: even, low-amplitude jitter that reads as wet texture rather than static
     const g = wp.xz.mul(38);
-    const jitter = fract(fract(dot(floor(g), vec2(0.067_110_56, 0.005_837_15))).mul(52.982_918_9));
+    const jitter = interleavedGradientNoise(floor(g));
     Loop(samples, ({ i }) => {
       const h = float(i)
         .add(jitter.mul(0.8))
@@ -120,7 +117,8 @@ type Slots = Partial<
     | 'normalNode'
     | 'positionNode'
     | 'opacityNode'
-    | 'clearcoatNode',
+    | 'clearcoatNode'
+    | 'aoNode',
     Nd
   >
 >;
@@ -129,37 +127,38 @@ const std = (p: MeshStandardMaterialParameters = {}) => new MeshStandardNodeMate
 
 /** Darkens and glosses upward-facing surfaces as the storm soaks them. */
 function wetten(slots: Slots, col: Nd, rough: Num, amount = 1) {
-  const up = saturate(normalWorld.y).mul(0.75).add(0.25).mul(wetness(normalWorld)).mul(amount);
+  const up = soakFactor(normalWorld).mul(amount);
   slots.colorNode = col.mul(mix(1, 0.62, up));
   slots.roughnessNode = mix(rough, 0.32, up.mul(0.75));
 }
-/** Adds pooled street light (and optional self-illumination) to a surface. */
-function lit(slots: Slots, col: Nd, extra: Nd = vec3(0), bias: Num = 1) {
-  slots.emissiveNode = col.mul(cityGlow(positionWorld, normalWorld, bias)).add(extra);
+/** Adds pooled street light (and optional self-illumination) to a surface in the colour it has by now, wet or dry. */
+function lit(slots: Slots, extra: Nd = vec3(0), bias: Num = 1) {
+  slots.emissiveNode = slots.colorNode?.mul(cityGlow(positionWorld, normalWorld, bias)).add(extra);
 }
 
 /** One material per person: their texture atlas, lit by the street around them. */
 const person =
   (alphaToCoverage: boolean) =>
-  (map: Texture, normal: Texture, crew: boolean, layer: Nd): Material => {
+  (map: Texture, normal: Texture, suit: Suit, layer: Nd): Material => {
     const slots: Slots = {};
     // cloth and hair hardly mirror the sky. At full strength it drew a pale line round everybody in the shade.
     const m = new MeshPhysicalNodeMaterial({ metalness: 0, alphaTest: 0.45, alphaToCoverage, specularIntensity: 0.3 });
-    const t = dress(texture(map, uv()).depth(layer), crew);
+    const t = dress(texture(map, uv()).depth(layer), suit);
     const col = t.rgb.mul(1.12);
     const wet = wetness(vec3(0));
     slots.colorNode = col.mul(mix(1, 0.8, wet));
     slots.opacityNode = t.a;
     slots.normalNode = normalMap(texture(normal, uv()).depth(layer));
     slots.roughnessNode = mix(0.78, 0.5, wet);
-    lit(slots, col, vec3(0), 0.35);
+    lit(slots, vec3(0), 0.35);
     return Object.assign(m, slots);
   };
 
 export async function createStandardMaterials(o: MatOptions) {
   const N = noiseTexture(256),
     S = await surfaces(o.texSize),
-    signs = signAtlas(),
+    signs = await signAtlas(),
+    shops = await shopTexture(),
     leaves = foliageAtlas(),
     streaks = neonStreaks(o.reflectSamples);
   const wp = positionWorld,
@@ -167,11 +166,6 @@ export async function createStandardMaterials(o: MatOptions) {
     aux = attribute('aux', 'vec4'),
     dim = attribute('dim', 'vec4');
   const nse = (p: Nd) => texture(N, p);
-  const puddle = Fn(([wet]: [Nd]) => {
-    const a = nse(wp.xz.mul(0.031)).r,
-      b = nse(wp.xz.mul(0.11)).g;
-    return oneMinus(smoothstep(0.42, 0.62, a.mul(0.75).add(b.mul(0.25)).add(oneMinus(wet).mul(0.55))));
-  });
   const surf = (s: Surf, bump = 1, wet = 1, tintAmt = 1) => {
     const slots: Slots = {};
     const m = std(),
@@ -191,7 +185,7 @@ export async function createStandardMaterials(o: MatOptions) {
       .add(transformNormalToView(vec3(drops.x, 1, drops.y)))
       .sub(transformNormalToView(vec3(0, 1, 0)));
     slots.colorNode = slots.colorNode?.mul(relief(drops));
-    lit(slots, col.mul(relief(drops)));
+    lit(slots);
     return Object.assign(m, slots);
   };
 
@@ -205,50 +199,22 @@ export async function createStandardMaterials(o: MatOptions) {
       lanes = floor(aux.y.add(0.5)),
       tram = floor(aux.z.add(0.5)),
       clear = aux.w; // clear: 0 inside junctions
-    const px = fwidth(x).mul(0.9).add(0.004),
-      py = fwidth(s).mul(0.9).add(0.004),
-      line = (d: Nd, w: number) => oneMinus(smoothstep(float(w).sub(px), float(w).add(px), abs(d)));
     const a = nse(wp.xz.mul(0.35)),
       b = nse(wp.xz.mul(0.043)),
       grain = nse(wp.xz.mul(2.1)).g;
-    const lane = abs(abs(x).sub(hw.mul(0.5))).sub(0.0),
-      wear = smoothstep(0.25, 0.65, nse(wp.xz.mul(0.4)).b)
-        .mul(0.45)
-        .add(0.5);
-    const tyre = exp(
-      abs(abs(abs(x).sub(hw.mul(select(lanes.greaterThan(3), 0.25, 0.5)))).sub(0.8))
-        .negate()
-        .mul(3),
-    ).mul(0.12);
-    const tar = wp.xz.div(S.asphalt.metres);
-    const base = texture(S.asphalt.map, tar)
+    const wear = smoothstep(0.25, 0.65, nse(wp.xz.mul(0.4)).b)
+      .mul(0.45)
+      .add(0.5);
+    const patch = smoothstep(0.7, 0.72, nse(floor(wp.xz.div(vec2(3.4, 5.1))).mul(0.137)).a);
+    const roadUV = wp.xz.div(S.asphalt.metres);
+    const base = texture(S.asphalt.map, roadUV)
       .rgb.mul(mix(0.75, 1.25, b.r))
       .mul(mix(0.92, 1.08, grain))
-      .mul(oneMinus(tyre))
-      .add(a.b.mul(0.012));
-    const patch = smoothstep(0.7, 0.72, nse(floor(wp.xz.div(vec2(3.4, 5.1))).mul(0.137)).a);
-    const dash = smoothstep(0.0, py, fract(s.div(6)).sub(0.0)).mul(oneMinus(smoothstep(0.42, 0.44, fract(s.div(6)))));
-    const centre = max(line(x.sub(0.16), 0.06), line(x.add(0.16), 0.06)).mul(oneMinus(tram));
-    const laneL = line(lane, 0.055).mul(dash).mul(step(3.5, lanes)).mul(oneMinus(tram));
-    const kerb = max(line(abs(x).sub(hw.sub(0.28)), 0.05), line(abs(x).sub(hw.sub(0.52)), 0.05));
-    const white = max(centre, laneL).mul(clear).mul(wear),
-      yellow = kerb.mul(clear).mul(wear);
-    const rail = (c: number) => max(line(x.sub(c - 0.53), 0.045), line(x.sub(c + 0.53), 0.045));
-    const rails = max(rail(1.5), rail(-1.5)).mul(tram),
-      bed = oneMinus(smoothstep(2.75, 2.82, abs(x))).mul(tram);
-    const conc = vec3(0.23, 0.225, 0.215).mul(mix(0.75, 1.1, b.g));
-    const col = mix(
-        mix(
-          roadFinish(mix(base.mul(mix(1, 0.8, patch)), conc, bed), x, s, hw, tram, clear),
-          vec3(0.75, 0.74, 0.7),
-          white,
-        ),
-        vec3(0.72, 0.5, 0.06),
-        yellow,
-      ),
-      body = mix(col, vec3(0.42, 0.4, 0.37), rails);
+      .add(a.b.mul(0.012))
+      .mul(mix(1, 0.8, patch));
+    const { col: body, rails } = roadMarkings(base, x, s, hw, step(3.5, lanes), tram, clear, b, wear);
     const wet = wetness(normalWorld),
-      pud = puddle(wet),
+      pud = puddleMask(nse(wp.xz.mul(0.031)).r, nse(wp.xz.mul(0.11)).g, wet),
       drops = ripples(wet)
         .mul(mix(0.2, 0.4, pud))
         .toVar(),
@@ -256,9 +222,10 @@ export async function createStandardMaterials(o: MatOptions) {
         .rg.sub(0.5)
         .mul(U.storm.mul(0.06).add(0.012))
         .add(drops);
-    const micro = nse(wp.xz.mul(1.7))
+    // The embedded asphalt normal follows each stone in the colour map. A standing pool hides it.
+    const micro = texture(S.asphalt.normal, roadUV)
         .rg.sub(0.5)
-        .mul(mix(0.07, 0.0, pud)),
+        .mul(mix(0.32, 0.0, pud)),
       nW = normalize(normalWorld.add(vec3(rip.x.add(micro.x), 0, rip.y.add(micro.y))));
     slots.colorNode = body.mul(mix(1, 0.5, wet)).mul(relief(drops));
     slots.metalnessNode = rails.mul(0.9);
@@ -270,9 +237,8 @@ export async function createStandardMaterials(o: MatOptions) {
       F = FRESNEL(dot(V, nW)).mul(0.96).add(0.05),
       gloss = mix(wet.mul(0.42).add(0.05), 1.0, pud.mul(wet));
     const elev = attribute('dim', 'vec4').x;
-    slots.emissiveNode = body
+    slots.emissiveNode = slots.colorNode
       .mul(cityGlow(wp, normalWorld, oneMinus(elev)))
-      .mul(relief(drops))
       .add(streaks(wp, nW).mul(F.add(0.1)).mul(gloss));
     return Object.assign(m, slots);
   };
@@ -314,21 +280,20 @@ export async function createStandardMaterials(o: MatOptions) {
       T = normalize(cross(vec3(0, 1, 0), n).add(vec3(1e-4, 0, 0)));
     // interior mapping: intersect the view ray with an imaginary room behind each pane
     // The phone's painted window layers double as the back and side walls of a room on desktop.
-    const shops = shopTexture();
     const card = floor(aux.w.add(0.5));
     const trade = (along: Nd, y: Nd) => {
-      const tile = vec2(card.mod(4), floor(card.div(4)));
-      const at = vec2(fract(along.div(cw)), oneMinus(y.div(ch)))
+      const tile = vec2(card.mod(SHOP_COLS), floor(card.div(SHOP_COLS)));
+      const at = vec2(fract(along.div(cw)), oneMinus(saturate(y.sub(c.y).div(wh).add(0.5))))
         .mul(0.96)
         .add(0.02);
-      return texture(shops, tile.add(at).div(4)).rgb;
+      return texture(shops, tile.add(at).div(vec2(SHOP_COLS, SHOP_ROWS))).rgb;
     };
     const room = Fn(() => {
       const v = normalize(wp.sub(cameraPosition)),
         dx = dot(v, T),
         dy = v.y,
         dz = max(dot(v, n).negate(), 0.03),
-        depth = 3.6;
+        depth = select(kind.equal(2), 1.45, 3.6);
       const tx = select(dx.greaterThan(0), cw.sub(f.x), f.x).div(max(abs(dx), 1e-3)),
         ty = select(dy.greaterThan(0), ch.sub(f.y), f.y).div(max(abs(dy), 1e-3)),
         tz = float(depth).div(dz),
@@ -464,11 +429,9 @@ export async function createStandardMaterials(o: MatOptions) {
         avg,
         lod,
       );
-    slots.emissiveNode = em.mul(select(kind.equal(2), U.night.mul(0.6).add(0.62), U.night.mul(0.79).add(0.26))).add(
-      mix(wall2, winCol, M)
-        .mul(cityGlow(wp, normalWorld, 1))
-        .mul(ground),
-    );
+    slots.emissiveNode = em
+      .mul(select(kind.equal(2), U.night.mul(0.87).add(0.33), U.night.mul(0.79).add(0.26)))
+      .add(slots.colorNode.mul(cityGlow(wp, normalWorld, 1)).mul(ground));
     return Object.assign(m, slots);
   };
 
@@ -494,31 +457,17 @@ export async function createStandardMaterials(o: MatOptions) {
     slots.normalNode = transformNormalToView(
       normalize(normalWorld.add(vec3(c.r.sub(0.5), 0, c.g.sub(0.5)).mul(up.mul(up).mul(0.5)))),
     );
-    lit(slots, col);
+    lit(slots);
     return Object.assign(m, slots);
   };
 
   // Foliage
-  const foliage = (sway: number) => {
+  const foliage = () => {
     const slots: Slots = {};
     const m = std({ side: DoubleSide, alphaTest: 0.42, alphaToCoverage: o.smooth }),
       t = texture(leaves, uv()),
       ph = nse(wp.xz.mul(0.05)).r;
-    const w = aux.x,
-      sw = sin(
-        U.t
-          .mul(U.gust.mul(2.4).add(1.1))
-          .add(positionLocal.x.mul(0.4))
-          .add(positionLocal.y.mul(0.5))
-          .add(float(instanceIndex).mul(1.7)),
-      );
-    slots.positionNode = positionLocal.add(
-      vec3(U.wind.x, U.gust.mul(-0.12), U.wind.y)
-        .mul(U.gust.mul(0.9).add(0.12))
-        .mul(sw.mul(0.45).add(U.gust.mul(0.6)))
-        .mul(w)
-        .mul(sway),
-    );
+    slots.positionNode = swayed(aux.x);
     const col = t.rgb.mul(vc).mul(mix(0.7, 1.35, ph));
     slots.colorNode = col.mul(mix(1, 0.75, U.wet));
     slots.opacityNode = t.a;
@@ -527,7 +476,7 @@ export async function createStandardMaterials(o: MatOptions) {
     const back = pow(saturate(dot(normalize(wp.sub(cameraPosition)), U.sunDir)), 4).mul(0.5); // leaves glow when the sun is behind them
     slots.emissiveNode = col
       .mul(cityGlow(wp, vec3(0, 1, 0), 0.6))
-      .mul(0.9)
+      .mul(0.6)
       .add(col.mul(U.sunCol).mul(back));
     return Object.assign(m, slots);
   };
@@ -538,7 +487,7 @@ export async function createStandardMaterials(o: MatOptions) {
     const m = std();
     wetten(slots, vc, aux.x);
     slots.metalnessNode = aux.y;
-    lit(slots, vc, vc.mul(aux.z).mul(mix(0.35, 1, U.night)));
+    lit(slots, vc.mul(aux.z).mul(mix(0.35, 1, U.night)));
     return Object.assign(m, slots);
   }; // aux: rough, metal, emissive
   const neon = () => {
@@ -551,18 +500,11 @@ export async function createStandardMaterials(o: MatOptions) {
   const sign = () => {
     const slots: Slots = {};
     const m = std({ side: DoubleSide }),
-      t = texture(signs, uv()),
-      fl = step(aux.y, hash(floor(U.t.mul(12)).add(aux.x.mul(41))));
+      t = texture(signs, uv());
     const visible = nameVisible(aux.w);
-    const open = select(aux.w.greaterThan(0), trading(aux.x, aux.w), 1);
     slots.colorNode = t.rgb.mul(0.55).mul(visible);
     slots.roughnessNode = float(0.35);
-    slots.emissiveNode = t.rgb
-      .mul(t.rgb)
-      .mul(aux.z)
-      .mul(open)
-      .mul(fl.mul(0.9).add(0.1))
-      .mul(U.night.mul(0.95).add(0.05))
+    slots.emissiveNode = signGlow(t.rgb, aux.x, aux.y, aux.z, aux.w)
       .add(t.rgb.mul(cityGlow(wp, normalWorld, 1)).mul(0.5))
       .mul(visible);
     return Object.assign(m, slots);
@@ -584,7 +526,7 @@ export async function createStandardMaterials(o: MatOptions) {
     slots.colorNode = col;
     slots.opacityNode = mix(1, t.a, aux.x).mul(wear);
     slots.roughnessNode = mix(0.8, 0.4, wetness(normalWorld));
-    lit(slots, col);
+    lit(slots);
     return Object.assign(m, slots);
   };
   const glass = () => {
@@ -609,23 +551,21 @@ export async function createStandardMaterials(o: MatOptions) {
   /** Vehicles and people: vertex-coloured, aux = (roughness, metalness, emissive, lampType: 1 brake, 2 siren red, 3 siren blue, 4 always on). */
   const body = () => {
     const slots: Slots = {};
-    const m = new MeshPhysicalNodeMaterial({ clearcoatRoughness: 0.08 }),
-      k = floor(aux.w.add(0.5)),
-      fl = sin(U.t.mul(16));
-    const lamp = select(
-      k.equal(1),
-      U.brake.mul(5).add(0.6),
-      select(k.equal(2), step(0, fl).mul(9), select(k.equal(3), step(fl, 0).mul(11), 1)),
-    );
+    const m = new MeshPhysicalNodeMaterial({ clearcoatRoughness: 0.08 });
     slots.colorNode = vc;
     slots.roughnessNode = aux.x.mul(mix(1, 0.75, wetness(vec3(0))));
     slots.metalnessNode = aux.y;
     slots.clearcoatNode = saturate(aux.x.sub(0.45).mul(-6));
-    slots.emissiveNode = vc
-      .mul(aux.z)
-      .mul(lamp)
-      .mul(select(k.equal(4), 1, U.night.mul(0.7).add(0.3)))
-      .add(vc.mul(cityGlow(wp, normalWorld, 0.35)).mul(0.9));
+    const V = normalize(wp.sub(cameraPosition));
+    const R = reflect(V, normalWorld).toVar();
+    const polish = saturate(aux.x.sub(0.5).mul(-3));
+    const mirror = mix(vec3(0.05), vc, aux.y)
+      .add(FRESNEL(dot(V, normalWorld).negate()).mul(0.6))
+      .mul(polish);
+    slots.emissiveNode = bodyGlow(vc, aux)
+      .add(vc.mul(cityGlow(wp, normalWorld, 0.35)).mul(0.9))
+      .add(streetlight(R).mul(mirror).mul(5));
+    slots.aoNode = openness(normalWorld).mul(mix(1, openSky(R), polish));
     return Object.assign(m, slots);
   };
 
@@ -641,7 +581,7 @@ export async function createStandardMaterials(o: MatOptions) {
     road: roadMat(),
     facade: facade(),
     terrain: terrain(),
-    leaf: foliage(1),
+    leaf: foliage(),
     prop: prop(),
     neon: neon(),
     sign: sign(),
@@ -650,6 +590,6 @@ export async function createStandardMaterials(o: MatOptions) {
     body: body(),
   };
   for (const m of Object.values(mats))
-    if (m instanceof MeshStandardNodeMaterial) Object.assign(m, { aoNode: openness(normalWorld) });
+    if (m instanceof MeshStandardNodeMaterial && !m.aoNode) Object.assign(m, { aoNode: openness(normalWorld) });
   return { mats, noise: N, person: person(o.smooth) };
 }

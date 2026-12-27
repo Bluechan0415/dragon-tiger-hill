@@ -1,0 +1,28 @@
+name: Bug
+description: Something in the game is broken or looks wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes: { value: 'Write in English or Cantonese, whichever is easier. 廣東話都得。' }
+  - type: textarea
+    attributes: { label: What happened?, description: 'What you did, what you saw and what you expected.' }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Browser, placeholder: 'Chrome 140, Safari on iOS 19' }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Device, placeholder: 'iPhone 15, Windows laptop with Intel graphics' }
+    validations: { required: true }
+  - type: dropdown
+    attributes:
+      {
+        label: Picture quality,
+        description: 'Pause, Options, Graphics.',
+        options: [Auto, Low, Medium, High, Ultra, Not sure],
+      }
+    validations: { required: true }
+  - type: textarea
+    attributes:
+      label: Problem report
+      description: 'In the game, pause, open Options, press "Copy problem report" and paste it here. It does not say who you are.'
+      render: text

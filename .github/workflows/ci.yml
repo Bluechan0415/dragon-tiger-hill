@@ -1,11 +1,13 @@
 name: CI
 on:
+  push: { branches-ignore: [main, 'dependabot/**'] } # pages.yml tests main
   pull_request:
   workflow_call:
+  workflow_dispatch:
+  schedule: [{ cron: '41 3 * * 1' }] # a break from outside (browser update, runner image) shows up without a push
 permissions: {}
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+# only the newest commit matters here. Called from pages.yml this covers the tests, never a deploy under way
+concurrency: { group: 'ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}', cancel-in-progress: true }
 
 jobs:
   check:
@@ -62,15 +64,25 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: dragon-tiger-hill, path: release, if-no-files-found: error }
 
+  docker:
+    name: Docker build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: docker build .
+
   browser:
-    name: Browser tests ${{ matrix.part }} of 8
+    name: Browser tests ${{ matrix.part }} of 20
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions: { contents: read }
     strategy:
       fail-fast: false
-      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8] }
+      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -78,8 +90,31 @@ jobs:
         with: { browser: 'true' }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: page, path: dist }
-      - run: bun run test:e2e --shard "$PART/8"
-        env: { PART: '${{ matrix.part }}' }
+      # a runner has no sound card, and without one the sound clock of Firefox never moves; the first line of the log shows that
+      - name: Give the runner a silent sound device
+        run: |
+          clock() {
+            node -e "require('@playwright/test').firefox.launch({ firefoxUserPrefs: { 'media.autoplay.default': 0 } }).then(async (browser) => {
+              const page = await browser.newPage();
+              console.log(await page.evaluate(async () => {
+                const sound = new AudioContext();
+                await new Promise((done) => setTimeout(done, 3000));
+                return 'state ' + sound.state + ', currentTime ' + sound.currentTime;
+              }));
+              await browser.close();
+            })"
+          }
+          echo "without: $(clock)"
+          sudo apt-get install -y pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=silent
+          pactl set-default-sink silent
+          echo "with: $(clock)"
+      # Firefox opens a window here, as headless it cannot draw with WebGL on Linux
+      - run: xvfb-run -a bun run test:e2e --shard "$PART/20"
+        env: { PART: '${{ matrix.part }}', COVERAGE: '1' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'v8-${{ matrix.part }}', path: reports/v8, if-no-files-found: ignore }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: 'browser-report-${{ matrix.part }}', path: reports/e2e-html, if-no-files-found: ignore }
@@ -119,8 +154,31 @@ jobs:
       - run: bun run build:web
       - run: bunx playwright test --project desktop
         env: { SITE: web }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: web, path: dist-web, if-no-files-found: error }
+
+  # adds the badge numbers to the site; after the tests, so it waits for them instead of measuring again
+  site:
+    name: Coverage and site
+    needs: [check, mutation, browser, web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: coverage, path: reports/coverage }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: v8-*, path: reports/v8, merge-multiple: true }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: mutation-report, path: reports/mutation }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: web, path: dist-web }
+      - run: bun run coverage dist-web/badges
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main'
         with: { path: dist-web }
 
   lighthouse:
@@ -144,7 +202,7 @@ jobs:
   passed:
     name: All checks passed
     if: always()
-    needs: [check, workflows, mutation, build, browser, world, web, lighthouse]
+    needs: [check, workflows, mutation, build, docker, browser, world, web, lighthouse, site]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}

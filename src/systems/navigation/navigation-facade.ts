@@ -2,9 +2,11 @@
 import { Crowd, type CrowdAgent, importNavMesh, init, NavMeshQuery } from 'recast-navigation';
 import type { Vector3 } from 'three/webgpu';
 
+import type { Person } from '../../actors/people/person';
 import { attachment } from '../../core/attachment';
 import { castWorld, type PhysicsWorld } from '../../core/physics';
-import { beyond } from '../../world/layout';
+import { damp } from '../../logic/math';
+import { closed } from '../../world/layout';
 
 export interface Spot {
   x: number;
@@ -18,6 +20,15 @@ export interface Footing extends Spot {
 }
 /** How far someone gets, in metres, before the ground under them is looked at again. */
 const PACE = 0.2;
+/** What the baked map calls a carriageway away from any crossing. */
+export const ROAD_AREA = 1;
+export const ROAD_FLAG = 3;
+/** How many times further a metre of carriageway seems to someone who would sooner cross at the bars. */
+const DREAD = 12;
+/** The crowd's filters: one for whoever goes the shortest way, one for people out walking, one for choosing where to. */
+export const ANYWHERE = 0;
+export const ON_FOOT = 1;
+const OFF_ROAD = 2;
 const REACH = { x: 2.5, y: 3, z: 2.5 };
 const DOWN = { x: 0, y: -1, z: 0 };
 
@@ -31,16 +42,25 @@ export class NavigationFacade {
   ) {
     this.query = new NavMeshQuery(mesh);
     this.crowd = new Crowd(mesh, { maxAgents: 160, maxAgentRadius: 0.6 });
+    this.crowd.getFilter(ON_FOOT).setAreaCost(ROAD_AREA, DREAD);
+    // shares no bit with a pavement, which has flag 1 only
+    this.crowd.getFilter(OFF_ROAD).excludeFlags = 2;
   }
   static async load(world: PhysicsWorld): Promise<NavigationFacade> {
     const [data] = await Promise.all([attachment('navigation/mesh.bin').then((b) => b.arrayBuffer()), init()]);
     return new NavigationFacade(importNavMesh(new Uint8Array(data)).navMesh, world);
   }
 
-  /** The closest place to stand, or null if there is none within a couple of metres. */
-  stand(p: Spot): Spot | null {
-    const { success, point } = this.query.findClosestPoint(p, { halfExtents: REACH });
+  /** The closest place to stand, or null if there is none within a couple of metres. `paved` leaves out the carriageway. */
+  stand(p: Spot, paved = false): Spot | null {
+    const filter = paved ? this.crowd.getFilter(OFF_ROAD) : undefined;
+    const { success, point } = this.query.findClosestPoint(p, { halfExtents: REACH, ...(filter && { filter }) });
     return success ? point : null;
+  }
+  /** Whether there is room to stand right there, and not only somewhere near. */
+  open(p: Spot): boolean {
+    const at = this.stand(p);
+    return at !== null && Math.hypot(at.x - p.x, at.z - p.z) < 0.25;
   }
   /** The height of the ground itself. The walking map is only roughly right: on slopes it runs up to 0.7 m above. */
   floor({ x, y, z }: Spot): number {
@@ -72,6 +92,17 @@ export class NavigationFacade {
     this.footings.set(who, fresh);
     return fresh;
   }
+  /**
+   * Moves a body to where its walker is now, with the feet on the ground. A slope is followed exactly, at any speed: only
+   * a kerb or a step takes a moment.
+   */
+  walk(person: Person, to: Spot, dt: number) {
+    const { position } = person.root;
+    const { y, alongX, alongZ } = this.footing(person, to);
+    const [dx, dz] = [to.x - position.x, to.z - position.z];
+    const near = Math.hypot(dx, dz) < 1;
+    position.set(to.x, near ? damp(position.y + dx * alongX + dz * alongZ, y, 14, dt) : y, to.z);
+  }
   /** The closest place to stand however far off it is, for getting someone out of a hole. */
   rescue(p: Spot): Spot | null {
     for (const x of [6, 15, 40]) {
@@ -81,25 +112,34 @@ export class NavigationFacade {
     return null;
   }
   /** Somewhere reachable within `radius` metres. Detour may answer with a spot further off, so it is asked again. */
-  wander(p: Spot, radius: number): Spot | null {
+  wander(p: Spot, radius: number, paved = false): Spot | null {
+    const filter = paved ? this.crowd.getFilter(OFF_ROAD) : undefined;
     for (let tries = 0; tries < 6; tries++) {
-      const { success, randomPoint: q } = this.query.findRandomPointAroundCircle(p, radius, { halfExtents: REACH });
-      if (success && Math.hypot(q.x - p.x, q.z - p.z) <= radius && beyond(q.x, q.z) < -1) return q;
+      const { success, randomPoint: q } = this.query.findRandomPointAroundCircle(p, radius, {
+        halfExtents: REACH,
+        ...(filter && { filter }),
+      });
+      if (success && Math.hypot(q.x - p.x, q.z - p.z) <= radius && closed(q.x, q.z) < -1) return q;
     }
     const near = this.stand(p);
-    return near && beyond(near.x, near.z) < -1 ? near : null;
+    return near && closed(near.x, near.z) < -1 ? near : null;
   }
   /** The corners to turn on the way from one place to another, or an empty list. */
   path(from: Spot, to: Spot): Spot[] {
     const { success, path } = this.query.computePath(from, to, { halfExtents: REACH });
     return success ? path : [];
   }
-  /** Whether there is a way on foot from one place to another. */
-  reaches(from: Spot, to: Spot): boolean {
-    const end = this.path(from, to).at(-1);
-    return end !== undefined && Math.hypot(end.x - to.x, end.z - to.z) < 2.5;
+  /** Whether there is a way on foot from one place to another, no longer than `most` metres. */
+  reaches(from: Spot, to: Spot, most = Infinity): boolean {
+    const way = this.path(from, to);
+    const end = way.at(-1);
+    const far = way.slice(1).reduce((sum, q, i) => sum + Math.hypot(q.x - way[i].x, q.z - way[i].z), 0);
+    // a road straight below a bridge is not the end of the way to it
+    return (
+      end !== undefined && far <= most && Math.hypot(end.x - to.x, end.z - to.z) < 2.5 && Math.abs(end.y - to.y) < 3
+    );
   }
-  enter(p: Spot, speed: number, radius = 0.34): CrowdAgent | null {
+  enter(p: Spot, speed: number, radius = 0.34, filter = ANYWHERE): CrowdAgent | null {
     const at = this.stand(p);
     return at
       ? this.crowd.addAgent(at, {
@@ -110,6 +150,7 @@ export class NavigationFacade {
           collisionQueryRange: 4,
           pathOptimizationRange: 14,
           separationWeight: 1.1,
+          queryFilterType: filter,
         })
       : null;
   }

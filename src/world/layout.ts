@@ -28,13 +28,14 @@ interface RoadDef {
   zh: string;
   hw: number;
   walk: number;
-  lanes: 2 | 4;
+  lanes: 1 | 2 | 4;
   pts: P[];
   elevated?: boolean;
   tram?: boolean;
   hill?: boolean;
 }
 
+const WHITTY_TRAM_Z = -215.5;
 const DEFS: RoadDef[] = [
   {
     id: 'CRW',
@@ -62,9 +63,25 @@ const DEFS: RoadDef[] = [
       [-430, -245, 4.4],
       [-394, -250, 4.4],
       [-355, -250, 4.4],
-      [-205, -250, 4.4],
+      [-269, -250, 4.4],
+      [-236, -250, 4.4],
+      [-200, -238, 4.4],
+      [-170, -225, 4.4],
+      [-144, -216, 4.4],
+      [-106, -208, 4.4],
+      [-77, -216, 4.4],
+      [-35, -234, 4.4],
       [0, -250, 4.4],
-      [472, -250, 4.4],
+      [62, -252, 4.4],
+      [88, -251, 4.4],
+      [128, -256, 4.4],
+      [150, -259, 4.4],
+      [166.8, -262, 4.4],
+      [184, -282, 4.4],
+      [238, -281, 4.4],
+      [275, -284, 4.4],
+      [362, -284, 4.4],
+      [472, -282, 4.4],
     ],
   },
   {
@@ -77,10 +94,22 @@ const DEFS: RoadDef[] = [
     pts: [
       [-472, -194, 12],
       [-300, -190, 12],
-      [-100, -196, 12],
-      [100, -191, 12],
-      [300, -194, 12],
-      [472, -190, 12],
+      [-258, -190, 12],
+      [-228, -185, 12],
+      [-156, -168, 12],
+      [-100, -153, 12],
+      [-64, -146, 12],
+      [-38, -163, 12],
+      [0, -187, 12],
+      [20, -192, 12],
+      [60, -192, 12],
+      [82, -192, 12],
+      [125, -210, 9.5],
+      [180, -226, 7.4],
+      [273, -224, 7.4],
+      [360, -222, 7.4],
+      [405, -222, 7.4],
+      [472, -219, 7.4],
     ],
   },
   {
@@ -91,17 +120,42 @@ const DEFS: RoadDef[] = [
     walk: 3,
     lanes: 2,
     pts: [
-      [472, -100, 36],
-      [330, -92, 38],
-      [250, -88, 39.5],
-      [160, -74, 41],
-      [60, -62, 44],
-      [-60, -54, 46.5],
+      [472, -84, 36],
+      [402, -72, 37],
+      [352, -66, 38],
+      [303, -63, 38],
+      [269, -69, 39],
+      [238, -81, 39.5],
+      // Bonham Road rounds the southwest corner of Western Street at the
+      // school. Keep the bend clear of the university's retaining terrace.
+      [216, -77, 39.91],
+      [206, -73, 40.12],
+      [197, -63, 40.38],
+      [190, -54, 40.68],
+      [174, -45, 41],
+      [158, -39, 41.7],
+      [147, -39, 42],
+      [126, -47, 42.5],
+      [110, -56, 43],
+      [99, -62, 43.31],
+      [86, -63, 43.6],
+      // Bonham follows the north side of Hung Hing Ying, then rounds the west end of Main.
+      [68, -62, 44],
+      [54, -66, 44.3],
+      [34, -81, 44.6],
+      [15, -87, 45],
+      [-15, -87, 45.5],
+      [-26, -84, 45.7],
+      [-35, -76, 45.9],
+      [-40, -65, 46.1],
+      [-46, -58, 46.25],
+      [-55, -54.3, 46.4],
+      [-61, -54, 46.5],
       [-160, -46, 48],
       [-240, -26, 49],
       [-300, 8, 50],
-      [-338, 62, 52.5],
-      [-350, 140, 56],
+      [-326, 76, 52.8],
+      [-349, 132, 56],
       [-364, 260, 61],
       [-380, 452, 68],
     ],
@@ -114,18 +168,19 @@ const DEFS: RoadDef[] = [
     walk: 2,
     lanes: 2,
     pts: [
-      [250, -88, 39.5],
-      [258, -60, 44],
+      [238, -81, 39.5],
+      [247, -60, 44],
       [262, -20, 51.5],
       [250, 40, 61],
       [215, 96, 69],
       [150, 136, 75],
+      [114, 144, 76.5],
       [60, 150, 78],
       [-40, 148, 79],
       [-140, 152, 77],
       [-230, 151, 72],
       [-300, 142, 63],
-      [-350, 140, 56],
+      [-349, 132, 56],
     ],
   },
   {
@@ -137,18 +192,18 @@ const DEFS: RoadDef[] = [
     lanes: 2,
     hill: true,
     pts: [
-      [60, 150, 78],
-      [110, 182, 88],
-      [175, 208, 100],
-      [224, 234, 110],
-      [225, 262, 115],
-      [183, 283, 121],
-      [100, 262, 131],
-      [30, 268, 140],
-      [4, 292, 146],
-      [-32, 313, 151],
-      [-63, 329, 157],
-      [-72, 348, 162],
+      [114.4, 143, 76.5],
+      [101, 176, 83.5],
+      [76, 207, 92.2],
+      [56, 237, 100],
+      [60, 276, 110],
+      [44, 318, 121],
+      [13, 325, 128],
+      [-21, 294, 139],
+      [-52, 286, 145.5],
+      [-92, 289, 151.5],
+      [-118, 310, 157],
+      [-117, 363, 162],
     ],
   },
   {
@@ -162,15 +217,16 @@ const DEFS: RoadDef[] = [
     pts: [
       [-226, -30, 48.9],
       [-223, -46, 48.7],
-      [-219, -62, 47.2],
-      [-212, -92, 42],
-      [-204, -140, 33],
-      [-200, -192, 25],
-      [-198, -250, 14.5],
-      [-191, -280, 7.2],
-      [-178, -297, 4.1],
-      [-162, -304.5, 3.66],
-      [-140, -309, 3.6],
+      [-216, -62, 47.2],
+      [-199, -92, 42],
+      [-170, -140, 33],
+      [-156, -168, 29],
+      [-146, -216, 20],
+      [-143, -248, 14.5],
+      [-135, -280, 7.2],
+      [-118, -299, 4.1],
+      [-99, -309, 3.66],
+      [-77, -310, 3.6],
     ],
   },
   {
@@ -181,9 +237,8 @@ const DEFS: RoadDef[] = [
     walk: 3,
     lanes: 2,
     pts: [
-      [-205, -312, 3.6],
-      [-205, -250, 4.4],
-      [-208, -194, 12],
+      [-144, -216, 4.4],
+      [-156, -168, 12],
     ],
   },
   {
@@ -194,15 +249,17 @@ const DEFS: RoadDef[] = [
     walk: 3,
     lanes: 2,
     pts: [
-      [-20, -312, 3.6],
-      [-20, -250, 4.4],
-      [-20, -194, 12],
-      [-20, -182, 12.4],
-      [-20, -154, 23.5],
-      [-20, -145, 24],
-      [-20, -136, 24.35],
-      [-20, -72, 45],
-      [-20, -57, 45.7],
+      [45, -312, 3.6],
+      [62, -252, 4.4],
+      [77, -211, 11.6],
+      [82, -192, 12],
+      [81, -181, 12.5],
+      [74, -154, 23.5],
+      [73, -145, 24],
+      [74, -136, 24.35],
+      [82, -96, 37],
+      [85, -78, 42.9],
+      [86, -63, 43.6],
     ],
   },
   {
@@ -213,14 +270,14 @@ const DEFS: RoadDef[] = [
     walk: 2.6,
     lanes: 2,
     pts: [
-      [150, -312, 3.6],
-      [150, -250, 4.4],
-      [151, -192, 12],
-      [152, -183, 12.2],
-      [154, -153, 23.5],
-      [154, -137, 24.6],
-      [158, -87, 40.5],
-      [159, -75, 41],
+      [188, -312, 3.6],
+      [184, -282, 4.4],
+      [180, -226, 7.4],
+      [180, -201, 11],
+      [179, -177, 17],
+      [178, -143, 24],
+      [176, -112, 32],
+      [174, -45, 41],
     ],
   },
   {
@@ -231,14 +288,14 @@ const DEFS: RoadDef[] = [
     walk: 2.6,
     lanes: 2,
     pts: [
-      [330, -312, 3.6],
-      [330, -250, 4.4],
-      [330, -194, 12],
-      [330, -185, 12.2],
-      [331, -153, 23.5],
-      [331, -137, 24.5],
-      [331, -101, 37.4],
-      [330, -92, 38],
+      [276, -312, 3.6],
+      [275, -284, 4.4],
+      [273, -224, 7.4],
+      [272, -199, 11],
+      [271, -173, 17],
+      [270, -140, 24],
+      [268, -109, 32],
+      [269, -69, 39],
     ],
   },
   {
@@ -249,12 +306,83 @@ const DEFS: RoadDef[] = [
     walk: 2.4,
     lanes: 2,
     pts: [
-      [-100, -146, 24],
-      [-20, -145, 24],
-      [65, -145, 24],
-      [154, -145, 24],
-      [240, -147, 24],
-      [331, -145, 24],
+      [-23, -100, 35],
+      [-21, -110, 35],
+      [-17, -132, 27.8],
+      [-14, -145, 24.5],
+      [-8, -154, 24],
+      [2, -158, 24],
+      [29, -156, 24],
+      [56, -145, 24],
+      [73, -145, 24],
+      [178, -143, 24],
+      [270, -140, 24],
+      [356, -138, 24],
+    ],
+  },
+  {
+    id: 'EAS',
+    name: 'Eastern Street',
+    zh: '東邊街',
+    hw: 4,
+    walk: 2.4,
+    lanes: 2,
+    pts: [
+      [364, -312, 3.6],
+      [362, -284, 4.4],
+      [360, -222, 7.4],
+      [359, -195, 11],
+      [358, -171, 17],
+      [356, -138, 24],
+      [354, -105, 32],
+      [352, -66, 38],
+    ],
+  },
+  {
+    id: 'FIR',
+    name: 'First Street',
+    zh: '第一街',
+    hw: 3.2,
+    walk: 1.8,
+    lanes: 2,
+    pts: [
+      [180, -201, 11],
+      [272, -199, 11],
+      [359, -195, 11],
+    ],
+  },
+  {
+    id: 'SEC',
+    name: 'Second Street',
+    zh: '第二街',
+    hw: 3.2,
+    walk: 1.8,
+    lanes: 2,
+    pts: [
+      [179, -177, 17],
+      [271, -173, 17],
+      [358, -171, 17],
+    ],
+  },
+  {
+    id: 'HIG',
+    name: 'High Street',
+    zh: '高街',
+    hw: 3.5,
+    walk: 2,
+    lanes: 2,
+    pts: [
+      // Upper Water Street meets the bend west of the former stub (OSM 23396788).
+      [82, -96, 37],
+      [94, -103, 35],
+      [100, -108, 33.8],
+      [110, -112, 32.4],
+      [117, -112, 32.3],
+      [176, -112, 32],
+      [268, -109, 32],
+      [354, -105, 32],
+      [420, -102, 32],
+      [472, -102, 32],
     ],
   },
   {
@@ -277,6 +405,24 @@ const DEFS: RoadDef[] = [
     ],
   },
   {
+    id: 'BEL',
+    name: "Belcher's Street",
+    zh: '卑路乍街',
+    hw: 4,
+    walk: 2.6,
+    lanes: 2,
+    pts: [
+      [-300, -190, 12],
+      [-310, -165, 15],
+      [-316, -150, 15],
+      [-322, -135, 15],
+      [-331, -114, 20],
+      [-355, -80, 27],
+      [-390, -51, 37],
+      [-414, -50, 40],
+    ],
+  },
+  {
     id: 'PKF',
     name: 'Pokfield Road',
     zh: '蒲飛路',
@@ -288,8 +434,13 @@ const DEFS: RoadDef[] = [
       [-427, -118, 27],
       [-410, -94, 32],
       [-414, -50, 40],
-      [-395, 20, 49],
-      [-338, 62, 52.5],
+      // The western return to Smithfield is compressed inside the edge of play.
+      [-440, 40, 48],
+      [-452, 102, 52.8],
+      [-417, 143, 55.5],
+      [-378, 132, 55.9],
+      [-363, 127, 56],
+      [-349, 132, 56],
     ],
   },
   {
@@ -300,11 +451,31 @@ const DEFS: RoadDef[] = [
     walk: 1.6,
     lanes: 2,
     pts: [
-      [200, -80.5, 40.2],
-      [190, -62, 43.5],
-      [166, -45, 50.5],
-      [144, -37, 54.9],
-      [136, -36.4, 55.05],
+      [68, -62, 44],
+      [66, -49, 44.25],
+      [56, -43, 47.25],
+      [47, -47, 50.1],
+      [36, -60, 54.7],
+      [28, -61, 54.9],
+    ],
+  },
+  {
+    // Whitty Street, OSM 26409145 and 24210563. Both one-lane arms
+    // run away from the tramway. The north arm ends at the service yard.
+    id: 'WHI',
+    name: 'Whitty Street',
+    zh: '屈地街',
+    hw: 2.05,
+    walk: 1.9,
+    lanes: 1,
+    pts: [
+      [-90, -255, 3.8],
+      [-84.8, -238.2, 4.4],
+      [-78.5, WHITTY_TRAM_Z, 4.4],
+      [-73.8, -201, 4.4],
+      [-68.4, -183, 7.8],
+      [-62.4, -163, 12],
+      [-57.5, -148.5, 12],
     ],
   },
 ];
@@ -320,10 +491,14 @@ export interface Road extends RoadDef {
   len: number;
   index: number;
 }
+/** Queen's Road West is the last junction cars can use on Centre Street. */
+export const CENTRE_MARKET = -224;
 export const STEP = 2;
-/** One continuous alignment for the chase. The street name changes at Water Street. */
+/** The chase stays on one road. On the surface route Bonham ends by
+ * Kadoorie at OSM node 499019105, west of the Main Building. */
 export function roadName(r: Road, i: number) {
-  return r.id === 'PFL' && r.x[i] > -20
+  const midX = (r.x[i] + (r.x[i + 1] ?? r.x[i])) / 2;
+  return r.id === 'PFL' && midX > -30.3
     ? { id: 'BON', name: 'Bonham Road', zh: '般咸道' }
     : { id: r.id, name: r.name, zh: r.zh };
 }
@@ -380,11 +555,49 @@ export function road(id: string): Road {
   return r;
 }
 
+/** How far inside the edge of the map the barriers of a closure stand. */
+const CLEAR = 0.3;
+/**
+ * The barriers of every street that leads off the map. They stand square across the street and its pavements, at the
+ * last place where the whole row fits inside the edge. `x`, `z` is the middle of the row, `tx`, `tz` the way out past
+ * it, `half` the length of the row either side of the middle, and `i` the last sample before it.
+ */
+export const CLOSURES = ROADS.flatMap((r) =>
+  (
+    [
+      [0, 1],
+      [r.n - 1, -1],
+    ] as const
+  ).flatMap(([end, way]) => {
+    if (beyond(r.x[end], r.z[end]) <= 0) return [];
+    const half = r.hw + r.walk;
+    let i: number = end;
+    // the middle and both ends of the row, moved back along the street until all are inside
+    const out = (x: number, z: number) =>
+      [-half, 0, half].some((o) => beyond(x - r.tz[i] * o, z + r.tx[i] * o) > -CLEAR);
+    while (out(r.x[i], r.z[i])) i += way;
+    const [tx, tz] = [-way * r.tx[i], -way * r.tz[i]];
+    let [x, z] = [r.x[i], r.z[i]];
+    while (!out(x + tx * 0.25, z + tz * 0.25)) [x, z] = [x + tx * 0.25, z + tz * 0.25];
+    return [{ road: r, way, i, half, x, z, tx, tz }];
+  }),
+);
+/** Metres into what is shut off, by the edge of the map or by the barriers of a closure; negative where you can be. */
+export const closed = (x: number, z: number) =>
+  Math.max(
+    beyond(x, z),
+    ...CLOSURES.map((c) => {
+      const along = (x - c.x) * c.tx + (z - c.z) * c.tz;
+      const across = Math.abs((z - c.z) * c.tx - (x - c.x) * c.tz);
+      return across < c.half && along < 40 ? along : -Infinity;
+    }),
+  );
 /** The first and last sample open to traffic. A street that leads off the map stops ten metres short of its barrier. */
-export const openEnds = (r: Road): readonly [number, number] => [
-  beyond(r.x[0], r.z[0]) > 0 ? 9 : 0,
-  beyond(r.x[r.n - 1], r.z[r.n - 1]) > 0 ? r.n - 10 : r.n - 1,
-];
+export const openEnds = (r: Road): readonly [number, number] => {
+  const at = (way: 1 | -1) => CLOSURES.find((c) => c.road === r && c.way === way);
+  const [a, b] = [at(1), at(-1)];
+  return [a ? a.i + 5 : 0, b ? b.i - 5 : r.n - 1];
+};
 
 // Spatial index over road samples
 const makeIndex = (roads: Road[]) => {
@@ -438,15 +651,40 @@ export function roadsNear(x: number, z: number, max: number, elevated = false): 
 }
 
 /** The nearest open spot on the streets, on the left of the road. Beside a closure it faces back into the city. */
-export function safeStreet(x: number, z: number) {
-  const [{ road: r, i }] = roadsNear(x, z, 2000);
+export function safeStreet(x: number, z: number, preferNearSide = false) {
+  const [{ road: r, i, side }] = roadsNear(x, z, 2000);
   const j = clamp(i, ...openEnds(r));
-  const way = j < i ? -1 : 1;
+  // A two-metre offset puts a recovered car on the kerb of Whitty Street.
+  // Centre it in the single lane and face away from the tram crossing.
+  if (r.id === 'WHI') {
+    const dir = r.z[j] < WHITTY_TRAM_Z ? -1 : 1;
+    return { x: r.x[j], y: r.y[j], z: r.z[j], heading: Math.atan2(dir * r.tx[j], dir * r.tz[j]) };
+  }
+  const way = preferNearSide && j === i ? -side : j < i ? -1 : 1;
   const [tx, tz] = [r.tx[j] * way, r.tz[j] * way];
   return { x: r.x[j] + tz * 2, y: r.y[j], z: r.z[j] - tx * 2, heading: Math.atan2(tx, tz) };
 }
 
-const RANK: Record<string, number> = { CRW: 9, DVR: 9, QRW: 8, PFL: 8, UD: 5, THI: 3, EGD: 1, HAT: 1 };
+/** Stand a metre behind the kerb on the same side as the taxi's stopping point. */
+export function pickupKerb(x: number, z: number) {
+  const [{ road: r, i, side }] = roadsNear(x, z, 2000);
+  const offset = side * (r.hw + Math.min(1, r.walk / 2));
+  return { x: r.x[i] - r.tz[i] * offset, y: r.y[i] + KERB, z: r.z[i] + r.tx[i] * offset };
+}
+
+const RANK: Record<string, number> = {
+  CRW: 9,
+  DVR: 9,
+  QRW: 8,
+  PFL: 8,
+  UD: 5,
+  THI: 3,
+  FIR: 3,
+  SEC: 3,
+  HIG: 3,
+  EGD: 1,
+  HAT: 1,
+};
 /** Whether one road runs straight on where the two cross, leaving the other to give way. */
 export const outranks = (a: Road, b: Road) => {
   const [p, q] = [RANK[a.id] ?? 2, RANK[b.id] ?? 2];
@@ -457,11 +695,38 @@ const EASE = 11;
 /** Brings every side street level with the busier road it crosses, across that road's full width. */
 function settle(r: Road) {
   const gap = Array.from({ length: r.n }, (_, i): number | null => {
-    const main = roadsNear(r.x[i], r.z[i], 18).find(
-      (n) => n.road !== r && outranks(n.road, r) && n.d < n.road.hw + n.road.walk + 1 && Math.abs(n.y - r.y[i]) < 3.4,
-    );
+    const main = roadsNear(r.x[i], r.z[i], 18).find((n) => {
+      if (n.road === r || !outranks(n.road, r) || Math.abs(n.y - r.y[i]) >= 4.5) return false;
+      // On a diagonal approach the outer pavement reaches the main road first.
+      const dot = n.road.tx[n.i] * r.tx[i] + n.road.tz[n.i] * r.tz[i];
+      return n.d < n.road.hw + n.road.walk + 1.5 + Math.abs(dot) * (r.hw + r.walk);
+    });
     return main ? main.y - r.y[i] : null;
   });
+  // At the head of a T, the full width of the through road must meet a level stop line.
+  for (const end of [0, r.n - 1]) {
+    const crossing = roadsNear(r.x[end], r.z[end], 4.2).find(
+      (n) => n.road !== r && n.i > 2 && n.i < n.road.n - 3 && outranks(r, n.road) && Math.abs(n.y - r.y[end]) < 2.6,
+    );
+    if (!crossing) continue;
+    const reach = Math.ceil((crossing.road.hw + crossing.road.walk) / STEP);
+    for (let d = 0; d <= reach && d < r.n; d++) {
+      const i = end === 0 ? d : end - d;
+      if (gap[i] === null) gap[i] = r.y[end] - r.y[i];
+    }
+  }
+  // If two easements meet, join the two landings directly. Averaging
+  // two offsets otherwise leaves a sharp lip at both ends of short blocks.
+  let prev = -1;
+  for (let i = 0; i < gap.length; i++) {
+    if (gap[i] === null) continue;
+    if (prev >= 0 && i - prev <= EASE * 2) {
+      const a = r.y[prev] + (gap[prev] ?? 0),
+        b = r.y[i] + (gap[i] ?? 0);
+      for (let j = prev + 1; j < i; j++) gap[j] = lerp(a, b, (j - prev) / (i - prev)) - r.y[j];
+    }
+    prev = i;
+  }
   for (let i = 0; i < r.n; i++) {
     const own = gap[i];
     if (own !== null) {
@@ -495,15 +760,25 @@ export interface Pad {
   name: string;
 }
 export const PADS: Pad[] = [
-  { name: 'main', x0: 46, x1: 194, z0: -44, z1: 50, y: 55 },
+  { name: 'kings', x0: 128, x1: 167, z0: -64, z1: -54, y: 41.25 },
+  { name: 'ki-ling', x0: 220, x1: 234, z0: -267, z1: -242, y: 5.64 },
+  { name: 'westwood', x0: -314, x1: -295, z0: -162, z1: -134, y: 15 },
   { name: 'street', x0: -130, x1: 47, z0: -33, z1: 66, y: 56 },
+  { name: 'east', x0: 50, x1: 194, z0: -32, z1: 50, y: 55 },
+  { name: 'main', x0: -29, x1: 55, z0: -67, z1: -5, y: 55 },
   { name: 'haking', x0: -232, x1: -129, z0: -4, z1: 53, y: 56 },
   { name: 'lily', x0: -84, x1: 48, z0: 74, z1: 132, y: 60 },
   { name: 'centennial', x0: -298, x1: -129, z0: 56, z1: 133, y: 58 },
-  { name: 'museum', x0: 194, x1: 236, z0: -8, z1: 45, y: 55 },
-  { name: 'library', x0: 54, x1: 124, z0: 58, z1: 104, y: 57 },
-  { name: 'knowles', x0: 126, x1: 194, z0: 58, z1: 100, y: 59 },
-  { name: 'battery', x0: -90, x1: -8, z0: 344, z1: 398, y: 162 },
+  { name: 'tang', x0: 125, x1: 140, z0: -18, z1: 5, y: 55 },
+  { name: 'shaw', x0: 54, x1: 124, z0: 58, z1: 104, y: 57 },
+  { name: 'shaw-east', x0: 126, x1: 194, z0: 58, z1: 100, y: 59 },
+  { name: 'library', x0: -28, x1: 21, z0: 0, z1: 28, y: 56.75 },
+  { name: 'knowles', x0: 26, x1: 52, z0: 3, z1: 33, y: 59 },
+  { name: 'kk', x0: 61, x1: 89, z0: 10, z1: 33, y: 59 },
+  { name: 'museum', x0: 54, x1: 111, z0: -37, z1: -2, y: 55 },
+  { name: 'science', x0: -29, x1: 4, z0: 56, z1: 76, y: 60 },
+  { name: 'arcade', x0: -37, x1: 24, z0: 30, z1: 51, y: 56 },
+  { name: 'battery', x0: -135, x1: -53, z0: 359, z1: 413, y: 162 },
 ];
 
 const PROFILE: [number, number][] = [
@@ -527,19 +802,84 @@ const PROFILE: [number, number][] = [
   [460, 200],
 ];
 const noise = createNoise2D(rng(1911));
+// Terrace heights along the Sai Ying Pun ladder. Track the bases of buildings on each cross street.
+const LADDER: [number, number][] = [
+  [-342, 3],
+  [-312, 3.6],
+  [-284, 4.4],
+  [-224, 7.4],
+  [-199, 11],
+  [-173, 17],
+  [-140, 24],
+  [-109, 32],
+  [-69, 39],
+  [-48, 42.9],
+  [-30, 50],
+];
+function section(z: number, profile: [number, number][]) {
+  let i = 0;
+  while (i < profile.length - 2 && z > profile[i + 1][0]) i++;
+  const [a, h] = profile[i],
+    [b, k] = profile[i + 1];
+  return lerp(h, k, clamp((z - a) / (b - a)));
+}
+const BELCHER_BANK: [number, number][] = [
+  [-180, 13],
+  [-150, 15.5],
+  [-135, 16],
+  [-114, 20.5],
+  [-80, 27.5],
+  [-50, 37],
+  [-40, 40],
+];
+// Shift the profile with the two streets through Hill Road. Without this
+// the old Queen's Road terrace reaches the backs of the tram-side shops.
+const tramLine = road('DVR').pts.map(([x, z]): [number, number] => [x, z]);
+const queensLine = road('QRW').pts.map(([x, z]): [number, number] => [x, z]);
 function baseHeight(x: number, z: number) {
-  let k = 0;
-  while (k < PROFILE.length - 2 && z > PROFILE[k + 1][0]) k++;
-  const [a, ha] = PROFILE[k],
-    [b, hb] = PROFILE[k + 1];
-  let h = lerp(ha, hb, clamp((z - a) / (b - a)));
+  let h = lerp(section(z, PROFILE), section(z, LADDER), smooth(78, 180, x) * smooth(-30, -48, z));
+  if (x > -236 && x < 0 && z > -312 && z < -95) {
+    const tram = section(x, tramLine);
+    const queens = section(x, queensLine);
+    const offset = lerp(tram + 250, queens + 194, clamp((z - tram) / (queens - tram)));
+    const blend = smooth(-236, -213, x) * smooth(0, -32, x) * smooth(-312, -250, z) * smooth(-95, -139, z);
+    h = lerp(h, section(z - offset, PROFILE), blend);
+  }
   const up = smooth(120, 260, z);
   h += up * (noise(x * 0.009, z * 0.009) * 13 + noise(x * 0.03, z * 0.03) * 3.2);
   h -= up * 26 * smooth(200, 480, Math.abs(x - 40)); // the spur falls away east and west
   h -= smooth(-280, -480, x) * smooth(-150, 40, z) * 9;
+  // Ease the bank beside Belcher's Street down to its surveyed approach.
+  // The old north-south profile otherwise leaves an eight metre drop at the kerb.
+  if (x < -285 && x > -428 && z < -40 && z > -180) {
+    const bank = section(z, BELCHER_BANK);
+    const weight = smooth(-285, -313, x) * smooth(-428, -380, x) * smooth(-40, -65, z) * smooth(-180, -150, z);
+    h = lerp(h, bank, weight);
+  }
+  // Behind the downhill kerb below Hung Hing Ying, spread Bonham's drop
+  // over the whole bank rather than a single steep triangle beside the houses.
+  if (x > -79 && x < 75 && z > -145 && z < -66) {
+    const bend = roadsNear(x, z, 37).find(({ road: r, side }) => r.id === 'PFL' && side > 0);
+    if (bend) {
+      const weight = smooth(-79, -46, x) * smooth(75, 42, x) * smooth(37, 16, bend.d);
+      const bank = bend.y - 0.48 * Math.max(0, bend.d - verge(bend.road) - 1);
+      h = lerp(h, bank, weight);
+    }
+  }
   // the western flank runs down to Pok Fu Lam Road, which would otherwise lie in a trench fifty metres deep
   const flank = 57 + (z - 140) * 0.04 + Math.max(0, x + 345) * 0.6;
   if (h > flank) h = lerp(h, flank, smooth(60, 150, z));
+  // Follow the switchbacks, rather than carving a sheer trench through
+  // the north-south height profile. Hatton's outside drops to the rail.
+  if ((x > -158 && x < 141 && z > 155 && z < 398) || (x < -332 && z > 0 && z < 181)) {
+    const n = roadsNear(x, z, 35).find(({ road: r }) => r.hill || r.id === 'PKF');
+    if (n) {
+      const blend = smooth(35, 11, n.d) * (n.road.hill ? smooth(155, 182, z) : smooth(0, 54, z));
+      const run = Math.max(0, n.d - n.road.hw);
+      const rise = n.road.hill ? n.side * run * (n.side < 0 ? 0.38 : 0.16) : clamp(h - n.y, -run * 0.23, run * 0.23);
+      h = lerp(h, n.y + rise, blend);
+    }
+  }
   return h;
 }
 
@@ -548,21 +888,56 @@ export function naturalHeight(x: number, z: number) {
   let h = baseHeight(x, z);
   for (const p of PADS) {
     const d = Math.max(p.x0 - x, x - p.x1, p.z0 - z, z - p.z1);
-    if (d < 9) h = lerp(p.y, h, smooth(0, 9, d));
+    const apron = p.name === 'battery' ? 40 : 9;
+    if (d < apron) h = lerp(p.y, h, smooth(0, apron, d));
   }
+  // Through University Street out to Cheng Yu Tung: meet the existing
+  // Haking Wong terrace, clear of the C1 bridge and the bus stop below.
+  const westBank = Math.max(-278 - x, x + 232, 2 - z, z - 30);
+  if (westBank < 9) h = lerp(56, h, smooth(0, 9, westBank));
+  // Eliot and May stand parallel on two shelves above the museum.
+  // Align the bank between them to the long walls, so the ground rises
+  // behind Eliot rather than cutting through its lower windows.
+  if (x > 80 && x < 160 && z > 30 && z < 108) {
+    const c = Math.cos(0.33),
+      s = Math.sin(0.33);
+    const across = (x - 117.5) * c - (z - 64.3) * s;
+    const uphill = (x - 117.5) * s + (z - 64.3) * c;
+    const edge = Math.max(Math.abs(across) - 18, -12 - uphill, uphill - 23);
+    const level = lerp(57.5, 63.2, smooth(-1, 9, uphill));
+    h = lerp(level, h, smooth(0, 10, edge));
+  }
+  // Seat the Lodge on the bend, leaving the camber to the road below.
+  const lodge = Math.max(Math.abs(x - 139.5) - 11, Math.abs(z - 119.25) - 7);
+  if (lodge < 7) h = lerp(73.7, h, smooth(0, 7, lodge));
+  // Seat the granite landing below the curved portico. Its outer step
+  // meets the footway before the grade falls away to Western Street.
+  if (x >= 156 && x <= 168 && z >= -62 && z <= -53) h = Math.min(h, 40.95);
   return h;
 }
 export const verge = (r: Road) => r.hw + (r.walk || 0.8);
 
+// The gate and projecting eaves sit inside a recess in the uphill wall.
+export const bankEdge = (r: Road, i: number, side: number) =>
+  verge(r) + (r.id === 'PFL' && side < 0 && r.x[i] > 122 && r.x[i] < 139 ? 1.42 : 0.3);
+
 function carvedHeight(x: number, z: number) {
   let h = naturalHeight(x, z);
-  const near = roadsNear(x, z, 20);
+  const near = roadsNear(x, z, 25);
   let ws = 0,
     ys = 0,
     wm = 0;
   for (const n of near) {
-    const e = verge(n.road),
-      w = 1 - smooth(e + 1.6, e + (n.road.hill ? 9 : 7), n.d);
+    // Leave a level threshold outside the shops and spread the climb at the
+    // west end of Third Street, where it turns uphill above Queen's Road.
+    const e = verge(n.road);
+    const returnBend = n.road.id === 'PFL' && x > 15 && x < 65;
+    // The four-metre terrain diagonal must stay below the whole
+    // gate recess. The rise belongs behind the retaining wall.
+    const gate = n.road.id === 'PFL' && n.side < 0 && x > 111 && x < 149;
+    const apron = gate ? 5.1 : returnBend ? 3.2 : n.road.id === 'QRW' && x > -230 && x < 0 ? 1.9 : 1.6;
+    const turn = n.road.id === 'THI' && x < 77 ? smooth(77, 42, x) * smooth(-91, -114, z) : 0;
+    const w = 1 - smooth(e + apron, e + (n.road.hill ? 9 : 7 + turn * 10), n.d);
     if (w <= 0) continue;
     const p = w ** 6;
     ws += p;
@@ -582,26 +957,25 @@ for (let j = 0; j < HNZ; j++)
   for (let i = 0; i < HNX; i++)
     HEIGHTS[j * HNX + i] = carvedHeight(BOUNDS.minX + (i / (HNX - 1)) * SIZE.x, BOUNDS.minZ + (j / (HNZ - 1)) * SIZE.z);
 
-/** The three grid points of the terrain triangle under a spot, and how much each one weighs there. */
-export function corners(x: number, z: number): [number, number][] {
+/** The three indices and weights for the terrain triangle under a spot.
+ * Each pavement sample and each packed vertex needs one, so keep it flat. */
+export function corners(x: number, z: number) {
   const fx = Math.min(HNX - 1.001, Math.max(0, ((x - BOUNDS.minX) / SIZE.x) * (HNX - 1)));
   const fz = Math.min(HNZ - 1.001, Math.max(0, ((z - BOUNDS.minZ) / SIZE.z) * (HNZ - 1)));
-  const [i, j] = [Math.floor(fx), Math.floor(fz)];
-  const [u, v, o] = [fx - i, fz - j, j * HNX + i];
+  const i = Math.floor(fx),
+    j = Math.floor(fz);
+  const u = fx - i,
+    v = fz - j,
+    o = j * HNX + i;
   return u + v <= 1
-    ? [
-        [o, 1 - u - v],
-        [o + 1, u],
-        [o + HNX, v],
-      ]
-    : [
-        [o + HNX + 1, u + v - 1],
-        [o + HNX, 1 - u],
-        [o + 1, 1 - v],
-      ];
+    ? { a: o, b: o + 1, c: o + HNX, wa: 1 - u - v, wb: u, wc: v }
+    : { a: o + HNX + 1, b: o + HNX, c: o + 1, wa: u + v - 1, wb: 1 - u, wc: 1 - v };
+}
+export function heightAt({ a, b, c, wa, wb, wc }: ReturnType<typeof corners>) {
+  return HEIGHTS[a] * wa + HEIGHTS[b] * wb + HEIGHTS[c] * wc;
 }
 /** Height of the ground as it is drawn and walked on: flat across each triangle. */
-export const terrainY = (x: number, z: number) => corners(x, z).reduce((sum, [o, w]) => sum + HEIGHTS[o] * w, 0);
+export const terrainY = (x: number, z: number) => heightAt(corners(x, z));
 export const KERB = 0.16;
 /** Walkable surface height (kerbs and carriageways included, flyover excluded). */
 export function groundY(x: number, z: number) {
@@ -621,16 +995,37 @@ export interface Place {
   r: number;
 }
 export const PLACES: Place[] = [
-  { id: 'main', name: 'Main Building', zh: '本部大樓', x: 98, z: 5, r: 48 },
-  { id: 'hhy', name: 'Hung Hing Ying Building', zh: '孔慶熒樓', x: 98, z: -48, r: 22 },
-  { id: 'museum', name: 'University Museum', zh: '美術博物館', x: 206, z: 17, r: 24 },
-  { id: 'library', name: 'Main Library', zh: '圖書館', x: 92, z: 79, r: 32 },
+  // The small labels follow the entrance terraces rather than the roofs.
+  { id: 'eliot', name: 'Eliot Hall', zh: '儀禮堂', x: 115, z: 57, r: 12 },
+  { id: 'may', name: 'May Hall', zh: '梅堂', x: 120, z: 74, r: 12 },
+  { id: 'meng-wah', name: 'Meng Wah Complex', zh: '明華綜合大樓', x: 82.77, z: 77.8, r: 18 },
+  { id: 'lodge', name: 'University Lodge', zh: '大學道一號', x: 141.6, z: 129, r: 13 },
+  { id: 'tang', name: 'Tang Chi Ngong Building', zh: '鄧志昂樓', x: 133, z: -11, r: 13 },
+  { id: 'run-run', name: 'Run Run Shaw Building', zh: '邵逸夫樓', x: 15, z: 64.1, r: 14 },
+  { id: 'runme', name: 'Runme Shaw Building', zh: '邵仁枚樓', x: 52, z: 62.8, r: 14 },
+  { id: 'shaw', name: 'Shaw Podium', zh: '邵逸夫平台', x: 32.5, z: 58.1, r: 13 },
+  { id: 'starr', name: 'Starr Hall', zh: '施德堂', x: -303, z: -16, r: 13 },
+  { id: 'lady-ho-tung', name: 'Lady Ho Tung Hall', zh: '何東夫人紀念堂', x: -273, z: -30, r: 13 },
+  { id: 'inno', name: 'Tam Wing Fan Innovation Wing', zh: '譚榮芬創科翼', x: 2.6, z: 56.3, r: 10 },
+  { id: 'chow-yei-ching', name: 'Chow Yei Ching Building', zh: '周亦卿樓', x: -142.55, z: 23, r: 12 },
+  { id: 'simon-lee', name: 'Simon K.Y. Lee Hall', zh: '李國賢堂', x: -115.4, z: 23, r: 12 },
+  { id: 'haking-wong', name: 'Haking Wong Building', zh: '黃克競樓', x: -82.7, z: 23, r: 16 },
+  { id: 'inno-two', name: 'Innovation Wing Two', zh: '譚榮芬創科翼二期', x: 15, z: 59.1, r: 6 },
+  { id: 'james-lee', name: 'Stephen Hui Geological Museum', zh: '許士芬地質博物館', x: -12.9, z: 64.8, r: 10 },
+  { id: 'main', name: 'Main Building', zh: '本部大樓', x: 1.5, z: -33, r: 38 },
+  { id: 'hhy', name: 'Hung Hing Ying Building', zh: '孔慶熒樓', x: 2.5, z: -72, r: 8 },
+  { id: 'museum', name: 'University Museum', zh: '美術博物館', x: 76, z: -14, r: 20 },
+  { id: 'library', name: 'Main Library', zh: '圖書館', x: 0, z: 15, r: 22 },
   { id: 'street', name: 'University Street', zh: '大學街', x: -90, z: 40, r: 70 },
   { id: 'lily', name: 'Lily Pond', zh: '荷花池', x: 6, z: 100, r: 36 },
-  { id: 'centennial', name: 'Centennial Campus', zh: '百周年校園', x: -215, z: 95, r: 74 },
-  { id: 'battery', name: 'Pinewood Battery', zh: '松林炮台', x: -50, z: 368, r: 52 },
+  { id: 'centennial', name: 'Centennial Campus', zh: '百周年校園', x: -209, z: 8, r: 58 },
+  { id: 'battery', name: 'Pinewood Battery', zh: '松林炮台', x: -95, z: 385, r: 52 },
   { id: 'lfs', name: 'Lung Fu Shan', zh: '龍虎山', x: 90, z: 270, r: 150 },
   { id: 'pier', name: 'Western Cargo Pier', zh: '西環貨運碼頭', x: 40, z: -334, r: 90 },
+  { id: 'kings', name: "King's College", zh: '英皇書院', x: 148, z: -73, r: 34 },
+  { id: 'kwan-yick-iii', name: 'Kwan Yick Building Phase III', zh: '均益大廈第三期', x: 145, z: -286.65, r: 34 },
+  { id: 'westwood', name: 'The Westwood', zh: '西寶城', x: -307, z: -148, r: 32 },
+  { id: 'ki-ling', name: "Ki Ling Lane Children's Playground", zh: '奇靈里兒童遊樂場', x: 227, z: -256, r: 13 },
   { id: 'syp', name: 'Sai Ying Pun', zh: '西營盤', x: 240, z: -200, r: 130 },
   { id: 'stt', name: 'Shek Tong Tsui', zh: '石塘咀', x: -230, z: -220, r: 190 },
 ];

@@ -7,6 +7,7 @@ import {
   dry,
   fallBack,
   GUNS,
+  KICK,
   lob,
   lean,
   ORDER,
@@ -23,6 +24,7 @@ import {
   take,
   threat,
   tracer,
+  UMBRELLA,
   UNARMED,
 } from '../../src/logic/arms';
 
@@ -46,14 +48,21 @@ describe('picking up guns', () => {
 });
 
 describe('swapping', () => {
-  it('goes through what you own, then empty hands, then round again', () => {
-    const seen = [1, 2, 3].reduce<Arms[]>((list) => [...list, swap(list[list.length - 1])], [both]);
-    expect(seen.map((a) => a.held)).toEqual(['pistol', 'smg', null, 'pistol']);
+  it('goes through what you own, then the umbrella and empty hands, then round again', () => {
+    const seen = [1, 2, 3, 4].reduce<Arms[]>((list) => [...list, swap(list[list.length - 1])], [both]);
+    expect(seen.map((a) => a.held)).toEqual(['pistol', 'smg', 'umbrella', null, 'pistol']);
     expect(seen[1].wait).toBeCloseTo(0.25);
+  });
+  it('is no way round the wait after a shot', () => {
+    const fired = pull(take(UNARMED, 'sniper', 10), true).arms;
+    const back = swap(swap(swap(fired)));
+    expect(back.held).toBe('sniper');
+    expect(pull(settle(back, 0.3), true).result).toBe('wait');
   });
   it('drops a reload that was under way', () => {
     expect(swap({ ...both, reloading: 1 }).reloading).toBe(0);
-    expect(swap(UNARMED).held).toBeNull();
+    expect(swap(UNARMED).held).toBe('umbrella');
+    expect(swap(swap(UNARMED)).held).toBeNull();
   });
 });
 
@@ -127,6 +136,13 @@ describe('the trigger', () => {
 });
 
 describe('where shots go', () => {
+  it('an SMG sprays better on the run than aimed from afar, and a rifle the other way round', () => {
+    const run = { aiming: false, speed: 6, kick: 1 };
+    const wide = (gun: 'smg' | 'rifle', how: typeof run) => spread(gun, how) / GUNS[gun].spread;
+    expect(wide('smg', run)).toBeLessThan(wide('rifle', run) * 0.85);
+    expect(wide('smg', { aiming: true, speed: 0, kick: 0 })).toBeCloseTo(0.46);
+    expect(wide('rifle', { aiming: true, speed: 0, kick: 0 })).toBeCloseTo(0.34);
+  });
   it('spread tightens when aiming and opens up when moving or firing fast', () => {
     const still = { aiming: true, speed: 0, kick: 0 };
     expect(spread('pistol', still)).toBeCloseTo(0.0048);
@@ -134,11 +150,21 @@ describe('where shots go', () => {
     expect(spread('pistol', { ...still, speed: 5 })).toBeCloseTo(0.0048 * 1.5);
     expect(spread('pistol', { ...still, kick: 0.5 })).toBeCloseTo(0.0048 * 1.7);
   });
+  it('the sniper rifle is fine through the scope, wild from the hip, and stops a man with one shot', () => {
+    const still = { aiming: true, speed: 0, kick: 0 };
+    expect(spread('sniper', still)).toBeCloseTo(0.0004);
+    expect(spread('sniper', { ...still, aiming: false })).toBeGreaterThan(spread('smg', { ...still, aiming: false }));
+    expect(damage('sniper', 130, false)).toBeGreaterThanOrEqual(100);
+    expect(damage('sniper', 250, true)).toBeGreaterThanOrEqual(100);
+  });
   it('damage holds to half the range, then fades to under a third', () => {
     expect(damage('pistol', 45, false)).toBe(34);
     expect(damage('pistol', 67.5, false)).toBeCloseTo(34 * 0.65);
     expect(damage('pistol', 500, false)).toBeCloseTo(34 * 0.3);
-    expect(damage('rifle', 10, true)).toBeCloseTo(72);
+  });
+  it('a bullet in the head kills with any gun, from any distance', () => {
+    for (const gun of ['pistol', 'smg', 'shotgun', 'rifle', 'sniper'] as const)
+      for (const far of [1, 40, 400]) expect(damage(gun, far, true)).toBe(Infinity);
   });
   it('gunmen miss more when you are far off, moving, newly seen or behind cover', () => {
     const easy = { distance: 6, speed: 0, seconds: 3, skill: 0.5, exposed: 1 };
@@ -235,6 +261,28 @@ describe('hitting someone', () => {
   });
 });
 
+const blows = (health: number, pain: number) => Math.ceil(health / pain);
+
+describe('close combat', () => {
+  it('takes four to six kicks to kill a bystander, and more for a gunman and his boss', () => {
+    expect([60, 100, 420].map((health) => blows(health, KICK.pain))).toEqual([4, 7, 28]);
+  });
+  it('takes two or three blows of the umbrella, which beats kicking and loses to a pistol', () => {
+    expect([60, 100, 420].map((health) => blows(health, UMBRELLA.pain))).toEqual([2, 3, 13]);
+    expect(UMBRELLA.reach).toBeGreaterThan(KICK.reach);
+    expect(UMBRELLA.pain / UMBRELLA.interval).toBeLessThan(GUNS.pistol.damage / GUNS.pistol.interval);
+    expect(UMBRELLA.lands).toBeLessThan(UMBRELLA.interval);
+  });
+  it('never shoots, loads or runs out of umbrella', () => {
+    const held: Arms = { ...both, held: 'umbrella' };
+    expect(pull(held, true)).toEqual({ arms: held, result: 'wait' });
+    expect(reload(held)).toBe(held);
+    expect(settle({ ...held, reloading: 1 }, 2).loaded).toEqual(held.loaded);
+    expect(fallBack(held, held)).toBe(held);
+    expect(dry(held)).toBe(false);
+  });
+});
+
 describe('running out', () => {
   const spent: Arms = { ...both, loaded: { pistol: 0, smg: 0 }, spare: { pistol: 0, smg: 0 } };
   it('counts loaded and spare rounds', () => {
@@ -253,12 +301,27 @@ describe('running out', () => {
       loaded: { ...all.loaded, [gun]: 0 },
       spare: { ...all.spare, [gun]: 0 },
     });
-    expect(fallBack(without('shotgun'))).toMatchObject({ held: 'rifle', reloading: 0, wait: 0.25 });
-    expect(fallBack(without('rifle')).held).toBe('pistol');
-    expect(fallBack(without('pistol')).held).toBe('smg');
-    expect(fallBack(both)).toBe(both);
-    expect(fallBack(spent)).toBe(spent);
-    expect(fallBack(UNARMED)).toBe(UNARMED);
+    const drew = (gun: 'pistol' | 'shotgun' | 'rifle') => fallBack({ ...all, held: gun }, without(gun));
+    expect(drew('shotgun')).toMatchObject({ held: 'rifle', reloading: 0, wait: 0.25 });
+    expect(drew('rifle').held).toBe('pistol');
+    expect(drew('pistol').held).toBe('smg');
+    expect(fallBack(both, both)).toBe(both);
+    expect(fallBack(both, spent)).toMatchObject({ held: 'umbrella', reloading: 0 });
+    expect(fallBack(UNARMED, UNARMED)).toBe(UNARMED);
+  });
+  it('leaves an empty gun in your hand when you pick it on purpose', () => {
+    const picked = swap({ ...both, loaded: { pistol: 12, smg: 0 }, spare: { pistol: 18, smg: 0 } });
+    expect(picked.held).toBe('smg');
+    expect(fallBack(picked, picked).held).toBe('smg');
+  });
+  it('brings out the gun that gets rounds while the one you hold is empty', () => {
+    const empty: Arms = { ...spent, held: 'smg' };
+    expect(take(empty, 'pistol', 12)).toMatchObject({ held: 'pistol', spare: { pistol: 12 } });
+    expect(take(empty, 'rifle', 24).held).toBe('rifle');
+    expect(take(empty, 'grenade', 2).held).toBe('smg');
+    expect(take({ ...spent, held: 'umbrella' }, 'pistol', 12).held).toBe('pistol');
+    expect(take({ ...both, held: 'umbrella' }, 'pistol', 12).held).toBe('umbrella');
+    expect(take({ ...both, held: 'smg' }, 'pistol', 12).held).toBe('smg');
   });
 });
 
@@ -269,7 +332,7 @@ describe('grenades', () => {
     expect(after && rounds(after, 'grenade')).toBe(1);
     expect(after?.held).toBe('pistol');
     expect(lob(UNARMED)).toBeNull();
-    expect(fallBack(armed).held).toBe('pistol');
+    expect(fallBack(armed, armed).held).toBe('pistol');
     expect(dry(armed)).toBe(true);
   });
 });
@@ -294,5 +357,68 @@ describe('recoil', () => {
     expect(recoil('rifle', { aiming: false, kick: 0.5 }, -0.5).side).toBeCloseTo(GUNS.rifle.climb * 1.5 * -0.3);
     expect(hip.up).toBeGreaterThan(recoil('rifle', { aiming: true, kick: 0.5 }, 1).up);
     expect(hip.side).toBeGreaterThan(0);
+  });
+});
+
+describe('the edges of a body', () => {
+  const man = { x: 5, y: 10, z: -7, height: 1.8, radius: 0.4 };
+  /** A level shot from `far` metres away on the bearing `a`, straight at him. */
+  const at = (a: number, far: number) => ({
+    x: man.x + Math.sin(a) * far,
+    y: 11,
+    z: man.z + Math.cos(a) * far,
+    dx: -Math.sin(a),
+    dy: 0,
+    dz: -Math.cos(a),
+  });
+  it('is hit on its near side, and leant onto, from any bearing', async () => {
+    const bearing = fc.double({ min: 0, max: 6.28, noNaN: true });
+    await fc.assert(
+      fc.property(bearing, fc.double({ min: 2, max: 60, noNaN: true }), (a, far) => {
+        const shot = strike(at(a, far), man, 99);
+        const aim = lean(at(a, far), man, 0.04);
+        expect(shot?.distance).toBeCloseTo(far - man.radius);
+        expect([aim?.x, aim?.y, aim?.z]).toEqual([5, 11, -7]);
+        expect(aim?.off).toBeCloseTo(0);
+      }),
+    );
+  });
+  it('counts its edges: the side, the soles, the crown and the very end of the reach', () => {
+    const near = { x: 0, y: 10, z: 10, height: 1.8, radius: 0.4 };
+    for (const shot of [{ ...level(11), x: 0.4 }, level(10), level(10 + 1.8)])
+      expect(strike(shot, near, 50)).not.toBeNull();
+    expect(strike(level(11), near, strike(level(11), near, 50)?.distance ?? 0)).not.toBeNull();
+    expect(strike(level(10 + 1.8 * 0.86), near, 50)?.head).toBe(false);
+    expect(lean({ ...level(11), x: -(0.4 + 10 * 0.04) }, near, 0.04)).not.toBeNull();
+  });
+  it('keeps the height of a climbing shot', () => {
+    const up = { x: 0, y: 10, z: 0, dx: 0, dy: 0.06, dz: Math.sqrt(1 - 0.06 ** 2) };
+    expect(lean(up, { x: 0, y: 10, z: 20, height: 2, radius: 0.4 }, 0.04)?.y).toBeCloseTo(11.2, 1);
+  });
+});
+
+describe('small print', () => {
+  it('does not reload by waiting', () => {
+    expect(settle({ ...pistol, loaded: { pistol: 2 } }, 9)).toMatchObject({ loaded: { pistol: 2 } });
+  });
+  it('spreads half as wide again at five metres a second', () => {
+    const still = spread('pistol', { aiming: true, speed: 0, kick: 0 });
+    expect(spread('pistol', { aiming: true, speed: 5, kick: 0 }) / still).toBeCloseTo(1.5);
+  });
+  it('puts a miss beside its target wherever both stand', () => {
+    expect(stray({ x: 5, y: 1, z: 5 }, { x: 5, y: 1, z: 9 }, 0.5, 0)).toEqual({ x: 5.5, y: 1, z: 9 });
+    expect(stray({ x: 3, y: 1, z: 2 }, { x: 9, y: 1, z: 2 }, 0.5, 0)).toEqual({ x: 9, y: 1, z: 1.5 });
+  });
+  it('drops a tracer the moment its tail lands', () => {
+    expect(tracer(0.1, 26 - 3.2)).toBeNull();
+  });
+  it('does not call someone with only grenades out of bullets', () => {
+    expect(dry(take(UNARMED, 'grenade', 2))).toBe(false);
+  });
+  it('throws the last grenade, and none while the hand is busy', () => {
+    const one = take(UNARMED, 'grenade', 1);
+    const after = lob(one);
+    expect(after && rounds(after, 'grenade')).toBe(0);
+    expect(lob({ ...one, wait: 0.1 })).toBeNull();
   });
 });

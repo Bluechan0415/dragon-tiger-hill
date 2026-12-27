@@ -1,5 +1,5 @@
 /**
- * Looks for ground that clips. It pulls the finished geometry out of a build and asks fourteen questions with
+ * Looks for ground that clips. It pulls the finished geometry out of a build and asks sixteen questions with
  * three-mesh-bvh, half a metre at a time:
  *
  *   poke      does the hillside show through a road, pavement or floor?
@@ -7,7 +7,7 @@
  *   blocked   does anything solid stand in a traffic lane or on the mission routes?
  *   hole      looking around from the road, is the nearest face one that points away, and so is not drawn?
  *   snag      does an invisible collision shape stand in a lane, where a car would stop dead?
- *   uneven    is the ground you stand on more than a step above or below the paving you see?
+ *   uneven    where the walking map goes, is the floor you see more than 3 cm above or below the one you stand on?
  *   gap       is there a street or pavement with nothing laid on it?
  *   float     does paving end in mid-air, with no side below its edge?
  *   inside    does paving run on into a building?
@@ -16,17 +16,21 @@
  *   covered   does anything stand in front of a sign?
  *   pit       does the ground beside a building drop away more steeply than a person can climb?
  *   window    is any window or louvre of a facade below the paving in front of it?
+ *   sink      does anybody who comes down on a roof or a canopy fall through it?
+ *   ghost     is something thick and solid-looking drawn where bodies, bullets and the camera pass through?
  *
  *   bun run clipping              report, and fail if anything is found
  *   bun run clipping --list 40    show more places
  */
 import { parseArgs } from 'node:util';
 
+import { importNavMesh, getNavMeshPositionsAndIndices, init } from 'recast-navigation';
 import { BufferAttribute, BufferGeometry, DoubleSide, Ray, Vector3 } from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 
-import { KERB, ROADS } from '../src/world/layout';
+import { EDGE, KERB, ROADS } from '../src/world/layout';
 import { openGame } from './lib/game';
+import { signObstruction } from './lib/sign-clearance';
 
 const { values } = parseArgs({
   options: { page: { type: 'string', default: 'dist/index.html' }, list: { type: 'string', default: '12' } },
@@ -45,7 +49,6 @@ const { meshes, lanes, solid } = await game.page.evaluate(() => {
     solid: { p: new Uint8Array(positions.buffer).toBase64(), i: new Uint8Array(indices.buffer).toBase64() },
   };
 });
-await game.close();
 
 const bytes = (s: string) => Uint8Array.fromBase64(s).buffer;
 const COVER = new Set(['road', 'walk', 'paver', 'tile']);
@@ -95,6 +98,8 @@ const KINDS = [
   'covered',
   'pit',
   'window',
+  'sink',
+  'ghost',
 ] as const;
 interface Finding {
   kind: (typeof KINDS)[number];
@@ -145,21 +150,6 @@ for (let t = 0; t < cover.owner.length; t++) {
           y: q.y,
           z: q.z,
           by: ground.distance - 1.6,
-        });
-      const floor = physical.raycastFirst(ray, DoubleSide);
-      const step = floor ? 1.6 - floor.distance : -9;
-      // a bench or planter standing on the paving is drawn at the height it is felt, which is fine
-      const top = built.bvh.raycastFirst(ray, DoubleSide);
-      const furniture = floor && top && Math.abs(top.distance - floor.distance) < 0.35;
-      // the Main Building's upper floor has no stairs, so nobody ever stands on it
-      if (Math.abs(step) > 0.3 && !furniture && !(cover.owner[t] === 'tile' && q.y > 60))
-        found.push({
-          kind: 'uneven',
-          what: `${cover.owner[t]} against its collision`,
-          x: q.x,
-          y: q.y,
-          z: q.z,
-          by: step,
         });
       ray.origin.y = q.y + 0.05;
       for (const hit of built.bvh.raycast(ray, DoubleSide, 0, 0.1)) {
@@ -368,9 +358,16 @@ for (let t = 0; t < signs.owner.length; t++) {
   }
   const lowest = [a, b, c].reduce((p, r) => (r.y < p.y ? r : p));
   away.copy(lowest).addScaledVector(n, 0.05);
-  away.y += 6;
-  const street = reach(paving.bvh, away, DOWN, 8.2);
-  if (street) report('low', 'sign over a street', lowest, 6 - street.distance);
+  const ceiling = reach(physical, away, UP, 6)?.point.y;
+  const flat = reach(physical, away, n.negate(), 0.25);
+  // Inspect both the pavement overhead and the one under the sign. A first hit alone can hide a low sign below a bridge.
+  ray.origin.copy(away).setY(away.y + 6);
+  ray.direction.copy(DOWN);
+  const faces = paving.bvh
+    .raycast(ray, DoubleSide, 0, 8.2)
+    .map((hit) => ({ y: hit.point.y, normal: hit.face?.normal.y ?? 0 }));
+  const street = signObstruction(lowest.y, Math.max(a.y, b.y, c.y), !!flat, ceiling, faces);
+  if (street !== undefined) report('low', 'sign over a street', lowest, street - lowest.y);
 }
 /** The steepest ground a walker gets up, as in player.ts. */
 const CLIMB = Math.cos(0.95);
@@ -389,6 +386,222 @@ for (let t = 0; t < land.owner.length; t++) {
   if (!AROUND.some((way) => reach(walls.bvh, away, way, 8))) continue;
   report('pit', 'steep ground', q, Math.max(a.y, b.y, c.y) - Math.min(a.y, b.y, c.y));
 }
+// from all over the walking map, look around at chest and eye height for something drawn that nothing solid backs up
+await init();
+const { navMesh } = importNavMesh(new Uint8Array(await Bun.file('src/assets/navigation/mesh.bin').arrayBuffer()));
+const [ground, triangles] = getNavMeshPositionsAndIndices(navMesh);
+const walkers = new Map<string, Vector3>();
+// roofs are islands in the walking map that only an umbrella reaches. Ground is in one of the big islands, or on the hill.
+const islands: number[] = [];
+const joins = new Map<string, number>();
+const root = (k: number): number => (islands[k] === k ? k : (islands[k] = root(islands[k])));
+const corners = Array.from(triangles, (v) => {
+  const key = a
+    .fromArray(ground, v * 3)
+    .toArray()
+    .map((x) => Math.round(x * 4))
+    .join();
+  const known = joins.get(key) ?? joins.size;
+  joins.set(key, known);
+  islands[known] ??= known;
+  return known;
+});
+for (let t = 0; t < triangles.length; t += 3) for (const k of [1, 2]) islands[root(corners[t + k])] = root(corners[t]);
+const areas = new Map<number, number>();
+for (let t = 0; t < triangles.length; t += 3) {
+  a.fromArray(ground, triangles[t] * 3);
+  const area =
+    n
+      .fromArray(ground, triangles[t + 1] * 3)
+      .sub(a)
+      .cross(q.fromArray(ground, triangles[t + 2] * 3).sub(a))
+      .length() / 2;
+  areas.set(root(corners[t]), (areas.get(root(corners[t])) ?? 0) + area);
+}
+for (let t = 0; t < triangles.length; t += 3) {
+  const small = (areas.get(root(corners[t])) ?? 0) < 10_000;
+  a.fromArray(ground, triangles[t] * 3);
+  b.fromArray(ground, triangles[t + 1] * 3);
+  c.fromArray(ground, triangles[t + 2] * 3);
+  const steps = Math.max(1, Math.ceil(Math.max(a.distanceTo(b), a.distanceTo(c)) / 3));
+  for (let i = 0; i < steps; i++)
+    for (let j = 0; j < steps - i; j++) {
+      const [u, v] = [(i + 0.33) / steps, (j + 0.33) / steps];
+      q.copy(a)
+        .multiplyScalar(1 - u - v)
+        .addScaledVector(b, u)
+        .addScaledVector(c, v);
+      if (closed(q.x, q.z) || (small && !reach(land.bvh, away.copy(q).setY(q.y + 1), DOWN, 2.5))) continue;
+      walkers.set(`${Math.round(q.x / 3)}|${Math.round(q.y / 2)}|${Math.round(q.z / 3)}`, q.clone());
+    }
+}
+// every floor in the walking map, roofs too: what is drawn there against what the feet rest on
+// water is glass that is stood on
+const seenFloor = join((name) => name === 'glass' || !SOFT.has(name));
+const stood = new Set<string>();
+/** The first drawn face down a ray that looks up: the underside of something overhead is not a floor. */
+const surfaceAt = (down: Ray) =>
+  seenFloor.bvh
+    .raycast(down, DoubleSide, 0, 3)
+    .filter((hit) => (hit.face?.normal.y ?? 0) > 0.5)
+    .toSorted((l, r) => l.distance - r.distance)
+    .at(0);
+for (let t = 0; t < triangles.length; t += 3) {
+  const [p0, p1, p2] = [0, 1, 2].map((k) => new Vector3().fromArray(ground, triangles[t + k] * 3));
+  const steps = Math.max(1, Math.ceil(Math.max(p0.distanceTo(p1), p0.distanceTo(p2), p1.distanceTo(p2)) / 0.75));
+  for (let i = 0; i < steps; i++)
+    for (let j = 0; j < steps - i; j++) {
+      const [u, v] = [(i + 0.33) / steps, (j + 0.33) / steps];
+      q.copy(p0)
+        .multiplyScalar(1 - u - v)
+        .addScaledVector(p1, u)
+        .addScaledVector(p2, v);
+      const key = `${Math.round(q.x * 2)}|${Math.round(q.y)}|${Math.round(q.z * 2)}`;
+      if (closed(q.x, q.z) || stood.has(key)) continue;
+      stood.add(key);
+      const under = reach(physical, away.copy(q).setY(q.y + 0.5), DOWN, 1.2);
+      if (!under?.face) continue;
+      const floorY = under.point.y;
+      // nobody stands inside something solid: looking up from there, the first face met looks away
+      const lid = reach(physical, away.copy(q).setY(floorY + 0.05), UP, 300);
+      if ((lid?.face?.normal.y ?? -1) > 0) continue;
+      // a flight of steps is walked as a smooth ramp, half a riser (8.5 cm) above and below its treads, and a hillside
+      // or a ramp is drawn in facets that are not the ones it is felt with
+      const limit = Math.abs(under.face.normal.y) < 0.995 ? 0.1 : 0.03;
+      // the first face down from knee height that looks up: the underside of something overhead is not a floor
+      ray.origin.set(q.x, floorY + 0.7, q.z);
+      ray.direction.copy(DOWN);
+      const top = surfaceAt(ray);
+      // a floor with nothing at all drawn near it is an invisible platform, which is another kind of fault
+      if (!top) continue;
+      const by = top.point.y - floorY;
+      // a rail, a bar or a flower stem is no floor: a floor is still there a hand's breadth to every side
+      const narrow = [
+        [0.1, 0],
+        [-0.1, 0],
+        [0, 0.1],
+        [0, -0.1],
+      ].some(([dx, dz]) => {
+        ray.origin.set(q.x + dx, floorY + 0.7, q.z + dz);
+        const beside = surfaceAt(ray);
+        // where a flat floor with the same tilt would be
+        const { x, y, z } = top.face?.normal ?? UP;
+        return !beside || Math.abs(beside.point.y - (top.point.y - (x * dx + z * dz) / y)) > 0.02;
+      });
+      if (narrow) continue;
+      if (Math.abs(by) > limit)
+        found.push({
+          kind: 'uneven',
+          what: `${seenFloor.owner[top.faceIndex ?? 0]} against its collision`,
+          x: q.x,
+          y: floorY,
+          z: q.z,
+          by,
+        });
+    }
+}
+// an umbrella can come down anywhere, so everything as wide as a person that is seen from above has to hold them
+const seenFromAbove = (x: number, z: number) => reach(seenFloor.bvh, away.set(x, 400, z), DOWN, 450);
+for (let x = EDGE.minX; x < EDGE.maxX; x += 1)
+  for (let z = EDGE.minZ; z < EDGE.maxZ; z += 1) {
+    const top = seenFromAbove(x, z);
+    if (!top?.face || Math.abs(top.face.normal.y) < 0.7) continue;
+    const { y } = top.point;
+    const by = y + 1 - (reach(physical, away.set(x, y + 1, z), DOWN, 450)?.point.y ?? y + 1);
+    // where there is nothing solid further down either, there is only the sea
+    if (by < 1.5) continue;
+    const wide = [
+      [0.4, 0],
+      [-0.4, 0],
+      [0, 0.4],
+      [0, -0.4],
+    ].every(([dx, dz]) => Math.abs((seenFromAbove(x + dx, z + dz)?.point.y ?? 0) - y) < 0.4);
+    if (wide) found.push({ kind: 'sink', what: seenFloor.owner[top.faceIndex ?? 0], x, y, z, by: by - 1 });
+  }
+const WAYS = Array.from(
+  { length: 16 },
+  (_, k) => new Vector3(Math.cos((k * Math.PI) / 8), 0, Math.sin((k * Math.PI) / 8)),
+);
+/** How far off something drawn is, going one way, or a long way if there is nothing. */
+const drawn = (from: Vector3, way: Vector3, far: number) => reach(built.bvh, from, way, far)?.distance ?? 99;
+const rays: number[] = [];
+const spotted: { what: string; at: Vector3; by: number }[] = [];
+const taken = new Set<string>();
+const [eye, side] = [new Vector3(), new Vector3()];
+for (const p of walkers.values()) {
+  const floorAt = reach(physical, away.copy(p).setY(p.y + 0.5), DOWN, 2);
+  for (const height of [1.1, 1.6])
+    for (const way of WAYS) {
+      eye.copy(p).setY((floorAt ? floorAt.point.y : p.y) + height);
+      const hit = reach(built.bvh, eye, way, 25);
+      // from behind it is not drawn
+      if (!hit?.face || hit.distance < 0.05 || hit.face.normal.dot(way) >= 0) continue;
+      // the top of a ramp, a roof or a sloping kerb is ground, not something that stands in the way
+      if (Math.abs(hit.face.normal.y) > 0.7) continue;
+      const what = built.owner[hit.faceIndex ?? 0];
+      const surface = hit.point.clone();
+      const key = `${what}|${Math.round(surface.x * 2)}|${Math.round(surface.y * 2)}|${Math.round(surface.z * 2)}`;
+      if (taken.has(key)) continue;
+      // thinner than 0.3 m front to back, side to side or top to bottom: a sheet, a rail, a post, a board or a ledge.
+      // Front to back, something solid has a far side that faces on, away from whoever is looking.
+      const back = reach(built.bvh, n.copy(surface).addScaledVector(way, 0.002), way, 30);
+      if (!back?.face || back.distance < 0.3 || back.face.normal.dot(way) <= 0) continue;
+      const slim = [
+        side.set(-way.z, 0, way.x).multiplyScalar(0.15).clone(),
+        side.set(way.z, 0, -way.x).multiplyScalar(0.15).clone(),
+        new Vector3(0, 0.15, 0),
+        new Vector3(0, -0.15, 0),
+      ].some((shift) => Math.abs(drawn(away.copy(eye).add(shift), way, 26) - hit.distance) > 0.3);
+      if (slim) continue;
+      taken.add(key);
+      const { normal } = hit.face;
+      rays.push(eye.x, eye.y, eye.z, way.x, way.z, hit.distance, normal.x, normal.y, normal.z);
+      spotted.push({ what, at: surface, by: hit.distance });
+    }
+}
+// ask the physics world itself, the way a bullet does: railings and other soft shapes do not count
+const through = await game.page.evaluate(
+  (packed) => {
+    const all = new Float32Array(Uint8Array.fromBase64(packed).buffer);
+    const { physics } = window.game;
+    physics.step();
+    const [origin, dir, from, into] = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, z: 0 }));
+    const missed: number[] = [];
+    const stops = (start: typeof origin, way: typeof dir, far: number) =>
+      window.cast(physics, start, way, far) !== null;
+    for (let k = 0; k < all.length; k += 9) {
+      const [x, y, z, dx, dz, far, nx, ny, nz] = all.subarray(k, k + 9);
+      Object.assign(origin, { x, y, z });
+      Object.assign(dir, { x: dx, z: dz });
+      if (stops(origin, dir, far + 0.6)) continue;
+      // what is felt at the drawn surface but stops no bullet is a railing, which is meant to be seen and shot through
+      // (asked from close by, as another railing may stand between)
+      Object.assign(from, { x: x + dx * (far - 0.3), y, z: z + dz * (far - 0.3) });
+      if (window.cast(physics, from, dir, 0.6, 0xffff) !== null) continue;
+      // a ray that only grazes a surface can slip past the shape behind it, so look straight into the surface as well
+      Object.assign(from, { x: x + dx * far + nx * 0.05, y: y + ny * 0.05, z: z + dz * far + nz * 0.05 });
+      Object.assign(into, { x: -nx, y: -ny, z: -nz });
+      if (stops(from, into, 0.65)) continue;
+      // a slope or a flight of steps is felt as a ramp, a hand's width under its treads: not a way through
+      origin.y -= 0.2;
+      if (!stops(origin, dir, far + 0.6)) missed.push(k / 9);
+    }
+    return missed;
+  },
+  new Uint8Array(new Float32Array(rays).buffer).toBase64(),
+);
+await game.close();
+/** Whether somebody can walk right up to a surface, so that it matters what it stops. */
+const close = ({ x, y, z }: Vector3) =>
+  [-1, 0, 1].some((i) =>
+    [-1, 0, 1].some((j) =>
+      [-1, 0, 1].some((up) => {
+        const p = walkers.get(`${Math.round(x / 3) + i}|${Math.round(y / 2) - 1 + up}|${Math.round(z / 3) + j}`);
+        return p !== undefined && Math.hypot(p.x - x, p.z - z) < 4 && y - p.y > 0.3 && y - p.y < 2.4;
+      }),
+    ),
+  );
+for (const k of through) if (close(spotted[k].at)) report('ghost', spotted[k].what, spotted[k].at, spotted[k].by);
 const most = Number(values.list);
 for (const kind of KINDS) {
   const list = found.filter((f) => f.kind === kind);

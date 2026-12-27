@@ -3,8 +3,9 @@ import { CatmullRomCurve3, CylinderGeometry, Matrix4, Vector3 } from 'three/webg
 
 import { hex, type GeometryBuilder, type Style, type V3 } from '../../core/geometry/geometry-builder';
 import { clamp } from '../../core/rng';
-import { railing, roundPost, solid } from '../colliders';
-import { KERB, road, roadsNear, type Road } from '../layout';
+import { HORIZONTAL, signUV } from '../buildings/signs';
+import { railing, roundPost, solid, triQuad } from '../colliders';
+import { CENTRE_MARKET, KERB, road, roadsNear, type Road } from '../layout';
 import { beside, inDepotMouth } from './beside';
 
 const concrete: Style = { mat: 'concrete', c: hex('#bdbaae') };
@@ -12,7 +13,9 @@ const steel: Style = { mat: 'prop', c: hex('#4b5555'), a: [0.35, 0.7, 0, 0] };
 const turquoise: Style = { mat: 'prop', c: hex('#33796e'), a: [0.5, 0.4, 0, 0] };
 const yellow: Style = { mat: 'prop', c: hex('#e2af2d') };
 const red: Style = { mat: 'prop', c: hex('#944d3b') };
-const pale: Style = { mat: 'prop', c: hex('#bdc8c6') };
+const pale: Style = { mat: 'prop', c: hex('#959792') };
+const trim: Style = { mat: 'prop', c: hex('#9da6a5'), a: [0.39, 0.5, 0, 0] };
+const rubber: Style = { mat: 'prop', c: hex('#282927') };
 
 /** The elevated road above Connaught Road West. Piers stay clear of side streets and the Hill Road ramp. */
 export function routeFour(k: GeometryBuilder) {
@@ -65,7 +68,7 @@ function siding(k: GeometryBuilder, points: number[][]) {
     if (!b) break;
     for (const s of [-1, 1]) {
       const d = s * 0.53;
-      k.quad(steel, a(d - 0.055, 0.051), a(d + 0.055, 0.051), b(d + 0.055, 0.051), b(d - 0.055, 0.051));
+      k.quad(steel, a(d - 0.055, 0.025), a(d + 0.055, 0.025), b(d + 0.055, 0.025), b(d - 0.055, 0.025));
     }
     wire(k, a(0, WIRE), b(0, WIRE));
   }
@@ -96,6 +99,7 @@ function depot(k: GeometryBuilder) {
   k.box(concrete, -299, 3, -278.7, 108, 1.56, 28.6);
   solid(k, -299, 3, -278.7, 108, 1.56, 28.6);
   k.box(turquoise, -266, 10.7, -280, 40, 0.55, 24);
+  solid(k, -266, 10.7, -280, 40, 0.55, 24);
   for (const x of [-285, -266, -247])
     for (const z of [-291, -269]) {
       k.box(steel, x, 4.56, z, 0.35, 6.14, 0.35);
@@ -103,7 +107,9 @@ function depot(k: GeometryBuilder) {
     }
   // a short ramp from the road up to the yard
   k.quad(concrete, [-343, 4.435, -255], [-318, 4.435, -255], [-318, 4.595, -258], [-343, 4.595, -258]);
+  triQuad([-343, 4.435, -255], [-318, 4.435, -255], [-318, 4.595, -258], [-343, 4.595, -258]);
   k.box(concrete, -330.5, 4.4, -258.5, 25, 0.195, 1);
+  solid(k, -330.5, 4.4, -258.5, 25, 0.195, 1);
   siding(k, [
     [-302, -251.5],
     [-318, -253],
@@ -124,15 +130,57 @@ function depot(k: GeometryBuilder) {
 
 /** Two metres of Centre Street climb by more than this where it is steep enough for an escalator. */
 const STEEP = 0.18;
-/** The escalators of Centre Street, in two flights. The landing at Third Street stays open from end to end. */
+/** The escalators of Centre Street, in flights separated by level cross streets. */
 export function escalators(k: GeometryBuilder) {
   const r = road('CEN');
-  const climbs = (i: number) => i >= 0 && i + 1 < r.n && r.z[i] > -189 && r.y[i + 1] - r.y[i] > STEEP;
+  const climbs = (i: number) =>
+    i >= 0 &&
+    i + 1 < r.n &&
+    r.z[i] > CENTRE_MARKET &&
+    r.y[i + 1] - r.y[i] > STEEP &&
+    !roadsNear(r.x[i], r.z[i] + 1, 13).some((n) => n.road !== r && n.d < n.road.hw + n.road.walk + 1.5);
   for (let i = 0; i < r.n - 1; i++) if (climbs(i)) flight(k, r, i, climbs(i - 1), climbs(i + 1));
 }
 
 /** A point of a flight: `t` of the way up, `x` metres to the east of the middle of the street and `h` above it. */
 type Slope = (t: number, x: number, h: number) => V3;
+/** A blade on the crossing side of the first canopy post, visible
+ * looking both up and down the Centre Street stair. */
+function crossingName(k: GeometryBuilder, at: Slope) {
+  const [x, y, z] = at(0.05, 1.07, 0);
+  const cross = roadsNear(x, z, 12).find((n) => ['FIR', 'SEC', 'THI', 'HIG'].includes(n.road.id));
+  if (!cross) return;
+  const id = HORIZONTAL.findIndex((s) => s.zh === cross.road.zh);
+  k.box(steel, x - 0.09, y + 2.56, z - 0.08, 0.18, 0.08, 0.18);
+  k.at(
+    x - 1,
+    y + 2.38,
+    z - 0.15,
+    0,
+    () => {
+      k.box(rubber, 0, 0, 0, 2.18, 0.53, 0.064);
+      for (const side of [-1, 1]) {
+        const name: Style = { mat: 'sign' };
+        const d = 0.034 * side;
+        k.quad(
+          name,
+          [-side * 0.94, 0.024, d],
+          [side * 0.94, 0.024, d],
+          [side * 0.94, 0.506, d],
+          [-side * 0.94, 0.506, d],
+          signUV('h', id),
+        );
+        for (const tip of [-1, 1]) {
+          const u = tip * 0.94,
+            v = tip * 1.066;
+          k.sheet({ mat: 'prop', c: hex('#f3f3ee') }, [u, 0.024, d], [v, 0.235, d], [v, 0.295, d], [u, 0.506, d]);
+        }
+      }
+    },
+    0.88,
+  );
+}
+
 /** Two metres of the flight. `below` and `above` say whether it carries on there. */
 function flight(k: GeometryBuilder, r: Road, i: number, below: boolean, above: boolean) {
   const [rise, run] = [r.y[i + 1] - r.y[i], r.z[i + 1] - r.z[i]];
@@ -140,23 +188,32 @@ function flight(k: GeometryBuilder, r: Road, i: number, below: boolean, above: b
   treads(k, at, rise, run);
   for (const x of [1.07, RAIL]) {
     railing(at(0, x, 0), at(1, x, 0), 0.2);
-    k.sheet(turquoise, at(0, x, 0.05), at(1, x, 0.05), at(1, x, 1.07), at(0, x, 1.07));
-    k.sheet(steel, at(0, x - 0.07, 1.08), at(1, x - 0.07, 1.08), at(1, x + 0.07, 1.08), at(0, x + 0.07, 1.08));
+    k.sheet(turquoise, at(0, x, 0.05), at(1, x, 0.05), at(1, x, 0.87), at(0, x, 0.87));
+    k.sheet(trim, at(0, x, 0.87), at(1, x, 0.87), at(1, x, 1.02), at(0, x, 1.02));
+    k.sheet(rubber, at(0, x, 1.02), at(1, x, 1.02), at(1, x, 1.08), at(0, x, 1.08));
+    k.sheet(rubber, at(0, x - 0.07, 1.08), at(1, x - 0.07, 1.08), at(1, x + 0.07, 1.08), at(0, x + 0.07, 1.08));
   }
   const support = (t: number) => {
-    const [x, y, z] = at(t, RAIL, 0);
-    k.box(steel, x, y, z, 0.16, 3.2, 0.16);
+    for (const pos of [1.07, RAIL]) {
+      const [x, y, z] = at(t, pos, 0);
+      k.box(steel, x, y, z, 0.14, 3.15, 0.14, 'tb');
+      k.box(turquoise, x, y + 1.18, z, 0.155, 0.97, 0.155, 'tb');
+      k.box(trim, x, y + 2.98, z, 0.2, 0.14, 0.22, 'tb');
+    }
   };
-  if (!below || i % 3 === 0) support(0);
-  if (!above) support(1);
+  if (!below || i % 3 === 0) support(0.05);
+  if (!above) support(0.95);
+  if (!below) crossingName(k, at);
   vault(k, at, above ? [0] : [0, 1]);
 }
 /** Where the outer handrail and the posts of the roof stand. */
 const RAIL = 3.61;
-/** Stairs on the west side and the escalator on the east side. The street below them is what people really walk on. */
+/** Stairs on the west side and the escalator on the east side. People walk a ramp through the middle of the treads. */
 function treads(k: GeometryBuilder, at: Slope, rise: number, run: number) {
   const count = Math.ceil(rise / 0.17);
   const depth = run / count;
+  const up = 0.035 + rise / (2 * count);
+  triQuad(at(0, -4.4, up), at(1, -4.4, up), at(1, 3.58, up), at(0, 3.58, up));
   for (let j = 0; j < count; j++) {
     const [x, y, z] = at((j + 0.5) / count, 0, 0.035 + rise / (2 * count));
     k.box(concrete, x - 1.65, y - 0.32, z, 5.5, 0.32, depth, 'b');
@@ -169,10 +226,31 @@ function treads(k: GeometryBuilder, at: Slope, rise: number, run: number) {
 function vault(k: GeometryBuilder, at: Slope, ribs: readonly number[]) {
   const heights = [2.94, 3.32, 3.44, 3.32, 2.94];
   const width = 0.92;
+  for (const x of [0.5, 4.18]) {
+    k.sheet(red, at(0, x, 2.77), at(1, x, 2.77), at(1, x, 2.96), at(0, x, 2.96));
+  }
+
   for (let q = 0; q < heights.length - 1; q++) {
     const [x, h, next] = [0.5 + q * width, heights[q], heights[q + 1]];
     k.sheet(pale, at(0, x, h), at(1, x, h), at(1, x + width, next), at(0, x + width, next));
-    for (const t of ribs)
-      k.sheet(red, at(t, x, h), at(t, x + width, next), at(t, x + width, next - 0.14), at(t, x, h - 0.14));
+    triQuad(at(0, x, h), at(1, x, h), at(1, x + width, next), at(0, x + width, next));
+    for (const t of ribs) {
+      k.sheet(
+        red,
+        at(t, x, h + 0.025),
+        at(t, x + width, next + 0.025),
+        at(t, x + width, next - 0.15),
+        at(t, x, h - 0.15),
+      );
+      const a = t === 0 ? 0 : 0.975,
+        b = a + 0.025;
+      k.quad(
+        steel,
+        at(a, x, h + 0.028),
+        at(b, x, h + 0.028),
+        at(b, x + width, next + 0.028),
+        at(a, x + width, next + 0.028),
+      );
+    }
   }
 }

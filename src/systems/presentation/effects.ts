@@ -111,6 +111,19 @@ export function tigerGeometry() {
   return k.geo('body', 0, 0).build();
 }
 
+/** A packed holdall, for what a boss leaves behind. */
+export function holdallGeometry() {
+  const k = new GeometryBuilder(0);
+  const cloth: Style = { mat: 'body', c: hex('#8a5a24'), a: [0.7, 0, 0, 0] };
+  const strap: Style = { ...cloth, c: hex('#15120f') };
+  k.box(cloth, 0, 0, 0, 0.76, 0.32, 0.36);
+  k.box(cloth, 0, 0.32, 0, 0.68, 0.05, 0.24);
+  for (const s of [-0.2, 0.2]) k.box(strap, s, 0, 0, 0.05, 0.385, 0.375);
+  k.box(strap, 0, 0.45, 0, 0.35, 0.03, 0.05);
+  for (const s of [-0.16, 0.16]) k.box(strap, s, 0.36, 0, 0.03, 0.1, 0.05);
+  return k.geo('body', 0, 0).build();
+}
+
 const PUFFS = 64;
 const TRACERS = 28;
 interface Puff {
@@ -120,7 +133,7 @@ interface Puff {
   life: number;
   size: number;
 }
-export const PLAIN = new Color(0.13, 0.135, 0.15);
+export const PLAIN = new Color(0.07, 0.072, 0.08);
 export const GROW_LAMP = new Color(0.62, 0.2, 0.52);
 const HEADLIGHT = new Color(0.62, 0.56, 0.45);
 export class Effects {
@@ -141,6 +154,7 @@ export class Effects {
   readonly hue = PLAIN.clone();
   private readonly subject = new Vector3();
   private readonly smoke: InstancedMesh;
+  private readonly size = new Vector3();
   private readonly puffPool: Puff[] = Array.from({ length: PUFFS }, () => ({
     p: new Vector3(),
     v: new Vector3(),
@@ -217,6 +231,10 @@ export class Effects {
       this.beacon.scale.set(radius, 9, radius);
     }
   }
+  /** Takes the column and the pointer out of the picture while people talk, or a camera inside one sees only its glow. */
+  markers(on: boolean) {
+    this.beacon.material.visible = this.pointer.material.visible = on;
+  }
   /** Floats a marker above a moving target, leaving the target itself in plain view. */
   hover(at: { x: number; y: number; z: number }, height: number) {
     this.beacon.visible = false;
@@ -226,7 +244,7 @@ export class Effects {
   }
   light(subject: Vector3, eye: Vector3, on: boolean) {
     this.subject.copy(subject);
-    this.fill.intensity = on ? U.night.value * 5 : 0;
+    this.fill.intensity = on ? U.night.value * 4.5 : 0;
     this.fill.position.subVectors(eye, subject).setY(0).setLength(1.7);
     this.fill.position.add(subject).setY(subject.y + 2.5);
   }
@@ -312,7 +330,7 @@ export class Effects {
       p.age += dt;
       p.p.addScaledVector(p.v, dt);
       const k = p.age < p.life ? p.size * (0.5 + p.age * 1.7) * Math.min(1, (p.life - p.age) * 3) : 0;
-      this.smoke.setMatrixAt(i, this.m.compose(p.p, facing, new Vector3(k, k, k)));
+      this.smoke.setMatrixAt(i, this.m.compose(p.p, facing, this.size.setScalar(k)));
     }
     this.smoke.instanceMatrix.needsUpdate = true;
     this.burst.intensity = Math.max(0, this.burst.intensity - dt * 420);

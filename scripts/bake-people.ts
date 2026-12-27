@@ -143,13 +143,23 @@ const CAST: Record<string, Casting> = {
   p7: { file: 'Professions/Chef_Female_01', tris: 9000, atlas: 1536 },
   p8: { file: 'Professions/Construction_Male_07', tris: 9000, atlas: 1536 },
 };
-/** Atlas cells as fractions of a square: body, head, hair/lash cards. */
+/** Atlas cells as fractions of a square: body, head, hair/lash cards. Hats and kit share the cards' cell. */
 const CELL: Record<string, [x: number, y: number, s: number]> = {
   body: [0, 0, 0.625],
   head: [0.625, 0, 0.375],
   opacity: [0.625, 0.375, 0.25],
+  equipment: [0.625, 0.375, 0.25],
+  hat: [0.625, 0.375, 0.25],
+  helmet: [0.625, 0.375, 0.25],
+  pistol: [0.875, 0.375, 0.125],
 };
 const CROP = 0.625;
+/** The least opaque a hair card gets: well under the materials' cut. */
+const CLEAR = 48;
+const solid = (size: number) =>
+  sharp({ create: { width: size, height: size, channels: 4, background: '#000' } })
+    .png()
+    .toBuffer();
 
 /** Packs body, head and hair-card textures into one image (sRGB colour with alpha, or tangent normals). */
 async function atlas(name: string, c: Casting, materials: readonly string[], map: 'color' | 'normal') {
@@ -158,6 +168,8 @@ async function atlas(name: string, c: Casting, materials: readonly string[], map
   const layers = await Promise.all(
     Object.entries(CELL).map(async ([kind, [x, y, s]]) => {
       if (!materials.some((n) => n.endsWith(`_${kind}`))) return null;
+      // no one in this cast has a normal map for their cards, so those stay flat
+      if (kind === 'opacity' && map === 'normal') return null;
       // some avatars have a second set of heads, and their files end in _a
       const file = `${RB}/Avatars/${c.file}/Textures/${code}_${kind}_${map}`;
       const tga = new TGALoader().parse(await upstream(`${file}.tga`).catch(() => upstream(`${file}_a.tga`)));
@@ -166,16 +178,19 @@ async function atlas(name: string, c: Casting, materials: readonly string[], map
       const source = sharp(Buffer.from(tga.data.buffer, tga.data.byteOffset, tga.data.byteLength), {
         raw: { width: tga.width, height: tga.height, channels: 4 },
       });
-      return {
-        input: await source.resize(size, size, { fit: 'fill' }).png().toBuffer(),
-        left: Math.round(x * S),
-        top: Math.round(y * S),
-      };
+      let image = source.resize(size, size, { fit: 'fill' });
+      const cards = kind === 'opacity' && map === 'color';
+      // the loader's canvas premultiplies, which would turn the colour of wholly clear texels black
+      if (cards) image = image.linear([1, 1, 1, 1 - CLEAR / 255], [0, 0, 0, CLEAR]);
+      const at = { left: Math.round(x * S), top: Math.round(y * S) };
+      const layer = { input: await image.png().toBuffer(), ...at };
+      // composited over the opaque background the cards would fill in, so their cell is emptied first
+      return cards ? [{ ...layer, blend: 'dest-out' as const, input: await solid(size) }, layer] : [layer];
     }),
   );
   const background = map === 'color' ? { r: 60, g: 45, b: 38, alpha: 1 } : { r: 128, g: 128, b: 255, alpha: 1 };
   await sharp({ create: { width: S, height: Math.round(S * CROP), channels: 4, background } })
-    .composite(layers.filter((l) => l !== null))
+    .composite(layers.flatMap((l) => l ?? []))
     .webp({ quality: map === 'color' ? 90 : 88, alphaQuality: 90 })
     .toFile(`src/assets/people/${name}-${map}.webp`);
 }

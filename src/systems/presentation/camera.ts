@@ -43,6 +43,8 @@ export class CameraRig {
   private side = 0;
   private idle = 9;
   private shake = 0;
+  /** What else was in the way on the last frame, for film shots, which are given nothing but the two points. */
+  private blocked: Framing['blocked'];
 
   constructor(
     readonly camera: PerspectiveCamera,
@@ -80,22 +82,26 @@ export class CameraRig {
     void this.controls.rotateTo(heading + Math.PI, 1.32, false);
   }
 
-  /** A fixed film shot of someone's face, moved closer if a wall is in the way. */
+  /** A fixed film shot of someone's face, moved closer if a wall or a vehicle is in the way. */
   film(eye: Vector3, at: Vector3, fov: number) {
     this.dir.copy(eye).sub(at);
     const reach = this.dir.length();
     this.dir.normalize();
-    const hit = castWorld(this.world, at, this.dir, reach + 0.3);
-    this.camera.position.copy(at).addScaledVector(this.dir, hit === null ? reach : Math.max(0.6, hit - 0.3));
+    const hit = Math.min(
+      castWorld(this.world, at, this.dir, reach + 0.3) ?? Infinity,
+      this.blocked?.(at, this.dir, reach + 0.3) ?? Infinity,
+    );
+    this.camera.position.copy(at).addScaledVector(this.dir, hit === Infinity ? reach : Math.max(0.6, hit - 0.3));
     this.camera.lookAt(at);
     this.camera.fov = fov;
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
   }
 
-  update(dt: number, look: { x: number; y: number }, f: Framing, shakeOn: boolean) {
+  update(dt: number, look: { x: number; y: number; held?: boolean }, f: Framing, shakeOn: boolean) {
+    this.blocked = f.blocked;
     const moved = Math.abs(look.x) + Math.abs(look.y) > 0.0004;
-    this.idle = moved ? 0 : this.idle + dt;
+    this.idle = moved || look.held ? 0 : this.idle + dt;
     // smoothing makes a sweeping view pleasant and a sight impossible to hold still
     this.controls.smoothTime = f.side ? 0.025 : 0.09;
     if (moved) void this.controls.rotate(-look.x, -look.y, true);

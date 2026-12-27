@@ -14,13 +14,32 @@ interface Base {
   storm?: number;
   minutes?: number;
 }
+/** Where one of a crew waits, when it matters. */
+type Post = Readonly<Record<'x' | 'y' | 'z', number>>;
 export type Step = Base &
   (
     | { kind: 'reach'; at: string; radius: number; by?: Mode }
     | { kind: 'enter'; vehicle: string }
     | { kind: 'chase'; health: number }
-    | { kind: 'rings'; course: string; count: number; by: Mode }
-    | { kind: 'clear'; at: string; count: number; radius: number; armed: readonly Gun[]; boss?: boolean }
+    | {
+        kind: 'rings';
+        course: string;
+        count: number;
+        by: Mode;
+        /** Where men keep coming up, ever more of them, until you are off. */
+        swarm?: { at: string; armed: readonly Gun[] };
+      }
+    | {
+        kind: 'clear';
+        at: string;
+        count: number;
+        radius: number;
+        armed: readonly Gun[];
+        boss?: boolean;
+        posts?: readonly Post[];
+        /** How much better than the usual man they shoot. */
+        aim?: number;
+      }
     | { kind: 'photo'; at: string }
     | { kind: 'use'; at: string; prompt: Text }
     | { kind: 'cool' }

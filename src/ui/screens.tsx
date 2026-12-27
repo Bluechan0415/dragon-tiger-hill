@@ -1,10 +1,12 @@
 /** Full-screen moments: loading, title, dialogue, the choice, setbacks and endings. */
 import { useSelector } from '@xstate/react';
 import { useTrait } from 'koota/react';
-import type { ReactNode } from 'react';
+import { Phone, RotateCcwSquare } from 'lucide-react';
+import { type ReactNode, useId } from 'react';
 
 import { CAST, SCENES, TIGERS } from '../game/story';
-import { m, nameOf, TITLE } from '../i18n';
+import { gunName, m, money, nameOf, TITLE } from '../i18n';
+import { SIGNALS } from '../logic/heat';
 import { flow } from '../state/flow-machine';
 import { Boot, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
@@ -12,23 +14,26 @@ import { useGame } from './context';
 import { canFill, fill, isTouch, needsHomeScreen } from './fullscreen';
 import { Key } from './key';
 import { LanguageButton } from './language-button';
-import { Sheet } from './pause';
+import { Reset, Sheet, UpdateButton } from './pause';
 import { ProblemReport } from './problem';
 
 /** Puts the keyboard on the main action when a screen opens. */
-const focus = (el: HTMLButtonElement | null) => {
+const focus = (el: HTMLElement | null) => {
   el?.focus({ preventScroll: true });
 };
 const send = (type: 'NEXT' | 'SKIP' | 'RESUME') => () => {
   flow.send({ type });
 };
 
-/** The title as a pair of junction nameplates. */
+/** The title: a small street nameplate over the three big characters. */
 function Nameplate() {
   return (
-    <h1 className="plate w-fit px-5 pt-2 pb-3 md:px-8 md:pt-3 md:pb-5 short:px-4 short:pt-1 short:pb-2" translate="no">
-      <span className="block text-center text-2xl font-bold md:text-4xl short:text-xl">{TITLE.name}</span>
-      <span lang="zh-Hant-HK" className="block font-title text-7xl leading-[1.05] md:text-9xl short:text-6xl">
+    <h1 translate="no">
+      <span className="nametag text-sm md:text-base short:text-xs">{TITLE.name}</span>
+      <span
+        lang="zh-Hant-HK"
+        className="over mt-2 block font-title text-7xl leading-none md:text-9xl short:mt-1 short:text-6xl"
+      >
         {TITLE.zh}
       </span>
     </h1>
@@ -37,8 +42,8 @@ function Nameplate() {
 
 function Curtain({ children }: { readonly children: ReactNode }) {
   return (
-    <main className="clear pointer-events-auto absolute inset-0 flex flex-col overflow-y-auto p-5 pb-8 md:p-12 short:py-4">
-      <div className="mt-auto w-[min(30rem,84vw)] shrink-0 short:w-[min(24rem,84vw)]">
+    <main className="marquee clear pointer-events-auto absolute inset-0 flex flex-col overflow-y-auto p-5 pb-8 md:p-12 short:py-4">
+      <div className="mt-auto w-full max-w-[36rem] shrink-0 short:max-w-[25rem]">
         <Nameplate />
         {children}
       </div>
@@ -50,23 +55,56 @@ const ZH = { locale: 'yue-HK' } as const;
 const EN = { locale: 'en-HK' } as const;
 export function Loading() {
   const boot = useTrait(world, Boot);
+  const amount = boot?.amount ?? 0;
   return (
     <Curtain>
-      <progress
-        aria-label={`${m.loading({}, ZH)} ${m.loading({}, EN)}`}
-        max={1}
-        value={boot?.amount ?? 0}
-        className="meter mt-8 block w-full"
-      />
-      <p className="mt-3 text-lg">
-        <span lang="zh-Hant-HK" className="block">
-          {boot?.label({}, ZH)}…
+      <progress aria-label={`${m.loading({}, ZH)} ${m.loading({}, EN)}`} max={1} value={amount} className="sr-only" />
+      <div className="over mt-6 flex items-end justify-between gap-4 short:mt-3">
+        <p className="text-lg leading-snug font-semibold short:text-base">
+          <span lang="zh-Hant-HK" className="block short:inline">
+            {boot?.label({}, ZH)}…
+          </span>{' '}
+          <span lang="en" className="block text-base short:inline short:text-sm">
+            {boot?.label({}, EN)}…
+          </span>
+        </p>
+        <span aria-hidden="true" className="text-2xl font-bold text-sodium tabular-nums short:text-xl">
+          {Math.round(amount * 100)}%
         </span>
-        <span lang="en" className="block">
-          {boot?.label({}, EN)}…
+      </div>
+      {/* each step says where it will end, and the slow glide there goes on while the step holds up the page */}
+      <div aria-hidden data-loading-bar className="meter mt-3 w-full ring-1 ring-enamel/45 short:mt-2">
+        <div
+          className="h-full origin-left bg-sodium motion-safe:transition-transform motion-safe:duration-[8s] motion-safe:ease-out"
+          style={{ transform: `scaleX(${amount})` }}
+        />
+      </div>
+      {/* the typhoon coming in: each signal goes up as the bar passes under it */}
+      <div
+        aria-hidden="true"
+        className="over mt-1.5 flex justify-between text-base font-bold tabular-nums short:text-sm"
+      >
+        {SIGNALS.slice(1).map((signal, i, all) => (
+          <span
+            key={signal}
+            className={`motion-safe:transition-colors ${amount >= i / (all.length - 1) ? 'text-sodium' : 'text-enamel/70'}`}
+          >
+            {signal}
+          </span>
+        ))}
+      </div>
+      <p className="over mt-5 hidden items-center gap-3 text-base leading-snug font-semibold portrait:pointer-coarse:flex">
+        <RotateCcwSquare aria-hidden="true" size={32} strokeWidth={2.25} className="shrink-0 text-sodium" />
+        <span>
+          <span lang="zh-Hant-HK" className="block">
+            {m.turn_phone({}, ZH)}
+          </span>
+          <span lang="en" className="block text-sm">
+            {m.turn_phone({}, EN)}
+          </span>
         </span>
       </p>
-      <LanguageButton className="mt-4" />
+      <LanguageButton className="corner" />
     </Curtain>
   );
 }
@@ -114,11 +152,11 @@ function HomeTip() {
   const set = useStore((s) => s.set);
   if (!needsHomeScreen || !shown) return null;
   return (
-    <aside className="plate absolute top-3 right-4 max-w-72 p-3 pb-0 text-base leading-snug portrait:left-4">
+    <aside className="plate mt-5 flex max-w-lg items-center gap-4 px-3 py-1 text-base leading-snug short:mt-3 short:text-sm">
       <p>{m.home_tip()}</p>
       <button
         type="button"
-        className="min-h-12 font-bold underline"
+        className="min-h-12 min-w-12 shrink-0 font-bold underline"
         onClick={() => {
           set({ tip: false });
         }}
@@ -135,61 +173,84 @@ export function Title() {
   const reset = useStore((s) => s.reset);
   const play = () => {
     if (isTouch && canFill) void fill();
-    void game.begin();
+    game.begin();
   };
   return (
-    <main className="clear absolute inset-0 flex flex-col justify-end p-5 pb-8 md:p-12 short:py-4">
+    <main className="marquee clear pointer-events-auto absolute inset-0 flex flex-col overflow-y-auto p-5 pb-8 md:p-12 short:py-4 [&>:first-child]:mt-auto">
       <Nameplate />
-      <p className="over mt-4 max-w-lg text-xl font-semibold short:mt-2 short:max-w-sm short:text-lg short:leading-snug">
+      <p className="arrive over mt-4 max-w-lg text-xl font-semibold short:mt-2 short:max-w-lg short:text-base short:leading-snug">
         {m.title_pitch()}
       </p>
-      <div className="mt-5 flex flex-wrap items-center gap-3">
+      <div className="arrive mt-5 flex flex-wrap items-center gap-3 short:mt-3 short:gap-2">
         <button ref={focus} type="button" data-cuelume-tap="success" className="arrow text-xl" onClick={play}>
           {started ? m.continue_game() : m.start()}
         </button>
         {started && (
-          <button
-            type="button"
-            data-cuelume-tap
-            className="plate plain text-lg"
-            onClick={() => {
+          <Reset
+            label={m.start_over()}
+            about={m.start_over_about()}
+            onYes={() => {
               reset();
               play();
             }}
-          >
-            {m.start_over()}
-          </button>
+          />
         )}
         <Sheet page="controls" />
         <Sheet page="options" />
-        <LanguageButton />
+        <UpdateButton />
       </div>
       <HomeTip />
+      <LanguageButton className="corner" />
     </main>
   );
 }
 
+/** The talk takes the keyboard rather than its button, which a key still held from the street would press. */
+const listen = (el: HTMLDialogElement) => {
+  focus(el);
+  const next = (e: KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.repeat && e.target === el) send('NEXT')();
+  };
+  el.addEventListener('keydown', next);
+  return () => {
+    el.removeEventListener('keydown', next);
+  };
+};
 export function Scene() {
   const { scene, line } = useSelector(flow, (s) => s.context);
   const said = SCENES[scene]?.at(line);
   if (!said) return null;
   const who = CAST[said.who];
   return (
-    <div className="absolute inset-0 flex flex-col justify-between">
+    <dialog
+      ref={listen}
+      open
+      aria-label={m.story()}
+      tabIndex={-1}
+      className="absolute inset-0 m-0 flex size-full max-h-none max-w-none flex-col justify-between border-0 bg-transparent p-0 text-inherit outline-none"
+    >
       {/* a click anywhere moves on, and the button below does the same for everyone else */}
       <button type="button" tabIndex={-1} aria-hidden="true" className="absolute inset-0" onClick={send('NEXT')} />
       <div className="h-[8%] bg-black short:hidden" />
-      <div className="clear relative bg-black px-5 pt-4 pb-5 md:px-12 short:flex short:items-end short:gap-6 short:px-6 short:py-3">
+      <div className="subtitles clear relative mt-auto bg-black px-5 pt-4 pb-5 md:px-12 short:flex short:items-end short:gap-6 short:px-6 short:py-2 short:max-[720px]:gap-2 short:max-[720px]:px-4 short:max-[600px]:py-1">
         <div aria-live="polite" className="mx-auto min-h-28 w-full max-w-3xl short:min-h-20">
-          <p className="text-lg font-bold" style={{ color: who.color }}>
+          <p className="text-lg font-bold short:mr-3 short:inline" style={{ color: who.color }}>
+            {said.phone && (
+              <>
+                <Phone aria-hidden="true" className="mr-2 inline size-4" />
+                <span className="sr-only">{m.on_phone()} </span>
+              </>
+            )}
             {nameOf(who)}
           </p>
-          <p className="mt-1 text-xl leading-snug font-medium md:text-2xl short:text-xl">{said.text()}</p>
+          <p className="mt-1 text-xl leading-snug font-medium md:text-2xl short:inline short:text-lg short:max-[600px]:text-base short:max-[600px]:leading-tight">
+            {said.text()}
+          </p>
         </div>
-        <div className="mx-auto mt-2 flex max-w-3xl shrink-0 justify-end gap-3">
+        <div className="mx-auto mt-2 flex max-w-3xl shrink-0 justify-end gap-3 short:max-[720px]:gap-2">
           <button
             type="button"
-            className="flex min-h-13 items-center gap-2 px-4 text-lg font-semibold underline-offset-4 hover:underline"
+            className="flex min-h-13 items-center gap-2 rounded-[3px] border border-enamel/45 px-4 text-lg font-semibold underline-offset-4 hover:underline short:max-[720px]:px-2"
             onClick={send('SKIP')}
           >
             <span aria-hidden="true">
@@ -197,7 +258,7 @@ export function Scene() {
             </span>
             {m.skip_scene()}
           </button>
-          <button ref={focus} type="button" data-cuelume-tap="tap" className="arrow text-lg" onClick={send('NEXT')}>
+          <button type="button" data-cuelume-tap="tap" className="arrow text-lg" onClick={send('NEXT')}>
             <span aria-hidden="true">
               <Key>E</Key>
             </span>
@@ -205,17 +266,27 @@ export function Scene() {
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
 
 export function Choice() {
   const { director } = useGame();
   const { step } = director;
+  const id = useId();
   if (step?.kind !== 'choose') return null;
   return (
-    <div className="clear absolute inset-0 flex flex-col items-center justify-end gap-6 p-6 pb-14">
-      <h2 className="over font-display text-3xl text-balance md:text-5xl">{step.text()}</h2>
+    // the question takes the keyboard rather than an answer, or a key still held from the talk would give one
+    <dialog
+      ref={focus}
+      open
+      aria-labelledby={id}
+      tabIndex={-1}
+      className="clear absolute inset-0 m-0 flex size-full max-h-none max-w-none flex-col items-center justify-end gap-6 border-0 bg-transparent p-6 pb-14 text-inherit outline-none"
+    >
+      <h2 id={id} className="over font-display text-3xl text-balance md:text-5xl">
+        {step.text()}
+      </h2>
       <div className="flex flex-wrap justify-center gap-4">
         {step.options.map((o) => (
           <button
@@ -230,7 +301,7 @@ export function Choice() {
           </button>
         ))}
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -240,23 +311,37 @@ const FATES = {
 } as const;
 export function Down() {
   const game = useGame();
-  const fate = FATES[useSelector(flow, (s) => s.context.how)];
+  const how = useSelector(flow, (s) => s.context.how);
+  const fate = FATES[how];
+  const { seized } = game;
   return (
     <div
       role="alertdialog"
+      aria-modal="true"
       aria-labelledby="fate"
       aria-describedby="cost"
-      className="clear absolute inset-0 grid place-items-center bg-soot/65 p-6 text-center backdrop-grayscale"
+      // hidden at first, and a hidden button takes no focus, nor the key that was still braking
+      onAnimationEnd={(e) => {
+        focus(e.currentTarget.querySelector('button'));
+      }}
+      className="fate clear absolute inset-0 grid place-items-center bg-soot/65 p-6 text-center backdrop-grayscale"
+      style={{ animationDelay: how === 'wiped' ? '2.4s' : '0.8s' }}
     >
       <div>
-        <h2 id="fate" className="over font-display text-6xl md:text-8xl">
+        <h2 id="fate" className="over font-display text-[min(3.75rem,13vw)] md:text-8xl">
           {fate.title()}
         </h2>
         <p id="cost" className="mt-4 text-xl font-semibold">
-          {fate.cost()}
+          {fate.cost({ sum: money(game.bill) })}
+          {seized && (
+            <span className="block">
+              {seized.count
+                ? m.seized_rounds({ count: seized.count, gun: gunName(seized.gun) })
+                : m.seized_gun({ gun: gunName(seized.gun) })}
+            </span>
+          )}
         </p>
         <button
-          ref={focus}
           type="button"
           className="arrow mt-6 text-xl"
           onClick={() => {

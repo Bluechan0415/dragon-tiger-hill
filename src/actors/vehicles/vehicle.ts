@@ -2,12 +2,23 @@
 import {
   ColliderDesc,
   type DynamicRayCastVehicleController,
+  Ray as Beam,
   RigidBodyDesc,
   RigidBodyType,
   type RigidBody,
   type World,
 } from '@dimforge/rapier3d-compat';
-import { Box3, type BufferGeometry, type Material, Matrix4, Mesh, Quaternion, Ray, Vector3 } from 'three/webgpu';
+import {
+  Box3,
+  type BufferGeometry,
+  type Material,
+  Matrix4,
+  Mesh,
+  type Object3D,
+  Quaternion,
+  Ray,
+  Vector3,
+} from 'three/webgpu';
 
 import { MOVING } from '../../core/geometry/geometry-builder';
 import { EVERYTHING, GROUP, groups } from '../../core/physics';
@@ -22,12 +33,18 @@ export interface Controls {
   steer: number;
   handbrake: boolean;
 }
-export const IDLE: Controls = { throttle: 0, steer: 0, handbrake: false };
+const IDLE: Controls = { throttle: 0, steer: 0, handbrake: false };
+/** A scooter with nobody at the bars stands on its brakes, or it would ride off down a steep street by itself. */
+const STOOD: Controls = { ...IDLE, handbrake: true };
 const REST = 0.3;
 const CLEARANCE = 0.5;
 const [m4, wheelLocal, spin, scale] = [new Matrix4(), new Matrix4(), new Matrix4(), new Matrix4()];
 const UP = new Vector3(0, 1, 0);
+const SIDEWAYS = new Vector3(1, 0, 0);
 const flat = new Quaternion();
+/** What rests on the seat, in the space of the body: the hips of a driver, and the shoes of a rider, who sits lower. */
+const DRIVER = new Vector3(0, 0.518, -0.261);
+const RIDER = new Vector3(0, 0.12, 0);
 
 export class Vehicle {
   readonly mesh: Mesh;
@@ -43,8 +60,9 @@ export class Vehicle {
   pinned = false;
   steer = 0;
   slip = 0;
-  /** Largest sudden change of speed this frame: how hard we just hit something. */
+  /** Largest sudden change of speed in any step of this frame: how hard we just hit something. */
   impact = 0;
+  private hardest = 0;
   /** Set once the fuel tank has gone up. */
   burnt = false;
   /** The wheel that has been blown off, or -1. */
@@ -53,10 +71,10 @@ export class Vehicle {
   /** How far the wheels turn in one frame, in radians, and whether that is too fast to follow the spokes. */
   private whirl = 0;
   private blurred = false;
-  private readonly wheelbase: number;
+  readonly wheelbase: number;
   private controller: DynamicRayCastVehicleController | null = null;
   private lastSpeed = 0;
-  private readonly velocity = new Vector3();
+  readonly velocity = new Vector3();
 
   constructor(
     readonly kind: Kind,
@@ -113,6 +131,8 @@ export class Vehicle {
       { x: 0, y: 0, z: 0, w: 1 },
       true,
     );
+    // it weighs nothing until the first physics step otherwise, and wheels on the ground before that freeze it for good
+    this.body.recomputeMassPropertiesFromColliders();
     if (simulated) this.attachWheels();
     this.remember();
     this.sync();
@@ -123,6 +143,11 @@ export class Vehicle {
   }
   get heading() {
     return Math.atan2(this.forward.x, this.forward.z);
+  }
+
+  /** Takes the damage of a shot. A double-decker is so big that it takes half. */
+  shot(amount: number) {
+    this.health = Math.max(0, this.health - (this.kind === 'bus' ? amount / 2 : amount));
   }
 
   /** Leaves the rails and becomes a physical object, keeping its momentum. */
@@ -152,12 +177,16 @@ export class Vehicle {
     this.controller = c;
   }
 
-  /** Applies driver input and advances wheels and suspension. Call once per physics step. */
-  drive(input: Controls, wet: number, dt: number) {
+  /** Applies driver input, if anybody drives, and advances wheels and suspension. Call once per physics step. */
+  drive(hands: Controls | undefined, wet: number, dt: number) {
     const c = this.controller;
     if (!c) return;
+    // left alone it falls asleep, because brakes let it creep down a slope, until something hits it or somebody drives it
+    if (hands) this.body.wakeUp();
+    else if (this.body.isSleeping()) return;
     const { model } = this;
     const n = model.wheels.length;
+    const input = hands ?? (n === 2 ? STOOD : IDLE);
     const v = c.currentVehicleSpeed();
     const dead = this.health <= 0;
     const ratio = Math.abs(v) / model.top;
@@ -175,8 +204,12 @@ export class Vehicle {
     this.steer = damp(this.steer, input.steer * most, 9, dt);
     // the limit shrinks as a scooter gathers speed, faster than the bars would follow
     if (n === 2) this.steer = clamp(this.steer, -most, most);
+    if (n === 2) this.body.setSoftCcdPrediction(this.closing(dt) ? 1 : 0);
     const idle = !input.throttle ? model.mass * 0.0042 : 0;
-    const brake = braking || input.handbrake ? model.mass * 0.032 : idle;
+    // at a standstill it is held, or anybody walking into it would roll it away
+    const held = !input.throttle && Math.abs(v) < 0.6;
+    // each wheel takes the same share of the weight, so two need more of it to stop like four
+    const brake = braking || input.handbrake || held ? model.mass * 0.0416 * (n > 2 ? 1 : 1.5) : idle;
     const grip = model.grip * lerp(1, 0.8, wet);
     for (const [i, w] of model.wheels.entries()) {
       const front = w.z > 0;
@@ -189,11 +222,15 @@ export class Vehicle {
     c.updateVehicle(dt, undefined, groups(GROUP.vehicle, GROUP.world));
     const grounded = model.wheels.some((_, i) => c.wheelIsInContact(i));
     const w = this.body.angvel();
-    if (grounded) this.body.applyImpulse({ x: 0, y: -model.mass * ratio * 5 * dt, z: 0 }, true);
-    else this.body.setAngvel({ x: w.x * 0.97, y: w.y + input.steer * dt * 1.6, z: w.z * 0.97 }, true);
+    if (grounded) this.body.applyImpulse({ x: 0, y: -model.mass * ratio * 5 * dt, z: 0 }, !!hands);
+    else this.body.setAngvel({ x: w.x * 0.97, y: w.y + input.steer * dt * 1.6, z: w.z * 0.97 }, !!hands);
     // two-wheelers balance themselves; cars that end up on their roof are nudged back over
     const up = UP.clone().applyQuaternion(this.rotation);
-    if (n === 2 || up.y < 0.35) {
+    // but a kickstand only holds one that stands still, so a hit knocks it over
+    const leaning = up.y < 0 || Math.abs(SIDEWAYS.clone().applyQuaternion(this.rotation).y) > 0.3;
+    const stood = !this.burnt && !leaning && Math.hypot(this.velocity.x, this.velocity.z) < 1;
+    const balanced = hands || this.occupied || stood;
+    if (n === 2 ? balanced : up.y < 0.35) {
       const tilt = n === 2 ? lean(v, this.steer, this.wheelbase) : 0;
       const side = new Vector3(this.forward.z, 0, -this.forward.x);
       const want = UP.clone().addScaledVector(side, tilt);
@@ -202,11 +239,41 @@ export class Vehicle {
       if (n === 2 && c.wheelIsInContact(0) && c.wheelIsInContact(1) && ahead && behind) {
         const along = new Vector3().copy(ahead).sub(behind);
         want.addScaledVector(along, -along.y / along.lengthSq());
+      } else if (n === 2 && !hands && grounded) {
+        // nor is one left hanging: standing on one tyre, it drops onto the other
+        want.crossVectors(this.forward, side);
       }
       want.normalize();
       const fix = up.cross(want).multiplyScalar(n === 2 ? 11 : 5);
-      this.body.setAngvel({ x: damp(w.x, fix.x, 12, dt), y: w.y, z: damp(w.z, fix.z, 12, dt) }, true);
+      this.body.setAngvel({ x: damp(w.x, fix.x, 12, dt), y: w.y, z: damp(w.z, fix.z, 12, dt) }, !!hands);
     }
+  }
+
+  /**
+   * Whether another vehicle is right ahead of a fast scooter, which would be through its side before the physics saw them
+   * touch. Looking one step ahead stops that, but also catches on the road, so it is for that moment alone.
+   */
+  private closing(dt: number) {
+    const v = new Vector3().copy(this.body.linvel());
+    const speed = v.length();
+    if (speed < 15) return false;
+    const { x, y, z } = this.body.translation();
+    const reach = this.model.half[2] + speed * dt * 2;
+    const ahead = new Beam({ x, y: y + this.model.centre + this.model.half[1] * 0.8, z }, v.divideScalar(speed));
+    return (
+      this.world.castRay(ahead, reach, true, undefined, groups(EVERYTHING, GROUP.vehicle), undefined, this.body) !==
+      null
+    );
+  }
+
+  /** A blast at `from` throws a scooter that nobody rides onto its side. Its own tank does too, which has no direction. */
+  topple(from: Vector3, speed: number) {
+    if (this.model.wheels.length !== 2 || this.occupied) return;
+    const away = this.position.clone().sub(from).setY(0);
+    if (away.lengthSq() < 0.01) away.set(this.forward.z, 0, -this.forward.x);
+    away.setLength(speed);
+    this.body.setLinvel(away, true);
+    this.body.setAngvel(UP.clone().cross(away), true);
   }
 
   /** Sets a simulated vehicle down somewhere, at rest. */
@@ -216,9 +283,27 @@ export class Vehicle {
     this.body.setRotation(flat, true);
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
-    this.lastSpeed = 0;
+    this.lastSpeed = this.hardest = 0;
     this.remember();
     this.sync();
+  }
+
+  /** Where a place is as seen from the vehicle: metres ahead of its middle, and to its side. */
+  local(q: { x: number; z: number }) {
+    const [x, z] = [q.x - this.position.x, q.z - this.position.z];
+    // in plan: `forward` points up or down a steep street, where it is shorter than a metre from above
+    const [fx, fz] = [Math.sin(this.heading), Math.cos(this.heading)];
+    return { along: x * fx + z * fz, across: x * fz - z * fx };
+  }
+  /** The other way round, at height `y`. */
+  beside({ along, across }: { along: number; across: number }, y: number) {
+    const [fx, fz] = [Math.sin(this.heading), Math.cos(this.heading)];
+    return { x: this.position.x + fx * along + fz * across, y, z: this.position.z + fz * along - fx * across };
+  }
+
+  /** Has a vehicle on rails feel a collision, which the physics does not tell it about. */
+  bump(lost: number) {
+    this.hardest = Math.max(this.hardest, lost);
   }
 
   /** Moves a vehicle that is still on rails. */
@@ -229,12 +314,25 @@ export class Vehicle {
     this.speed = speed;
   }
 
+  /** Notes what the last physics step took off its speed. */
+  private feel() {
+    if (!this.controller) return;
+    const v = this.body.linvel();
+    const total = Math.hypot(v.x, v.y, v.z);
+    this.hardest = Math.max(this.hardest, this.lastSpeed - total);
+    this.lastSpeed = total;
+  }
+
   /** Notes where it stands. Call before every physics step. */
   remember() {
+    this.feel();
     this.before.position.copy(this.body.translation());
     this.before.rotation.copy(this.body.rotation());
+    this.position.copy(this.before.position);
     this.rotation.copy(this.before.rotation);
     this.forward.set(0, 0, 1).applyQuaternion(this.rotation);
+    // what gives way or leaves its rails is judged by these, several times in a slow frame
+    if (this.controller) this.speed = this.velocity.copy(this.body.linvel()).dot(this.forward);
   }
   private readonly before = { position: new Vector3(), rotation: new Quaternion() };
 
@@ -243,18 +341,17 @@ export class Vehicle {
     this.position.lerpVectors(this.before.position, this.position.copy(this.body.translation()), part);
     this.rotation.copy(this.before.rotation).slerp(flat.copy(this.body.rotation()), part);
     this.forward.set(0, 0, 1).applyQuaternion(this.rotation);
-    this.mesh.position.copy(this.position);
+    this.mesh.position.copy(this.chassis);
     this.mesh.quaternion.copy(this.rotation);
     if (this.controller) {
-      const v = this.body.linvel();
-      this.velocity.set(v.x, v.y, v.z);
+      this.velocity.copy(this.body.linvel());
       this.speed = this.velocity.dot(this.forward);
       const side = Math.abs(this.velocity.x * this.forward.z - this.velocity.z * this.forward.x);
       this.slip = damp(this.slip, side, 10, dt);
-      const total = this.velocity.length();
-      this.impact = Math.max(0, this.lastSpeed - total);
-      this.lastSpeed = total;
+      this.feel();
     }
+    this.impact = this.hardest;
+    this.hardest = 0;
     this.roll += this.speed * dt;
     if (dt <= 0) return;
     this.whirl = damp(this.whirl, (Math.abs(this.speed) * dt) / this.model.wheels[0].r, 6, dt);
@@ -265,6 +362,28 @@ export class Vehicle {
   /** Height of the bottom of the tyres above its own origin, which sinks below the road as the springs settle. */
   get sole() {
     return this.controller ? REST - 0.05 - (this.controller.wheelSuspensionLength(0) ?? REST) : 0;
+  }
+
+  /**
+   * Where the bodywork is drawn. The wheels of a two-wheeler stay on the road while its origin sinks below it, so the
+   * body has to ride up with them, or its low side ends up under the road when it leans.
+   */
+  get chassis(): Vector3 {
+    const at = this.position.clone();
+    if (this.model.wheels.length !== 2) return at;
+    return at.addScaledVector(UP.clone().applyQuaternion(this.rotation), this.sole);
+  }
+
+  /** Seats somebody, whose feet are at the origin of `root`, in the pose that goes with this vehicle. */
+  carry(root: Object3D) {
+    const { seat, recline = 0, wheels } = this.model;
+    root.quaternion.copy(this.rotation).multiply(flat.setFromAxisAngle(SIDEWAYS, -recline));
+    root.position
+      .copy(wheels.length === 2 ? RIDER : DRIVER)
+      .applyQuaternion(root.quaternion)
+      .negate()
+      .add(new Vector3(...seat).applyQuaternion(this.rotation))
+      .add(this.chassis);
   }
 
   /** How the ground below it tilts. That is how a car tilts too, but a scooter also leans, which its shadow must not. */
@@ -304,10 +423,17 @@ export class Vehicle {
     return met && met.distanceTo(ray.origin);
   }
 
+  /** Takes the see-through windows out, if it has any. The renderer keeps a record of a mesh until told to drop it. */
+  dropGlass() {
+    for (const pane of this.mesh.children) if (pane instanceof Mesh) pane.dispose();
+    this.mesh.clear();
+  }
+
   dispose() {
     if (this.controller) this.world.removeVehicleController(this.controller);
     this.controller = null;
     this.world.removeRigidBody(this.body);
+    this.dropGlass();
     this.mesh.removeFromParent();
     this.mesh.dispose();
   }

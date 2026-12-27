@@ -16,10 +16,11 @@
     "format:check": "oxfmt --check .",
     "lint": "oxlint --deny-warnings",
     "typecheck": "tsc --noEmit",
-    "suppressions": "ast-grep scan src scripts tests",
+    "suppressions": "ast-grep scan src scripts tests *.config.ts vite.*.ts",
     "knip": "knip",
     "test": "vitest run --coverage",
     "test:mutation": "stryker run",
+    "coverage": "bun scripts/coverage.ts",
     "test:e2e": "playwright test",
     "lighthouse": "bun scripts/lighthouse.ts",
     "shot": "bun scripts/shot.ts",
@@ -33,11 +34,12 @@
     "playthrough": "bun scripts/playthrough.ts",
     "clipping": "bun scripts/check-clipping.ts",
     "navigation": "bun scripts/bake-navigation.ts",
+    "sight": "bun scripts/bake-sight.ts",
     "references": "bun scripts/references.ts",
     "title-art": "bun scripts/title-art.ts",
     "messages": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide --strategy globalVariable baseLocale --silent",
-    "assets": "bun scripts/bake-trees.ts && bun scripts/bake-people.ts && bun scripts/bake-car.ts && bun scripts/bake-guns.ts && bun scripts/bake-shops.ts && bun scripts/subset-fonts.ts",
-    "shops": "bun scripts/bake-shops.ts",
+    "assets": "bun scripts/bake-trees.ts && bun scripts/bake-people.ts && bun scripts/bake-car.ts && bun scripts/bake-guns.ts && bun scripts/bake-shops.ts && bun scripts/bake-marks.ts && bun scripts/bake-windows.ts && bun scripts/subset-fonts.ts",
+    "shops": "bun scripts/bake-shops.ts && bun scripts/bake-marks.ts && bun scripts/bake-windows.ts",
     "fonts": "bun scripts/subset-fonts.ts",
     "package": "bun run build && bun scripts/package.ts",
     "hooks": "lefthook install",
@@ -81,6 +83,7 @@
     "@gltf-transform/extensions": "^4.5.1",
     "@inlang/paraglide-js": "^3.5.1",
     "@inlang/plugin-message-format": "^4.6.4",
+    "@jridgewell/trace-mapping": "^0.3.31",
     "@playwright/test": "^1.66.1",
     "@rolldown/plugin-babel": "^0.3.2",
     "@stryker-mutator/core": "^10.2.0",
@@ -112,7 +115,7 @@
   },
   "overrides": {
     "minimatch": "^11.0.8",
-    "qs": "latest"
+    "qs": "^6.17.2"
   },
   "engines": {
     "bun": ">=1.3"

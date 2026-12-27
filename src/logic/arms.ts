@@ -1,4 +1,4 @@
-/** Guns as data and arithmetic: magazines, reloading, rate of fire, spread and damage. No rendering, no physics. */
+/** Weapons as data and arithmetic: magazines, reloading, rate of fire, spread and damage. No rendering, no physics. */
 import { clamp } from './math';
 
 // `bloom` is how much each shot unsettles the aim, and `climb` how far, in radians, it throws the view up.
@@ -9,11 +9,11 @@ export const GUNS = {
     interval: 0.2,
     magazine: 12,
     reload: 1.35,
-    spread: 0.012,
+    spread: 0.015,
     range: 90,
     auto: false,
     bloom: 0.3,
-    climb: 0.014,
+    climb: 0.017,
   },
   smg: {
     damage: 16,
@@ -25,19 +25,19 @@ export const GUNS = {
     range: 70,
     auto: true,
     bloom: 0.32,
-    climb: 0.007,
+    climb: 0.0085,
   },
   shotgun: {
     damage: 17,
     pellets: 8,
-    interval: 0.8,
+    interval: 0.7,
     magazine: 6,
     reload: 2.2,
     spread: 0.06,
-    range: 34,
+    range: 44,
     auto: false,
     bloom: 0.5,
-    climb: 0.045,
+    climb: 0.054,
   },
   rifle: {
     damage: 30,
@@ -49,7 +49,20 @@ export const GUNS = {
     range: 130,
     auto: true,
     bloom: 0.4,
-    climb: 0.011,
+    climb: 0.0133,
+  },
+  // bolt action: one heavy shot, then the bolt
+  sniper: {
+    damage: 160,
+    pellets: 1,
+    interval: 1.5,
+    magazine: 5,
+    reload: 3,
+    spread: 0.001,
+    range: 260,
+    auto: false,
+    bloom: 0.6,
+    climb: 0.06,
   },
   // thrown, not fired: the blast does the damage
   grenade: {
@@ -66,15 +79,17 @@ export const GUNS = {
   },
 } as const;
 export type Gun = keyof typeof GUNS;
-export const ORDER = ['pistol', 'smg', 'shotgun', 'rifle', 'grenade'] as const satisfies readonly Gun[];
+export const ORDER = ['pistol', 'smg', 'shotgun', 'rifle', 'sniper', 'grenade'] as const satisfies readonly Gun[];
+/** Kit's umbrella, folded. It is always there, needs no rounds and so is no gun. */
+export type Held = Gun | 'umbrella';
 /** Rounds you can carry outside the magazine. */
-const POCKETS: Record<Gun, number> = { pistol: 96, smg: 180, shotgun: 36, rifle: 144, grenade: 8 };
+const POCKETS: Record<Gun, number> = { pistol: 96, smg: 180, shotgun: 36, rifle: 144, sniper: 30, grenade: 8 };
 
 export interface Arms {
-  held: Gun | null;
-  /** Rounds in each magazine. A gun you do not own is absent. */
-  loaded: Partial<Record<Gun, number>>;
-  spare: Partial<Record<Gun, number>>;
+  held: Held | null;
+  /** Rounds in each magazine. A gun you do not own is absent, and so is the umbrella. */
+  loaded: Partial<Record<Held, number>>;
+  spare: Partial<Record<Held, number>>;
   /** Seconds until the gun can fire again. */
   wait: number;
   /** Seconds of reloading left, or 0. */
@@ -91,21 +106,25 @@ export function take(a: Arms, gun: Gun, rounds: number): Arms {
   const { magazine } = GUNS[gun];
   const owned = a.loaded[gun] !== undefined;
   const intoGun = owned ? 0 : Math.min(magazine, rounds);
+  // rounds for another gun bring it out when the one in your hand is empty, but never a grenade
+  const spent =
+    a.held === 'umbrella' ? dry(a) : a.held !== null && (a.loaded[a.held] ?? 0) + (a.spare[a.held] ?? 0) === 0;
   return {
     ...a,
-    held: a.held ?? gun,
+    held: spent && gun !== 'grenade' ? gun : (a.held ?? gun),
     loaded: { ...a.loaded, [gun]: a.loaded[gun] ?? intoGun },
     spare: { ...a.spare, [gun]: Math.min(POCKETS[gun], (a.spare[gun] ?? 0) + rounds - intoGun) },
   };
 }
-/** Puts away what you hold and draws the next thing: each gun in turn, then empty hands. */
+/** Puts away what you hold and draws the next thing: each gun in turn, the umbrella, then empty hands. */
 export function swap(a: Arms): Arms {
-  const own: (Gun | null)[] = [...ORDER.filter((g) => a.loaded[g] !== undefined), null];
-  return { ...a, held: own[(own.indexOf(a.held) + 1) % own.length], reloading: 0, wait: 0.25 };
+  const own: (Held | null)[] = [...ORDER.filter((g) => a.loaded[g] !== undefined), 'umbrella', null];
+  // and what the last shot still has to wait, or putting a gun away and back would work its bolt
+  return { ...a, held: own[(own.indexOf(a.held) + 1) % own.length], reloading: 0, wait: Math.max(a.wait, 0.25) };
 }
 export function reload(a: Arms): Arms {
   const { held } = a;
-  if (!held || a.reloading > 0) return a;
+  if (!held || held === 'umbrella' || a.reloading > 0) return a;
   const { magazine, reload: seconds } = GUNS[held];
   if ((a.loaded[held] ?? 0) >= magazine || (a.spare[held] ?? 0) <= 0) return a;
   return { ...a, reloading: seconds };
@@ -113,7 +132,7 @@ export function reload(a: Arms): Arms {
 /** Lets time pass, finishing a reload if it is due. */
 export function settle(a: Arms, dt: number): Arms {
   const next = { ...a, wait: Math.max(0, a.wait - dt), kick: Math.max(0, a.kick - dt * 2.6) };
-  if (a.reloading <= 0 || !a.held) return next;
+  if (a.reloading <= 0 || !a.held || a.held === 'umbrella') return next;
   const reloading = Math.max(0, a.reloading - dt);
   if (reloading > 0) return { ...next, reloading };
   const have = a.loaded[a.held] ?? 0;
@@ -129,7 +148,8 @@ export type Trigger = 'fire' | 'empty' | 'wait';
 /** Pulls the trigger. `fresh` is false while it is being held down. */
 export function pull(a: Arms, fresh: boolean): { arms: Arms; result: Trigger } {
   const { held } = a;
-  if (!held || a.wait > 0 || a.reloading > 0 || (!fresh && !GUNS[held].auto)) return { arms: a, result: 'wait' };
+  if (!held || held === 'umbrella' || a.wait > 0 || a.reloading > 0 || (!fresh && !GUNS[held].auto))
+    return { arms: a, result: 'wait' };
   const have = a.loaded[held] ?? 0;
   if (have <= 0) return { arms: { ...a, wait: 0.25 }, result: 'empty' };
   return {
@@ -142,23 +162,40 @@ export function pull(a: Arms, fresh: boolean): { arms: Arms; result: Trigger } {
     result: 'fire',
   };
 }
+/** How wide a gun sprays when aimed and from the hip, and how much wider for every metre a second you move. */
+const USUAL = { aimed: 0.4, hip: 1.2, moving: 0.1 };
+const HANDLING: Partial<Record<Gun, typeof USUAL>> = {
+  // made for spraying on the run, and less for a careful shot
+  smg: { aimed: 0.46, hip: 1.1, moving: 0.07 },
+  // close in there is no time to aim, and that is where it belongs
+  shotgun: { aimed: 0.4, hip: 0.75, moving: 0.07 },
+  rifle: { ...USUAL, aimed: 0.34 },
+  sniper: { ...USUAL, hip: 60 },
+};
 /** Half-angle of the cone a shot may land in, in radians. */
 export function spread(gun: Gun, how: { aiming: boolean; speed: number; kick: number }): number {
   const { spread: base, auto } = GUNS[gun];
+  const { aimed, hip, moving } = HANDLING[gun] ?? USUAL;
   // automatic fire wanders far off when the trigger is held, so short bursts pay
-  return base * (how.aiming ? 0.4 : 1.2) * (1 + how.speed * 0.1) * (1 + how.kick * (auto ? 3.5 : 1.4));
+  return base * (how.aiming ? aimed : hip) * (1 + how.speed * moving) * (1 + how.kick * (auto ? 3.5 : 1.4));
 }
 /** How far the view jumps after a shot, in radians: up, and to one side by `chance` from -1 to 1. */
 export function recoil(gun: Gun, how: { aiming: boolean; kick: number }, chance: number) {
   const up = GUNS[gun].climb * (how.aiming ? 0.6 : 1) * (1 + how.kick);
   return { up, side: up * 0.6 * chance };
 }
-/** What a hit does, falling away over the last half of the gun's reach. Headshots count for more than double. */
+/** What a hit does, falling away over the last half of the gun's reach. A bullet in the head is always the end. */
 export function damage(gun: Gun, distance: number, head: boolean): number {
+  if (head) return Infinity;
   const { damage: full, range } = GUNS[gun];
   const fade = clamp((distance - range * 0.5) / (range * 0.5));
-  return full * (1 - fade * 0.7) * (head ? 2.4 : 1);
+  return full * (1 - fade * 0.7);
 }
+/**
+ * What one shot from anybody but the player does to somebody who can fight back. Far less than the player's own, so that
+ * a gunfight lasts long enough to join it or run from it.
+ */
+export const GRAZE: Record<Gun, number> = { pistol: 9, smg: 6, shotgun: 17, rifle: 12, sniper: 40, grenade: 0 };
 /** Seconds someone needs to get you in their sights. Whatever they fire before that goes wide. */
 const SETTLE = 0.9;
 /**
@@ -238,10 +275,14 @@ export function lean(l: Line, c: Capsule, slack: number): (Point & { off: number
 /** How fast the view turns with a gun up, compared with normal: slower while aiming, and slower still on a target. */
 export const steady = (aiming: boolean, onTarget: boolean) => (aiming ? 0.65 : 1) * (aiming && onTarget ? 0.7 : 1);
 
-/** A kick needs no bullets: how far it reaches in metres, what it does to an armed man, and how long an officer stays down. */
-export const KICK = { reach: 2.4, pain: 55, seconds: 5 };
+/** A kick needs no bullets: how far it reaches in metres, how much it hurts, and how long an officer stays down. */
+export const KICK = { reach: 2.4, pain: 15, seconds: 5 };
+/** The folded umbrella: `lands` is how many seconds into the swing it hits, and `interval` how long a swing takes. */
+export const UMBRELLA = { reach: 2.9, pain: 34, interval: 0.5, lands: 0.16 };
+/** An overhand throw: `lands` is how many seconds into it the grenade leaves the hand, and `interval` how long it takes. */
+export const THROW = { interval: 0.5, lands: 0.22 };
 /** Rounds left for a gun, loaded or not. */
-export const rounds = (a: Arms, gun: Gun) => (a.loaded[gun] ?? 0) + (a.spare[gun] ?? 0);
+export const rounds = (a: Arms, gun: Held) => (a.loaded[gun] ?? 0) + (a.spare[gun] ?? 0);
 /** Whether there is nothing left to shoot with. Someone who never had a gun is not out of bullets. */
 export const dry = (a: Arms) =>
   Object.keys(a.loaded).some((g) => g !== 'grenade') && ORDER.every((g) => g === 'grenade' || rounds(a, g) === 0);
@@ -251,11 +292,11 @@ export function lob(a: Arms): Arms | null {
   const from = a.spare.grenade ? 'spare' : 'loaded';
   return { ...a, wait: GUNS.grenade.interval, [from]: { ...a[from], grenade: (a[from].grenade ?? 0) - 1 } };
 }
-/** Draws the next gun that has rounds when the one in your hand has none at all. */
-export function fallBack(a: Arms): Arms {
-  if (!a.held || rounds(a, a.held) > 0) return a;
+/** Draws the next gun that has rounds, or else the umbrella, when the one in your hand has just run out. One you picked up empty stays. */
+export function fallBack(was: Arms, a: Arms): Arms {
+  if (!a.held || a.held === 'umbrella' || rounds(a, a.held) > 0 || rounds(was, a.held) === 0) return a;
   const at = ORDER.indexOf(a.held);
   // never a grenade: nobody should find one in their hand without asking for it
   const next = [...ORDER.slice(at), ...ORDER.slice(0, at)].find((g) => g !== 'grenade' && rounds(a, g) > 0);
-  return next ? { ...a, held: next, reloading: 0, wait: 0.25 } : a;
+  return { ...a, held: next ?? 'umbrella', reloading: 0, wait: 0.25 };
 }

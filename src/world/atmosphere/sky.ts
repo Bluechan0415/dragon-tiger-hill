@@ -26,9 +26,9 @@ import {
   vec3,
 } from 'three/tsl';
 /** Sky dome, sun and moon, image-based light, fog and the hour of the day at 22.28°N 114.14°E. */
-import type { Color } from 'three/webgpu';
 import {
   BackSide,
+  Color,
   type DirectionalLight,
   Mesh,
   MeshBasicNodeMaterial,
@@ -45,7 +45,7 @@ import type { Quality } from '../../core/rendering/quality';
 import { U } from '../../core/rendering/shared-uniforms';
 import { refreshScenery } from '../../core/rendering/still';
 import { daylight, type Rgb } from '../../logic/daylight';
-import { clamp } from '../../logic/math';
+import { smooth } from '../../logic/math';
 import { castShadows, type Lamps, Shadows } from './shadows';
 import { drift as carried } from './weather';
 
@@ -53,6 +53,8 @@ import { drift as carried } from './weather';
 const MOON = new Vector3(0.45, 0.62, -0.42).normalize();
 /** Sun altitude, in degrees, at which the moon takes over as the light that casts shadows. */
 const SWAP = -2;
+/** Below this the glow in the sky is the moon's. */
+const MOONLIT = -7;
 /** The lowest the light comes in, in radians: shadows never get longer than about five times the height. */
 const LOWEST = 0.2;
 const HKU = { lat: 22.2835, lng: 114.1371 };
@@ -102,7 +104,9 @@ function domeColor(noise: Texture, full: boolean) {
     );
     const edge = oneMinus(smoothstep(0.3, 0.75, density));
     const silver = pow(saturate(cs), 7).mul(1.3).add(0.22);
-    const litCloud = mix(U.horizon.mul(0.85), U.sunCol, 0.35).mul(silver.mul(edge).add(0.5));
+    const litCloud = mix(U.horizon.mul(0.85), U.sunCol, 0.35)
+      .mul(silver.mul(edge).add(0.5))
+      .mul(oneMinus(U.night.mul(0.45)));
     const under = U.horizon.mul(mix(0.8, 0.3, U.storm)).add(vec3(0.006, 0.007, 0.01));
     const dark = mix(litCloud, under, U.overcast.mul(0.92));
     // city light bouncing off the cloud base
@@ -123,6 +127,8 @@ function domeColor(noise: Texture, full: boolean) {
 
 const set = (u: { value: Color }, c: Rgb) => u.value.setRGB(...c, 'srgb');
 
+const apart = (a: Color, b: Color) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b);
+
 export class Sky {
   readonly dome: Mesh;
   /** Minutes since midnight, Hong Kong time. */
@@ -131,8 +137,8 @@ export class Sky {
   ambient = 1;
   private readonly probe = new Scene();
   private readonly pmrem: PMREMGenerator;
-  private lastBake = { minutes: -99, storm: -9 };
-  private envTarget: { texture: Texture; dispose(): void } | null = null;
+  private readonly lastBake = { minutes: -99, zenith: new Color(), horizon: new Color() };
+  private envTarget: ReturnType<PMREMGenerator['fromScene']> | null = null;
   private readonly dir = new Vector3();
   readonly shadows: Shadows;
   readonly sun: DirectionalLight;
@@ -170,12 +176,6 @@ export class Sky {
     Object.assign(scene, { fogNode: fog(tint.add(urban).add(vec3(0.3, 0.36, 0.5).mul(U.flash).mul(0.5)), amount) });
   }
 
-  /** Sun altitude in degrees for the current minute. */
-  get altitude() {
-    const when = new Date(Date.parse(DAY) + this.minutes * 60_000);
-    return SunCalc.getPosition(when, HKU.lat, HKU.lng).altitude;
-  }
-
   update(focus: Vector3, force = false) {
     const when = new Date(Date.parse(DAY) + this.minutes * 60_000);
     const pos = SunCalc.getPosition(when, HKU.lat, HKU.lng);
@@ -186,13 +186,15 @@ export class Sky {
     const from = (height: number) =>
       this.dir.set(Math.sin(a) * Math.cos(height), Math.sin(height), -Math.cos(a) * Math.cos(height));
     // the afterglow stays where the sun went down until the sky is dark
-    U.orb.value.copy(alt < -5 ? MOON : from(Math.max(h, 0.05)));
+    U.orb.value.copy(alt < MOONLIT ? MOON : from(Math.max(h, 0.05)));
     // a sun on the horizon reaches no street, so its light stops sinking early and the moon takes over soon after
     if (alt < SWAP) this.dir.copy(MOON);
     else from(Math.max(h, LOWEST));
     set(U.zenith, day.zenith);
     set(U.horizon, day.horizon);
     set(U.glow, day.glow);
+    // it is out while it moves from where the sun went down to the moon
+    U.glow.value.multiplyScalar(smooth(0, 4, Math.abs(alt - MOONLIT)));
     set(U.sunCol, day.key);
     U.sunDir.value.copy(this.dir);
     U.minutes.value = this.minutes;
@@ -200,30 +202,40 @@ export class Sky {
     U.exposure.value = day.exposure;
     U.fogDensity.value = 0.00062 + this.storm * 0.0021;
     this.ambient = day.ambient;
-    this.scene.environmentIntensity = day.ambient * 1.05 + day.night * 0.12;
+    this.scene.environmentIntensity = day.ambient * 1.05 + day.night * 0.9;
     this.sun.color.copy(U.sunCol.value);
-    const dip = clamp(Math.abs(alt - SWAP) / 0.7); // fade while the key swaps from sun to moon
+    const dip = smooth(0, 4, Math.abs(alt - SWAP)); // fade while the key swaps from sun to moon
     this.sun.intensity = day.keyIntensity * dip;
     U.sunPower.value = this.sun.intensity;
     U.ambient.value = day.ambient;
+    // thinner at night, or a slope that no lamp reaches goes black. Night by the sun's height, so a storm by day changes nothing
+    const thick = 1 - 0.2 * daylight(alt, 0).night;
+    for (const l of [this.sun, this.lamps.wide, this.lamps.movers]) if (l) l.shadow.intensity = thick;
     this.shadows.update(focus, this.dir);
-    // the sharp map has moved, and with it the place where the wide one takes over
-    if (this.sun.shadow.needsUpdate) refreshScenery();
     if (this.q.lite) return;
-    if (
-      force ||
-      Math.abs(this.minutes - this.lastBake.minutes) > 9 ||
-      Math.abs(this.storm - this.lastBake.storm) > 0.16
-    )
-      this.bake();
+    if (force || Math.abs(this.minutes - this.lastBake.minutes) > 9 || this.strayed()) this.bake();
   }
 
+  /** Whether the sky has changed by more than anybody would see in one step since its light was last baked. */
+  private strayed() {
+    const { zenith, horizon } = this.lastBake;
+    const now =
+      U.zenith.value.r +
+      U.zenith.value.g +
+      U.zenith.value.b +
+      U.horizon.value.r +
+      U.horizon.value.g +
+      U.horizon.value.b;
+    return apart(U.zenith.value, zenith) + apart(U.horizon.value, horizon) > now * 0.02;
+  }
   private bake() {
-    this.lastBake = { minutes: this.minutes, storm: this.storm };
-    const next = this.pmrem.fromScene(this.probe, 0.02, 1, 100);
-    this.scene.environment = next.texture;
-    this.envTarget?.dispose();
-    this.envTarget = next;
-    refreshScenery();
+    this.lastBake.minutes = this.minutes;
+    this.lastBake.zenith.copy(U.zenith.value);
+    this.lastBake.horizon.copy(U.horizon.value);
+    // into the same texture: a new one would have every material that reads the sky compiled again
+    const first = !this.envTarget;
+    this.envTarget = this.pmrem.fromScene(this.probe, 0.02, 1, 100, { renderTarget: this.envTarget });
+    this.scene.environment = this.envTarget.texture;
+    if (first) refreshScenery();
   }
 }

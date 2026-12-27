@@ -73,7 +73,7 @@ class Pool {
 
 const white = () => new MeshBasicNodeMaterial({ fog: false });
 /** A soft round billboard, coloured and faded one by one. */
-const soft = () => {
+export const soft = () => {
   const edge = uv().sub(0.5).length();
   return Object.assign(new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false }), {
     colorNode: vec3(1, 1, 1),

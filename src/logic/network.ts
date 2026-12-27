@@ -19,7 +19,6 @@ export interface RoadSpec {
   n: number;
   step: number;
   oneWay?: boolean;
-  closed?: boolean;
   /** First and last sample that can be driven, where that is not the whole road. */
   ends?: readonly [number, number];
 }

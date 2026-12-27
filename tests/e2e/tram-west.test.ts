@@ -1,25 +1,23 @@
 /** Westbound trams at the south-pavement stops: waiting beside the shelter, boarding, riding on and stepping off. */
 import type { Page } from '@playwright/test';
 
+import { TRAM_DWELL, TRAM_HOLD, TRAM_STOPS } from '../../src/world/streets/tram-stops';
 import { expect, type Play, test } from './play';
 
 const DVR = 'DVR';
-const STOP = { centreStreet: 389, saiYingPun: 253 } as const;
-/** Shek Tong Tsui's platform sits 2.8 m ahead of the berth, clear of the pavement hydrant. */
-const SHEK_TONG_TSUI = { id: 'shek-tong-tsui', s: 79, along: 2.8 } as const;
-interface TramStopPlace {
-  id: string;
-  s: number;
-  along?: number;
-}
+const stopAt = (id: string) => {
+  const stop = TRAM_STOPS.find((o) => o.id === id);
+  if (!stop) throw new Error(`Missing tram stop ${id}`);
+  return stop.s;
+};
+const STOP = { westernStreet: stopAt('western-street'), waterStreet: stopAt('water-street') } as const;
 /** All five Des Voeux Road West stops, in route order, and any bespoke platform offset. */
-const PLATFORM_STOPS: readonly TramStopPlace[] = [
-  { id: 'kennedy-town', s: 15 },
-  SHEK_TONG_TSUI,
-  { id: 'sai-ying-pun', s: 253 },
-  { id: 'centre-street', s: 389 },
-  { id: 'sheung-wan', s: 459 },
-];
+const PLATFORM_STOPS = TRAM_STOPS;
+const WHITTY_STREET_DEPOT = (() => {
+  const stop = TRAM_STOPS.find((o) => o.id === 'whitty-street-depot');
+  if (!stop || stop.along === undefined) throw new Error('Missing Whitty Street Depot platform offset');
+  return { ...stop, along: stop.along };
+})();
 /** The real platform beside a berth: outside the 9 m carriageway, beyond the kerb, a little ahead of it. */
 const PLATFORM = { hw: 9, kerb: 0.16, beyondKerb: 0.92, ahead: 2.2 } as const;
 
@@ -138,8 +136,8 @@ test('a westbound tram boards at the south shelter, leaves after the dwell, and 
   play,
 }) => {
   await begin(play);
-  const here = STOP.centreStreet;
-  const next = STOP.saiYingPun;
+  const here = STOP.westernStreet;
+  const next = STOP.waterStreet;
   await fixture(page, here, here + 16, 5);
 
   const waited = await page.evaluate((berth) => {
@@ -183,8 +181,7 @@ test('a westbound tram boards at the south shelter, leaves after the dwell, and 
   expect(waited.arrival).toBeLessThan(30 * 20);
   expect(waited).toMatchObject({
     held: 30 * 7,
-    dwellStop: 'centre-street',
-    dwellLeft: 5,
+    dwellStop: 'western-street',
     dir: -1,
     lane: 1.5,
     s: here,
@@ -193,9 +190,13 @@ test('a westbound tram boards at the south shelter, leaves after the dwell, and 
     onFoot: true,
     grounded: true,
   });
+  // The tram keeps counting below zero while Kit waits on its platform, so the doors are still open two seconds past
+  // the normal dwell.
+  expect(waited.dwellLeft).toBeCloseTo(TRAM_DWELL - 7, 5);
+  expect(waited.dwellLeft).toBeGreaterThan(-TRAM_HOLD);
 
-  // The prompt names the next westbound stop, not the eastern terminus.
-  await expect(page.getByText('搭電車去西營盤').first()).toBeVisible();
+  // The prompt names the next westbound stop, Water Street, not the eastern terminus at Western Market.
+  await expect(page.getByText('搭電車去水街（$5）').first()).toBeVisible();
 
   const boarded = await page.evaluate(() => {
     const { game, tramWestLab: lab } = window;
@@ -251,17 +252,21 @@ test('a westbound tram boards at the south shelter, leaves after the dwell, and 
     crimes: [],
     heat: 0,
   });
-  expect(boarded.dwellLeft).toBeGreaterThan(4.9);
-  expect(boarded.dwellLeft).toBeLessThanOrEqual(5);
+  // While Kit was waiting the tram had already held its doors past the five-second dwell, so once he is aboard they
+  // close on the next tick rather than starting a fresh dwell.
+  expect(boarded.dwellLeft).toBeLessThan(0);
+  expect(boarded.dwellLeft).toBeCloseTo(TRAM_DWELL - 7 - 1 / 30, 1);
+  expect(boarded.dwellLeft).toBeGreaterThan(-TRAM_HOLD);
 
   // A passenger gets the tram card and the passenger's keys, with the next westbound stop in Cantonese.
   const guide = page.getByLabel('按鍵', { exact: true });
-  await expect(guide).toContainText('到站落車');
+  await expect(guide).toContainText('上車、落車、互動');
   await expect(guide).toContainText('響鐘');
+  await expect(guide).toContainText('轉台');
   const card = page.getByRole('region', { name: '電車' });
   await expect(card).toBeVisible();
-  await expect(card).toContainText('而家喺正街');
-  await expect(card).toContainText('下一站：西營盤');
+  await expect(card).toContainText('而家喺西邊街');
+  await expect(card).toContainText('下一站：水街');
 
   const departed = await page.evaluate((berth) => {
     const { game, streets, tramWestLab: lab } = window;
@@ -293,9 +298,10 @@ test('a westbound tram boards at the south shelter, leaves after the dwell, and 
       withTram: game.player.position.distanceTo(c),
     };
   }, here);
-  // It stayed for the remainder of its five-second dwell before pulling away westwards.
-  expect(departed.ticks).toBeGreaterThan(30 * 5);
-  expect(departed.ticks).toBeLessThan(30 * 12);
+  // It had already waited more than its five-second dwell on the platform. With Kit aboard the doors close at once,
+  // so the tram gets under way westwards in about a second and a half instead of starting another dwell.
+  expect(departed.ticks).toBeGreaterThan(30);
+  expect(departed.ticks).toBeLessThan(30 * 4);
   expect(departed.moved).toBeGreaterThan(4);
   expect(departed).toMatchObject({
     dwellCleared: true,
@@ -341,7 +347,7 @@ test('a westbound tram boards at the south shelter, leaves after the dwell, and 
   expect(arrived).toMatchObject({
     s: next,
     v: 0,
-    dwellStop: 'sai-ying-pun',
+    dwellStop: 'water-street',
     dwellLeft: 5,
     aboard: true,
     kind: 'tram',
@@ -350,10 +356,10 @@ test('a westbound tram boards at the south shelter, leaves after the dwell, and 
     lane: 1.5,
   });
 
-  // At the next westbound berth the card and prompt offer to put Kit off there, with Shek Tong Tsui following.
-  await expect(card).toContainText('而家喺西營盤');
-  await expect(card).toContainText('下一站：石塘咀');
-  await expect(page.getByText('喺西營盤落車').first()).toBeVisible();
+  // At the next westbound berth the card and prompt offer to put Kit off there, with Whitty Street Depot following.
+  await expect(card).toContainText('而家喺水街');
+  await expect(card).toContainText('下一站：屈地街電車廠');
+  await expect(page.getByText('喺水街落車').first()).toBeVisible();
 
   const seen = await page.evaluate(
     ({ next: nextStop, hw: halfWidth }) => {
@@ -509,12 +515,13 @@ test('every tram platform on both sides of the road lets Kit walk straight out t
     expect(row.walk.height, `${label} is standing on the road surface`).toBeLessThan(0.5);
   }
 
-  const shekWest = seen.find((row) => row.id === SHEK_TONG_TSUI.id && row.dir === -1);
-  if (!shekWest) throw new Error('Shek Tong Tsui westbound was not exercised');
-  expect(shekWest.side).toBe(1);
-  expect(shekWest.s).toBeCloseTo(SHEK_TONG_TSUI.s + SHEK_TONG_TSUI.along, 5);
+  const whittyWest = seen.find((row) => row.id === WHITTY_STREET_DEPOT.id && row.dir === -1);
+  if (!whittyWest) throw new Error('Whitty Street Depot westbound was not exercised');
+  expect(whittyWest.side).toBe(1);
+  expect(whittyWest.s).toBeCloseTo(WHITTY_STREET_DEPOT.s + WHITTY_STREET_DEPOT.along, 5);
 
-  // Shek Tong Tsui westbound is the tricky one: its old 2.2 m platform put Kit's 0.3 m capsule into the 0.18 m hydrant.
+  // Whitty Street Depot westbound is the tricky one: its old 2.2 m platform put Kit's 0.3 m capsule into the 0.18 m
+  // hydrant. Its own 2.8 m offset keeps the platform clear.
   const plug = await page.evaluate(
     ({ stop, DVR: road, PLATFORM: shape }) => {
       const { game, streets, platformLab } = window;
@@ -533,7 +540,8 @@ test('every tram platform on both sides of the road lets Kit walk straight out t
       game.rig.snap(player.position, 0);
       for (let i = 0; i < 30; i++) game.tick(dt);
       const landed = player.position.clone();
-      // The hydrant at s≈81 is the closest post to this platform. Measure its clearance from the platform point.
+      // The hydrant at s≈81 is the closest post to this platform at s=81.8, just short of it along the pavement.
+      // Measure its clearance from the platform point.
       let nearestPost = 99;
       game.physics.forEachCollider((collider) => {
         const form = collider.shape;
@@ -569,9 +577,9 @@ test('every tram platform on both sides of the road lets Kit walk straight out t
         },
       };
     },
-    { stop: SHEK_TONG_TSUI, DVR, PLATFORM },
+    { stop: WHITTY_STREET_DEPOT, DVR, PLATFORM },
   );
-  expect(plug.s).toBeCloseTo(SHEK_TONG_TSUI.s + SHEK_TONG_TSUI.along, 5);
+  expect(plug.s).toBeCloseTo(WHITTY_STREET_DEPOT.s + WHITTY_STREET_DEPOT.along, 5);
   expect(plug.side).toBe(1);
   expect(plug.landing.grounded).toBe(true);
   expect(plug.landing.gap).toBeLessThan(0.2);

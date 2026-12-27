@@ -1,17 +1,41 @@
 /** The end of the tram line: the passenger is told to get off, put down safely, and the tram turns round only when nobody is looking. */
 import type { Page } from '@playwright/test';
 
+import { TRAM_STOPS, tramTerminalS } from '../../src/world/streets/tram-stops';
 import { expect, type Play, test } from './play';
 
 const DVR = 'DVR';
+const stopSample = (id: string): number => {
+  const stop = TRAM_STOPS.find((o) => o.id === id);
+  if (!stop) throw new Error(`Missing tram stop ${id}`);
+  return stop.s;
+};
+const EAST_BERTH = stopSample('western-market');
+const WEST_BERTH = stopSample('kennedy-town');
 /** Where the game puts the pavement beside a stop: beyond the kerb, a little ahead of the berth. */
 const PLATFORM = { hw: 9, kerb: 0.16, beyondKerb: 0.92, ahead: 2.2 } as const;
 /** The playable map ends here; a passenger set down beyond it would be outside the game. */
 const EDGE = { minX: -464, maxX: 464, minZ: -380, maxZ: 444 } as const;
 /** Each direction's last berth, the terminal sample beyond it, and the stop the game calls that berth. */
 const LINES = {
-  east: { dir: 1, berthS: 459, fromS: 457, speed: 4, terminalS: 465, id: 'sheung-wan', name: '上環' },
-  west: { dir: -1, berthS: 15, fromS: 17, speed: 4, terminalS: 9, id: 'kennedy-town', name: '堅尼地城' },
+  east: {
+    dir: 1,
+    berthS: EAST_BERTH,
+    fromS: EAST_BERTH - 2,
+    speed: 4,
+    terminalS: tramTerminalS(1),
+    id: 'western-market',
+    name: '西港城',
+  },
+  west: {
+    dir: -1,
+    berthS: WEST_BERTH,
+    fromS: WEST_BERTH + 2,
+    speed: 4,
+    terminalS: tramTerminalS(-1),
+    id: 'kennedy-town',
+    name: '堅尼地城',
+  },
 } as const;
 type Line = (typeof LINES)[keyof typeof LINES];
 /** Where to stage a tram for a test: its line, and how far short of the berth and how fast it starts. */
@@ -210,15 +234,17 @@ async function lastBerthToTerminus(page: Page, play: Play, line: Line) {
     crimes: [],
     heat: 0,
   });
-  expect(boarded.dwellLeft).toBeGreaterThan(4);
+  // The doors have already been counting down while Kit stood on the platform; boarding does not restart them.
+  expect(boarded.dwellLeft).toBeGreaterThan(2.5);
 
   // the passenger gets the tram card and the passenger's keys, not a driver's speedometer
   const guide = page.getByLabel('按鍵', { exact: true });
-  await expect(guide).toContainText('到站落車');
+  await expect(guide).toContainText('上車、落車、互動');
   await expect(guide).toContainText('響鐘');
   await expect(guide).toContainText('轉台');
   const card = page.getByRole('region', { name: '電車' });
-  const prompt = page.locator('p.plate:has(kbd)');
+  // Leaving is the E prompt; a passenger also has the Q prompt for taking the controls.
+  const prompt = page.locator('p.plate:has(kbd)').filter({ hasText: /^E/u });
   await expect(card).toBeVisible();
   await expect(card).toContainText(`而家喺${berthName}`);
   await expect(prompt).toContainText(`喺${berthName}落車`);
@@ -268,8 +294,8 @@ async function lastBerthToTerminus(page: Page, play: Play, line: Line) {
     },
     { berth: berthS, dir },
   );
-  expect(underway.dwellTicks).toBeGreaterThan(30 * 4.6);
-  expect(underway.dwellTicks).toBeLessThan(30 * 5.4);
+  expect(underway.dwellTicks).toBeGreaterThan(30 * 2.7);
+  expect(underway.dwellTicks).toBeLessThan(30 * 3.1);
   expect(underway.ticks).toBeGreaterThan(0);
   expect(underway.ticks).toBeLessThan(30 * 20);
   expect(underway.fastest).toBeGreaterThan(2);
@@ -291,13 +317,13 @@ async function lastBerthToTerminus(page: Page, play: Play, line: Line) {
   // past the last berth there is no next stop: the card gives the end-of-line instruction, never
   // a fallback such as the tram's own model name
   await expect(card).toBeVisible();
-  await expect(card).toContainText('總站到喇，落車');
+  await expect(card).toContainText('到總站喇，落車');
   await expect(card).not.toContainText('下一站：');
   const underWay = (await card.innerText())
     .split('\n')
     .map((text) => text.trim())
     .filter(Boolean);
-  expect(underWay).toEqual(['電車', '總站到喇，落車']);
+  expect(underWay).toEqual(['電車', '到總站喇，落車']);
   await expect(prompt).toBeHidden();
 
   // 4. It runs on to the end of the line and stops; the prompt then joins the card's end-of-line instruction.
@@ -359,8 +385,9 @@ async function lastBerthToTerminus(page: Page, play: Play, line: Line) {
   expect(ridden.runTicks).toBeLessThan(30 * 30);
   expect(ridden.atTerminus).toBe(true);
   // the tram pulls up a fraction of a sample short of the terminal and never runs past it
-  expect(ridden.stop.travelled).toBeGreaterThan(5.3);
-  expect(ridden.stop.travelled).toBeLessThanOrEqual(6);
+  const toTerminal = Math.abs(terminalS - berthS);
+  expect(ridden.stop.travelled).toBeGreaterThan(toTerminal - 0.2);
+  expect(ridden.stop.travelled).toBeLessThanOrEqual(toTerminal);
   expect(ridden.stop.v).toBeLessThan(0.2);
   expect(Math.abs(ridden.stop.s - terminalS)).toBeLessThan(0.5);
   expect(ridden.reversed).toBe(false);
@@ -379,16 +406,16 @@ async function lastBerthToTerminus(page: Page, play: Play, line: Line) {
   expect(ridden).toMatchObject({ onRails: true, ambient: true, trams: 4, aboard: true });
 
   // the HUD now says end of the line, and the card carries the end-of-line instruction rather than a next stop
-  await expect(prompt).toContainText('總站到喇，落車');
+  await expect(prompt).toContainText('到總站喇，落車');
   await expect(prompt).toContainText('E');
   await expect(card).toBeVisible();
-  await expect(card).toContainText('總站到喇，落車');
+  await expect(card).toContainText('到總站喇，落車');
   await expect(card).not.toContainText('下一站');
   const lines = (await card.innerText())
     .split('\n')
     .map((text) => text.trim())
     .filter(Boolean);
-  expect(lines).toEqual(['電車', '總站到喇，落車']);
+  expect(lines).toEqual(['電車', '到總站喇，落車']);
 
   // 5. E at the end of the line puts the passenger down beside the tram, grounded, on foot and inside the map.
   const alighted = await page.evaluate(
@@ -451,7 +478,13 @@ async function lastBerthToTerminus(page: Page, play: Play, line: Line) {
   );
   expect(alighted.off).toMatchObject({ kind: 'foot', onFoot: true, mode: 'foot', aboard: false });
   expect(alighted.reversed).toBe(false);
-  expect(alighted.settled).toMatchObject({ kind: 'foot', onFoot: true, mode: 'foot', grounded: true, inside: false });
+  expect(alighted.settled, JSON.stringify(alighted.settled)).toMatchObject({
+    kind: 'foot',
+    onFoot: true,
+    mode: 'foot',
+    grounded: true,
+    inside: false,
+  });
   // stepped out on the kerb side of its own lane, clear of the body by the player's own standing room
   expect(alighted.settled.sideways).toBeGreaterThan(alighted.settled.halfWidth + 0.3);
   expect(alighted.settled.sideways).toBeLessThan(3);
@@ -464,7 +497,7 @@ async function lastBerthToTerminus(page: Page, play: Play, line: Line) {
   expect(Math.abs(alighted.tram.s - terminalS)).toBeLessThan(0.5);
   // the passenger card is gone and the prompt is no longer the end-of-line instruction
   await expect(card).toBeHidden();
-  await expect(prompt).not.toContainText('總站到喇，落車');
+  await expect(prompt).not.toContainText('到總站喇，落車');
   // standing beside the stopped tram, the prompt is the generic boarding instruction again
   await expect(prompt).toContainText('上電車');
 
@@ -681,7 +714,7 @@ async function lastBerthToTerminus(page: Page, play: Play, line: Line) {
   expect(Math.abs(turned.home.s - berthS)).toBeLessThan(0.01);
 }
 
-test('at Sheung Wan the passenger is told the line has ended, steps off safely, and the tram turns only once out of sight', async ({
+test('at Western Market the passenger is told the line has ended, steps off safely, and the tram turns only once out of sight', async ({
   page,
   play,
 }) => {
@@ -692,13 +725,13 @@ test('the same end-of-line handover works westbound at Kennedy Town on the other
   await lastBerthToTerminus(page, play, LINES.west);
 });
 
-test('a tram resting at Sheung Wan terminus holds the next one at its last berth until the line clears', async ({
+test('a tram resting at the terminus turns after its rest, and the one behind follows it to the end', async ({
   page,
   play,
 }) => {
-  const { berthS, terminalS } = LINES.east;
+  const { berthS, terminalS, id: stopId } = LINES.east;
   await begin(play);
-  await fixture(page, { ...LINES.east, fromS: 449, speed: 4.5 });
+  await fixture(page, { ...LINES.east, fromS: berthS - 10, speed: 4.5 });
 
   // a first eastbound tram is already resting at the eastern terminal, in plain sight of the platform
   const staged = await page.evaluate((terminal) => {
@@ -720,96 +753,59 @@ test('a tram resting at Sheung Wan terminus holds the next one at its last berth
   }, terminalS);
   expect(staged).toMatchObject({ s: terminalS, v: 0, dir: 1, lane: -1.5 });
 
-  // the follower runs up to its last berth, Sheung Wan, and waits there with the terminal tram still ahead of it
-  const queued = await page.evaluate(
-    ({ at, terminal }) => {
-      const { game, streets, terminalLab: lab } = window;
-      const { tram, front } = lab;
-      const dt = 1 / 30;
-      const berth = () => Math.abs(tram.s - at) < 0.01 && Math.abs(tram.v) < 0.01;
-      let waited = 0;
-      for (; waited < 30 * 25; waited++) {
-        game.tick(dt);
-        if (berth() && tram.dwell?.stop.id === 'sheung-wan') break;
-      }
-      const rail = streets.onRoad('DVR', terminal, front.lane);
-      const fp = front.car.position;
-      return {
-        arrived: { waited, stop: tram.dwell?.stop.id ?? null, s: tram.s, v: tram.v },
-        front: {
-          s: front.s,
-          v: front.v,
-          dir: front.dir,
-          lane: front.lane,
-          gap: Math.hypot(fp.x - rail.x, fp.z - rail.z),
-          kind: front.car.kind,
-          ambient: game.traffic.drivers.includes(front),
-          onRails: !front.car.simulated && front.car.kind === 'tram',
-          terminus: game.traffic.tramStatus(front.car)?.terminus === true,
-        },
-      };
-    },
-    { at: berthS, terminal: terminalS },
-  );
-  expect(queued.arrived).toMatchObject({ stop: 'sheung-wan', v: 0 });
-  expect(Math.abs(queued.arrived.s - berthS)).toBeLessThan(0.01);
-  expect(queued.arrived.waited).toBeLessThan(30 * 20);
-  expect(queued.front).toMatchObject({
-    dir: 1,
-    lane: -1.5,
-    v: 0,
-    kind: 'tram',
-    ambient: true,
-    onRails: true,
-    terminus: true,
-  });
-  expect(queued.front.gap).toBeLessThan(0.5);
-  expect(Math.abs(queued.front.s - terminalS)).toBeLessThan(0.05);
-
-  // board the follower with E, then sit aboard for thirty seconds: it must stay at Sheung Wan, doors open
-  const held = await page.evaluate(
-    ({ at }) => {
+  const seen = await page.evaluate(
+    ({ at, id }) => {
       const { game, terminalLab: lab } = window;
       const { tram, front, keys } = lab;
       const dt = 1 / 30;
+      let arrival = 0;
+      for (; arrival < 30 * 20; arrival++) {
+        game.tick(dt);
+        if (Math.abs(tram.s - at) < 0.01 && Math.abs(tram.v) < 0.01 && tram.dwell?.stop.id === id) break;
+      }
+      const atBerth = {
+        arrival,
+        stop: tram.dwell?.stop.id ?? null,
+        s: tram.s,
+        v: tram.v,
+        frontDir: front.dir,
+        frontS: front.s,
+      };
+      // The follower draws up at its last berth. Its doors then open while the front tram, resting in view, runs out
+      // its own clock and pulls away on the other track.
       keys.enter = true;
       game.tick(dt);
       const boarded = {
         kind: game.player.vehicle?.kind ?? 'foot',
         aboard: game.player.vehicle === tram.car,
-        onRails: !tram.car.simulated && tram.car.kind === 'tram',
+        dwell: tram.dwell?.left ?? 0,
       };
-      // let the HUD pick up the passenger state before holding
-      game.tick(dt);
-      game.tick(dt);
-      const start = { s: tram.s, v: tram.v, stop: tram.dwell?.stop.id ?? null, dwell: tram.dwell?.left ?? 0 };
-      let earliest = tram.dwell?.left ?? 0;
-      let fastest = 0;
-      let turned = false;
+      let departedAt = -1;
+      let frontTurnedAt = -1;
       let leftAboard = false;
-      let stopped = 0;
-      for (let i = 0; i < 30 * 30; i++) {
+      let fastest = 0;
+      for (let i = 0; i < 30 * 35; i++) {
         game.tick(dt);
-        if (tram.dwell) earliest = Math.min(earliest, tram.dwell.left);
         fastest = Math.max(fastest, Math.abs(tram.v));
-        if (tram.dir !== 1 || tram.lane !== -1.5) turned = true;
+        if (departedAt < 0 && tram.s - at > 0.5) departedAt = i;
+        if (frontTurnedAt < 0 && front.dir === -1) frontTurnedAt = i;
         if (game.player.vehicle !== tram.car) leftAboard = true;
-        if (Math.abs(tram.s - at) < 0.001 && Math.abs(tram.v) < 0.001 && tram.dwell?.stop.id === 'sheung-wan')
-          stopped += 1;
       }
+      const status = game.traffic.tramStatus(tram.car);
       return {
+        atBerth,
         boarded,
-        start,
-        held: {
-          ticks: 30 * 30,
-          stop: tram.dwell?.stop.id ?? null,
-          earliest,
+        departedAt,
+        frontTurnedAt,
+        leftAboard,
+        fastest,
+        end: {
           s: tram.s,
           v: tram.v,
-          fastest,
-          stopped,
-          turned,
-          leftAboard,
+          dir: tram.dir,
+          lane: tram.lane,
+          stop: tram.dwell?.stop.id ?? null,
+          terminus: status?.terminus === true,
           aboard: game.player.vehicle === tram.car,
           ambient: game.traffic.drivers.includes(tram),
           onRails: !tram.car.simulated && tram.car.kind === 'tram',
@@ -823,107 +819,27 @@ test('a tram resting at Sheung Wan terminus holds the next one at its last berth
         },
       };
     },
-    { at: berthS },
+    { at: berthS, id: stopId },
   );
-  expect(held.boarded).toMatchObject({ kind: 'tram', aboard: true, onRails: true });
-  expect(held.start).toMatchObject({ stop: 'sheung-wan', v: 0 });
-  expect(held.held).toMatchObject({
-    stop: 'sheung-wan',
-    stopped: 30 * 30,
-    fastest: 0,
-    turned: false,
-    leftAboard: false,
-    aboard: true,
-    ambient: true,
-    onRails: true,
-  });
-  // the thirty seconds aboard neither moved it nor used up a moment of its dwell
-  expect(held.held.v).toBe(0);
-  expect(held.held.earliest).toBe(held.start.dwell);
-  expect(held.held.earliest).toBeGreaterThan(4.9);
-  expect(Math.abs(held.held.s - berthS)).toBeLessThan(0.001);
-  expect(held.front).toMatchObject({ dir: 1, lane: -1.5, ambient: true, onRails: true });
-  expect(Math.abs(held.front.s - terminalS)).toBeLessThan(0.05);
+  expect(seen.atBerth).toMatchObject({ stop: stopId, v: 0, frontDir: 1 });
+  expect(seen.atBerth.arrival).toBeLessThan(30 * 20);
+  expect(Math.abs(seen.atBerth.frontS - terminalS)).toBeLessThan(0.05);
+  expect(seen.boarded).toMatchObject({ kind: 'tram', aboard: true });
+  expect(seen.boarded.dwell).toBeGreaterThan(0);
+  expect(seen.departedAt).toBeGreaterThan(0);
+  expect(seen.frontTurnedAt).toBeGreaterThan(0);
+  expect(seen.frontTurnedAt).toBeLessThan(30 * 25);
+  expect(seen.leftAboard).toBe(false);
+  expect(seen.fastest).toBeGreaterThan(2);
+  expect(seen.end).toMatchObject({ dir: 1, lane: -1.5, terminus: true, aboard: true, ambient: true, onRails: true });
+  expect(seen.end.v).toBeLessThan(0.2);
+  expect(Math.abs(seen.end.s - terminalS)).toBeLessThan(0.5);
+  expect(seen.front).toMatchObject({ dir: -1, lane: 1.5, ambient: true, onRails: true });
 
-  // the card says where the passenger is and that this is the end of the line; E offers the stop's own exit
   const card = page.getByRole('region', { name: '電車' });
-  const prompt = page.locator('p.plate:has(kbd)');
-  await expect(card).toBeVisible();
-  await expect(card).toContainText('而家喺上環');
-  await expect(card).toContainText('總站到喇，落車');
+  // Leaving is the E prompt; a passenger also has the Q prompt for taking the controls.
+  const prompt = page.locator('p.plate:has(kbd)').filter({ hasText: /^E/u });
+  await expect(card).toContainText('到總站喇，落車');
   await expect(card).not.toContainText('下一站：');
-  const stranded = (await card.innerText())
-    .split('\n')
-    .map((text) => text.trim())
-    .filter(Boolean);
-  expect(stranded).toEqual(['電車', '而家喺上環', '總站到喇，落車']);
-  await expect(prompt).toContainText('E');
-  await expect(prompt).toContainText('喺上環落車');
-
-  // E at the held berth puts the passenger safely back on the north platform; both trams stay ambient on their rails
-  const off = await page.evaluate(
-    ({ at, edge }) => {
-      const { game, terminalLab: lab } = window;
-      const { tram, front, keys, platform } = lab;
-      const dt = 1 / 30;
-      keys.enter = true;
-      game.tick(dt);
-      const first = {
-        kind: game.player.vehicle?.kind ?? 'foot',
-        onFoot: game.player.vehicle === null,
-        mode: game.player.mode,
-        aboard: game.player.vehicle === tram.car,
-      };
-      let reversed = false;
-      for (let i = 0; i < 60; i++) {
-        game.tick(dt);
-        if (tram.dir !== 1 || tram.lane !== -1.5) reversed = true;
-      }
-      const me = game.player.position;
-      const p = platform(at);
-      return {
-        first,
-        reversed,
-        settled: {
-          kind: game.player.vehicle?.kind ?? 'foot',
-          onFoot: game.player.vehicle === null,
-          mode: game.player.mode,
-          grounded: game.player.grounded,
-          gap: Math.hypot(me.x - p.x, me.z - p.z),
-          height: me.y - p.y,
-          beyond: Math.max(edge.minX - me.x, me.x - edge.maxX, edge.minZ - me.z, me.z - edge.maxZ),
-        },
-        tram: {
-          s: tram.s,
-          v: tram.v,
-          stop: tram.dwell?.stop.id ?? null,
-          dir: tram.dir,
-          ambient: game.traffic.drivers.includes(tram),
-          onRails: !tram.car.simulated && tram.car.kind === 'tram',
-        },
-        front: {
-          s: front.s,
-          dir: front.dir,
-          lane: front.lane,
-          ambient: game.traffic.drivers.includes(front),
-          onRails: !front.car.simulated && front.car.kind === 'tram',
-        },
-      };
-    },
-    { at: berthS, edge: EDGE },
-  );
-  expect(off.first).toMatchObject({ kind: 'foot', onFoot: true, mode: 'foot', aboard: false });
-  expect(off.reversed).toBe(false);
-  expect(off.settled).toMatchObject({ kind: 'foot', onFoot: true, mode: 'foot', grounded: true });
-  expect(off.settled.gap).toBeLessThan(0.6);
-  expect(off.settled.height).toBeGreaterThan(-0.1);
-  expect(off.settled.height).toBeLessThan(0.6);
-  expect(off.settled.beyond).toBeLessThan(0);
-  expect(off.tram).toMatchObject({ stop: 'sheung-wan', dir: 1, ambient: true, onRails: true });
-  expect(Math.abs(off.tram.s - berthS)).toBeLessThan(0.01);
-  expect(off.tram.v).toBe(0);
-  expect(off.front).toMatchObject({ dir: 1, lane: -1.5, ambient: true, onRails: true });
-  expect(Math.abs(off.front.s - terminalS)).toBeLessThan(0.05);
-  await expect(card).toBeHidden();
-  await expect(prompt).toContainText('上電車');
+  await expect(prompt).toContainText('到總站喇，落車');
 });

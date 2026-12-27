@@ -1,5 +1,5 @@
 import type { Collider } from '@dimforge/rapier3d-compat';
-import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
+import { type BufferGeometry, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 
 /** Collects static collision while the world is being drawn, then hands it to Rapier in one go. */
 import type { GeometryBuilder } from '../core/geometry/geometry-builder';
@@ -14,6 +14,8 @@ export interface BoxC {
   ry: number;
   /** Stops bodies but not bullets, sight or the camera, like the bars of a railing. */
   soft?: boolean;
+  /** Its shape in the physics world, for the ones that can be broken. */
+  collider?: Collider;
 }
 /** Upright cylinders use a shared centre and half-height in Rapier and in the walking map. */
 export interface Post {
@@ -39,8 +41,10 @@ export function roundPost(
   soft = false,
 ) {
   const [wx, wy, wz] = k.world(x, y + height / 2, z);
-  const scale = k.m.getMaxScaleOnAxis();
-  posts.push({ x: wx, y: wy, z: wz, radius: radius * scale, hy: (height * scale) / 2, soft });
+  // The campus plans are compressed horizontally. Keep the full headroom below their arches.
+  const matrix = k.m.elements;
+  const across = Math.hypot(matrix[0], matrix[2]);
+  posts.push({ x: wx, y: wy, z: wz, radius: radius * across, hy: (height * matrix[5]) / 2, soft });
 }
 
 export const boxes: BoxC[] = [];
@@ -91,12 +95,15 @@ export function barrier(
 }
 /** The highest jump clears 1.33 metres and then steps up another 0.42, so railings stop bodies up to here. */
 const REACH = 2.2;
+/** How much of that is above the lowest bars drawn. There is nothing to see there, so an umbrella passes over. */
+export const UNDRAWN = REACH - 0.9;
 /**
  * What stops people and vehicles at a railing. It is taller than the bars, and you can see and shoot through it. Over a
  * solid base, make it 0.2 metres thicker than that base: a capsule finds a foothold on any edge that sticks out.
  */
 export const railing = (a: readonly number[], b: readonly number[], thick = 0.12) => {
   barrier(a, b, -0.4, REACH, thick, true);
+  return boxes[boxes.length - 1];
 };
 export function triQuad(a: number[], b: number[], c: number[], d: number[]) {
   const o = tri.v.length / 3;
@@ -108,6 +115,15 @@ export function triFan(corners: readonly number[][]) {
   const o = tri.v.length / 3;
   for (const c of corners) tri.v.push(...c);
   for (let n = 2; n < corners.length; n++) tri.i.push(o, o + n - 1, o + n);
+}
+/** Makes a drawn shape solid just as it is, for domes and the like. */
+export function triShape(k: GeometryBuilder, shape: BufferGeometry, at: Matrix4) {
+  const o = tri.v.length / 3;
+  const corners = shape.getAttribute('position');
+  for (let n = 0; n < corners.count; n++)
+    tri.v.push(...p.fromBufferAttribute(corners, n).applyMatrix4(at).applyMatrix4(k.m).toArray());
+  const { index } = shape;
+  for (let n = 0; n < (index?.count ?? corners.count); n++) tri.i.push(o + (index?.getX(n) ?? n));
 }
 /** Ramp from (x0,y0,z0) to (x1,y1,z1) with a given half-width — used under every staircase. */
 export function ramp(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, hw: number) {

@@ -1,0 +1,9 @@
+name: Idea
+description: Something the game could do, or do better.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes: { value: 'Write in English or Cantonese, whichever is easier. 廣東話都得。' }
+  - type: textarea
+    attributes: { label: What would you like?, description: And what would it make better? }
+    validations: { required: true }

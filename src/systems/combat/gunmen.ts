@@ -1,4 +1,7 @@
-/** Armed members of Sung's crew. They spread out, trade fire, back into cover to reload, and press in when you hide. */
+/**
+ * Armed members of Max Hung's gang, most of them lent to Sung. They spread out, trade fire, back into cover to reload, and
+ * press in when you hide.
+ */
 import type { CrowdAgent } from 'recast-navigation';
 import { type Material, type Scene, Vector3 } from 'three/webgpu';
 
@@ -6,19 +9,22 @@ import type { Firearm } from '../../actors/people/firearm-factory';
 import { type CharacterFlyweight, Person } from '../../actors/people/person';
 import { rng } from '../../core/rng';
 import { type Gun, GUNS, KICK } from '../../logic/arms';
+import type { Boss } from '../../logic/economy';
 import { damp, wrapPi } from '../../logic/math';
 import type { NavigationFacade, Spot } from '../navigation/navigation-facade';
-import type { Ballistics, Mark, Shot } from './ballistics';
+import type { Ballistics, Fighter, Mark, Shot } from './ballistics';
 
-export interface Gunman {
+export interface Gunman extends Fighter {
   person: Person;
   agent: CrowdAgent;
   gun: Gun;
   health: number;
   most: number;
   heading: number;
-  /** Seconds you have been in plain sight. */
-  seen: number;
+  /** Whether they have you in view now, which is also whether no wall is between you. */
+  sighted: boolean;
+  /** Seconds until they look for you again. */
+  glance: number;
   /** Seconds until the next shot. */
   wait: number;
   /** Shots left in this burst. */
@@ -29,16 +35,31 @@ export interface Gunman {
   /** Seconds since going down, or -1 while still on their feet. */
   down: number;
   looted: boolean;
-  boss: boolean;
+  /** Which boss this is, or null for one of the men. */
+  boss: Boss | null;
   /** Crouching behind something, which makes a smaller target. */
   low: boolean;
+  /** How much better than the usual man he shoots. */
+  aim: number;
 }
 const THUGS = ['p2', 'p4', 'p6', 'p8'];
+/** How much each boss takes. */
+const BOSSES: Record<Boss, number> = { sung: 420, wat: 600 };
 const EYES = 1.55;
+/** Seconds between two looks at whether you are in view. */
+const GLANCE = 0.1;
+/** Metres beyond which a crew stays where it is, or it would follow you all over town. */
+const BEAT = 100;
 
 export class Gunmen {
   readonly list: Gunman[] = [];
   onShot: (s: Shot) => void = () => undefined;
+  /** Whom they fight besides the player. */
+  foes: () => readonly Mark[] = () => [];
+  /** A boss has gone down. */
+  onFall: (who: Boss, g: Gunman) => void = () => undefined;
+  /** Whether the player would see someone there vanish. */
+  watched: (at: Vector3) => boolean = () => false;
   private readonly r = rng(66);
 
   constructor(
@@ -55,22 +76,32 @@ export class Gunmen {
   }
 
   /** Posts a crew around a place. The boss, if there is one, brings a better gun and takes far more stopping. */
-  post(at: Spot, count: number, radius: number, armed: readonly Gun[], boss: boolean) {
+  post(
+    at: Spot,
+    count: number,
+    radius: number,
+    armed: readonly Gun[],
+    boss: boolean,
+    who: Boss = 'sung',
+    posts: readonly Spot[] = [],
+    aim = 1,
+  ) {
     for (let i = 0; i < count; i++) {
       const lead = boss && i === 0;
-      const flyweight = this.flyweights.get(lead ? 'sung' : THUGS[i % THUGS.length]);
-      const spot = this.navigation.wander(at, radius) ?? this.navigation.rescue(at);
+      const flyweight = this.flyweights.get(lead ? who : THUGS[i % THUGS.length]);
+      const spot = posts.at(i) ?? this.navigation.wander(at, radius) ?? this.navigation.rescue(at);
       const agent = flyweight && spot ? this.navigation.enter(spot, 3.4, 0.36) : null;
       if (!flyweight || !agent) continue;
       const person = new Person(
         lead ? flyweight : (this.flyweights.get(`${THUGS[i % THUGS.length]}-crew`) ?? flyweight),
       );
       const gun = lead ? 'rifle' : armed[i % armed.length];
+      if (lead) person.root.name = who;
       person.hold(this.guns.get(gun) ?? null, this.material);
       const { x, y, z } = agent.position();
       person.root.position.set(x, this.navigation.floor({ x, y, z }), z);
       this.scene.add(person.root);
-      const health = lead ? 420 : 100;
+      const health = lead ? BOSSES[who] : 100;
       this.list.push({
         person,
         agent,
@@ -78,15 +109,21 @@ export class Gunmen {
         health,
         most: health,
         heading: this.r.range(0, 6.28),
+        mark: { position: person.root.position, speed: 0, vehicle: null },
+        foe: null,
+        look: this.r.range(0, 0.3),
         seen: 0,
+        sighted: false,
+        glance: (this.list.length % 6) / 60,
         wait: this.r.range(0.8, 2),
         burst: 0,
         plan: 'hold',
         think: this.r.range(0, 1),
         down: -1,
         looted: false,
-        boss: lead,
+        boss: lead ? who : null,
         low: false,
+        aim,
       });
     }
   }
@@ -102,17 +139,24 @@ export class Gunmen {
     g.person.aim = 0;
     g.person.play(this.r.chance(0.5) ? 'fallA' : 'fallB', 1, 0.08);
     this.navigation.leave(g.agent);
+    if (g.boss) this.onFall(g.boss, g);
     return true;
   }
-  /** Kicks whoever is closest, if anyone is in reach. @returns who that was */
-  kick(from: Vector3): Gunman | null {
+  /** Whoever a kick would hit: the closest in reach. */
+  kickable(from: Vector3): Gunman | undefined {
     const away = (g: Gunman) => g.person.root.position.distanceTo(from);
-    const g = this.standing.toSorted((a, b) => away(a) - away(b)).at(0);
-    if (!g || away(g) > KICK.reach) return null;
-    this.wound(g, KICK.pain);
-    g.seen = 0;
-    g.wait = 1.2;
-    return g;
+    // and not through a wall or a van
+    const open = ({ person: { root } }: Gunman) =>
+      this.ballistics.clear(
+        root.position.clone().setY(root.position.y + 1.6),
+        from.clone().setY(from.y + 1),
+        0.3,
+        null,
+      );
+    return this.standing
+      .filter((o) => away(o) <= KICK.reach && open(o))
+      .toSorted((a, b) => away(a) - away(b))
+      .at(0);
   }
   clear() {
     for (const g of this.list) {
@@ -150,36 +194,47 @@ export class Gunmen {
     if (best) g.agent.requestMoveTarget(best);
   }
 
-  update(dt: number, mark: Mark, eye: Vector3) {
+  update(dt: number, you: Mark, eye: Vector3) {
+    const foes = this.foes();
     for (let i = this.list.length - 1; i >= 0; i--) {
       const g = this.list[i];
       if (g.down >= 0) {
         g.down += dt;
         g.person.update(dt);
-        if (g.down > 40 && g.person.root.position.distanceTo(eye) > 30) {
+        const at = g.person.root.position;
+        if (g.down > 40 && at.distanceTo(eye) > 30 && !this.watched(at)) {
           g.person.dispose();
           this.list.splice(i, 1);
         }
         continue;
       }
-      this.step(g, dt, mark);
+      this.step(g, dt, you, foes);
     }
   }
-  private step(g: Gunman, dt: number, mark: Mark) {
+  private step(g: Gunman, dt: number, you: Mark, foes: readonly Mark[]) {
     const p = g.agent.position();
     const { root } = g.person;
-    root.position.set(p.x, damp(root.position.y, this.navigation.floor(p), 14, dt), p.z);
-    const sees = mark.alive && this.sees(g, mark);
+    this.navigation.walk(g.person, p, dt);
+    g.glance -= dt;
+    if (g.glance <= 0) {
+      g.glance = GLANCE;
+      g.sighted = this.sees(g, you);
+    }
+    const eye = root.position.clone().setY(root.position.y + EYES);
+    const foe = this.ballistics.seek(g, eye, foes, g.sighted ? you : null, dt);
+    const mark = foe ?? you;
+    const sees = foe !== null || g.sighted;
     g.seen = sees ? g.seen + dt : Math.max(0, g.seen - dt);
     g.think -= dt;
     if (g.think <= 0) {
       const hurt = g.health < g.most * 0.45;
       g.plan = !sees ? 'press' : hurt && this.r.chance(0.6) ? 'hide' : this.r.chance(0.35) ? 'hide' : 'hold';
       g.think = this.r.range(1.6, 3.4);
-      this.reposition(g, mark);
+      if (mark.position.distanceTo(p) < BEAT) this.reposition(g, mark);
     }
     const v = g.agent.velocity();
     const speed = Math.hypot(v.x, v.z);
+    g.mark.speed = speed;
     const [dx, dz] = [mark.position.x - p.x, mark.position.z - p.z];
     const face = sees || speed < 0.4 ? Math.atan2(dx, dz) : Math.atan2(v.x, v.z);
     g.heading += wrapPi(face - g.heading) * Math.min(1, dt * 8);
@@ -199,8 +254,13 @@ export class Gunmen {
     g.wait -= dt;
     if (!sees || g.low || g.seen < 0.45 || g.wait > 0 || distance > GUNS[g.gun].range) return;
     if (g.burst <= 0) g.burst = g.gun === 'pistol' ? this.r.int(1, 3) : g.gun === 'shotgun' ? 1 : this.r.int(3, 6);
-    const skill = (g.boss ? 0.65 : 0.43) / (GUNS[g.gun].auto ? 1.7 : 1);
-    const shot = this.ballistics.fire(g.person, mark, { gun: g.gun, seconds: g.seen, skill }, this.r);
+    const skill = ((g.boss ? 0.65 : 0.43) * g.aim) / (GUNS[g.gun].auto ? 1.7 : 1);
+    const shot = this.ballistics.fire(
+      g.person,
+      mark,
+      { gun: g.gun, seconds: g.seen, skill, mates: this.standing },
+      this.r,
+    );
     if (!shot) {
       g.wait = 0.25;
       return;

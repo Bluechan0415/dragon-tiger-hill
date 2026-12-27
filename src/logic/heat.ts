@@ -6,16 +6,16 @@ import { clamp, lerp } from './math';
 
 export const SIGNALS = [0, 1, 3, 8, 9, 10] as const;
 export type Signal = (typeof SIGNALS)[number];
-const THRESHOLDS = [0, 8, 26, 48, 70, 90] as const;
+const THRESHOLDS = [0, 8, 26, 54, 74, 95] as const;
 const STORM = [0, 0.14, 0.4, 0.68, 0.86, 1] as const;
-/** Officers dispatched on foot and by car at each level. */
+/** Officers dispatched on foot and by car at each level, and how well they shoot. Below signal 8 that is only at the gang, and at signal 1 at nobody. */
 const FORCE = [
-  { foot: 0, cars: 0 },
-  { foot: 2, cars: 0 },
-  { foot: 2, cars: 1 },
-  { foot: 3, cars: 2 },
-  { foot: 3, cars: 3 },
-  { foot: 4, cars: 4 },
+  { foot: 0, cars: 0, skill: 0.39 },
+  { foot: 2, cars: 0, skill: 0 },
+  { foot: 3, cars: 2, skill: 0.39 },
+  { foot: 4, cars: 4, skill: 0.5 },
+  { foot: 5, cars: 5, skill: 0.6 },
+  { foot: 6, cars: 6, skill: 0.6 },
 ] as const;
 
 export const CRIMES = {
@@ -30,7 +30,9 @@ export const CRIMES = {
   murder: 30,
   till: 30,
   safe: 40,
-  vault: 50,
+  vault: 56,
+  bribe: 14,
+  claim: 9,
 } as const;
 export type Crime = keyof typeof CRIMES;
 
@@ -44,7 +46,7 @@ export interface Heat {
 }
 export const COLD: Heat = { points: 0, unseen: 0 };
 /** Seconds out of sight before heat begins to fall. */
-export const COOL_DELAY = 7;
+export const COOL_DELAY = 12;
 const COOL_RATE = 4.5;
 
 export const heatLevel = (points: number): number => THRESHOLDS.findLastIndex((t) => points >= t);
@@ -54,15 +56,23 @@ export const forceFor = (points: number) => {
   return { ...FORCE[level], armed: level >= ARMED_FROM };
 };
 
-export function offend(h: Heat, crime: Crime): Heat {
-  return { points: clamp(h.points + CRIMES[crime], 0, 100), unseen: 0 };
+/** Seconds for which a signal from 8 up has to stand before more trouble can raise it again. */
+const STANDS = 6;
+/** `risen` is how many seconds ago the signal last went up. From 8 it goes up one at a time, however bad the crime. */
+export function offend(h: Heat, crime: Crime, risen = Infinity): Heat {
+  const level = heatLevel(h.points);
+  const top = level < ARMED_FROM ? ARMED_FROM : risen < STANDS ? level : level + 1;
+  const most = top + 1 < THRESHOLDS.length ? THRESHOLDS[top + 1] - 1 : 100;
+  return { points: Math.max(h.points, Math.min(h.points + CRIMES[crime], most)), unseen: 0 };
 }
 export function cool(h: Heat, dt: number, seen: boolean): Heat {
   if (h.points <= 0) return COLD;
   if (seen) return { points: h.points, unseen: 0 };
   const unseen = h.unseen + dt;
-  return { unseen, points: unseen > COOL_DELAY ? Math.max(0, h.points - COOL_RATE * dt) : h.points };
+  return { unseen, points: Math.max(0, h.points - COOL_RATE * clamp(unseen - COOL_DELAY, 0, dt)) };
 }
+/** The signal one notch lower, as when the officers have been paid. */
+export const eased = (h: Heat): Heat => ({ points: THRESHOLDS[Math.max(0, heatLevel(h.points) - 1)], unseen: 0 });
 /** Storm strength 0–1: whichever is worse, the forecast the story demands or the one you earned. */
 export function stormFor(points: number, forecast: number): number {
   const i = heatLevel(points);
@@ -70,12 +80,26 @@ export function stormFor(points: number, forecast: number): number {
   const [lo, hi] = [THRESHOLDS[i], i === next ? 100 : THRESHOLDS[next]];
   return Math.max(forecast, lerp(STORM[i], STORM[next], clamp((points - lo) / (hi - lo)) * 0.5));
 }
+/** Killings after which the police no longer want you alive. */
+export const HATED = 4;
+/**
+ * Whether officers on foot try to take hold of you, and hold their fire for it. Once they draw their guns that is only
+ * when you are nearly down, have stopped shooting for a while and have not killed too many. `before` is what they did last.
+ */
+export const grabs = (how: { armed: boolean; health: number; killings: number; quiet: number; before: boolean }) =>
+  !how.armed || (how.killings < HATED && how.quiet > 3 && how.health < (how.before ? 50 : 35));
 /** Metres from which an officer can take hold of you. */
 export const GRAB = 1.9;
 /** Seconds of being held that make an arrest. Getting you out of a car takes longer. */
 const HELD = { foot: 4.5, riding: 7 };
-/** The arrest meter: fills while an officer has hold of you and you are not moving, and empties fast once you break away. */
-export function arrest(meter: number, dt: number, how: { distance: number; speed: number; riding: boolean }): number {
-  const caught = how.distance < GRAB && how.speed < 2.2;
+/** Metres a second from which nobody can hold you. Unarmed officers also stop someone jogging, though not in a vehicle. */
+const AWAY = { armed: 2.2, unarmed: 5 };
+/** The arrest meter: fills while an officer has hold of you and you are slow, and empties fast once you break away. */
+export function arrest(
+  meter: number,
+  dt: number,
+  how: { distance: number; speed: number; riding: boolean; armed: boolean },
+): number {
+  const caught = how.distance < GRAB && how.speed < (how.armed || how.riding ? AWAY.armed : AWAY.unarmed);
   return clamp(meter + (caught ? dt / (how.riding ? HELD.riding : HELD.foot) : -dt / 1.1));
 }

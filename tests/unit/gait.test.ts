@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import motion from '../../src/assets/people/motion.json';
-import { inPlace, lean, steerLimit } from '../../src/logic/gait';
+import { inPlace, lean, steerLimit, thumbDrive } from '../../src/logic/gait';
 
 const hips = Object.entries(motion).map(([name, c]) => ({
   name,
@@ -20,6 +20,29 @@ describe('looping clips', () => {
   it('keep the sway between the first and last frame', () => {
     const track = inPlace(Float32Array.from([0, 1, 0, 0.1, 1.2, 1, 0, 1, 2]));
     expect([...track].map((v) => Number(v.toFixed(3)))).toEqual([0, 1, 0, 0.1, 1.2, 0, 0, 1, 0]);
+  });
+});
+
+const at = (degrees: number, speed: number) => {
+  const angle = (degrees * Math.PI) / 180;
+  return thumbDrive({ x: Math.sin(angle), y: -Math.cos(angle) }, speed);
+};
+describe('a thumb on the stick of a phone', () => {
+  it('steers as hard as two keys do when it is slanted, with the gas still on', () => {
+    expect(at(45, 5).x).toBeGreaterThan(0.98);
+    expect(at(45, 5).y).toBeLessThan(-0.98);
+    expect(at(0, 40)).toEqual({ x: 0, y: -1 });
+  });
+  it('turns the vehicle round when it points straight to the side, on either side', () => {
+    expect(at(90, 0)).toEqual({ x: 1, y: -0.5 });
+    expect(at(-90, 0)).toEqual({ x: -1, y: -0.5 });
+  });
+  it('slows down for a hard turn, but not for a gentle one', () => {
+    expect(at(45, 20).y).toBeGreaterThan(0);
+    expect(at(20, 28).y).toBe(-1);
+  });
+  it('still brakes and reverses while it steers', () => {
+    expect(at(135, 0).y).toBeGreaterThan(0.98);
   });
 });
 

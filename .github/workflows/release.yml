@@ -1,6 +1,7 @@
 name: Release
 on:
   push: { tags: ['v*'] }
+  workflow_dispatch: # choose a tag; from a branch it only tests
 permissions: {}
 concurrency:
   group: release-${{ github.ref }}
@@ -15,6 +16,7 @@ jobs:
   publish:
     name: Publish
     needs: ci
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

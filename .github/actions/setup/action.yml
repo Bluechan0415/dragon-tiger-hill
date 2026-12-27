@@ -2,8 +2,11 @@ name: Set up
 description: Install Bun and the locked dependencies, and optionally a browser.
 inputs:
   browser:
-    description: Set to true to install Chromium and Firefox for Playwright.
+    description: Set to true to install browsers for Playwright.
     default: 'false'
+  browsers:
+    description: Which browsers that installs.
+    default: chromium firefox
 runs:
   using: composite
   steps:
@@ -12,5 +15,6 @@ runs:
     - run: bun install --frozen-lockfile
       shell: bash
     - if: inputs.browser == 'true'
-      run: bunx playwright install --with-deps chromium firefox
+      run: bunx playwright install --with-deps $BROWSERS
+      env: { BROWSERS: '${{ inputs.browsers }}' }
       shell: bash

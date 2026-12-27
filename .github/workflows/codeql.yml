@@ -2,14 +2,11 @@
 # If it is ever switched on in the repository settings, it blocks the uploads from this file.
 name: CodeQL
 on:
-  push: { branches: [main] }
+  push: { branches-ignore: ['dependabot/**'] } # pull_request covers those
   pull_request: { branches: [main] }
   schedule: [{ cron: '23 4 * * 3' }]
   workflow_dispatch:
 permissions: {}
-concurrency:
-  group: codeql-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   analyze:

@@ -32,9 +32,12 @@ import { bytes } from '../../core/geometry/baked';
 import { MOVING } from '../../core/geometry/geometry-builder';
 import { simplifierReady, simplify } from '../../core/geometry/lod';
 import { fading } from '../../core/rendering/detail';
+import type { Suit } from '../../core/rendering/dress';
+import { THROW, UMBRELLA } from '../../logic/arms';
 import { inPlace } from '../../logic/gait';
+import { clamp, lerp } from '../../logic/math';
 import { type Arm, orient, reach } from './arm-solver';
-import { type Firearm, wristAt } from './firearm-factory';
+import { type Club, type Firearm, PALM, wristAt } from './firearm-factory';
 import { clenched, FIST, type Side } from './hand';
 import { BONES, type BoneName, PARENT } from './skeleton';
 
@@ -58,6 +61,9 @@ export const PERSON_REACH = 110;
 const PATH = '../../assets/people/';
 const CAST_NAMES = Object.keys(files).map((f) => f.slice(PATH.length, -5));
 export const CROWD = CAST_NAMES.filter((n) => /^p\d/.test(n));
+export const OFFICERS = ['guard1', 'guard2'];
+/** Whose body Max Hung has, in a suit of his own. */
+const OLDER = 'bing';
 const WOMEN = new Set(['dot', 'lin', 'guard2', 'p1', 'p3', 'p5', 'p7']);
 
 function decode(b: BakedBody): BufferGeometry {
@@ -123,6 +129,26 @@ const RIDING: Partial<Record<BoneName, readonly number[]>> = {
   footR: [-0.085347, 0.180122, 0.007018, 0.97991],
   toeR: [0, 0, 0, 1],
 };
+/**
+ * In the seat of a car: leaning back, legs out in front and hands on a wheel. The recorded pose sits on a chair, with the
+ * lower legs straight down, and in a car they came out through the floor.
+ */
+const DRIVING: typeof RIDING = {
+  hips: [-0.237703, 0, 0, 0.971338],
+  neck: [0.039989, 0, 0, 0.9992],
+  head: [-0.01, 0, 0, 0.99995],
+  armL: [0.075927, 0.633094, 0.273015, -0.72034],
+  armR: [-0.137293, 0.709933, 0.217957, 0.65547],
+  legL: [-0.723757, 0.108847, -0.010328, 0.681338],
+  shinL: [0.556789, 0.021478, 0.013922, 0.83026],
+  footL: [0.185853, -0.111897, 0.071368, 0.973573],
+  toeL: [0, 0, 0, 1],
+  legR: [-0.723757, -0.108847, 0.010328, 0.681338],
+  shinR: [0.556789, -0.021478, -0.013922, 0.83026],
+  footR: [0.185853, 0.111897, -0.071368, 0.973573],
+  toeR: [0, 0, 0, 1],
+};
+const RECAST: Partial<Record<ClipName, typeof RIDING>> = { ride: RIDING, drive: DRIVING };
 
 function buildClip(name: ClipName): AnimationClip {
   const c = motion[name];
@@ -137,14 +163,14 @@ function buildClip(name: ClipName): AnimationClip {
         times,
         times.flatMap(
           (_, f) =>
-            (name === 'ride' && RIDING[b]) ||
-            Array.from(rot.subarray((f * BONES.length + i) * 4, (f * BONES.length + i) * 4 + 4)),
+            RECAST[name]?.[b] || Array.from(rot.subarray((f * BONES.length + i) * 4, (f * BONES.length + i) * 4 + 4)),
         ),
       ),
   );
   return new AnimationClip(name, c.duration, [...tracks, new VectorKeyframeTrack('sway.position', times, hip)]);
 }
 const clips = new Map<ClipName, AnimationClip>();
+const isClip = (k: string): k is ClipName => k in motion;
 const clip = (name: ClipName) => {
   const known = clips.get(name);
   if (known) return known;
@@ -163,17 +189,33 @@ export interface CharacterFlyweight {
   rest: number[];
   female: boolean;
 }
-/** Atlases are 8 by 5. This makes one as large in memory as a square of the size asked for, and equally sharp both ways. */
-const WIDE = 1.25;
-/** Everybody's picture, one to a layer, in the order of the cast. */
-async function pictures(kind: 'color' | 'normal', srgb: boolean, most: number) {
-  const [wide, high] = [WIDE * most, (WIDE * most) / 1.6];
+/** Keep the eyelids and lips of the near body intact. On the phone these small folds collapsed first.
+ * Rocketbox uses the same head layout for the whole cast, in the top right cell of the atlas. */
+function portrait(body: BufferGeometry) {
+  const uv = body.getAttribute('uv');
+  const lock = Uint8Array.from({ length: uv.count }, (_, i) => {
+    const x = (uv.getX(i) - 0.625) / 0.375;
+    const y = uv.getY(i) / 0.6;
+    const eyes = x > 0.39 && x < 0.61 && y > 0.265 && y < 0.32;
+    const mouth = x > 0.44 && x < 0.56 && y > 0.38 && y < 0.43;
+    // 1 locks the point, 2 permits movement only along seams. Crossing the split between
+    // head and body pulled triangles up into the throat and split the shirt collar.
+    return eyes || mouth ? 1 : 2;
+  });
+  return simplify(body, 0.45, 0.01, lock);
+}
+
+/** One 8 by 5 atlas to each layer, in the order the batch draws them. */
+async function pictures(names: readonly string[], kind: 'color' | 'normal', wide: number) {
+  const high = (wide * 5) / 8;
   const page = wide * high * 4;
-  const data = new Uint8Array(page * CAST_NAMES.length);
+  const data = new Uint8Array(page * names.length);
   const g = new OffscreenCanvas(wide, high).getContext('2d', { willReadFrequently: true });
   if (!g) throw new Error('No 2D canvas');
+  // every picture is drawn here in turn, and the gaps in one must not show the one before
+  g.globalCompositeOperation = 'copy';
   await Promise.all(
-    CAST_NAMES.map(async (name, i) => {
+    names.map(async (name, i) => {
       const image = await createImageBitmap(await attachment(`people/${name}-${kind}.webp`), {
         resizeWidth: wide,
         resizeHeight: high,
@@ -184,8 +226,8 @@ async function pictures(kind: 'color' | 'normal', srgb: boolean, most: number) {
       image.close();
     }),
   );
-  return Object.assign(new DataArrayTexture(data, wide, high, CAST_NAMES.length), {
-    colorSpace: srgb ? SRGBColorSpace : NoColorSpace,
+  return Object.assign(new DataArrayTexture(data, wide, high, names.length), {
+    colorSpace: kind === 'color' ? SRGBColorSpace : NoColorSpace,
     generateMipmaps: true,
     anisotropy: 8,
     minFilter: LinearMipmapLinearFilter,
@@ -195,37 +237,54 @@ async function pictures(kind: 'color' | 'normal', srgb: boolean, most: number) {
 }
 /** Decodes every body and texture once; individual people are cheap clones afterwards. */
 export async function loadCharacterFlyweights(
-  material: (map: Texture, normal: Texture, crew: boolean, layer: Nd) => Material,
+  material: (map: Texture, normal: Texture, suit: Suit, layer: Nd) => Material,
   lite: boolean,
 ): Promise<{ cast: Map<string, CharacterFlyweight>; clothe: (layer: Nd) => Material }> {
-  const most = lite ? 512 : 1024;
-  const [map, normal] = await Promise.all([
-    pictures('color', true, most),
-    // the short shader has no use for bumps
-    lite ? new Texture() : pictures('normal', false, most),
+  // Kit and Dot fill the screen in conversations. Keep their original colour on High, paid for
+  // with slightly smaller bumps on the rest. The entire street crowd still shares one draw.
+  const leads = ['kit', 'dot'];
+  const street = CAST_NAMES.filter((name) => !leads.includes(name));
+  const [map, normal, colour, bumps] = await Promise.all([
+    pictures(street, 'color', lite ? 640 : 1280),
+    lite ? new Texture() : pictures(street, 'normal', 1088),
+    pictures(leads, 'color', lite ? 1024 : 2048),
+    lite ? new Texture() : pictures(leads, 'normal', 1280),
     simplifierReady,
   ]);
-  const flyweights = CAST_NAMES.map((name, layer): [string, CharacterFlyweight][] => {
+  const flyweights = CAST_NAMES.map((name): [string, CharacterFlyweight][] => {
+    const lead = leads.includes(name);
+    const layer = (lead ? leads : street).indexOf(name);
     const body = files[`${PATH}${name}.json`];
     const whole = decode(body);
-    const geometry = lite ? simplify(whole, 0.45, 0.01) : whole;
+    const geometry = lite ? portrait(whole) : whole;
     const flyweight = {
       geometry,
       far: simplify(whole, 0.14, 0.04),
       layer,
-      material: fading(material(map, normal, false, uniform(layer))),
+      material: fading(material(lead ? colour : map, lead ? bumps : normal, null, uniform(layer))),
       rest: body.rest,
       female: WOMEN.has(name),
     };
+    // Pre-bake clenched hands at load time so first weapon draw or handlebar grip never hitches a frame.
+    clenched(geometry, body.rest);
     // the men in the crowd double as Sung's crew, dressed in black
     return CROWD.includes(name) && !flyweight.female
       ? [
           [name, flyweight],
-          [`${name}-crew`, { ...flyweight, material: fading(material(map, normal, true, uniform(layer))) }],
+          [`${name}-crew`, { ...flyweight, material: fading(material(map, normal, 'black', uniform(layer))) }],
         ]
-      : [[name, flyweight]];
+      : name === OLDER
+        ? [
+            [name, flyweight],
+            ['wat', { ...flyweight, material: fading(material(map, normal, 'tweed', uniform(layer))) }],
+          ]
+        : [[name, flyweight]];
   });
-  return { cast: new Map(flyweights.flat()), clothe: (layer) => material(map, normal, false, layer) };
+  // Pre-decode all animation clips and upper-body stances at boot so first-use clip playback never hitches.
+  for (const name of Object.keys(motion)) if (isClip(name)) clip(name);
+  stance('photo');
+  stance('rifle');
+  return { cast: new Map(flyweights.flat()), clothe: (layer) => material(map, normal, null, layer) };
 }
 
 const at = (b: BoneName) => BONES.indexOf(b) * 3;
@@ -264,6 +323,24 @@ function stance(clipName: 'photo' | 'rifle') {
 const ELBOW = { L: new Vector3(0.5, -1, 0), R: new Vector3(-0.6, -1, 0) } as const;
 const tilt = new Quaternion();
 const SIDEWAYS = new Vector3(1, 0, 0);
+const UP = new Vector3(0, 1, 0);
+const AHEAD = new Vector3(0, 0, 1);
+/** A blow from over the right shoulder down across the body: the fist, seen from that shoulder, where the shaft points and how far the back turns. */
+const SWING = [
+  { at: 0, fist: [-0.32, 0.02, 0.24], shaft: [-0.5, 0.75, 0.4], twist: -0.2 },
+  { at: 0.08, fist: [-0.32, 0.26, 0.08], shaft: [-0.6, 0.75, -0.3], twist: -0.5 },
+  { at: UMBRELLA.lands, fist: [0.04, 0.04, 0.5], shaft: [0.1, 0.05, 1], twist: 0.15 },
+  { at: 0.26, fist: [0.4, -0.12, 0.32], shaft: [1, -0.15, 0.1], twist: 0.7 },
+  { at: UMBRELLA.interval, fist: [0.2, -0.45, 0.25], shaft: [0.5, -0.7, 0.5], twist: 0 },
+] as const;
+/** An overhand throw, told the same way. The shaft is where the fingers point. */
+const TOSS = [
+  { at: 0, fist: [-0.18, -0.15, 0.15], shaft: [-0.1, 0.5, 0.8], twist: -0.2 },
+  { at: 0.1, fist: [-0.22, 0.2, -0.14], shaft: [-0.1, 1, -0.3], twist: -0.55 },
+  { at: THROW.lands, fist: [-0.08, 0.3, 0.38], shaft: [0, 0.6, 0.8], twist: 0.15 },
+  { at: 0.32, fist: [0.14, -0.06, 0.45], shaft: [0.2, -0.5, 0.85], twist: 0.45 },
+  { at: THROW.interval, fist: [0.1, -0.45, 0.25], shaft: [0.2, -0.9, 0.4], twist: 0 },
+] as const;
 
 export class Person {
   readonly root = new Object3D();
@@ -349,7 +426,13 @@ export class Person {
   /** How far up or down the gun points, in radians. */
   pitch = 0;
   private gun: Mesh | null = null;
-  private held: Firearm | null = null;
+  private held: Firearm | Club | null = null;
+  /** Seconds left of a swing of what is in the right hand. */
+  swing = 0;
+  /** Seconds left of a throw with the right hand. */
+  toss = 0;
+  /** 0 with the right hand by the side, 1 with it at the mouth. */
+  drag = 0;
 
   private clasping = false;
   /** Closes both hands on something that is not a gun, or opens them. */
@@ -364,8 +447,8 @@ export class Person {
     hand.updateWorldMatrix(true, false);
     return out.copy(FIST[side]).applyMatrix4(hand.matrixWorld);
   }
-  /** Puts a gun in the right hand, or empties it. */
-  hold(held: Firearm | null, material: Material) {
+  /** Puts a gun or the umbrella in the right hand, or empties it. */
+  hold(held: Firearm | Club | null, material: Material) {
     if (this.held === held) return;
     this.held = held;
     this.shape();
@@ -383,21 +466,72 @@ export class Person {
   }
   /** Where the muzzle is, in world space. */
   muzzle(out: Vector3): Vector3 {
-    if (!this.gun || !this.held) return out.copy(this.root.position).setY(this.root.position.y + 1.4);
+    if (!this.gun || !this.held?.stance) return out.copy(this.root.position).setY(this.root.position.y + 1.4);
     this.gun.updateWorldMatrix(true, false);
     return out.copy(this.held.muzzle).applyMatrix4(this.gun.matrixWorld);
   }
 
+  /** The back as it was before the last swing or throw turned it. */
+  private readonly unturned = new Quaternion();
+  private turned = false;
+
   update(dt: number) {
+    // the mixer leaves a bone alone while its clip holds it still, as in the air, and every turn would add to the last
+    if (this.turned) this.bones.get('spine')?.quaternion.copy(this.unturned);
+    this.turned = false;
     this.mixer.update(dt);
-    if (this.aim < 0.01) return;
+    this.swing = Math.max(0, this.swing - dt);
+    if (this.swing > 0 && this.held) this.sweep(SWING, this.swing, this.held.grip.turn);
+    if (this.drag > 0) this.toMouth();
+    if (this.aim >= 0.01) this.brace();
+    this.toss = Math.max(0, this.toss - dt);
+    if (this.toss > 0) this.sweep(TOSS, this.toss, PALM.turn);
+  }
+  /** Takes up the shooting stance above the belt. */
+  private brace() {
     const hips = this.bones.get('hips')?.quaternion ?? new Quaternion();
     for (const [name, pose] of stance(this.held?.stance ?? 'photo'))
       this.bones
         .get(name)
         ?.quaternion.slerp(name === 'spine' ? tilt.copy(hips).invert().multiply(pose) : pose, this.aim);
     this.bones.get('ribs')?.quaternion.premultiply(tilt.setFromAxisAngle(SIDEWAYS, -this.pitch * this.aim));
-    if (this.held) this.shoulder(this.held);
+    if (this.held?.stance) this.shoulder(this.held);
+  }
+  /** Brings the right hand up to the face. */
+  private toMouth() {
+    this.root.updateWorldMatrix(true, true);
+    const head = this.bones.get('head');
+    if (!head) return;
+    const facing = this.root.getWorldQuaternion(new Quaternion());
+    const wrist = new Vector3(-0.05, -0.07, 0.15).applyQuaternion(facing);
+    wrist.add(new Vector3().setFromMatrixPosition(head.matrixWorld));
+    const hand = this.arms.R.hand.getWorldQuaternion(new Quaternion());
+    reach(this.arms.R, wrist, hand, ELBOW.R.clone().applyQuaternion(facing), this.drag);
+  }
+  /** Takes the right arm and the back through a swing or a throw with `left` seconds to go. */
+  private sweep(keys: typeof SWING | typeof TOSS, left: number, grip: Quaternion) {
+    const t = keys[keys.length - 1].at - left;
+    const next = Math.max(
+      1,
+      keys.findIndex((k) => k.at > t),
+    );
+    const [a, b] = [keys[next - 1], keys[next]];
+    const part = (t - a.at) / (b.at - a.at);
+    const amount = clamp(Math.min(t / 0.06, left / 0.18));
+    const spine = this.bones.get('spine');
+    if (spine) this.unturned.copy(spine.quaternion);
+    this.turned = true;
+    spine?.quaternion.premultiply(tilt.setFromAxisAngle(UP, lerp(a.twist, b.twist, part) * amount));
+    this.root.updateWorldMatrix(true, true);
+    const facing = this.root.getWorldQuaternion(new Quaternion());
+    const between = (from: readonly number[], to: readonly number[]) =>
+      new Vector3().fromArray(from).lerp(new Vector3().fromArray(to), part);
+    const fist = between(a.fist, b.fist).applyQuaternion(facing);
+    fist.add(new Vector3().setFromMatrixPosition(this.arms.R.upper.matrixWorld));
+    const shaft = between(a.shaft, b.shaft).normalize();
+    const turn = facing.clone().multiply(tilt.setFromUnitVectors(AHEAD, shaft)).multiply(grip);
+    const pole = ELBOW.R.clone().applyQuaternion(facing);
+    reach(this.arms.R, wristAt('R', fist, turn, new Vector3()), turn, pole, amount);
   }
   /** Points the gun where the body faces, whatever the legs are doing, and closes both hands on it. */
   private shoulder({ grip, support, ahead }: Firearm) {
@@ -422,9 +556,11 @@ export class Person {
     const { geometry } = this.mesh;
     const [index, weight] = [geometry.getAttribute('skinIndex'), geometry.getAttribute('skinWeight')];
     const v = new Vector3();
+    // Levels share their vertex buffers. A fingertip left out of the current index cannot touch a prop.
+    const drawn = new Set(geometry.index?.array);
     const points = (bone: BoneName) => {
       const out: number[] = [];
-      for (let i = 0; i < index.count; i++)
+      for (const i of drawn)
         if (BONES[index.getX(i)] === bone && weight.getX(i) > 0.8)
           out.push(...this.mesh.getVertexPosition(i, v).applyMatrix4(this.mesh.matrixWorld).toArray());
       return out;
@@ -455,11 +591,14 @@ export class Person {
   seen(from: number, share: number, armed: boolean) {
     this.near = from <= 22 * share;
     this.shape();
-    this.mesh.userData['reach'] = armed ? undefined : PERSON_REACH;
+    Object.assign(this.mesh.userData, { reach: armed ? undefined : PERSON_REACH, living: true });
     this.mesh.visible = armed || from < PERSON_REACH * share + 1;
   }
 
+  /** Whether they have been taken out of the world. */
+  gone = false;
   dispose() {
+    this.gone = true;
     this.mixer.stopAllAction();
     this.mesh.skeleton.dispose();
     // the renderer keeps a record of every mesh it has drawn until it is told to drop it

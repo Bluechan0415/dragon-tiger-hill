@@ -16,6 +16,8 @@ export const BUTTONS = [
   'swap',
   'guide',
   'grenade',
+  'chart',
+  'bribe',
 ] as const;
 export type Button = (typeof BUTTONS)[number];
 const k = Keyboard.code;
@@ -27,13 +29,15 @@ const keys = {
   photo: [k('KeyC')],
   horn: [k('KeyH')],
   radio: [k('KeyR')],
-  map: [k('KeyM'), k('Escape')],
+  map: [k('Escape')],
+  chart: [k('KeyM')],
   recover: [k('KeyT')],
   fire: [k('KeyJ')],
   aim: [k('KeyK')],
   swap: [k('KeyX')],
   guide: [k('KeyG')],
   grenade: [k('KeyB')],
+  bribe: [k('KeyV')],
   move: Keyboard.vector({
     up: [k('KeyW'), k('ArrowUp')],
     down: [k('KeyS'), k('ArrowDown')],
@@ -56,6 +60,9 @@ const pad = {
   swap: ['dpadUp'],
   guide: ['dpadDown'],
   grenade: ['dpadRight'],
+  // every button has a job already: this one only changes weapon on foot, which the d-pad does as well
+  bribe: ['rightStick'],
+  chart: ['dpadLeft'],
   gas: Gamepad.analog(['rightTrigger']),
   brake: Gamepad.analog(['leftTrigger']),
   move: Gamepad.vector({ stick: 'left' }),
@@ -65,14 +72,27 @@ const pad = {
 export interface Intent {
   x: number;
   y: number;
+  /** Whether x and y come from the stick on the screen. */
+  thumb: boolean;
   lookX: number;
   lookY: number;
+  /** Whether a finger rests on the view, even if it is not moving. */
+  steering: boolean;
   gas: number;
   held: Record<Button, boolean>;
   pressed: Record<Button, boolean>;
+  /** A gamepad's press on a button of the screen. On a keyboard the browser takes care of that. */
+  confirm: boolean;
 }
 /** Written by the on-screen controls. */
 export const touch = { x: 0, y: 0, lookX: 0, lookY: 0, held: new Set<Button>(), tapped: new Set<Button>() };
+const fingers = new Map<number, { x: number; y: number }>();
+/** How far a finger went since it was last asked about. Browsers disagree on what movementX is for a finger: Firefox counts from where it came down. */
+export function travel({ pointerId, clientX: x, clientY: y }: Pick<PointerEvent, 'pointerId' | 'clientX' | 'clientY'>) {
+  const was = fingers.get(pointerId) ?? { x, y };
+  fingers.set(pointerId, { x, y });
+  return { x: x - was.x, y: y - was.y };
+}
 const each = (f: (b: Button) => boolean): Record<Button, boolean> => ({
   jump: f('jump'),
   sprint: f('sprint'),
@@ -88,6 +108,8 @@ const each = (f: (b: Button) => boolean): Record<Button, boolean> => ({
   swap: f('swap'),
   guide: f('guide'),
   grenade: f('grenade'),
+  chart: f('chart'),
+  bribe: f('bribe'),
 });
 
 export class InputAdapter {
@@ -107,6 +129,8 @@ export class InputAdapter {
   private releasing = false;
   /** Whether the mouse was held when the browser last reported a change. */
   private held = false;
+  /** Whether Esc is down. A browser can take straight back a lock that is asked for during the press that resumes. */
+  private escaping = false;
   /** Called when the browser takes the mouse back. The Esc that does this never arrives as a key. */
   onLost: () => void = () => undefined;
 
@@ -119,6 +143,7 @@ export class InputAdapter {
       } else {
         this.precise = false;
         this.drag ??= e.pointerId;
+        if (e.pointerId === this.drag) travel(e);
       }
     });
     stage.addEventListener(
@@ -142,15 +167,16 @@ export class InputAdapter {
         (e.pointerType === 'mouse' && e.buttons === 1 && e.target instanceof HTMLCanvasElement) ||
         e.pointerId === this.drag
       ) {
-        const k2 = e.pointerType === 'mouse' ? 1 : 1.9;
-        this.mouseX += e.movementX * k2;
-        this.mouseY += e.movementY * k2;
+        const [by, k2] = e.pointerType === 'mouse' ? [{ x: e.movementX, y: e.movementY }, 1] : [travel(e), 1.9];
+        this.mouseX += by.x * k2;
+        this.mouseY += by.y * k2;
       }
     });
     document.addEventListener('pointerlockchange', () => {
       const held = document.pointerLockElement !== null;
       const [released, before] = [this.releasing, this.held];
-      this.releasing = false;
+      // a late report of the mouse being taken is not yet the answer to letting it go
+      if (!held) this.releasing = false;
       this.held = held;
       if (held && !this.wanted) this.release();
       // the browser reports changes late: the mouse may be wanted again by now, or even held again
@@ -164,6 +190,7 @@ export class InputAdapter {
     });
     const lift = (e: PointerEvent) => {
       if (e.pointerId === this.drag) this.drag = null;
+      fingers.delete(e.pointerId);
       if (e.pointerType !== 'mouse') return;
       this.mouse.fire = this.mouse.aim = false;
       // unlike a finger, a mouse can slide off a key on the screen, which then never hears it lift
@@ -172,8 +199,27 @@ export class InputAdapter {
     window.addEventListener('pointerup', lift);
     window.addEventListener('pointercancel', lift);
     window.addEventListener('blur', () => {
+      this.escaping = false;
       this.letGo();
     });
+    // a browser that refused the mouse may give it at the next key, and these run before the menu hears Esc
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        this.escaping ||= e.key === 'Escape';
+        if (this.wanted && !e.repeat) this.capture();
+      },
+      true,
+    );
+    window.addEventListener(
+      'keyup',
+      (e) => {
+        if (e.key !== 'Escape') return;
+        this.escaping = false;
+        if (this.wanted) this.capture();
+      },
+      true,
+    );
   }
   private lock() {
     const wait = this.stage.requestPointerLock() as Promise<void> | undefined;
@@ -195,7 +241,7 @@ export class InputAdapter {
   /** Takes the mouse for looking around. A browser may refuse until the next click, which asks again. */
   capture() {
     this.wanted = true;
-    if (this.precise && !document.pointerLockElement) this.lock();
+    if (this.precise && !this.escaping && !document.pointerLockElement) this.lock();
   }
   release() {
     this.wanted = false;
@@ -223,8 +269,10 @@ export class InputAdapter {
     const intent: Intent = {
       x: move.x,
       y: move.y,
+      thumb: move === touch,
       lookX: this.mouseX * 0.0024 + b.vectors.look.x * 0.045 * turn + touch.lookX,
       lookY: this.mouseY * 0.0024 + b.vectors.look.y * 0.03 * turn + touch.lookY,
+      steering: this.drag !== null,
       gas: b.analogs.gas - b.analogs.brake,
       held: each(
         (n) =>
@@ -238,6 +286,7 @@ export class InputAdapter {
           (n === 'fire' && clicked) ||
           (n === 'swap' && wheel),
       ),
+      confirm: b.actions.jump.pressed || b.actions.enter.pressed,
     };
     this.mouseX = this.mouseY = touch.lookX = touch.lookY = 0;
     touch.tapped.clear();

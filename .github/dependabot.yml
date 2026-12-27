@@ -6,6 +6,6 @@ updates:
     cooldown: { default-days: 7 }
     groups: { everything: { patterns: ['*'], update-types: [minor, patch] } }
   - package-ecosystem: github-actions
-    directory: /
+    directories: [/, /.github/actions/*]
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }

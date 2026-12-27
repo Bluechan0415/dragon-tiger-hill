@@ -3,11 +3,15 @@ import { useTrait } from 'koota/react';
 import type { ReactNode } from 'react';
 
 import type { Game } from '../game/game';
-import { m, money, nameOf, percent } from '../i18n';
+import { CAST } from '../game/story';
+import { distance as far, m, money, nameOf, percent } from '../i18n';
 import { clock } from '../logic/daylight';
-import { signalFor } from '../logic/heat';
+import { type Boss, LEADERS } from '../logic/economy';
+import { heatLevel, signalFor } from '../logic/heat';
 import type { Text } from '../logic/mission-machine';
+import { ARMOUR, MENDS } from '../logic/vitals';
 import {
+  Atlas,
   Counter,
   Camera35,
   Clock,
@@ -15,6 +19,7 @@ import {
   Notice,
   Objective,
   Prompt,
+  Release,
   Ride,
   Vitals,
   Weapon,
@@ -25,17 +30,17 @@ import { useStore } from '../state/settings';
 import { useGame } from './context';
 import { isTouch } from './fullscreen';
 import { Key } from './key';
-import { Minimap } from './minimap';
+import { OpenMap, QuickMap } from './minimap';
 import { SignalMark } from './signal';
 
 const duration = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-const distance = (metres: number) => (metres >= 1000 ? `${(metres / 1000).toFixed(1)} km` : `${metres} m`);
+const distance = (metres: number) => (metres >= 1000 ? far(metres) : m.metres({ n: metres }));
 
 export function Goal() {
   const o = useTrait(world, Objective);
   const text = o?.text();
   if (!o || !text) return null;
-  const urgent = o.seconds >= 0 && o.seconds < 20;
+  const urgent = !o.up && o.seconds >= 0 && o.seconds < 20;
   return (
     <section aria-label={m.objective()} className="over max-w-[min(22rem,58vw)]">
       <p className="text-lg leading-tight font-bold md:text-xl">{text}</p>
@@ -58,10 +63,10 @@ export function Goal() {
 }
 
 export function Wallet() {
-  const cash = useTrait(world, Vitals)?.cash ?? 0;
+  const cash = useStore((s) => s.save.cash);
   const minutes = useTrait(world, Clock)?.minutes ?? 0;
   return (
-    <p className="over flex justify-end gap-4 text-xl font-bold">
+    <p className="over flex justify-end gap-4 text-xl font-bold max-[380px]:gap-2 max-[380px]:text-base max-[340px]:flex-col max-[340px]:items-end max-[340px]:gap-0 max-[340px]:leading-none">
       <time>{clock(minutes)}</time>
       <span className="text-sodium">{money(cash)}</span>
     </p>
@@ -72,15 +77,15 @@ export function Trouble() {
   const signal = signalFor(useTrait(world, HeatState)?.points ?? 0);
   if (signal === 0) return null;
   return (
-    <div className="flex flex-col items-end gap-1.5">
-      <output
+    <output className="flex flex-col items-end gap-1.5">
+      <span
         key={signal}
         className="hoist flex items-center gap-2 rounded-[3px] border-[3px] border-soot bg-taxi px-2.5 py-0.5 text-white max-[640px]:gap-1 max-[640px]:px-1"
       >
         <SignalMark signal={signal} size={32} />
         <span className="font-display text-3xl leading-none max-[640px]:text-xl">{signal}</span>
-      </output>
-    </div>
+      </span>
+    </output>
   );
 }
 
@@ -106,15 +111,31 @@ export function Arrest() {
 
 export function Compass({ size, children }: { readonly size: string; readonly children?: ReactNode }) {
   const health = useTrait(world, Vitals)?.health ?? 100;
+  const armour = useStore((s) => s.save.armour);
   const ring = health < 35 ? 'var(--color-taxi)' : '#39b98c';
   return (
     <div className="flex items-end gap-4">
-      <div
-        className={`${size} rounded-full p-[5px]`}
-        style={{ background: `conic-gradient(${ring} ${health * 3.6}deg, var(--color-soot) 0)` }}
-      >
-        <Minimap />
-        <span className="sr-only">{m.health({ percent: percent(health / 100) })}</span>
+      <div className="relative">
+        {armour > 0 && (
+          <div
+            className="absolute -inset-1.5 rounded-full"
+            style={{
+              // dark towards the middle, to keep the two rings apart
+              background: `radial-gradient(closest-side, var(--color-soot) calc(100% - 4px), transparent 0), conic-gradient(#8fc1ea ${(armour / ARMOUR) * 360}deg, var(--color-soot) 0)`,
+            }}
+          />
+        )}
+        <div
+          className={`${size} relative rounded-full p-[5px]`}
+          style={{
+            // the light notch is as far as health comes back by itself
+            background: `conic-gradient(transparent ${MENDS * 3.6 - 2}deg, var(--color-enamel) 0 ${MENDS * 3.6 + 2}deg, transparent 0), conic-gradient(${ring} ${health * 3.6}deg, var(--color-soot) 0)`,
+          }}
+        >
+          <OpenMap />
+          <span className="sr-only">{m.health({ percent: percent(health / 100) })}</span>
+          {armour > 0 && <span className="sr-only">{`${m.armour()} ${percent(armour / ARMOUR)}`}</span>}
+        </div>
       </div>
       {children}
     </div>
@@ -123,7 +144,9 @@ export function Compass({ size, children }: { readonly size: string; readonly ch
 
 function StreetPlate() {
   const w = useTrait(world, Whereabouts);
-  if (!w?.name) return null;
+  // on a short screen the plate would stand in the view through a scope
+  const scoped = useTrait(world, Weapon)?.scoped;
+  if (!w?.name || scoped) return null;
   return (
     <p className="plate px-3 py-0.5 text-center leading-tight" translate="no">
       <span className="block font-semibold">{w.name}</span>
@@ -189,13 +212,16 @@ export const NAMES: Record<string, Text> = {
   smg: m.gun_smg,
   shotgun: m.gun_shotgun,
   rifle: m.gun_rifle,
+  sniper: m.gun_sniper,
   grenade: m.gun_grenade,
+  umbrella: m.gun_umbrella,
 };
 /** What is in your hand and how many rounds are left. */
 function Ammunition() {
   const w = useTrait(world, Weapon);
   const riding = useTrait(world, Ride)?.kind;
   if (!w?.gun) return null;
+  if (w.gun === 'umbrella') return <p className="over text-lg font-bold">{NAMES[w.gun]()}</p>;
   // the reload key tunes the radio in a vehicle, including the tram
   const low = !riding && !w.reloading && w.loaded <= 3 && w.spare > 0;
   return (
@@ -232,32 +258,108 @@ const track = (game: Game) => (el: HTMLDivElement) => {
   });
 };
 export function Crosshair() {
-  const gun = useTrait(world, Weapon)?.gun;
+  const weapon = useTrait(world, Weapon);
   const game = useGame();
-  if (!gun) return null;
+  if (!weapon?.gun) return null;
   return (
-    <div ref={track(game)} aria-hidden="true" className="sights absolute top-1/2 left-1/2 size-0 opacity-0">
-      <i />
-      <i />
-      <i />
-      <i />
-      <span data-hit="" className="absolute -translate-1/2 font-sans text-4xl leading-none font-black opacity-0">
-        ×
-      </span>
-    </div>
+    <>
+      {weapon.scoped && <div aria-hidden="true" className="scope" />}
+      <div ref={track(game)} aria-hidden="true" className="sights absolute top-1/2 left-1/2 size-0 opacity-0">
+        <i />
+        <i />
+        <i />
+        <i />
+        <span data-hit="" className="absolute -translate-1/2 font-sans text-4xl leading-none font-black opacity-0">
+          ×
+        </span>
+      </div>
+    </>
   );
+}
+
+/** Keeps a boss's name over his head, above the sights, and out of sight where it would cover anything else on screen. */
+const hang = (game: Game, who: Boss) => (el: HTMLParagraphElement) => {
+  const line = el.querySelector('span');
+  const bar = el.querySelector('i');
+  const find = () => game.gunmen.standing.find((g) => g.boss === who);
+  let [half, tall] = [0, 0];
+  let taken: DOMRect[] = [];
+  // reading the page can lay it out again, so that is done ten times a second rather than every frame
+  const measure = game.onDisplay(() => {
+    if (!find()) return;
+    [half, tall] = [el.offsetWidth / 2, el.offsetHeight];
+    taken = Array.from(document.querySelectorAll('#ui :is(.over, .plate, output, button):not([data-boss])'), (other) =>
+      other.getBoundingClientRect(),
+    );
+  }, 10);
+  const follow = game.onDisplay(() => {
+    const boss = find();
+    const at = boss ? game.nameplate(boss) : null;
+    if (!boss || !at?.clear) {
+      el.style.opacity = '0';
+      return;
+    }
+    const middle = ((1 + at.x) * innerWidth) / 2;
+    const head = ((1 - at.y) * innerHeight) / 2;
+    let foot = Math.max(tall + 8, head - 6);
+    const s = game.combat.sight;
+    const [across, down] = [((1 + s.x) * innerWidth) / 2, ((1 - s.y) * innerHeight) / 2];
+    const aimed = s.shown && Math.hypot(middle - across, head - down) < innerHeight * 0.15;
+    if (s.shown && Math.abs(middle - across) < half + 20 && foot > down - 20 && foot - tall < down + 20)
+      foot = down - 20;
+    const covers = taken.some((b) => {
+      const level = b.left < middle + half && b.right > middle - half;
+      return b.width > 0 && level && b.top < foot && b.bottom > foot - tall;
+    });
+    el.style.opacity = covers || !(at.near || aimed) ? '0' : String(at.clear);
+    el.style.transform = `translate(${middle - half}px, ${foot - tall}px)`;
+    if (line) line.style.visibility = boss.health < boss.most ? 'visible' : 'hidden';
+    if (bar) bar.style.transform = `scaleX(${boss.health / boss.most})`;
+  });
+  return () => {
+    measure();
+    follow();
+  };
+};
+/** Who the boss is, and once he is hurt how much he has left. A photograph is taken without it. */
+export function BossTags() {
+  const game = useGame();
+  if (useTrait(world, Camera35)?.active) return null;
+  return LEADERS.map((who) => (
+    <p
+      key={who}
+      ref={hang(game, who)}
+      aria-hidden="true"
+      data-boss={who}
+      translate="no"
+      className="over fixed top-0 left-0 text-center text-sm leading-tight font-semibold whitespace-nowrap opacity-0 transition-opacity duration-150"
+    >
+      {nameOf(CAST[who])}
+      <span className="invisible mx-auto mt-0.5 block h-1.5 w-12 border border-soot bg-soot/70">
+        <i className="block h-full origin-left bg-taxi" />
+      </span>
+    </p>
+  ));
 }
 
 export function Announcement() {
   const n = useTrait(world, Notice);
+  const update = useTrait(world, Release)?.shown;
+  // it would lie across the reticle
+  const scoped = useTrait(world, Weapon)?.scoped;
   const tone = n?.tone === 'good' ? 'text-[#7fe3bb]' : n?.tone === 'bad' ? 'text-[#ff9a86]' : 'text-sodium';
   return (
-    <div aria-live="polite" className="flex justify-center">
+    <div aria-live="polite" className={`flex justify-center ${scoped ? 'opacity-0' : ''}`}>
       {n?.title() && (
-        <div className="over max-w-md text-center">
+        <div className="over max-w-md text-center pointer-fine:max-w-[min(28rem,36vw)]">
           <p className={`font-display text-2xl text-balance md:text-4xl ${tone}`}>{n.title()}</p>
           <p className="mt-1 text-lg font-semibold text-balance">{n.body()}</p>
         </div>
+      )}
+      {update && !n?.title() && (
+        <p className="plate max-w-md px-3 py-1 text-center text-lg leading-tight font-bold text-balance">
+          {m.update_notice()}
+        </p>
       )}
     </div>
   );
@@ -266,12 +368,22 @@ export function Announcement() {
 function KeyPrompt() {
   const prompt = useTrait(world, Prompt);
   const text = prompt?.text();
-  if (!text) return null;
+  const take = prompt?.take();
+  // the camera has the screen, and its own keys sit where this would
+  if (useTrait(world, Camera35)?.active || !text) return null;
   return (
-    <p className="plate absolute bottom-28 left-1/2 flex -translate-x-1/2 items-center gap-3 px-3 py-1.5 text-lg font-bold">
-      <kbd className="rounded-[2px] bg-soot px-2.5 font-sans font-bold text-enamel">{prompt?.kick ? 'Q' : 'E'}</kbd>
-      {text}
-    </p>
+    <div className="absolute bottom-28 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 text-lg font-bold">
+      <p className="plate flex items-center gap-3 px-3 py-1.5">
+        <kbd className="rounded-[2px] bg-soot px-2.5 font-sans font-bold text-enamel">{prompt?.kick ? 'Q' : 'E'}</kbd>
+        {text}
+      </p>
+      {take && (
+        <p className="plate flex items-center gap-3 px-3 py-1.5">
+          <kbd className="rounded-[2px] bg-taxi px-2.5 font-sans font-bold text-white">Q</kbd>
+          {take}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -294,8 +406,8 @@ export function Viewfinder() {
   const lens = useTrait(world, Camera35);
   if (!lens?.active) return null;
   return (
-    <div className="absolute inset-[9%] border-2 border-enamel pointer-coarse:inset-x-36">
-      <div className="over absolute inset-x-0 bottom-12 text-center text-lg font-bold pointer-coarse:bottom-3">
+    <div className="viewfinder absolute inset-[9%] border-2 border-enamel pointer-coarse:landscape:inset-x-36">
+      <div className="over absolute inset-x-0 bottom-12 text-center text-lg font-bold pointer-coarse:landscape:bottom-3">
         <p>{lens.hint()}</p>
         {isTouch ? (
           <p>{m.photo_tap()}</p>
@@ -351,33 +463,64 @@ const RIDING: readonly (readonly [string, Text])[] = [
   ['A D', m.do_move],
   ['Space', m.do_jump],
   ['E', m.do_enter],
+  ['H', m.do_horn],
   ['R', m.do_radio],
   ['T', m.do_recover],
 ];
+const MOTORMAN: readonly (readonly [string, Text])[] = [
+  ['W S', m.do_drive],
+  ['E', m.do_enter],
+  ['H', m.do_bell],
+  ['R', m.do_radio],
+];
 const PASSENGER: readonly (readonly [string, Text])[] = [
-  ['E', m.do_tram_exit],
+  ['E', m.do_enter],
+  ['Q', m.tram_take],
   ['H', m.do_bell],
   ['R', m.do_radio],
 ];
 /** What the keys do right now, until the player puts it away. The way to the menu always stays on screen. */
 function Guide() {
   const open = useStore((s) => s.settings.guide);
-  const role = useTrait(world, Ride)?.role;
+  const ride = useTrait(world, Ride);
+  const role = ride?.role;
   const weapon = useTrait(world, Weapon);
-  const guns = weapon?.owned ?? 0;
-  // empty hands with a gun in the pocket need the key too, to get it back out
+  const owned = weapon?.owned ?? 0;
+  // empty hands need the key too, to get something back out
   const armed: readonly (readonly [string, Text])[] = [
-    ...(weapon?.gun ? ([['R', m.pad_reload]] as const) : []),
-    ...(guns > 1 || (guns === 1 && !weapon?.gun) ? ([['X', m.do_swap]] as const) : []),
+    ...(weapon?.gun === 'umbrella' ? ([[m.key_click(), m.do_swing]] as const) : []),
+    ...(weapon?.gun && weapon.gun !== 'umbrella'
+      ? ([
+          [m.key_click(), m.do_fire],
+          [m.key_rclick(), m.do_aim],
+          // at the wheel that key is the radio's, and an empty gun reloads by itself
+          ...(role ? [] : ([['R', m.pad_reload]] as const)),
+        ] as const)
+      : []),
+    ...(owned > 1 || (owned === 1 && !weapon?.gun) ? ([['X', m.do_swap]] as const) : []),
+    ...(weapon?.grenades && !role ? ([['B', m.pad_grenade]] as const) : []),
   ];
+  const hunted = heatLevel(useTrait(world, HeatState)?.points ?? 0) > 0;
+  const paying: readonly (readonly [string, Text])[] = hunted ? [['V', m.do_bribe]] : [];
+  const prompt = useTrait(world, Prompt);
+  const asking = prompt?.text();
   // a counter's menu takes the same side of the screen
-  if (useTrait(world, Counter)?.id) return null;
-  const list = open ? (role === 'passenger' ? PASSENGER : role === 'driver' ? RIDING : [...WALKING, ...armed]) : [];
-  const all = [...list, ['G', open ? m.guide_hide : m.hud_guide], ['Esc', m.hud_menu]] as const;
+  // nor anything bright over the black round a scope
+  const lens = useTrait(world, Camera35)?.active;
+  // and it would stick out from under the large map
+  const atlas = useTrait(world, Atlas)?.open;
+  if (useTrait(world, Counter)?.id || weapon?.scoped || lens || atlas) return null;
+  const list = open
+    ? role
+      ? [...(role === 'passenger' ? PASSENGER : ride?.kind === 'tram' ? MOTORMAN : RIDING), ...armed]
+      : [...WALKING.filter(([key]) => key !== 'Q' || !prompt?.take()), ...armed, ...paying]
+    : [];
+  const all = [...list, ['M', m.tab_map], ['G', open ? m.guide_hide : m.hud_guide], ['Esc', m.hud_menu]] as const;
   return (
     <dl
       aria-label={m.guide()}
-      className="over absolute top-1/2 right-6 -translate-y-1/2 space-y-1.5 text-base font-semibold short:top-16 short:translate-y-0 short:grid short:grid-cols-2 short:gap-x-4 short:gap-y-1.5 short:space-y-0"
+      // a short screen has no room for the guide and a use prompt at once, so the guide gives way
+      className={`over absolute top-1/2 right-6 -translate-y-1/2 space-y-1.5 text-base font-semibold [@media(max-height:700px)]:space-y-0.5 [@media(max-height:700px)]:text-sm [@media(min-height:481px)_and_(max-height:600px)]:grid [@media(min-height:481px)_and_(max-height:600px)]:grid-cols-2 [@media(min-height:481px)_and_(max-height:600px)]:gap-x-4 [@media(min-height:481px)_and_(max-height:600px)]:gap-y-0.5 [@media(min-height:481px)_and_(max-height:600px)]:space-y-0 short:top-28 short:translate-y-0 short:gap-x-4 short:gap-y-1.5 short:space-y-0 short:grid-cols-2 ${asking ? 'short:hidden' : 'short:grid'}`}
     >
       {all.map(([key, label]) => (
         <div key={key} className="flex flex-row-reverse items-center gap-3">
@@ -413,6 +556,7 @@ export function DesktopHud() {
         <TramCard />
         <Speedometer />
       </div>
+      <BossTags />
       <Crosshair />
       <div className="absolute inset-x-0 top-[18%] px-6">
         <Announcement />
@@ -425,6 +569,7 @@ export function DesktopHud() {
       <Viewfinder />
       <Guide />
       <Pace />
+      <QuickMap />
     </div>
   );
 }

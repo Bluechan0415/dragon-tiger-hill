@@ -1,16 +1,28 @@
 /** Owns every vehicle in the world, their shared wheels, and the moment ambient traffic becomes physical. */
 import type { World } from '@dimforge/rapier3d-compat';
 import { positionLocal, sin, vec3 } from 'three/tsl';
-import { Group, type Material, MeshBasicNodeMaterial, Vector3 } from 'three/webgpu';
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Group,
+  type Material,
+  Mesh,
+  MeshBasicNodeMaterial,
+  Vector3,
+} from 'three/webgpu';
 
 import { fading } from '../../core/rendering/detail';
+import { PERSON_REACH } from '../people/person';
 import { nextPlate, PLATE_COUNT } from './registration';
-import { type Controls, IDLE, Vehicle } from './vehicle';
+import { type Controls, Vehicle } from './vehicle';
 import { VehicleLettering } from './vehicle-lettering';
 import { createVehicleModels, type Kind } from './vehicle-model-factory';
 import { WheelInstancePool } from './wheel-instance-pool';
 
-/** Vehicles have dissolved into the distance by here, in metres. Trams are bigger and keep to a timetable. */
+/**
+ * Vehicles have dissolved into the distance by here, in metres. Trams are bigger and keep to a timetable, and a scooter
+ * goes when its rider does.
+ */
 export const CAR_REACH = 230;
 export const TRAM_REACH = 420;
 /** Wheels are too small to see sooner than the rest. */
@@ -21,7 +33,7 @@ const WHEEL_DETAIL = 22;
 export class VehicleRegistry {
   readonly group = new Group();
   readonly all: Vehicle[] = [];
-  private readonly models: ReturnType<typeof createVehicleModels>;
+  readonly models: ReturnType<typeof createVehicleModels>;
   private readonly wheelPool: WheelInstancePool;
   private readonly lettering = typeof document === 'undefined' ? null : new VehicleLettering(this.group);
   private serial = 0;
@@ -42,9 +54,17 @@ export class VehicleRegistry {
     private readonly world: World,
     private readonly material: Material,
     lite: boolean,
+    private readonly glass = material,
   ) {
     this.models = createVehicleModels(lite);
     this.wheelPool = new WheelInstancePool(this.group, material, WHEEL_REACH);
+    // never seen: it is there so that the burnt material is compiled while loading, not when the first car blows up
+    const primer = new Mesh(
+      new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(9), 3)),
+      this.charred,
+    );
+    primer.visible = false;
+    this.group.add(primer);
   }
 
   spawn(kind: Kind, x: number, y: number, z: number, heading: number, simulated: boolean): Vehicle {
@@ -62,7 +82,10 @@ export class VehicleRegistry {
       simulated,
       slot,
     );
-    v.mesh.userData['reach'] = kind === 'tram' ? TRAM_REACH : CAR_REACH;
+    const reach = kind === 'tram' ? TRAM_REACH : kind === 'scooter' ? PERSON_REACH : CAR_REACH;
+    Object.assign(v.mesh.userData, { reach, living: true });
+    const { glass } = v.model;
+    if (glass) v.mesh.add(Object.assign(new Mesh(glass, this.glass), { userData: v.mesh.userData }));
     this.all.push(v);
     this.group.add(v.mesh);
     return v;
@@ -83,6 +106,8 @@ export class VehicleRegistry {
    */
   wreck(v: Vehicle): { at: Vector3; radius: number } | null {
     v.mesh.material = this.charred;
+    v.occupied = false;
+    v.dropGlass();
     if (v.model.wheels.length < 4) return null;
     v.lost = Math.floor(Math.random() * v.model.wheels.length);
     const w = v.model.wheels[v.lost];
@@ -104,28 +129,33 @@ export class VehicleRegistry {
   /** Physics-step update: `inputs` holds whoever is actively driving. */
   step(dt: number, wet: number, inputs: ReadonlyMap<Vehicle, Controls>) {
     for (const v of this.all) v.remember();
-    for (const v of this.all) if (v.simulated) v.drive(inputs.get(v) ?? IDLE, wet, dt);
+    for (const v of this.all) if (v.simulated) v.drive(inputs.get(v), wet, dt);
     // anything about to be struck by a simulated vehicle leaves its rails first, so impacts carry real mass
     for (const a of inputs.keys())
       for (const b of this.all) {
-        // Trams stay on their rails: a car that runs into one is stopped by it, not turned into a tram-driver.
-        if (b.simulated || b === a || b.kind === 'tram') continue;
+        // whoever drives a tram stays on the rails
+        if (b.simulated || inputs.has(b)) continue;
         const reach = a.model.half[2] + b.model.half[2] + 0.4 + Math.abs(a.speed) * dt * 3;
         if (
           a.position.distanceToSquared(b.position) < reach * reach &&
           Math.abs(a.position.y - b.position.y) < 3 &&
-          this.closing(a, b)
+          this.closing(a, b, dt)
         )
           b.release();
       }
   }
 
-  private closing(a: Vehicle, b: Vehicle) {
-    const d = b.position.clone().sub(a.position);
-    const local = d.applyQuaternion(b.rotation.clone().invert());
+  private closing(a: Vehicle, b: Vehicle, dt: number) {
+    const into = b.rotation.clone().invert();
+    const local = b.position.clone().sub(a.position).applyQuaternion(into);
+    // how much of its width and of its length the attacker turns each way, as the other one sees it
+    const nose = a.forward.clone().applyQuaternion(into);
+    const [hx, , hz] = a.model.half;
+    // sideways it has no other warning, so look as far ahead as it slides in three steps
+    const slide = Math.abs(a.velocity.clone().applyQuaternion(into).x) * dt * 3;
     return (
-      Math.abs(local.x) < a.model.half[2] + b.model.half[0] &&
-      Math.abs(local.z) < a.model.half[2] + b.model.half[2] + 0.3
+      Math.abs(local.x) < Math.abs(nose.z) * hx + Math.abs(nose.x) * hz + b.model.half[0] + 0.3 + slide &&
+      Math.abs(local.z) < Math.abs(nose.z) * hz + Math.abs(nose.x) * hx + b.model.half[2] + 0.3
     );
   }
 
@@ -142,9 +172,11 @@ export class VehicleRegistry {
       const from = away / share;
       // never nearer on a slow machine: the shape of a car is easy to see, and the processor gains nothing
       v.mesh.geometry = away > 40 ? v.model.far : v.model.geometry;
+      // the far one has its windows painted on
+      for (const pane of v.mesh.children) pane.visible = away <= 40;
       // A passing double-decker can enclose the chase camera. Don't draw its inside walls over Kit.
       const inside = away < 12 && v.pierce(eye, v.forward) === 0;
-      v.mesh.visible = from < 420 && !inside;
+      v.mesh.visible = from < Number(v.mesh.userData['reach']) && !inside;
       if (inside) continue;
       if (from < 65 && !v.burnt) this.lettering?.add(v);
       if (from < WHEEL_REACH + 3) v.writeWheels(this.wheelPool, away < WHEEL_DETAIL);

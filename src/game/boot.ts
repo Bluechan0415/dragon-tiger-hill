@@ -2,17 +2,35 @@
 import { bind } from 'cuelume';
 
 import { directions, onRoad } from '../actors/vehicles/road-network';
-import { collisionMesh } from '../core/physics';
+import { TRAM_STOPS, tramPlatform } from '../actors/vehicles/tram-stops';
+import { castWorld, collisionMesh } from '../core/physics';
+import { m } from '../i18n';
 import { clamp, wrapPi } from '../logic/math';
-import { flow } from '../state/flow-machine';
+import { flow, phase } from '../state/flow-machine';
 import { Boot, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
+import { closed, CLOSURES, EDGE, groundY } from '../world/layout';
 import { Game } from './game';
+import { keep } from './offline';
+import { watch } from './release';
 import { follow, listen } from './report';
 import { resume } from './resume';
+import { swim } from './trip';
 
 /** The street graph, for the bot that plays the story in the tests. */
-const streets = { directions, onRoad, wrapPi, clamp };
+const streets = {
+  directions,
+  onRoad,
+  wrapPi,
+  clamp,
+  CLOSURES,
+  closed,
+  EDGE,
+  groundY,
+  castWorld,
+  TRAM_STOPS,
+  tramPlatform,
+};
 export type Streets = typeof streets;
 
 export async function boot(stage: HTMLElement): Promise<Game> {
@@ -22,11 +40,16 @@ export async function boot(stage: HTMLElement): Promise<Game> {
   const game = await Game.create(stage, useStore.getState().settings.tier, query.has('webgl'), (label, amount) => {
     world.set(Boot, { label, amount });
     // the navigation bake reads the collision shapes before the navigation mesh exists
-    if (query.has('e2e') && amount > 0.8) Object.assign(window, { collision: collisionMesh });
+    if (query.has('e2e') && label === m.load_people)
+      Object.assign(window, { collision: collisionMesh, cast: castWorld });
   });
   follow(game);
+  swim(game);
   flow.send({ type: 'READY' });
-  resume(game);
+  // kept for the next try if the graphics chip was lost on the way
+  if (phase() !== 'lost') resume(game);
+  void keep();
+  watch(game);
   if (query.has('e2e')) Object.assign(window, { game, flow, streets });
   else game.loop();
   return game;

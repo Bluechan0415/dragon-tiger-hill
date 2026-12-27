@@ -1,0 +1,68 @@
+name: Platforms
+# The same game on Windows and macOS. Kept apart from CI, so that it does not stop publishing until it has proved reliable.
+# docs/quality.md says what is left to Linux alone, and why. A push runs the two check jobs only: the browser jobs take up
+# to 15 hours of runners, so they wait for a pull request, a start by hand, or [platforms] in the last commit's message.
+on:
+  push: { branches-ignore: ['dependabot/**'] }
+  pull_request:
+  workflow_dispatch:
+permissions: {}
+# only the newest commit matters, but an ordinary push leaves alone the long tests that someone asked for
+concurrency:
+  group: "platforms-${{ github.event_name }}-${{ github.ref }}-${{ contains(github.event.head_commit.message, '[platforms]') }}"
+  cancel-in-progress: true
+defaults:
+  run: { shell: bash }
+
+jobs:
+  check-windows:
+    name: Windows checks and builds
+    runs-on: windows-latest
+    timeout-minutes: 25
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { browser: 'true', browsers: 'chromium' }
+      - run: bun run check
+      - run: bun run package
+        if: '!cancelled()'
+      - run: bun run build:web
+        if: '!cancelled()'
+      - run: bunx playwright test --project desktop
+        if: '!cancelled()'
+        env: { SITE: web }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: '!success()'
+        with: { name: web-report-windows, path: reports/e2e-html, if-no-files-found: ignore }
+
+  check-macos:
+    name: macOS checks and builds
+    runs-on: macos-latest
+    timeout-minutes: 25
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { browser: 'true', browsers: 'webkit' }
+      - run: bun run check
+      - run: bun run package
+        if: '!cancelled()'
+      - run: bun run build:web
+        if: '!cancelled()'
+      # Safari's engine only: the desktop project draws with the same Chromium on the processor as Linux and Windows, and here
+      # it took 20 of this job's 25 minutes
+      - run: bunx playwright test --project webkit
+        if: '!cancelled()'
+        env: { SITE: web, WEBKIT: '1' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: '!success()'
+        with: { name: web-report-macos, path: reports/e2e-html, if-no-files-found: ignore }
+
+  long:
+    name: Long tests
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[platforms]')
+    permissions: { contents: read }
+    uses: ./.github/workflows/platforms-long.yml

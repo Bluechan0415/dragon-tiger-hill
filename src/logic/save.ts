@@ -2,28 +2,47 @@
 import { z } from 'zod';
 
 import { type Gun, GUNS, ORDER } from './arms';
+import { SHUT } from './economy';
+import type { Records } from './records';
+import { ARMOUR } from './vitals';
 
 const schema = z.object({
   version: z.literal(2),
   cash: z.number().min(0),
   chapter: z.int().min(0),
+  // what a reload of the page must not undo: the signal, the shops still shut and the rounds left for each gun
+  heat: z.number().min(0).max(100).default(0).catch(0),
+  shut: z.record(z.string(), z.number().positive().max(SHUT)).default({}).catch({}),
+  rounds: z.partialRecord(z.enum(ORDER), z.int().min(0)).default({}).catch({}),
   tigers: z.array(z.int().min(0)).default([]),
   photos: z.array(z.string()).default([]),
   guns: z.array(z.enum(ORDER)).default([]),
   // saves from before the count was kept go on getting four
   grenades: z.int().min(0).default(4),
+  /** What is left of your body armour. */
+  armour: z.number().min(0).max(ARMOUR).catch(0),
   ending: z.enum(['court', 'harbour']).nullable().default(null),
+  /** Best time for the scooter time trial, in seconds. */
+  trial: z.number().positive().nullable().default(null),
+  /** Counts of what you have done. One that is broken starts again from zero, and costs nothing else. */
+  records: z.record(z.string(), z.number().min(0).catch(0)).catch({}),
 });
-export type Save = z.infer<typeof schema>;
+export type Save = z.infer<typeof schema> & { records: Records };
 export const FRESH: Save = {
   version: 2,
   cash: 120,
   chapter: 0,
+  heat: 0,
+  shut: {},
+  rounds: {},
   tigers: [],
   photos: [],
   guns: [],
   grenades: 4,
+  armour: 0,
   ending: null,
+  trial: null,
+  records: {},
 };
 
 export function parseSave(text: string | null): Save {
@@ -35,8 +54,9 @@ export function parseSave(text: string | null): Save {
     return FRESH;
   }
 }
-/** What a gun comes with when you carry on: a fresh supply, except that grenades are only what you had left. */
-export const restock = (s: Save, gun: Gun) => (gun === 'grenade' ? s.grenades : GUNS[gun].magazine * 4);
+/** What a gun comes with when you carry on: what you had left. A save from before rounds were kept gets a fresh supply. */
+export const restock = (s: Save, gun: Gun) =>
+  gun === 'grenade' ? s.grenades : (s.rounds[gun] ?? GUNS[gun].magazine * 4);
 /** Adds an item to a collection once. */
 export const collect = <T>(list: readonly T[], item: T): T[] => (list.includes(item) ? [...list] : [...list, item]);
 /** Completion percentage shown on the pause screen. */

@@ -62,7 +62,7 @@ export function balance({ sharp, reach }: Balance, ms: number, busy: number, sec
   const [blurred, bare] = [SHARP.length - 1, REACH.length - 1];
   const late = ms > Math.max(sharp.late, reach.late);
   // while frames are late only the cause gives way, and the other one helps out when there is nothing left to give
-  const processor = busy > ms * 0.4;
+  const processor = busy > ms * 0.6;
   const thin = !late || (processor ? reach.step < bare : sharp.step === blurred);
   const blur = !late || (processor ? reach.step === bare : sharp.step < blurred);
   return {

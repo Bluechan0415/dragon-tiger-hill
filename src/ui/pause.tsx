@@ -1,29 +1,33 @@
 /** The pause menu: map, journal, options, controls and credits. */
 import { useTrait } from 'koota/react';
 import { Camera } from 'lucide-react';
-import { Dialog, Label, RadioGroup, Slider, Switch, Tabs } from 'radix-ui';
-import { type ReactNode, useId } from 'react';
+import { AlertDialog, Dialog, Label, RadioGroup, Slider, Switch, Tabs } from 'radix-ui';
+import { type ReactNode, useId, useState } from 'react';
 
+import { forget } from '../game/offline';
 import { reload } from '../game/resume';
 import { LANDMARKS, MISSIONS, TIGERS } from '../game/story';
 import { isLocale, LANGUAGES, locales, m, nameOf, percent } from '../i18n';
 import type { Text } from '../logic/mission-machine';
 import { completion } from '../logic/save';
 import { flow } from '../state/flow-machine';
-import { Objective, world } from '../state/observable-traits';
-import { type Settings, useStore } from '../state/settings';
+import { Objective, Release, world } from '../state/observable-traits';
+import { erase, type Settings, useStore } from '../state/settings';
 import { useGame } from './context';
 import { canFill, fill, isTouch, unfill, useFullscreen } from './fullscreen';
-import { CityMap } from './minimap';
+import { MapSheet, ZoomKey } from './minimap';
 import { ProblemReport } from './problem';
+import { RecordsPage } from './records';
 import { Rich } from './rich';
 
 function Dial({
   name,
+  min = 0,
   max,
   children,
 }: {
   readonly name: 'music' | 'effects' | 'sensitivity';
+  readonly min?: number;
   readonly max: number;
   readonly children: string;
 }) {
@@ -35,6 +39,7 @@ function Dial({
       <span aria-hidden="true">{children}</span>
       <Slider.Root
         className="relative flex h-13 touch-none items-center"
+        min={min}
         max={max}
         step={0.05}
         value={[value]}
@@ -193,17 +198,53 @@ function Graphics() {
     </>
   );
 }
+const startOver = async () => {
+  erase();
+  await forget();
+  location.reload();
+};
+/** Asks before it throws a game away. */
+export function Reset({
+  label,
+  about,
+  onYes,
+  className = '',
+}: {
+  readonly label: string;
+  readonly about: string;
+  readonly onYes: () => void;
+  readonly className?: string;
+}) {
+  return (
+    <AlertDialog.Root>
+      <AlertDialog.Trigger data-cuelume-tap className={`plate plain text-lg ${className}`}>
+        {label}
+      </AlertDialog.Trigger>
+      <AlertDialog.Content className="clear fixed inset-0 grid place-items-center overflow-y-auto bg-soot/75 p-4 text-soot outline-none">
+        <div className="max-w-lg rounded-[3px] border-[3px] border-soot bg-enamel p-6">
+          <AlertDialog.Title className="font-display text-3xl">{m.reset_sure()}</AlertDialog.Title>
+          <AlertDialog.Description className="mt-3">{about}</AlertDialog.Description>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <AlertDialog.Cancel className="arrow text-lg">{m.reset_no()}</AlertDialog.Cancel>
+            <AlertDialog.Action className="plate plain text-lg [&:hover]:border-enamel" onClick={onYes}>
+              {m.reset_yes()}
+            </AlertDialog.Action>
+          </div>
+        </div>
+      </AlertDialog.Content>
+    </AlertDialog.Root>
+  );
+}
 function Options() {
   return (
     <div className="max-w-xl">
-      <ProblemReport />
       <Dial name="music" max={1}>
         {m.music()}
       </Dial>
       <Dial name="effects" max={1}>
         {m.effects()}
       </Dial>
-      <Dial name="sensitivity" max={2}>
+      <Dial name="sensitivity" min={0.1} max={2}>
         {m.look_speed()}
       </Dial>
       <Toggle name="invert">{m.invert()}</Toggle>
@@ -212,6 +253,17 @@ function Options() {
       {isTouch && canFill && <FullScreen />}
       <Language />
       <Graphics />
+      <div className="mt-8">
+        <ProblemReport />
+      </div>
+      <Reset
+        label={m.reset_game()}
+        about={m.reset_about()}
+        onYes={() => {
+          void startOver();
+        }}
+        className="mt-8 [&:hover]:border-enamel"
+      />
     </div>
   );
 }
@@ -315,21 +367,66 @@ const KEYS: readonly (readonly [Text, Text, Text])[] = [
   [m.do_enter, keys('E'), m.gp_y],
   [m.do_kick, keys('Q'), m.gp_x],
   [m.do_fire, m.key_fire, m.gp_rt],
+  [m.do_swing, m.key_fire, keys('RT')],
   [m.do_aim, m.key_aim, m.gp_lt],
   [m.do_reload, keys('R'), m.gp_b],
   [m.do_swap, m.key_swap, m.gp_up],
   [m.do_grenade, keys('B'), m.gp_dright],
+  [m.do_bribe, keys('V'), m.gp_r3],
   [m.do_camera, keys('C'), m.gp_lb],
   [m.do_horn, keys('H'), m.gp_r3],
   [m.do_radio, keys('R'), m.gp_b],
   [m.do_recover, keys('T'), m.gp_select],
-  [m.do_pause, m.key_or_esc, m.gp_start],
+  [m.do_pause, keys('Esc'), m.gp_start],
+  [m.do_map, keys('M'), m.gp_dleft],
   [m.do_guide, keys('G'), m.gp_down],
   [m.do_next, m.key_next, m.gp_y],
   [m.do_skip, keys('X'), m.gp_up],
 ];
-function Controls() {
+const TOUCH: readonly (readonly [Text, Text])[] = [
+  [m.do_move, m.touch_left],
+  [m.do_look, m.touch_right],
+  [m.do_fire, m.touch_fire],
+  [m.do_swing, m.touch_swing],
+  [m.do_jump, m.touch_jump],
+  [m.do_enter, m.touch_plate],
+  [m.do_swap, m.touch_swap],
+  [m.do_map, m.touch_map],
+  [m.do_pause, m.touch_pause],
+  [m.do_kick, m.touch_key],
+  [m.do_sprint, m.touch_key],
+  [m.do_reload, m.touch_key],
+  [m.do_grenade, m.touch_key],
+  [m.do_bribe, m.touch_key],
+  [m.do_camera, m.touch_key],
+];
+function TouchControls() {
   return (
+    <table className="mb-8 w-full max-w-2xl text-left">
+      <thead>
+        <tr className="border-b-[3px] border-soot">
+          {[m.col_action(), m.col_touch()].map((h) => (
+            <th key={h} scope="col" className="pb-1.5">
+              {h}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {TOUCH.map(([action, how]) => (
+          <tr key={action()} className="border-b border-soot/20">
+            <th scope="row" className="py-1.5 pr-4 font-medium">
+              {action()}
+            </th>
+            <td className="font-bold">{how()}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+function Controls() {
+  const keyboard = (
     <table className="w-full max-w-2xl text-left">
       <thead>
         <tr className="border-b-[3px] border-soot">
@@ -353,6 +450,13 @@ function Controls() {
       </tbody>
     </table>
   );
+  // a finger's way of doing things comes first where there are fingers
+  return (
+    <>
+      {isTouch && <TouchControls />}
+      {keyboard}
+    </>
+  );
 }
 
 /** Path data copied from Simple Icons 16.41.0. */
@@ -364,7 +468,7 @@ const MARKS = {
 };
 function Outside({ mark, text }: { readonly mark: keyof typeof MARKS; readonly text: string }) {
   return (
-    <p className="flex min-h-13 items-center gap-2.5">
+    <p className="flex items-center gap-2.5">
       <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0 fill-current">
         <path d={MARKS[mark]} />
       </svg>
@@ -381,9 +485,12 @@ const CREDITS: readonly Text[] = [
   m.credits_car,
   m.credits_map,
   m.credits_trees,
+  m.credits_poster,
   m.credits_surfaces,
   m.credits_music,
+  m.credits_music_by,
   m.credits_sounds,
+  m.credits_cries,
   m.credits_type,
   m.credits_icons,
 ];
@@ -416,8 +523,10 @@ export function Sheet({ page }: { readonly page: 'options' | 'controls' }) {
         {label()}
       </Dialog.Trigger>
       <Dialog.Content
+        // without it the game's key reader keeps the arrow keys, and the page does not scroll
+        aria-modal="true"
         aria-describedby={undefined}
-        className="clear absolute inset-0 overflow-y-auto overscroll-contain bg-enamel p-4 text-lg text-soot outline-none md:p-10"
+        className="clear absolute inset-0 z-10 overflow-y-auto overscroll-contain bg-enamel p-4 text-lg text-soot outline-none md:p-10"
       >
         <div className="mx-auto max-w-5xl">
           <header className="mb-5 flex items-start justify-between gap-4">
@@ -431,9 +540,22 @@ export function Sheet({ page }: { readonly page: 'options' | 'controls' }) {
   );
 }
 
+function MapPage() {
+  const [zoomed, setZoomed] = useState(false);
+  return (
+    <MapSheet
+      zoomed={zoomed}
+      className="h-[calc(100dvh-14.5rem)] min-h-[25rem] short:h-[calc(100dvh-9.25rem)] short:min-h-[14rem] portrait:h-auto"
+    >
+      <ZoomKey zoomed={zoomed} onZoom={setZoomed} />
+    </MapSheet>
+  );
+}
+
 const PAGES = [
-  { id: 'map', label: m.tab_map, Page: CityMap },
+  { id: 'map', label: m.tab_map, Page: MapPage },
   { id: 'journal', label: m.tab_journal, Page: Journal },
+  { id: 'records', label: m.tab_records, Page: RecordsPage },
   { id: 'options', label: m.tab_options, Page: Options },
   { id: 'controls', label: m.tab_controls, Page: Controls },
   { id: 'credits', label: m.tab_credits, Page: Credits },
@@ -446,6 +568,30 @@ const escape = (e: KeyboardEvent) => {
   e.preventDefault();
   resume();
 };
+/** The key reader leaves every key to an open menu, so M is dealt with here too. */
+const chart = (e: React.KeyboardEvent) => {
+  if (e.code !== 'KeyM' || e.repeat) return;
+  e.preventDefault();
+  resume();
+};
+
+/** Only while a newer version is known. The page never loads it by itself. */
+export function UpdateButton() {
+  const game = useGame();
+  if (!useTrait(world, Release)?.newer) return null;
+  return (
+    <button
+      type="button"
+      data-cuelume-tap
+      className="plate plain shrink-0 text-lg"
+      onClick={() => {
+        reload(game);
+      }}
+    >
+      {m.update_now()}
+    </button>
+  );
+}
 
 export function PauseMenu() {
   const goal = useTrait(world, Objective)?.text();
@@ -453,18 +599,24 @@ export function PauseMenu() {
     <Dialog.Root open onOpenChange={resume}>
       <Dialog.Content
         aria-describedby={undefined}
+        aria-modal="true"
         onEscapeKeyDown={escape}
-        className="clear absolute inset-0 overflow-y-auto overscroll-contain bg-enamel p-4 text-lg text-soot outline-none md:p-10"
+        onKeyDown={chart}
+        className="clear absolute inset-0 z-10 overflow-y-auto overscroll-contain bg-enamel p-4 text-lg text-soot outline-none md:p-10 short:px-6 short:py-2"
       >
-        <div className="mx-auto max-w-5xl">
+        {/* wider on a big screen, or the map sits small in the middle of a tall box */}
+        <div className="mx-auto max-w-[max(64rem,min(110rem,150dvh))]">
           <header className="flex items-start justify-between gap-4">
-            <div>
-              <Dialog.Title className="font-display text-3xl md:text-4xl">{m.paused()}</Dialog.Title>
+            <div className="short:flex short:flex-wrap short:items-baseline short:gap-x-4">
+              <Dialog.Title className="font-display text-3xl md:text-4xl short:text-2xl">{m.paused()}</Dialog.Title>
               {goal && <p className="mt-1 font-semibold">{goal}</p>}
             </div>
-            <Dialog.Close className="arrow shrink-0 text-lg">{m.resume()}</Dialog.Close>
+            <div className="flex flex-row-reverse flex-wrap gap-3">
+              <Dialog.Close className="arrow shrink-0 text-lg">{m.resume()}</Dialog.Close>
+              <UpdateButton />
+            </div>
           </header>
-          <Tabs.Root defaultValue="map" className="mt-5">
+          <Tabs.Root defaultValue="map" className="mt-5 short:mt-2">
             <Tabs.List aria-label={m.menu()} className="flex overflow-x-auto border-b-[3px] border-soot">
               {PAGES.map(({ id, label }) => (
                 <Tabs.Trigger
@@ -478,7 +630,7 @@ export function PauseMenu() {
               ))}
             </Tabs.List>
             {PAGES.map(({ id, Page }) => (
-              <Tabs.Content key={id} value={id} className="pt-6 pb-10">
+              <Tabs.Content key={id} value={id} className="pt-6 pb-10 short:pt-3 short:pb-2">
                 <Page />
               </Tabs.Content>
             ))}

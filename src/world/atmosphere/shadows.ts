@@ -5,7 +5,7 @@
  * player or the sun has moved on, so distance costs next to nothing. The third holds people and vehicles and is drawn
  * every frame.
  */
-import { cross, float, Fn, If, mix, positionWorld, shadow, smoothstep, uniform } from 'three/tsl';
+import { cross, float, Fn, If, min, mix, positionWorld, renderGroup, shadow, smoothstep, uniform } from 'three/tsl';
 import { type DirectionalLight, Vector3 } from 'three/webgpu';
 
 import { FINE, MOVING, STILL } from '../../core/geometry/geometry-builder';
@@ -21,8 +21,9 @@ export interface Lamps {
 const WIDE = 260;
 const NEARBY = 26;
 
-const centre = uniform(new Vector3());
-const close = uniform(1);
+// shared by everything drawn, so that moving the sharp map needs no scenery to be worked out again
+const centre = uniform(new Vector3()).setGroup(renderGroup);
+const close = uniform(1).setGroup(renderGroup);
 
 /**
  * How much of the sun or moon reaches a spot, 0 to 1. With `soft` maps, which cost many reads each, a pixel skips the maps
@@ -49,7 +50,8 @@ export function castShadows({ sun, wide, movers }: Lamps, soft: boolean) {
     where(off.lessThan(close.mul(0.95)), () => {
       reach.assign(mix(near, reach, smoothstep(close.mul(0.8), close.mul(0.95), off)));
     });
-    if (moving) reach.mulAssign(moving);
+    // the darker of the two: multiplied, a person in the shade of a tower would cast a second shadow there
+    if (moving) reach.assign(min(reach, moving));
     return reach;
   })();
 }
@@ -112,6 +114,8 @@ function fit(light: DirectionalLight, size: number, half: number, depth: number,
 export class Shadows {
   private readonly sharp: Kept;
   private readonly wide: Kept;
+  /** Frames still to pass before the wide map is redrawn for a change close by. */
+  private later = 0;
 
   constructor(
     private readonly lamps: Lamps,
@@ -131,15 +135,27 @@ export class Shadows {
     this.wide = new Kept(wide, 45);
   }
 
-  /** Something that stands still has come or gone. */
-  expire() {
+  /**
+   * Something that stands still has come or gone. For a change close to the player, pass `far` as false: redrawing the
+   * wide map stutters, so it waits until such changes have stopped for half a second or so.
+   */
+  expire(far = true) {
     this.sharp.expire();
-    this.wide.expire();
+    if (far) this.wide.expire();
+    else this.later = 30;
+  }
+  /** Has both kept maps drawn again by the next frame, where they are. */
+  redraw() {
+    this.sharp.light.shadow.needsUpdate = true;
+    this.wide.light.shadow.needsUpdate = true;
   }
   update(focus: Vector3, dir: Vector3) {
     // one map a frame, so the two never add up to a stutter
     if (this.sharp.refresh(focus, dir)) centre.value.copy(focus);
-    else this.wide.refresh(focus, dir);
+    else {
+      if (this.later > 0 && --this.later === 0) this.wide.expire();
+      this.wide.refresh(focus, dir);
+    }
     if (this.lamps.movers) point(this.lamps.movers, focus, dir);
   }
 }

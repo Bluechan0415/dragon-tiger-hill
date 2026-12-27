@@ -1,14 +1,20 @@
 /** Reloading in the middle of a tram ride: the passenger comes back aboard, on the right rails and the right way round. */
 import type { Page } from '@playwright/test';
 
+import { TRAM_STOPS } from '../../src/world/streets/tram-stops';
 import { expect, type Play, test } from './play';
 
 const DVR = 'DVR';
-const CENTRE = 389;
-const SHEUNG_WAN = 459;
+const stopAt = (id: string) => {
+  const stop = TRAM_STOPS.find((o) => o.id === id);
+  if (!stop) throw new Error(`Missing tram stop ${id}`);
+  return stop.s;
+};
+const WESTERN_STREET = stopAt('western-street');
+const WESTERN_MARKET = stopAt('western-market');
 /** Where the game puts the pavement beside a stop: beyond the kerb, a little ahead of the berth. */
 const PLATFORM = { hw: 9, kerb: 0.16, beyondKerb: 0.92, ahead: 2.2 } as const;
-/** How long the ride keeps going after it has clearly left Centre Street, before the page is reloaded. */
+/** How long the ride keeps going after it has clearly left Western Street, before the page is reloaded. */
 const RIDE_SECONDS = 2.5;
 
 type TramDriver = Window['game']['traffic']['drivers'][number];
@@ -30,7 +36,7 @@ async function begin(play: Play) {
   await play.skipScenes();
 }
 
-/** Puts an eastbound tram on the rails a little short of Centre Street and the player on its pavement. */
+/** Puts an eastbound tram on the rails a little short of Western Street and the player on its pavement. */
 async function stage(page: Page, fromS: number) {
   await page.evaluate(
     ({ from, stop, DVR: road, PLATFORM: shape }) => {
@@ -65,7 +71,7 @@ async function stage(page: Page, fromS: number) {
       game.rig.snap(player.position, Math.PI / 2);
       place(from, 5);
     },
-    { from: fromS, stop: CENTRE, DVR, PLATFORM },
+    { from: fromS, stop: WESTERN_STREET, DVR, PLATFORM },
   );
 }
 
@@ -135,6 +141,7 @@ function look(page: Page, saved: { x: number; y: number; z: number; s: number })
       mode: stats.mode,
       playerMode: game.player.mode,
       kind: v?.kind ?? 'foot',
+      health: v?.health ?? -1,
       listed: Boolean(d),
       tramDriver: d?.tram === true,
       simulated: v?.simulated ?? true,
@@ -209,8 +216,8 @@ test('a tram ride already under way comes back aboard the same service after a g
   play,
 }) => {
   await begin(play);
-  await stage(page, CENTRE - 16);
-  const arrived = await arrive(page, CENTRE);
+  await stage(page, WESTERN_STREET - 16);
+  const arrived = await arrive(page, WESTERN_STREET);
   expect(arrived.atBerth).toBe(true);
   expect(arrived.ticks).toBeLessThan(30 * 15);
   expect(arrived.dwell).toBeGreaterThan(0);
@@ -218,14 +225,15 @@ test('a tram ride already under way comes back aboard the same service after a g
   const boarded = await pressE(page);
   expect(boarded).toMatchObject({ kind: 'tram', aboard: true, mode: 'vehicle', phase: 'playing' });
   await expect(page.getByRole('region', { name: '電車' })).toBeVisible();
-  await expect(page.getByRole('region', { name: '電車' })).toContainText('下一站：上環');
-  await expect(page.getByLabel('按鍵', { exact: true })).toContainText('到站落車');
+  await expect(page.getByRole('region', { name: '電車' })).toContainText('下一站：西港城');
+  await expect(page.getByLabel('按鍵', { exact: true })).toContainText('上車、落車、互動');
 
   const before = await page.evaluate(
     ({ berth, seconds }) => {
       const { game, streets } = window;
       const { tram } = window.reloadLab;
       const dt = 1 / 30;
+      tram.car.health = 57;
       const lane = () => streets.onRoad('DVR', tram.s, tram.lane);
       let departed = 0;
       for (; departed < 30 * 15; departed++) {
@@ -250,6 +258,7 @@ test('a tram ride already under way comes back aboard the same service after a g
         mission: stats.mission,
         step: stats.step,
         kind: tram.car.kind,
+        health: tram.car.health,
         aboard: game.player.vehicle === tram.car,
         listed: game.traffic.drivers.includes(tram),
         onRails: !tram.car.simulated,
@@ -265,7 +274,7 @@ test('a tram ride already under way comes back aboard the same service after a g
         dwellLeft: tram.dwell?.left ?? -1,
       };
     },
-    { berth: CENTRE, seconds: RIDE_SECONDS },
+    { berth: WESTERN_STREET, seconds: RIDE_SECONDS },
   );
   await test.info().attach('before-reload', { body: JSON.stringify(before, null, 2), contentType: 'application/json' });
   expect(before.departed).toBeLessThan(30 * 12);
@@ -276,18 +285,19 @@ test('a tram ride already under way comes back aboard the same service after a g
   expect(before.listed).toBe(true);
   expect(before.onRails).toBe(true);
   expect(before.kind).toBe('tram');
+  expect(before.health).toBe(57);
   expect(before.dir).toBe(1);
   expect(before.lane).toBe(-1.5);
   expect(before.v).toBeGreaterThan(5);
   expect(before.seconds).toBeGreaterThanOrEqual(RIDE_SECONDS);
-  // far enough from the berth that nobody could mistake this for the stopped case, and still short of Sheung Wan
-  expect(before.s).toBeGreaterThan(389 + 6);
-  expect(before.s).toBeLessThan(459 - 5);
+  // far enough from the berth that nobody could mistake this for the stopped case, and still short of Western Market
+  expect(before.s).toBeGreaterThan(WESTERN_STREET + 6);
+  expect(before.s).toBeLessThan(WESTERN_MARKET - 5);
   expect(before.gap).toBeLessThan(0.75);
   expect(before.withTram).toBeLessThan(1);
   await expect(page.getByRole('region', { name: '電車' })).toBeVisible();
   await expect(page.getByLabel('按鍵', { exact: true })).toContainText('響鐘');
-  await expect(page.getByText('揸蓮姐架綿羊仔').first()).toBeVisible();
+  await expect(page.getByText('揸蓮姐架外賣綿羊仔').first()).toBeVisible();
 
   await changeGraphics(page);
 
@@ -298,11 +308,12 @@ test('a tram ride already under way comes back aboard the same service after a g
   expect(restored.phase).toBe('paused');
   expectAboard(restored);
   expectInPlace(restored);
-  expect(restored.driverS).toBeGreaterThan(389 + 4);
+  expect(restored.health).toBe(57);
+  expect(restored.driverS).toBeGreaterThan(WESTERN_STREET + 4);
   expect(restored.carSpeed).toBe(0);
-  // the saved tram is still ahead of Centre Street and short of Sheung Wan
+  // the saved tram is still ahead of Western Street and short of Western Market
   expect(restored.tramAt).toBeNull();
-  expect(restored.tramNext).toBe('sheung-wan');
+  expect(restored.tramNext).toBe('western-market');
 
   await page.getByRole('button', { name: '繼續' }).click();
   expect(await play.run(0.3)).toMatchObject({ phase: 'playing', mode: 'vehicle' });
@@ -335,12 +346,12 @@ test('a tram ride already under way comes back aboard the same service after a g
   // the passenger's card and keys come back with them, and still know the next stop
   const card = page.getByRole('region', { name: '電車' });
   await expect(card).toBeVisible();
-  await expect(card).toContainText('下一站：上環');
+  await expect(card).toContainText('下一站：西港城');
   const guide = page.getByLabel('按鍵', { exact: true });
-  await expect(guide).toContainText('到站落車');
+  await expect(guide).toContainText('上車、落車、互動');
   await expect(guide).toContainText('響鐘');
   await expect(guide).toContainText('轉台');
-  await expect(page.getByText('揸蓮姐架綿羊仔').first()).toBeVisible();
+  await expect(page.getByText('揸蓮姐架外賣綿羊仔').first()).toBeVisible();
 });
 
 test('reloading while aboard at a berth returns you aboard, and you can still step off on its pavement', async ({
@@ -348,8 +359,8 @@ test('reloading while aboard at a berth returns you aboard, and you can still st
   play,
 }) => {
   await begin(play);
-  await stage(page, CENTRE - 16);
-  const arrived = await arrive(page, CENTRE);
+  await stage(page, WESTERN_STREET - 16);
+  const arrived = await arrive(page, WESTERN_STREET);
   expect(arrived.atBerth).toBe(true);
   expect(arrived.dwell).toBeGreaterThan(0);
 
@@ -374,9 +385,9 @@ test('reloading while aboard at a berth returns you aboard, and you can still st
       phase: game.stats().phase,
     };
   });
-  expect(waiting).toMatchObject({ s: CENTRE, v: 0, aboard: true, at: 'centre-street', phase: 'playing' });
+  expect(waiting).toMatchObject({ s: WESTERN_STREET, v: 0, aboard: true, at: 'western-street', phase: 'playing' });
   expect(waiting.dwell).toBeGreaterThan(2);
-  await expect(page.getByRole('region', { name: '電車' })).toContainText('而家喺正街');
+  await expect(page.getByRole('region', { name: '電車' })).toContainText('而家喺西邊街');
 
   await changeGraphics(page);
 
@@ -387,7 +398,7 @@ test('reloading while aboard at a berth returns you aboard, and you can still st
   expect(restored.phase).toBe('paused');
   expectAboard(restored);
   expectInPlace(restored);
-  expect(Math.abs(restored.driverS - CENTRE)).toBeLessThan(0.6);
+  expect(Math.abs(restored.driverS - WESTERN_STREET)).toBeLessThan(0.6);
   expect(restored.carSpeed).toBe(0);
 
   await page.getByRole('button', { name: '繼續' }).click();
@@ -447,16 +458,16 @@ test('reloading while aboard at a berth returns you aboard, and you can still st
         speed: game.player.speed,
       };
     },
-    { berth: CENTRE, next: SHEUNG_WAN, DVR, PLATFORM },
+    { berth: WESTERN_STREET, next: WESTERN_MARKET, DVR, PLATFORM },
   );
   await test
     .info()
     .attach('berth-after-resume', { body: JSON.stringify(attempt, null, 2), contentType: 'application/json' });
   // the tram must still be standing at the berth it was saved at, with its doors open and E offered
-  expect(attempt.before, JSON.stringify(attempt)).toMatchObject({ at: 'centre-street', v: 0 });
+  expect(attempt.before, JSON.stringify(attempt)).toMatchObject({ at: 'western-street', v: 0 });
   // at a berth E puts you on that stop's pavement, as it did before the reload
   expect(attempt.kindAfterE).toBe('foot');
-  expect(attempt.firstDwell).toBe('centre-street');
+  expect(attempt.firstDwell).toBe('western-street');
   expect(attempt).toMatchObject({ kind: 'foot', mode: 'foot', grounded: true, phase: 'playing' });
   expect(attempt.atCentre).toBeLessThan(0.6);
   expect(attempt.heightAtCentre).toBeGreaterThan(-0.1);

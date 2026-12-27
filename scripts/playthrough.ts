@@ -49,7 +49,8 @@ const bot = await game.page.evaluateHandle(() => {
       const dir = s.to >= s.from ? 1 : -1;
       const points: Point[] = [];
       for (let i = s.from; (s.to - i) * dir >= 0; i += dir * 2) {
-        const q = onRoad(s.road, i, -dir * 1.7);
+        // Use the outer lane under Route 4. A minibus 1.7 m from the centre line clips its piers.
+        const q = onRoad(s.road, i, -dir * (s.road === 'CRW' ? 5.9 : 1.7));
         points.push([q.x, q.z]);
       }
       return points;
@@ -63,6 +64,7 @@ const bot = await game.page.evaluateHandle(() => {
     ticks: 0,
     stuck: 0,
     back: 0,
+    pass: 0,
     tap: 0,
     downs: 0,
     last: '',
@@ -103,22 +105,24 @@ const bot = await game.page.evaluateHandle(() => {
       const k = Math.min(state.way.length - 1, near + Math.ceil((6 + Math.abs(v.speed) * 0.5) / 4));
       [x, z] = state.way[k];
     }
+    // round whatever blocks the lane, on the other side of the road, as a person would
+    state.pass -= 1 / 30;
+    if (state.pass > 0) [x, z] = [x - Math.cos(v.heading) * 3.4, z + Math.sin(v.heading) * 3.4];
     const aim = wrapPi(Math.atan2(x - p.x, z - p.z) - v.heading);
     const want =
       Math.abs(aim) > 0.5 ? 6 : Math.abs(aim) > 0.22 ? 12 : ram || g.director.step?.kind === 'cool' ? 24 : 19;
     state.stuck = Math.abs(v.speed) < 0.8 ? state.stuck + 1 / 30 : 0;
-    if (state.stuck > 1.4) [state.stuck, state.back] = [0, 1.8];
+    if (state.stuck > 1.4) [state.stuck, state.back, state.pass] = [0, 1.8, 6];
     state.back -= 1 / 30;
     const turn = clamp(aim * 1.8, -1, 1);
     i.x = state.back > 0 ? turn : -turn;
     i.y = state.back > 0 ? 1 : -clamp((want - v.speed) * 0.6, -1, 1);
   };
   const hideouts: Spot[] = [
-    { x: 330, y: 38, z: -92 },
-    { x: 160, y: 41, z: -74 },
-    { x: 154, y: 24, z: -145 },
-    { x: -20, y: 24, z: -145 },
-    { x: -205, y: 4.4, z: -250 },
+    { x: 269, y: 39, z: -69 },
+    { x: 178, y: 24, z: -143 },
+    { x: 73, y: 24, z: -145 },
+    { x: -144, y: 4.4, z: -216 },
   ];
   /** Walks to the nearest vehicle that will do and gets in. */
   const fetch = (i: ReturnType<typeof read>, wanted: (kind: string, v: object) => boolean, tapped: boolean) => {
@@ -150,13 +154,20 @@ const bot = await game.page.evaluateHandle(() => {
         i.pressed.enter = tapped && Math.abs(me.vehicle.speed) < 8;
         i.held.jump = true;
       } else if (foe) {
-        const at = foe.person.root.position;
+        // out of bullets: do what the game says, take them from whoever is down, or kick the next one down
+        const { loaded, spare } = g.combat.arms;
+        const dry = !Object.values(loaded).some(Boolean) && !Object.values(spare).some(Boolean);
+        const fallen = g.gunmen.list.find((f) => f.down >= 0 && !f.looted);
+        const at = (dry && fallen ? fallen : foe).person.root.position;
         const d = at.distanceTo(me.position);
         look(i, at);
         g.input.precise = false;
         const hurt = g.stats().health < 45;
         // close in until there is a clear shot, then keep moving sideways while firing
-        if (g.combat.sight.foe && d < 26) {
+        if (dry) {
+          walk(i, at, true);
+          i.pressed.kick = !fallen && d < 1.8 && tapped;
+        } else if (g.combat.sight.foe && d < 26) {
           const side = Math.floor(state.t / 1.7) % 2 ? 1 : -1;
           i.x = side;
           i.y = hurt ? -0.7 : 0.1;
@@ -253,6 +264,9 @@ const bot = await game.page.evaluateHandle(() => {
         progress: director.run?.progress ?? 0,
         car: player.vehicle?.kind ?? '',
         health: Math.round(g.stats().health),
+        rounds: Object.values(g.combat.arms.loaded)
+          .concat(Object.values(g.combat.arms.spare))
+          .reduce((a, b) => a + b, 0),
         downs: state.downs,
         last: state.last,
       };
@@ -280,7 +294,7 @@ const play = async (chapter: number, was: Progress): Promise<boolean> => {
     const [x, y, z] = [now.x, now.y, now.z].map(Math.round);
     say(
       `  ${clock}s ${now.kind} ${now.progress} at ${x},${y},${z} ${now.car || now.mode} ${Math.round(now.speed)} m/s ` +
-        `hp ${now.health} foes ${now.gunmen} heat ${now.level} police ${now.police} cars ${now.cars}`,
+        `hp ${now.health} rounds ${now.rounds} foes ${now.gunmen} heat ${now.level} police ${now.police} cars ${now.cars}`,
     );
   }
   if (spent === 6 && !over)

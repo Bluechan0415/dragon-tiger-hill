@@ -30,11 +30,13 @@ import trees from '../../assets/trees.json';
 import { bytes } from '../../core/geometry/baked';
 import { Geo, hex, type RGB, STILL, type V4 } from '../../core/geometry/geometry-builder';
 import { dissolving } from '../../core/rendering/detail';
-import { refreshScenery, settle } from '../../core/rendering/still';
+import { settle } from '../../core/rendering/still';
 import { rng } from '../../core/rng';
 import { FOOTPRINTS, isFree } from '../buildings/city';
+import { GALLERY, MAIN, MAIN_PLAN } from '../buildings/main-levels';
 import { posts } from '../colliders';
 import { BOUNDS, groundY, PADS, road, roadsNear, terrainY, verge } from '../layout';
+import { bonhamFig, roadsideBanks } from '../streets/roads';
 
 type Part = (typeof trees)['banyan']['wood'];
 type Species = 'banyan' | 'street' | 'forest' | 'shrub' | 'palm';
@@ -155,29 +157,38 @@ function plant(density: number) {
   const put = (kind: Species, x: number, z: number, s = 1, y = groundY(x, z)) =>
     plants[kind].push({ x, y: y - 0.08, z, s: s * r.range(0.86, 1.16), r: r.range(0, 6.28) });
   // palms in the four courtyards and along the Main Building forecourt
-  for (const cx of [78.9, 117.1])
-    for (const cz of [-8.75, 14.65])
+  for (const cx of [-19.1, 19.1])
+    for (const cz of [19.25, 42.65])
       for (const [dx, dz] of [
         [-4.6, -3.7],
         [4.6, -3.7],
         [-4.6, 3.7],
         [4.6, 3.7],
       ])
-        put('palm', cx + dx, cz + dz, 1.12, 55.7);
-  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) put('palm', 98 + s * (11 + i * 3.6), -30.4, 0.86);
+        put('palm', MAIN.x + (cx + dx) * MAIN_PLAN, MAIN.z + (cz + dz) * MAIN_PLAN, 0.82, GALLERY + 0.93);
+  for (let i = 0; i < 6; i++)
+    for (const s of [-1, 1]) put('palm', MAIN.x + s * (11 + i * 3.6) * MAIN_PLAN, MAIN.z - 1.65, 0.76);
   // wall trees: banyans gripping the masonry of Bonham and Pok Fu Lam Road
   const pfl = road('PFL');
+  const uphill = roadsideBanks(pfl, -1);
   for (let i = 40; i < pfl.n - 60; i += 11) {
     const o = verge(pfl) + 2.6;
     const x = pfl.x[i] - pfl.tz[i] * -o;
     const z = pfl.z[i] + pfl.tx[i] * -o;
-    if (x < 215 && x > -320 && roadsNear(x, z, 14).every((n) => n.road === pfl || n.d > verge(n.road) + 3))
-      put('banyan', x, z, 0.8);
+    if (x < 215 && x > -320 && roadsNear(x, z, 14).every((n) => n.road === pfl || n.d > verge(n.road) + 3)) {
+      const edge = bonhamFig(pfl, i, uphill[i]);
+      if (edge) put('banyan', edge[0], edge[2], 0.92, edge[1]);
+      else put('banyan', x, z, 0.8);
+    }
   }
+  // The school trees stand on the planted strip, off the pavement.
+  // A smaller crown leaves the college steps and the road visible.
+  put('street', 137.8, -55.8, 0.95);
+  put('street', 150.9, -54.4, 0.88);
   for (const [x, z, s] of [
-    [-26, 78, 1.05],
+    [-39, 98, 0.85],
     [38, 78, 0.8],
-    [44, 108, 0.9],
+    [48, 113, 0.84],
     [158, -8, 0.75],
     [158, 30, 0.8],
     [-124, 62, 0.8],
@@ -189,6 +200,7 @@ function plant(density: number) {
     put('banyan', x, z, s);
   for (let x = -222; x < 40; x += 13)
     for (const z of [31.4, 50]) if (r.chance(0.8) && Math.abs(x + 118) > 9) put('street', x + r.range(-2, 2), z, 0.82);
+  plants.street = plants.street.filter(({ x, z }) => !(x > -157 && x < -55 && z > 27 && z < 38));
   for (const p of PADS)
     for (let i = 0; i < 34; i++) {
       const edge = r.chance(0.5);
@@ -196,9 +208,23 @@ function plant(density: number) {
       const z = edge ? r.pick([p.z0 + 1, p.z1 - 1]) : r.range(p.z0, p.z1);
       if (roadsNear(x, z, 12).every((n) => n.d > verge(n.road) + 1.5)) put('shrub', x, z, r.range(0.55, 0.95));
     }
+  plants.street = plants.street.filter(({ x, z }) => !(x > -29 && x < 19 && z > 44 && z < 55));
   // Clear the paved approaches after planting, preserving the random sequence for the rest of the grove.
   plants.shrub = plants.shrub.filter(
-    ({ x, z }) => !(x > 66 && x < 191 && z > 35 && z < 65) && !(x > 192 && x < 236 && z > -8 && z < 10),
+    ({ x, z }) =>
+      !(x > 220 && x < 234 && z > -271 && z < -242) &&
+      !(x > 158 && x < 168 && z > -62 && z < -53) &&
+      !(x > -157 && x < -55 && z > 7 && z < 43) &&
+      !(x > -67 && x < 67 && z > 42 && z < 79) &&
+      !(x > 43 && x < 111 && z > 102 && z < 112) &&
+      !(x > 66 && x < 191 && z > 35 && z < 65) &&
+      !(x > -29 && x < 46 && z > -69 && z < -10) &&
+      !(x > 54 && x < 106 && z > -37 && z < -2) &&
+      !(x > -28 && x < 51 && z > -12 && z < 5) &&
+      !(x > 124 && x < 141 && z > -20 && z < 6) &&
+      !(x > 98 && x < 142 && z > 47 && z < 92) &&
+      !(x > 126 && x < 154 && z > 109 && z < 132) &&
+      !(x > -241 && x < -156 && z > -5 && z < 15),
   );
   // The retaining wall drops to pavement height at Water Street. Leave the junction
   // open so low branches don't cover the pedestrian crossing or the follow camera.
@@ -217,6 +243,11 @@ function plant(density: number) {
         put('street', x, z, 0.78);
     }
   }
+  put('street', 223.3, -264.9, 0.72, 5.76);
+  put('street', 230.7, -246.9, 0.64, 5.76);
+  put('street', 139, -244, 0.77);
+  put('street', -306.95, -156.55, 0.65);
+  put('street', -313.9, -139.6, 0.79);
   // Every trunk is solid. The later forest depends on quality and cannot enter the shared navigation map.
   for (const kind of ['palm', 'banyan', 'street'] as const) {
     const radius = { palm: 0.25, banyan: 0.55, street: 0.2 }[kind];
@@ -240,6 +271,28 @@ function plant(density: number) {
       put(r.chance(0.16) ? 'street' : 'forest', px, pz, r.range(0.95, 1.6), terrainY(px, pz));
       if (r.chance(0.35 * density)) put('shrub', px + 3, pz + 2, r.range(0.9, 1.5), terrainY(px + 3, pz + 2));
     }
+  // The western half of the Centennial podium extends beyond the edge of
+  // the Haking Wong terrace. Remove its trees after the random grove pass.
+  for (const kind of ['forest', 'street', 'shrub'] as const)
+    plants[kind] = plants[kind].filter(
+      ({ x, z }, i) => (kind === 'street' && i < planted) || !(x > -281 && x < -230 && z > -4 && z < 31),
+    );
+  // The wooded edge follows Hatton Road. Keep the drop and railing visible,
+  // and keep the trunks clear of vehicles on the inside of bends.
+  const trail = road('HAT');
+  for (const side of [-1, 1]) {
+    for (let i = side < 0 ? 18 : 20; i < trail.n - 10; i += 4) {
+      const offset = side * r.range(6.1, 7.7);
+      const x = trail.x[i] - offset * trail.tz[i],
+        z = trail.z[i] + offset * trail.tx[i];
+      put('forest', x, z, r.range(0.84, 1.12), terrainY(x, z));
+      for (const shift of [-1.8, 1.8]) {
+        const px = x + shift * trail.tx[i],
+          pz = z + shift * trail.tz[i];
+        put('shrub', px, pz, r.range(0.92, 1.55), terrainY(px, pz));
+      }
+    }
+  }
   for (const p of plants.forest.concat(plants.street.slice(planted)))
     posts.push({ x: p.x, y: p.y + 2 * p.s, z: p.z, radius: 0.22 * p.s, hy: 2 * p.s, soft: false, offMap: true });
   const bark = hex('#5b4a3a');
@@ -325,6 +378,7 @@ export class Grove {
     far.instanceCount = all.length;
     const cards = new Mesh(far, impostor(shots.texture));
     cards.frustumCulled = false;
+    settle(cards);
     this.group.add(cards);
     // a whole tree goes at once, by the distance of its trunk, exactly as its picture comes
     const away = varying(attribute('root', 'vec2').sub(cameraPosition.xz).length());
@@ -347,7 +401,6 @@ export class Grove {
       index.finish();
       this.species.push({ near, plants: plants[kind], index, reach: NEAR[kind] });
     }
-    settle(this.group);
   }
 
   update(eye: Vector3) {
@@ -366,7 +419,6 @@ export class Grove {
         mesh.instanceMatrix.needsUpdate = true;
       }
     }
-    refreshScenery();
   }
 }
 

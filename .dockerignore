@@ -1,0 +1,12 @@
+**
+!index.html
+!package.json
+!bun.lock
+!tsconfig.json
+!vite.*.ts
+!messages
+!project.inlang
+!public
+!src
+src/paraglide
+project.inlang/cache

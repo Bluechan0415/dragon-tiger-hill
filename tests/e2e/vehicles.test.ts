@@ -4,12 +4,12 @@ import type { Page } from '@playwright/test';
 import { expect, type Play, test } from './play';
 
 /** Free roam on the forecourt, with a parked minibus and scooter, and helpers on `window` to try things with. */
-async function forecourt(page: Page, play: Play) {
+async function forecourt(page: Page, play: Play, heading = 0) {
   await play.open();
   await play.start();
   await play.skipScenes();
   await play.chapter(5);
-  await page.evaluate(() => {
+  await page.evaluate((angle) => {
     const { game } = window;
     const read = game.input.read.bind(game.input);
     const keys = { enter: false, gas: 0 };
@@ -23,15 +23,15 @@ async function forecourt(page: Page, play: Play) {
     const run = (n: number) => {
       for (let i = 0; i < n; i++) game.tick(1 / 60);
     };
-    const [x, y, z] = [98, 55.4, -30];
+    const [x, y, z] = [1.5, 55.4, -60];
     game.player.teleport(x - 12, y, z);
-    const bus = game.vehicleRegistry.spawn('minibus', x, y, z, 0, true);
+    const bus = game.vehicleRegistry.spawn('minibus', x, y, z, angle, true);
     const lab = {
       keys,
       run,
       bus,
       scooter: (dx: number, dz: number) => {
-        const v = game.vehicleRegistry.spawn('scooter', x + dx, y, z + dz, 0, true);
+        const v = game.vehicleRegistry.spawn('scooter', x + dx, y, z + dz, angle, true);
         run(40);
         game.player.board(v);
         run(3);
@@ -50,8 +50,7 @@ async function forecourt(page: Page, play: Play) {
     };
     run(30);
     Object.assign(window, { lab });
-    return lab;
-  });
+  }, heading);
 }
 interface Lab {
   keys: { enter: boolean; gas: number };
@@ -67,11 +66,104 @@ declare global {
   }
 }
 
-test('crashing into a minibus never puts you behind its wheel', async ({ page, play }) => {
+test('a hard crash makes the driver rest for a while before healing, and is no crime', async ({ page, play }) => {
   await forecourt(page, play);
+  const health = await page.evaluate(() => {
+    const { game, lab } = window;
+    game.board(lab.bus);
+    lab.bus.bump(29);
+    return [30, 60, 144].map((fps) => {
+      game.tick(1 / fps);
+      return game.stats().health;
+    });
+  });
+  expect(health).toEqual([62, 62, 62]);
+  const after = await play.run(7);
+  expect(after.health).toBe(62);
+  expect(after.heat).toBe(0);
+  expect((await play.run(2)).health).toBeGreaterThan(62);
+});
+
+test('a driver taken to the clinic leaves an empty vehicle', async ({ page, play }) => {
+  await forecourt(page, play);
+  const after = await page.evaluate(() => {
+    const { game, lab } = window;
+    game.board(lab.bus);
+    game['harm'](100);
+    lab.run(1);
+    game.respawn();
+    lab.run(60);
+    return { phase: game.stats().phase, riding: !!game.player.vehicle, occupied: lab.bus.occupied };
+  });
+  expect(after).toEqual({ phase: 'playing', riding: false, occupied: false });
+});
+
+test('the wreck goes on burning in front of you before the screen says you are dead', async ({ page, play }) => {
+  await forecourt(page, play);
+  const seen = await page.evaluate(async () => {
+    const { game, lab } = window;
+    game.board(lab.bus);
+    lab.bus.health = 0;
+    lab.run(1);
+    game['harm'](200);
+    lab.run(1);
+    const [from, phase] = [game.player.person.root.position.clone(), game.stats().phase];
+    const wreck = lab.bus.position.y;
+    await new Promise(requestAnimationFrame);
+    const screen = document.querySelector('[role=alertdialog]');
+    const hidden = screen && getComputedStyle(screen).visibility === 'hidden';
+    lab.bus.body.setLinvel({ x: 0, y: 4, z: 0 }, true);
+    let highest = wreck;
+    for (let i = 0; i < 90; i++) {
+      lab.run(1);
+      highest = Math.max(highest, lab.bus.position.y);
+    }
+    const { x, y, z } = game.player.person.root.position;
+    return { phase, hidden, moved: highest - wreck, floor: y, slid: Math.hypot(x - from.x, z - from.z) };
+  });
+  expect(seen.phase).toBe('down');
+  expect(seen.hidden).toBe(true);
+  expect(seen.moved).toBeGreaterThan(0.4);
+  expect(seen.floor).toBeCloseTo(55.4, 0);
+  expect(seen.slid).toBeLessThan(8);
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await expect(page.getByRole('button', { name: '再嚟過' })).toBeFocused();
+});
+
+test('a scooter at full speed crashes into a police car, and does not pass through it', async ({ page, play }) => {
+  await forecourt(page, play);
+  const crashes = await page.evaluate(() => {
+    const { game, lab } = window;
+    // along Connaught Road West, into the side of the car and into its tail
+    return [0, Math.PI / 2].map((heading) => {
+      const patrol = game.vehicleRegistry.spawn('patrol', -60, 4, -309, heading, true);
+      const scooter = game.vehicleRegistry.spawn('scooter', -67, 4, -309, Math.PI / 2, true);
+      lab.run(40);
+      game.player.board(scooter);
+      scooter.body.setLinvel({ x: 28, y: 0, z: 0 }, true);
+      let hardest = 0;
+      for (let i = 0; i < 40; i++) {
+        lab.run(1);
+        hardest = Math.max(hardest, scooter.impact);
+      }
+      const ahead = scooter.position.x - patrol.position.x;
+      game.player.leave(() => false);
+      for (const v of [patrol, scooter]) v.place(-60, 200, -309, 0);
+      return { hardest, ahead };
+    });
+  });
+  for (const { hardest, ahead } of crashes) {
+    expect(hardest).toBeGreaterThan(8);
+    expect(ahead).toBeLessThan(0);
+  }
+});
+
+test('crashing into a minibus never puts you behind its wheel', async ({ page, play }) => {
+  // The 12 m run fits along the forecourt. Across it the scooter starts inside Hung Hing Ying.
+  await forecourt(page, play, -Math.PI / 2);
   const seen = await page.evaluate(() => {
     const { game, lab } = window;
-    const scooter = lab.scooter(0, -12);
+    const scooter = lab.scooter(12, 0);
     lab.keys.gas = 1;
     const ridden = new Set<string>();
     let hardest = 0;
@@ -88,6 +180,49 @@ test('crashing into a minibus never puts you behind its wheel', async ({ page, p
   expect(seen.hardest).toBeGreaterThan(2);
   expect(seen.ridden).toEqual(['scooter']);
   expect(seen.thrown).toBe('foot');
+});
+
+test('jumping out at 20 m/s hurts, rolls you clear, and leaves the car to run out on its own', async ({
+  page,
+  play,
+}) => {
+  await forecourt(page, play);
+  const seen = await page.evaluate(() => {
+    const { game, lab } = window;
+    const { player } = game;
+    // along Connaught Road West, clear of the planters in the middle
+    const car = game.vehicleRegistry.spawn('sedan', -60, 4, -309, Math.PI / 2, true);
+    player.board(car);
+    lab.run(30);
+    car.body.setLinvel({ x: 20, y: 0, z: 0 }, true);
+    lab.run(1);
+    const off = lab.press();
+    const from = player.position.x;
+    let gap = Infinity;
+    const clips = new Set<string | null>();
+    for (let i = 0; i < 160; i++) {
+      lab.run(1);
+      const { x, z } = player.position;
+      clips.add(player.person['current']);
+      const over = Math.abs(x - car.position.x) - car.model.half[2];
+      gap = Math.min(gap, Math.max(over, Math.abs(z - car.position.z) - car.model.half[0]));
+    }
+    const { health } = game.stats();
+    const [rolled, speed] = [player.position.x - from, car.speed];
+    lab.run(600);
+    const up = !player.thrown && player.busy === 0;
+    return { off, gap, clips: [...clips], health, rolled, speed, later: car.speed, up };
+  });
+  expect(seen).toMatchObject({ off: 'foot', up: true });
+  expect(seen.clips.slice(0, 2)).toEqual(['fallB', 'rise']);
+  expect(seen.health).toBeGreaterThan(70);
+  expect(seen.health).toBeLessThan(90);
+  expect(seen.gap).toBeGreaterThan(0.2);
+  expect(seen.rolled).toBeGreaterThan(2);
+  // neither stopped dead nor driven on
+  expect(seen.speed).toBeGreaterThan(5);
+  expect(seen.speed).toBeLessThan(20);
+  expect(seen.later).toBeLessThan(seen.speed);
 });
 
 test('getting off beside a minibus leaves you next to it, not inside', async ({ page, play }) => {
@@ -109,14 +244,14 @@ test('getting off beside a railing leaves you on this side of it', async ({ page
   await forecourt(page, play);
   const z = await page.evaluate(() => {
     const { game, lab } = window;
-    // the railing of the courtyard runs along z = -43.2, with a long drop behind it
-    game.player.board(game.vehicleRegistry.spawn('scooter', 98, 55.6, -42.4, Math.PI / 2, true));
+    // the railing of the courtyard runs along z = -68.2, with a long drop behind it
+    game.player.board(game.vehicleRegistry.spawn('scooter', -23, 55.6, -67.4, Math.PI / 2, true));
     lab.run(3);
     lab.press();
     lab.run(30);
     return game.player.position.z;
   });
-  expect(z).toBeGreaterThan(-43.2);
+  expect(z).toBeGreaterThan(-68.2);
 });
 
 test('only a vehicle within reach that has all but stopped can be taken', async ({ page, play }) => {
@@ -145,24 +280,26 @@ const drive = (page: Page, who: 'walker' | 'officer' | 'gunman', speed: number) 
       const { game, lab } = window;
       const { crowd, police, gunmen, vehicleRegistry, player } = game;
       vehicleRegistry.remove(lab.bus);
-      player.teleport(98, 55.4, -24);
+      player.teleport(1.5, 55.4, -55.4);
       lab.run(240);
       if (kind === 'officer')
         for (let i = 0; !police.guards.length && i < 40; i++) {
           game.crime('ram');
           lab.run(30);
         }
-      if (kind === 'gunman') gunmen.post({ x: 98, y: 55, z: -36 }, 1, 2, ['pistol'], false);
+      if (kind === 'gunman') gunmen.post({ x: 1.5, y: 55, z: -61 }, 1, 2, ['pistol'], false);
       const [person] = { walker: crowd.walks, officer: police.guards, gunman: gunmen.standing }[kind];
       const { root } = person.person;
       const dead = () => 'dead' in person && person.dead >= 0;
-      const car = vehicleRegistry.spawn('sedan', 86, 55.3, -37, Math.PI / 2, true);
+      const car = vehicleRegistry.spawn('sedan', -10.5, 55.3, -62, Math.PI / 2, true);
       player.board(car);
-      person.agent.teleport({ x: 100, y: 55, z: -37 });
+      const crossing = { x: 3.5, y: 55, z: -62 };
+      person.agent.teleport(crossing);
       lab.run(1);
       const { heat } = game.stats();
       let [down, inside, lost] = [false, 0, 0];
-      while (car.position.x < 110 && !down) {
+      // Keep the 24 m run on the forecourt, 14 m to the crossing and 10 m beyond it.
+      while (car.position.x < crossing.x + 10 && !down) {
         // straight at them until the last moment, then it is up to them
         const { x } = car.body.translation();
         if (x < root.position.x - 4) car.body.setTranslation({ x, y: 55.3, z: root.position.z }, true);
@@ -179,7 +316,7 @@ const drive = (page: Page, who: 'walker' | 'officer' | 'gunman', speed: number) 
       player.leave(() => false);
       vehicleRegistry.remove(car);
       // out of reach of anyone who would shoot or arrest
-      player.teleport(98, 55.4, 10);
+      player.teleport(1.5, 61, -28.68);
       let up = false;
       for (let i = 0; i < 60 * 13 && !up; i++) {
         lab.run(1);
@@ -215,6 +352,42 @@ test('a car at walking pace pushes people aside and hurts nobody', async ({ page
   expect(seen.inside).toBeLessThan(10);
 });
 
+test('nobody can push a car, a minibus or a tram along the road', async ({ page, play }) => {
+  await forecourt(page, play);
+  const moved = await page.evaluate(() => {
+    const { game } = window;
+    const { input, player, rig, vehicleRegistry } = game;
+    const read = input.read.bind(input);
+    let running = false;
+    input.read = (riding) => {
+      const intent = read(riding);
+      if (running) {
+        intent.y = -1;
+        intent.held.sprint = true;
+      }
+      return intent;
+    };
+    const run = (seconds: number) => {
+      for (let i = 0; i < seconds * 30; i++) game.tick(1 / 30);
+    };
+    return (['taxi', 'coupe', 'minibus', 'tram'] as const).map((kind) => {
+      running = false;
+      player.teleport(-25, 55.3, -61, 0);
+      const car = vehicleRegistry.spawn(kind, 0, 55.6, -61, Math.PI / 2, true);
+      run(1.5);
+      const { x, z } = car.position;
+      player.teleport(x - car.model.half[2] - 0.8, 55.3, z, Math.PI / 2);
+      rig.snap(player.position, Math.PI / 2);
+      running = true;
+      run(4);
+      const far = Math.hypot(car.position.x - x, car.position.z - z);
+      vehicleRegistry.remove(car);
+      return far;
+    });
+  });
+  for (const far of moved) expect(far).toBeLessThan(0.5);
+});
+
 test('an officer is knocked over and gets up again', async ({ page, play }) => {
   await forecourt(page, play);
   const seen = await drive(page, 'officer', 8);
@@ -236,7 +409,7 @@ test("a rider's feet stay off the road in the hardest turn", async ({ page, play
   await play.skipScenes();
   const lowest = await page.evaluate(() => {
     const { game } = window;
-    const scooter = game.vehicleRegistry.spawn('scooter', 75, 55.3, -36, Math.PI / 2, true);
+    const scooter = game.vehicleRegistry.spawn('scooter', -21.5, 55.3, -61, Math.PI / 2, true);
     game.player.board(scooter);
     const read = game.input.read.bind(game.input);
     let least = Infinity;
@@ -263,10 +436,12 @@ for (const kind of ['scooter', 'taxi'] as const)
     await play.open();
     await play.start();
     await play.skipScenes();
-    const metres = await page.evaluate((k) => {
-      const { game } = window;
-      // eastbound lane on Queen's Road West: 2.6 m left of the middle, pointing along the road
-      const v = game.vehicleRegistry.spawn(k, 0, 12.5, -196.3, 1.534, true);
+    const { metres, knock } = await page.evaluate((k) => {
+      const { game, streets } = window;
+      game.traffic.update = () => undefined;
+      for (const c of game.vehicleRegistry.all.toReversed()) game.vehicleRegistry.remove(c);
+      const at = streets.onRoad('CRW', 60, 3);
+      const v = game.vehicleRegistry.spawn(k, at.x, at.y + 0.3, at.z, Math.PI / 2, true);
       game.player.board(v);
       const read = game.input.read.bind(game.input);
       let jump = false;
@@ -277,9 +452,15 @@ for (const kind of ['scooter', 'taxi'] as const)
       for (let i = 0; i < 600 && v.speed < 14; i++) game.tick(1 / 60);
       const from = v.position.clone();
       jump = true;
-      for (let i = 0; i < 600 && Math.abs(v.speed) > 0.5; i++) game.tick(1 / 60);
-      return v.position.distanceTo(from);
+      let most = 0;
+      for (let i = 0; i < 600 && Math.abs(v.speed) > 0.5; i++) {
+        game.tick(1 / 60);
+        most = Math.max(most, v.impact);
+      }
+      return { metres: v.position.distanceTo(from), knock: most };
     }, kind);
+    // the brakes did it, not something in the way
+    expect(knock).toBeLessThan(1.5);
     expect(metres).toBeGreaterThan(5);
     expect(metres).toBeLessThan(25);
   });
@@ -292,10 +473,19 @@ test('a minibus stops at the upper floors that hang over a steep street, without
   const seen = await page.evaluate(() => {
     const { game, lab } = window;
     const { bus } = lab;
-    // Water Street, where the bay windows of one block are level with the road further up
-    bus.place(-19, 34.4, -106.3, -Math.PI / 2);
+    // Pokfield Road climbs to the first-floor bay of this tong lau. Measure both faces from the road.
+    const [x, z] = [-407.5, -80];
+    const y = window.streets.groundY(x, z) + 0.4;
+    const face = (height: number) => {
+      const hit = window.cast(game.physics, { x, y: height, z }, { x: -1, y: 0, z: 0 }, 12);
+      if (hit === null) throw new Error('Missing tong lau frontage');
+      return x - hit;
+    };
+    const wall = face(36.5);
+    const bay = face(37.5);
+    bus.place(x, y, z, -Math.PI / 2);
     lab.run(20);
-    game.player.teleport(-17, 34.4, -106.3);
+    game.player.teleport(x + 2, y, z);
     game.player.board(bus);
     bus.body.setLinvel({ x: -10, y: 0, z: 0 }, true);
     lab.keys.gas = 1;
@@ -304,9 +494,11 @@ test('a minibus stops at the upper floors that hang over a steep street, without
       lab.run(1);
       leap = Math.max(leap, bus.body.linvel().y);
     }
-    return { front: bus.position.x - bus.model.half[2], leap };
+    return { front: bus.position.x - bus.model.half[2], leap, wall, bay };
   });
-  expect(seen.front).toBeGreaterThan(-26.7);
+  expect(seen.bay - seen.wall).toBeCloseTo(1.2, 1);
+  expect(seen.front).toBeGreaterThan(seen.wall);
+  expect(seen.front).toBeCloseTo(seen.bay, 0);
   expect(seen.leap).toBeLessThan(1.2);
 });
 

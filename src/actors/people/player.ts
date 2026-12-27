@@ -1,13 +1,22 @@
 /** Kit Mak: on foot, behind a wheel, or hanging from an umbrella over Sai Ying Pun. */
-import { ColliderDesc, type Collider, type KinematicCharacterController, type World } from '@dimforge/rapier3d-compat';
+import {
+  Capsule,
+  ColliderDesc,
+  type Collider,
+  type KinematicCharacterController,
+  QueryFilterFlags,
+  RigidBodyType,
+  type World,
+} from '@dimforge/rapier3d-compat';
 import { Group, Matrix4, Mesh, type Material, Vector3, CylinderGeometry, SphereGeometry } from 'three/webgpu';
 
 import { hex, GeometryBuilder, MOVING, type Style } from '../../core/geometry/geometry-builder';
 import { castWorld, EVERYTHING, GROUP, groups } from '../../core/physics';
-import { fallDamage, glide, type Flight } from '../../logic/glide';
+import { fallDamage, glide, type Flight, THROWN } from '../../logic/glide';
 import { damp, wrapPi } from '../../logic/math';
 import type { Mode } from '../../logic/mission-machine';
 import type { Intent } from '../../systems/input/input-adapter';
+import { boxes, UNDRAWN } from '../../world/colliders';
 import type { Vehicle } from '../vehicles/vehicle';
 import type { CharacterFlyweight } from './person';
 import { Person } from './person';
@@ -17,8 +26,11 @@ const HALF = 0.55;
 const RADIUS = 0.3;
 /** Seconds it takes to get over a railing. */
 const VAULT = 0.55;
-/** A plain jump rises 1.3 m, so only a drop deeper than this is one the umbrella is for. */
+/** A plain jump rises 1.3 m, so anyone with more air than this below them is past climbing over a railing. */
 const DROP = 2.8;
+/** Seconds on the ground after jumping out at speed, and how many of them are getting up. */
+const TUMBLE = 2.5;
+const RISE = 1.25;
 export interface Weather {
   windX: number;
   windZ: number;
@@ -60,10 +72,16 @@ export class Player {
   grounded = true;
   /** Set while a one-shot animation owns the body. */
   busy = 0;
+  /** Rolling on the ground after jumping out at speed, until `busy` runs out. */
+  thrown = false;
   private readonly body: Collider;
   private readonly kcc: KinematicCharacterController;
   private readonly canopy: Mesh;
   private air = 0;
+  /** The height above which each railing has nothing drawn. */
+  private readonly undrawn = new Map(
+    boxes.flatMap((b) => (b.soft && b.collider ? [[b.collider.handle, b.y + b.hy - UNDRAWN] as const] : [])),
+  );
   private vaulting: { from: Vector3; to: Vector3; done: number } | null = null;
 
   constructor(
@@ -82,7 +100,13 @@ export class Player {
     this.kcc.enableSnapToGround(0.45);
     this.kcc.setMaxSlopeClimbAngle(0.95);
     this.kcc.setApplyImpulsesToDynamicBodies(true);
-    this.kcc.setCharacterMass(75);
+    // how hard you push, not what you weigh: this sends a bin flying, and shifts a car by a hand's breadth
+    this.kcc.setCharacterMass(3);
+  }
+  private passenger = false;
+  /** What the player is at the wheel of, and answers for. A passenger on a tram drives nothing. */
+  get driving() {
+    return this.passenger ? null : this.vehicle;
   }
   get speed() {
     return this.vehicle ? Math.abs(this.vehicle.speed) : Math.hypot(this.velocity.x, this.velocity.z);
@@ -94,25 +118,32 @@ export class Player {
     this.to.copy(this.position);
     this.velocity.set(0, 0, 0);
     this.vaulting = null;
+    this.thrown = false;
     this.heading = heading;
     this.mode = 'foot';
+    this.canopy.visible = false;
     this.air = 0;
     this.body.setTranslation({ x, y: y + HALF + RADIUS + 0.05, z });
   }
 
-  board(v: Vehicle) {
+  board(v: Vehicle, passenger = false) {
     this.vehicle = v;
+    this.passenger = passenger;
     this.mode = 'vehicle';
+    // the ride takes over from a kick or a knock, and step() does not count it down behind a wheel
+    this.busy = 0;
     this.body.setEnabled(false);
     this.canopy.visible = false;
   }
-  /** Steps out on the side with room. Returns the vehicle left behind. */
+  /** Steps out on the side with room, or is thrown out there at speed. Returns the vehicle left behind. */
   leave(blocked: (x: number, z: number) => boolean): Vehicle | null {
     const v = this.vehicle;
     if (!v) return null;
+    v.occupied = this.passenger;
     this.vehicle = null;
     this.body.setEnabled(true);
-    const side = v.model.half[0] + 0.75;
+    // A tram is wider than a car and stands on a crowned track, so give a passenger enough room to settle beside it.
+    const side = v.model.half[0] + (v.kind === 'tram' ? 0.5 : 0) + 0.75;
     const spot = [1, -1].map(
       (s) =>
         new Vector3(v.position.x + v.forward.z * side * s, v.position.y + 0.3, v.position.z - v.forward.x * side * s),
@@ -120,7 +151,14 @@ export class Player {
     const p = spot.find((q) => !blocked(q.x, q.z)) ?? v.position.clone().setY(v.position.y + v.model.half[1] * 2 + 1);
     this.teleport(p.x, p.y, p.z, v.heading);
     this.grounded = false;
-    this.velocity.copy(v.forward).multiplyScalar(v.speed * 0.5);
+    this.thrown = Math.abs(v.speed) >= THROWN;
+    this.velocity.copy(v.forward).multiplyScalar(v.speed * (this.thrown ? 0.8 : 0.5));
+    if (this.thrown) {
+      // and away from its wheels
+      this.velocity.add(p.sub(v.position).setY(0).setLength(3));
+      this.busy = TUMBLE;
+      this.person.play('fallB', 1.6, 0.05);
+    }
     return v;
   }
 
@@ -128,6 +166,7 @@ export class Player {
   step(dt: number, intent: Intent, yaw: number, w: Weather): number {
     if (this.vehicle) return 0;
     this.busy = Math.max(0, this.busy - dt);
+    this.thrown &&= this.busy > 0;
     this.turned -= dt;
     if (this.vaulting) {
       this.vault(dt);
@@ -139,7 +178,7 @@ export class Player {
     else {
       const top = this.turned > 0 ? 3 : intent.held.sprint ? 7.8 : amount < 0.55 ? 1.6 : 4.3;
       const [vx, vz] = [Math.sin(aim) * top * amount, Math.cos(aim) * top * amount];
-      const grip = this.grounded ? 11 : 2;
+      const grip = !this.grounded ? 2 : this.thrown ? 3 : 11;
       this.velocity.x = damp(this.velocity.x, vx, grip, dt);
       this.velocity.z = damp(this.velocity.z, vz, grip, dt);
       if (amount > 0.05 && this.turned <= 0) this.heading += wrapPi(aim - this.heading) * Math.min(1, dt * 11);
@@ -149,15 +188,43 @@ export class Player {
         this.velocity.y = 7.1;
         this.grounded = false;
         this.air = 0.05;
-      } else if (!this.grounded && intent.pressed.jump && this.air > 0.18 && this.high()) {
+      } else if (!this.grounded && intent.pressed.jump && this.air > 0.18) {
         this.mode = 'glide';
+        this.thrown = false;
+        this.busy = 0;
         this.canopy.visible = true;
       }
     }
     const falling = -this.velocity.y;
     const d = this.velocity.clone().multiplyScalar(dt);
-    this.kcc.computeColliderMovement(this.body, d, undefined, groups(GROUP.player, EVERYTHING ^ GROUP.player));
-    const m = this.kcc.computedMovement();
+    // an umbrella passes over what is not drawn of a railing
+    const feet = this.to.y;
+    const over =
+      this.mode === 'glide'
+        ? // Rapier cannot be asked anything from in here, only JavaScript
+          (c: Collider) => feet <= (this.undrawn.get(c.handle) ?? Infinity)
+        : undefined;
+    const railed = this.railed(d, dt);
+    for (const v of railed) v.setBodyType(RigidBodyType.Fixed, false);
+    const mask = groups(GROUP.player, EVERYTHING ^ GROUP.player);
+    this.kcc.computeColliderMovement(this.body, d, undefined, mask, over);
+    let m = this.kcc.computedMovement();
+    // On broad slabs the downward push can stop a whole step against the flat floor alone.
+    // Sweep sideways again without the push. A wall or a vehicle still stops the full capsule.
+    if (
+      this.grounded &&
+      d.y < 0 &&
+      Math.hypot(m.x, m.z) < Math.hypot(d.x, d.z) * 0.1 &&
+      this.kcc.numComputedCollisions() === 1
+    ) {
+      const floor = this.kcc.computedCollision(0);
+      if (floor && floor.normal1.y > 0.9999 && floor.collider?.collisionGroups() === groups(GROUP.world, EVERYTHING)) {
+        d.y = 0;
+        this.kcc.computeColliderMovement(this.body, d, undefined, mask, over);
+        m = this.kcc.computedMovement();
+      }
+    }
+    for (const v of railed) v.setBodyType(RigidBodyType.KinematicPositionBased, false);
     const p = this.body.translation();
     this.body.setTranslation({ x: p.x + m.x, y: p.y + m.y, z: p.z + m.z });
     this.from.copy(this.to);
@@ -174,13 +241,41 @@ export class Player {
       const soft = this.mode === 'glide';
       this.mode = 'foot';
       this.canopy.visible = false;
-      if (falling > 6) {
+      if (falling > 6 && !this.thrown) {
         this.person.play('land', 1.6, 0.05);
         this.busy = 0.28;
       }
       return soft ? 0 : fallDamage(falling);
     }
     return 0;
+  }
+
+  /**
+   * The vehicles on rails within reach. Rapier glues a character to any it touches: it cancels every step away from it and
+   * drags them along its side. So they are to stand still while it works out the way, and `d` gets what they really do:
+   * carry whoever is on the roof, and push whoever is in front.
+   */
+  private railed(d: Vector3, dt: number) {
+    const near: Collider[] = [];
+    this.world.intersectionsWithShape(
+      this.body.translation(),
+      this.body.rotation(),
+      new Capsule(HALF, RADIUS + 0.4),
+      (c) => near.push(c) > 0,
+      QueryFilterFlags.ONLY_KINEMATIC,
+    );
+    return near.flatMap((c) => {
+      const v = c.parent();
+      if (!v) return [];
+      const touch = this.body.contactCollider(c, 0.08);
+      if (touch) {
+        const n = new Vector3().copy(touch.normal2);
+        const moved = new Vector3().copy(v.velocityAtPoint(touch.point2)).multiplyScalar(dt);
+        if (n.y > 0.5) d.add(moved);
+        else d.addScaledVector(n, Math.max(0, moved.dot(n) - Math.max(0, d.dot(n))));
+      }
+      return [v];
+    });
   }
 
   /** Shows the body part of the way between the last two physics steps, so it moves on every frame of a fast screen. */
@@ -190,11 +285,6 @@ export class Player {
   private readonly from = new Vector3();
   private readonly to = new Vector3();
 
-  /** Whether there is a long way to fall. */
-  private high() {
-    const feet = { x: this.to.x, y: this.to.y + 0.2, z: this.to.z };
-    return castWorld(this.world, feet, { x: 0, y: -1, z: 0 }, DROP, GROUP.world | GROUP.prop) === null;
-  }
   /** Starts over a railing or low wall ahead: from the ground, or from a hop that has not cleared it. */
   private climb(heading: number) {
     const { x, y, z } = this.to;
@@ -253,6 +343,7 @@ export class Player {
   /** Plays a one-shot such as a kick; movement is locked meanwhile. */
   act(clip: 'kick' | 'knock', seconds: number) {
     this.busy = seconds;
+    this.thrown = false;
     this.person.play(clip, 1.25, 0.06);
   }
 
@@ -264,12 +355,7 @@ export class Player {
       this.heading = v.heading;
       const open = v.kind === 'scooter';
       this.person.root.visible = true;
-      const [sx, sy, sz] = v.model.seat;
-      root.position
-        .set(sx, sy - (open ? 0.12 : 0.42), sz)
-        .applyQuaternion(v.rotation)
-        .add(v.position);
-      root.quaternion.copy(v.rotation);
+      v.carry(root);
       this.person.play(open ? 'ride' : 'drive', 1, 0.05);
     } else {
       root.visible = true;
@@ -278,6 +364,8 @@ export class Player {
       if (this.mode === 'glide') {
         this.person.play('hang', 1, 0.15);
         this.canopy.rotation.set(0.22, this.heading, 0, 'YXZ');
+      } else if (this.thrown) {
+        if (this.busy < RISE) this.person.play('rise', 1.25, 0.1);
       } else if (this.busy <= 0) {
         if (photo) this.person.play('photo', 1, 0.12);
         else if (!this.grounded && this.air > 0.14) this.person.play('air', 1, 0.15);

@@ -3,7 +3,7 @@ import { Capsule, Ray, ShapeType, type World } from '@dimforge/rapier3d-compat';
 import { Vector3 } from 'three/webgpu';
 
 import { castWorld, EVERYTHING, GROUP, groups } from '../../core/physics';
-import { beyond } from '../../world/layout';
+import { closed } from '../../world/layout';
 
 /** Walls, and railings, which are soft. */
 const SOLID = GROUP.world | GROUP.prop;
@@ -38,9 +38,9 @@ export function landing(
       { x: 0, y: 0, z: 0, w: 1 },
       new Capsule(half, radius),
       undefined,
-      groups(EVERYTHING, SOLID),
+      groups(EVERYTHING, SOLID | GROUP.vehicle),
     );
-    if (room && beyond(to.x, to.z) < -0.5) return to;
+    if (room && closed(to.x, to.z) < -0.5) return to;
   }
   return null;
 }

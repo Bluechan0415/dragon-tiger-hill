@@ -1,5 +1,7 @@
 /** What first-time players tripped over: beams for bullets, shots through walls, aiming, an empty gun and sudden arrests. */
+import { GALLERY, MAIN } from '../../src/world/buildings/main-levels';
 import { expect, type Play, test } from './play';
+import { layOn, range, view } from './sniper';
 
 /** The forecourt: open, level ground with nobody's story in the way. */
 const ready = async (play: Play) => {
@@ -7,7 +9,7 @@ const ready = async (play: Play) => {
   await play.start();
   await play.skipScenes();
   await play.page.evaluate(() => {
-    window.game.player.teleport(98, 55.3, -36, 0);
+    window.game.player.teleport(1.5, 55.3, -61, 0);
     window.game.rig.snap(window.game.player.position, 0);
   });
   await play.run(0.5);
@@ -39,6 +41,32 @@ test('a tracer is a short streak that flies, on some of the shots', async ({ pag
   expect(lengths[23]).toBe(0);
 });
 
+test('going down while the won fight fades out does not finish the job', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  await play.chapter(1);
+  const [before, after] = await page.evaluate(() => {
+    const { game, flow } = window;
+    const { director, gunmen } = game;
+    while (director.step?.kind !== 'clear') {
+      if (director.step?.kind === 'chase') director.signal({ type: 'hit', amount: 100 });
+      else if (director.step?.kind === 'enter') director.signal({ type: 'entered', vehicle: director.step.vehicle });
+      else throw new Error(`Unexpected ${director.step?.kind}`);
+      flow.send({ type: 'SKIP' });
+    }
+    game.tick(1 / 30);
+    for (const g of gunmen.standing) gunmen.wound(g, 1000);
+    while (!game['afterFade']) game.tick(1 / 30);
+    const { step } = director.run ?? {};
+    game['fall']('wiped');
+    for (let i = 0; i < 60; i++) game.tick(1 / 30);
+    return [step, director.run?.step];
+  });
+  expect(before).toBeDefined();
+  expect(after).toBe(before);
+});
+
 test('nobody shoots through a van or a plant room', async ({ page, play }) => {
   await ready(play);
   const shots = await page.evaluate(() => {
@@ -65,15 +93,15 @@ test('nobody shoots through a van or a plant room', async ({ page, play }) => {
       return fired;
     };
     const [you, them] = [
-      [98, 55.05, -36],
-      [84, 55.05, -36],
+      [1.5, 55.05, -61],
+      [-12.5, 55.05, -61],
     ] as const;
     const open = watch(you, them);
-    const van = vehicleRegistry.spawn('van', 95.5, 55.3, -36, 0, true);
+    const van = vehicleRegistry.spawn('van', -1, 55.3, -61, 0, true);
     van.pinned = true;
     const van1 = watch(you, them);
     vehicleRegistry.remove(van);
-    const roof = watch([-213, 104.3, 100], [-200.8, 104.3, 100]);
+    const roof = watch([-205.518, 105.02, -8.731], [-203.969, 105.02, -20.126]);
     return { open, van: van1, roof };
   });
   expect(shots.open).toBeGreaterThan(5);
@@ -86,7 +114,7 @@ test('sights just beside someone still find them', async ({ page, play }) => {
     const { game } = window;
     const { gunmen, player, combat, camera } = game;
     game.input.precise = true;
-    const spot = { x: 82, y: 55.05, z: -36 };
+    const spot = { x: -14.5, y: 55.05, z: -61 };
     gunmen.post(spot, 1, 0.5, ['pistol'], false);
     const g = gunmen.standing.at(0);
     if (!g) throw new Error('no gunman');
@@ -131,10 +159,22 @@ test('sights just beside someone still find them', async ({ page, play }) => {
 
 test('an empty gun says what to do, and a kick gets you more bullets', async ({ page, play }) => {
   await ready(play);
+  // The west court is open between the planters. An officer chasing a shot in the forecourt can intercept the kicks.
+  await page.evaluate(
+    ({ x, y, z }) => {
+      const { player, rig } = window.game;
+      player.teleport(x, y + 0.3, z, 0);
+      rig.snap(player.position, 0);
+    },
+    { x: MAIN.x - 14, y: GALLERY, z: MAIN.z + 13.1 },
+  );
+  await play.run(0.5);
   await page.evaluate(() => {
     const { game } = window;
-    const { gunmen, player, combat } = game;
+    const { gunmen, player, combat, police } = game;
     gunmen.onShot = () => undefined;
+    // an officer in reach would be kicked first
+    police['addGuard'] = () => undefined;
     combat.give('pistol', 1);
     const { x, y, z } = player.position;
     gunmen.post({ x: x + 1.5, y, z }, 1, 0.5, ['pistol'], false);
@@ -148,7 +188,7 @@ test('an empty gun says what to do, and a kick gets you more bullets', async ({ 
     game.input.read = read;
     game.tick(1 / 30);
   });
-  await expect(page.getByText('埋身踢低佢哋')).toBeVisible();
+  await expect(page.getByText('埋身用把遮扑低佢哋')).toBeVisible();
   await expect(page.getByText('Q踢佢')).toBeVisible();
   const after = await page.evaluate(() => {
     const { game } = window;
@@ -166,10 +206,16 @@ test('an empty gun says what to do, and a kick gets you more bullets', async ({ 
     };
     const g = gunmen.list[0];
     const p = g.person.root.position;
+    const spot = p.clone();
     let kicks = 0;
-    while (g.down < 0 && kicks < 5) {
+    while (g.down < 0 && kicks < 10) {
+      // or he runs for cover, where a wall may stop a kick
+      g.agent.teleport(spot);
+      game.tick(1 / 30);
       player.teleport(p.x + 1, p.y, p.z);
-      for (let i = 0; i < 3; i++) game.tick(1 / 30);
+      // nobody kicks in mid-air
+      do game.tick(1 / 30);
+      while (!player.grounded);
       kick();
       kicks += 1;
     }
@@ -177,7 +223,7 @@ test('an empty gun says what to do, and a kick gets you more bullets', async ({ 
     for (let i = 0; i < 40; i++) game.tick(1 / 30);
     return { kicks, loaded: (combat.arms.loaded.pistol ?? 0) + (combat.arms.spare.pistol ?? 0) };
   });
-  expect(after).toEqual({ kicks: 2, loaded: 18 });
+  expect(after).toEqual({ kicks: 7, loaded: 18 });
   await expect(page.getByText('執到 18 發子彈')).toBeVisible();
 });
 
@@ -230,7 +276,7 @@ test('a kick on the flyover does not reach the people in the street below', asyn
     const act = player.act.bind(player);
     const read = game.input.read.bind(game.input);
     const kickedAt = (below: number) => {
-      player.teleport(-204, 33.2, -140, 0);
+      player.teleport(-170, 33.2, -140, 0);
       for (let i = 0; i < 60; i++) game.tick(1 / 60);
       const [walk] = crowd.walks;
       const perform = walk.person.play.bind(walk.person);
@@ -301,4 +347,122 @@ test('the shots you see go round a corner the muzzle cannot see past', async ({ 
   // some places have to be hidden from the muzzle, or the test shows nothing
   expect(seen.hidden).toBeGreaterThan(0);
   expect(seen.through).toBe(0);
+});
+
+test('the scope narrows the view, and reaches a man far down the street', async ({ page, play }) => {
+  await ready(play);
+  await range(page);
+  await page.mouse.down({ button: 'right' });
+  await play.run(2);
+  await expect(page.locator('.scope')).toBeVisible();
+  expect(await layOn(page)).toBeGreaterThan(140);
+  expect((await view(page)).fov).toBeLessThan(16);
+  await page.mouse.down();
+  await play.run(0.1);
+  await page.mouse.up();
+  expect((await view(page)).felled).toBe(true);
+  await page.mouse.up({ button: 'right' });
+  await play.run(2);
+  await expect(page.locator('.scope')).toBeHidden();
+  expect((await view(page)).fov).toBeGreaterThan(50);
+});
+
+test('nobody shoots through a thick wall, on the campus, in the street or under the hall stairs', async ({
+  page,
+  play,
+}) => {
+  await ready(play);
+  const found = await page.evaluate(() => {
+    const { game } = window;
+    const { gunmen, navigation, physics, player } = game;
+    /** An officer 8 m from you who cannot leave the spot: whether there is a shot, and what 20 seconds cost. */
+    const stand = (you: readonly [number, number, number], them: readonly [number, number, number]) => {
+      gunmen.clear();
+      player.teleport(...you);
+      const spot = { x: them[0], y: them[1], z: them[2] };
+      gunmen.post(spot, 1, 0.5, ['pistol'], false);
+      const g = gunmen.standing.at(0);
+      if (!g) throw new Error('no gunman');
+      const before = game.stats().health;
+      for (let i = 0; i < 600; i++) {
+        player.teleport(...you);
+        g.agent.teleport(spot);
+        game.tick(1 / 30);
+      }
+      const mark = { position: player.position, speed: 0, vehicle: null };
+      const how = { gun: 'pistol', seconds: 1, skill: 1, mates: [] } as const;
+      const shot = gunmen['ballistics'].fire(g.person, mark, how, gunmen['r']);
+      return { hurt: before - game.stats().health, clear: shot !== null };
+    };
+    /** Somebody with their back to the front of a house on Queen's Road West, and the far side of the house. */
+    const street = () => {
+      physics.step();
+      for (let x = -120; x < 120; x += 1) {
+        const y = navigation.floor({ x, y: 12.2, z: -199 });
+        const origin = { x, y: y + 1.1, z: -199 };
+        const wall = window.cast(physics, origin, { x: 0, y: 0, z: 1 }, 12);
+        if (wall && wall > 2) return stand([x, y, -199 + wall - 0.6], [x, y, -199 + wall + 7.4]);
+      }
+      throw new Error('no house');
+    };
+    return {
+      campus: stand([-10.66, 60.7, -35.08], [-10.66, 60.7, -29.96]),
+      street: street(),
+      stairs: stand([-0.932, 55.05, -47.24], [4.188, 55.05, -47.24]),
+      open: stand([1.5, 55.05, -61], [-6.5, 55.05, -61]),
+    };
+  });
+  const safe = { hurt: 0, clear: false };
+  expect(found).toMatchObject({ campus: safe, street: safe, stairs: safe, open: { clear: true } });
+  expect(found.open.hurt).toBeGreaterThan(0);
+});
+
+test('people run from armed gangsters before a shot is fired, and only a stray hit in that very fight is no crime', async ({
+  page,
+  play,
+}) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  await play.chapter(1);
+  const seen = await page.evaluate(() => {
+    const { game, flow } = window;
+    const { director, gunmen, crowd } = game;
+    while (director.step?.kind !== 'clear') {
+      if (director.step?.kind === 'chase') director.signal({ type: 'hit', amount: 100 });
+      else if (director.step?.kind === 'enter') director.signal({ type: 'entered', vehicle: director.step.vehicle });
+      else throw new Error(`Unexpected ${director.step?.kind}`);
+      flow.send({ type: 'SKIP' });
+    }
+    // they only stand there, so no shot can be what frightens anyone
+    gunmen.update = () => undefined;
+    for (let i = 0; i < 90; i++) game.tick(1 / 30);
+    const w = crowd.walks.find((o) => o.dead < 0 && o.down <= 0 && o.scared <= 0);
+    const [man] = gunmen.standing;
+    if (!w) throw new Error('nobody about');
+    man.person.root.position.copy(w.person.root.position).x += 6;
+    const off = () => man.person.root.position.distanceTo(w.person.root.position);
+    game.tick(1 / 30);
+    const scared = w.scared > 0;
+    for (let i = 0; i < 240; i++) game.tick(1 / 30);
+    const heat = (crime: 'assault' | 'officer' = 'assault') => {
+      game['heat'](0);
+      game.combat['f'].crime(crime);
+      return game.stats().heat;
+    };
+    const { x, y, z } = man.person.root.position;
+    game.player.teleport(x + 30, y, z);
+    const during = heat();
+    const officer = heat('officer');
+    game.player.teleport(x + 130, y, z);
+    const elsewhere = heat();
+    gunmen.clear();
+    return { scared, off: off(), during, officer, elsewhere, after: heat() };
+  });
+  expect(seen.scared).toBe(true);
+  expect(seen.off).toBeGreaterThan(18);
+  expect(seen.during).toBe(0);
+  expect(seen.officer).toBeGreaterThan(0);
+  expect(seen.elsewhere).toBeGreaterThan(0);
+  expect(seen.after).toBeGreaterThan(0);
 });

@@ -11,8 +11,10 @@ import {
   Vector3,
 } from 'three/webgpu';
 
+import { attachment } from '../core/attachment';
 import { GeometryBuilder } from '../core/geometry/geometry-builder';
 import { Detail } from '../core/rendering/detail';
+import type { Suit } from '../core/rendering/dress';
 import type { Quality } from '../core/rendering/quality';
 import type { Graphics } from '../core/rendering/renderer';
 import { settle } from '../core/rendering/still';
@@ -21,15 +23,19 @@ import type { Label } from '../state/observable-traits';
 import { commitLights, commitRoofs } from './atmosphere/lightmap';
 import { Sky } from './atmosphere/sky';
 import { Weather } from './atmosphere/weather';
-import { buildCampus } from './buildings/campus';
+import { buildCampus, SPOTS } from './buildings/campus';
 import { buildCity, FOOTPRINTS } from './buildings/city';
 import { Harbour } from './landscape/harbour';
 import { buildNature, Grove } from './landscape/nature';
 import { buildTerrain } from './landscape/terrain';
 import { createContactShadowMaterial, createLiteMaterials } from './material-factory/lite-material-factory';
 import { createStandardMaterials } from './material-factory/standard-material-factory';
+import { Sight } from './sight/sight';
 import { buildBins } from './streets/bins';
+import { buildClosures } from './streets/closures';
+import { buildFences } from './streets/fences';
 import { buildLamps } from './streets/lamps';
+import { buildLitter } from './streets/litter';
 import { pressTerrain } from './streets/press';
 import { buildEdge, buildRoads, buildVerges } from './streets/roads';
 
@@ -38,17 +44,35 @@ export interface World {
   sky: Sky;
   weather: Weather;
   harbour: Harbour;
-  person: (map: Texture, normal: Texture, crew: boolean, layer: Nd) => Material;
-  /** Hides what is too far away to see and swaps trees for pictures of trees. */
+  person: (map: Texture, normal: Texture, suit: Suit, layer: Nd) => Material;
+  /** Hides what is too far away or behind something, and swaps trees for pictures of trees. */
   focus(eye: Vector3): void;
+  readonly sight: Sight;
   /** The ground and everything built on it, without trees, water or boats. */
   scenery(): Mesh[];
 }
 const NO_CAST = new Set(['road', 'walk', 'decal', 'neon', 'glass', 'terrain', 'tile', 'paver', 'sign']);
-/** Lets the browser draw the loading bar. */
+/** Lets the browser paint the loading screen before the next long piece of work. */
 export const breathe = () =>
   new Promise<void>((done) => {
-    setTimeout(done, 0);
+    // unlike a timer, a posted message is not held back for a second in a hidden tab
+    const { port1, port2 } = new MessageChannel();
+    port1.addEventListener('message', () => {
+      port1.close();
+      done();
+    });
+    port1.start();
+    const go = () => {
+      port2.postMessage(null);
+    };
+    if (document.hidden) {
+      go();
+      return;
+    }
+    // asked for from inside the frame, so it arrives once that frame is on the screen
+    requestAnimationFrame(go);
+    // the tab may be hidden before the frame comes, and then none does
+    setTimeout(go, 250);
   });
 
 export async function buildWorld(
@@ -57,7 +81,7 @@ export async function buildWorld(
   q: Quality,
   progress: (label: Label, amount: number) => void,
 ): Promise<World> {
-  progress(m.load_bricks, 0.08);
+  progress(m.load_bricks, 0.1);
   await breathe();
   const sun = new DirectionalLight(0xffffff, 3);
   const lamps = { sun, wide: new DirectionalLight(), movers: q.movers ? new DirectionalLight() : null };
@@ -72,29 +96,38 @@ export async function buildWorld(
     }));
   const root = new Group();
   const builder = new GeometryBuilder();
-  progress(m.load_roads, 0.22);
+  progress(m.load_roads, 0.17);
   await breathe();
   buildRoads(builder);
-  progress(m.load_city, 0.36);
+  progress(m.load_city, 0.22);
   await breathe();
   buildCity(builder, q.trees > 0.5 ? 1 : 0);
+  await breathe();
   buildVerges(builder);
+  buildLitter(builder);
   buildEdge(builder);
-  progress(m.load_main, 0.5);
+  buildClosures(builder);
+  progress(m.load_main, 0.4);
   await breathe();
   buildCampus(builder);
+  await breathe();
   pressTerrain(builder.drawn());
+  await breathe();
   commitRoofs(builder.drawn());
+  await breathe();
   const town = builder.finish(mats, {
     cast: (name) => q.shadows > 0 && !NO_CAST.has(name),
     reach: lite ? { 0: 55, 1: 190 } : { 0: 160, 1: 520 },
     ...(lite ? { packingStrategy: lite.packingStrategy, cell: 1.6 } : { cell: 1.1 }),
   });
+  await breathe();
   const loose = lite ? { packingStrategy: lite.packingStrategy } : {};
   const bins = buildBins(mats, loose, q.shadows > 0);
-  root.add(buildLamps(mats, loose, q.shadows > 0), bins);
+  const fences = buildFences(mats, loose, q.shadows > 0);
+  root.add(buildLamps(mats, loose, q.shadows > 0), bins, fences);
   const detail = new Detail();
   detail.collect(town);
+  await breathe();
   const land = buildTerrain(mats['terrain']);
   root.add(town, land);
   // eight hundred things that never move need not be asked where they are in every frame
@@ -103,25 +136,31 @@ export async function buildWorld(
     Object.assign(still, { updateMatrixWorld: () => undefined });
     settle(still);
   }
-  progress(m.load_hill, 0.64);
+  progress(m.load_hill, 0.41);
   await breathe();
   const grove = lite ? new Grove(gfx.renderer, mats, q.trees, lite.leaves, lite.impostor) : null;
   root.add(grove ? grove.group : buildNature(mats, q.trees));
-  progress(m.load_harbour, 0.74);
+  progress(m.load_harbour, 0.45);
   await breathe();
   commitLights(FOOTPRINTS);
+  await breathe();
   const harbour = new Harbour(mats, noise, lite);
   const weather = new Weather({ rain: q.rain, splash: q.splash, debris: q.debris });
   root.add(harbour.group, weather.group);
   scene.add(root);
+  await breathe();
   const sky = new Sky(gfx.renderer, lamps, scene, noise, q);
-  sky.update(new Vector3(98, 55, -40), true);
+  sky.update(new Vector3(SPOTS.forecourt.x, SPOTS.forecourt.y, SPOTS.forecourt.z), true);
+  const sight = new Sight([...town.children, ...land.children].filter((o) => o instanceof Mesh));
+  const packed = await attachment(`src/world/sight/${lite ? 'coarse' : 'fine'}.bin`);
+  sight.use(await new Response(packed.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   const focus = (eye: Vector3) => {
+    sight.update(eye);
     if (detail.update(eye, gfx.reach)) sky.shadows.expire();
     grove?.update(eye);
   };
   const scenery = () =>
-    [...town.children, ...land.children, ...bins.children]
+    [...town.children, ...land.children, ...bins.children, ...fences.children]
       .filter((o) => o instanceof Mesh)
       // the pool of litter is empty until a bin has been knocked over
       .filter((o) => !(o instanceof InstancedMesh && o.count === 0));
@@ -132,6 +171,7 @@ export async function buildWorld(
     harbour,
     person,
     focus,
+    sight,
     scenery,
   };
 }

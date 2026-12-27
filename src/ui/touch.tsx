@@ -6,6 +6,7 @@ import { useTrait } from 'koota/react';
 import {
   Aperture,
   ArrowUp,
+  Banknote,
   Bell,
   Bomb,
   Camera,
@@ -21,21 +22,27 @@ import {
   Repeat2,
   RotateCcw,
   RotateCw,
+  Swords,
+  Telescope,
+  TramFront,
   Umbrella,
   X,
   Zap,
 } from 'lucide-react';
 import { create } from 'nipplejs';
-import type { PointerEvent } from 'react';
+import type { MouseEvent, PointerEvent } from 'react';
 
 import { m } from '../i18n';
 import { GUNS, ORDER } from '../logic/arms';
-import { Camera35, Prompt, Ride, Stance, Weapon, world } from '../state/observable-traits';
-import { type Button, touch } from '../systems/input/input-adapter';
+import { heatLevel } from '../logic/heat';
+import { HeatState, Atlas, Camera35, Counter, Prompt, Ride, Stance, Weapon, world } from '../state/observable-traits';
+import { useStore } from '../state/settings';
+import { type Button, touch, travel } from '../systems/input/input-adapter';
 import { canFill, fill, useFullscreen } from './fullscreen';
 import {
   Announcement,
   Arrest,
+  BossTags,
   Compass,
   Crosshair as Sights,
   Goal,
@@ -48,6 +55,7 @@ import {
   Viewfinder,
   Wallet,
 } from './hud';
+import { QuickMap } from './minimap';
 
 interface KeyProps {
   readonly name: Button;
@@ -60,6 +68,10 @@ const press = (name: Button) => () => {
   touch.held.add(name);
   touch.tapped.add(name);
   navigator.vibrate?.(8);
+};
+/** A screen reader, a switch or a keyboard clicks without ever touching the screen. */
+const activate = (name: Button) => (e: MouseEvent) => {
+  if (e.detail === 0) touch.tapped.add(name);
 };
 const lift = (name: Button) => () => {
   touch.held.delete(name);
@@ -78,6 +90,7 @@ function PadKey({ name, label, icon: Icon, tag = label }: KeyProps) {
       className={`${keyFace} size-(--key)`}
       ref={gone(name)}
       onPointerDown={press(name)}
+      onClick={activate(name)}
       onPointerUp={lift(name)}
       onPointerCancel={lift(name)}
       onPointerLeave={lift(name)}
@@ -96,6 +109,7 @@ function ThumbKey({ name, label, icon: Icon, tag = label }: KeyProps) {
       className={`${keyFace} size-(--thumb)`}
       ref={gone(name)}
       onPointerDown={press(name)}
+      onClick={activate(name)}
       onPointerUp={lift(name)}
       onPointerCancel={lift(name)}
       onPointerLeave={lift(name)}
@@ -108,8 +122,9 @@ function ThumbKey({ name, label, icon: Icon, tag = label }: KeyProps) {
 
 /** Holding this shoots; sliding the thumb while holding it turns the view. */
 const slide = (e: PointerEvent<HTMLButtonElement>) => {
-  touch.lookX += e.movementX * 0.0042;
-  touch.lookY += e.movementY * 0.0034;
+  const by = travel(e);
+  touch.lookX += by.x * 0.0042;
+  touch.lookY += by.y * 0.0034;
 };
 function Trigger() {
   return (
@@ -119,6 +134,7 @@ function Trigger() {
       className={`${keyFace} size-(--thumb) bg-taxi text-white active:text-soot`}
       ref={gone('fire')}
       onPointerDown={press('fire')}
+      onClick={activate('fire')}
       onPointerMove={slide}
       onPointerUp={lift('fire')}
       onPointerCancel={lift('fire')}
@@ -128,16 +144,18 @@ function Trigger() {
     </button>
   );
 }
-/** The gun in hand and its rounds. Tapping it brings out the next one. */
+/** The weapon in hand and its rounds. Tapping it brings out the next one. */
 function WeaponKey() {
   const w = useTrait(world, Weapon);
   if (!w?.owned) return null;
+  const club = w.gun === 'umbrella';
   return (
     <button
       type="button"
       className="plate flex h-12 touch-none items-center gap-1.5 px-2 text-left leading-none font-bold select-none active:bg-sodium"
       ref={gone('swap')}
       onPointerDown={press('swap')}
+      onClick={activate('swap')}
       onPointerUp={lift('swap')}
       onPointerCancel={lift('swap')}
     >
@@ -146,13 +164,43 @@ function WeaponKey() {
       {w.gun && (
         <span>
           <span className="block text-xs max-[640px]:sr-only">{w.reloading ? m.reloading() : NAMES[w.gun]()}</span>
-          <span className="sr-only">{m.ammo({ loaded: w.loaded, spare: w.spare })}</span>
-          <span aria-hidden="true" className={w.loaded <= 3 ? 'text-taxi' : undefined}>
-            <span className="font-display text-lg leading-none">{w.loaded}</span>
-            <span className="ml-1 text-sm">{w.spare}</span>
-          </span>
+          {club ? (
+            <Umbrella aria-hidden="true" size={20} strokeWidth={2.25} />
+          ) : (
+            <>
+              <span className="sr-only">{m.ammo({ loaded: w.loaded, spare: w.spare })}</span>
+              <span aria-hidden="true" className={w.loaded <= 3 ? 'text-taxi' : undefined}>
+                <span className="font-display text-lg leading-none">{w.loaded}</span>
+                <span className="ml-1 text-sm">{w.spare}</span>
+              </span>
+            </>
+          )}
         </span>
       )}
+    </button>
+  );
+}
+
+/** Puts the sniper rifle to the eye until tapped again, so that one thumb can still look and shoot. */
+const toggleScope = () => {
+  if (!touch.held.delete('aim')) touch.held.add('aim');
+};
+function ScopeKey() {
+  const scoped = useTrait(world, Weapon)?.scoped ?? false;
+  return (
+    <button
+      type="button"
+      aria-label={m.pad_scope()}
+      aria-pressed={scoped}
+      className={`${keyFace} size-(--key) ${scoped ? 'bg-sodium' : ''}`}
+      ref={gone('aim')}
+      onPointerDown={toggleScope}
+      onClick={(e) => {
+        if (e.detail === 0) toggleScope();
+      }}
+    >
+      <Telescope aria-hidden="true" size={19} strokeWidth={2.25} />
+      <span className={word}>{m.pad_scope()}</span>
     </button>
   );
 }
@@ -160,8 +208,10 @@ function WeaponKey() {
 /** Reloading while there is something to load, and otherwise a kick. */
 function CloseKey() {
   const w = useTrait(world, Weapon);
+  const take = useTrait(world, Prompt)?.take();
   const gun = ORDER.find((g) => g === w?.gun);
   const room = w && gun && !w.reloading && w.spare > 0 && w.loaded < GUNS[gun].magazine;
+  if (take && !room) return <span />;
   return room ? (
     <PadKey key="radio" name="radio" label={m.pad_reload()} icon={RotateCw} />
   ) : (
@@ -192,23 +242,28 @@ function FullscreenKey() {
   );
 }
 
-/** Below this speed, in km/h, a vehicle may be stuck. Above the other nobody can get out. */
+/** Below this speed, in km/h, a vehicle may be stuck. */
 const STUCK = 5;
-const JUMPABLE = 32;
 /** Along the top left, out of the way of both thumbs. */
 function Strip() {
   const ride = useTrait(world, Ride);
   const photo = useTrait(world, Camera35)?.active;
   const grenades = useTrait(world, Weapon)?.grenades;
+  const sniping = useTrait(world, Weapon)?.gun === 'sniper';
+  const hunted = heatLevel(useTrait(world, HeatState)?.points ?? 0) > 0;
   return (
-    <div className="flex gap-2 portrait:gap-1">
+    <div className="strip flex gap-2 max-[700px]:max-w-44 max-[700px]:flex-wrap">
       <PadKey name="map" label={m.pad_pause()} tag="" icon={Pause} />
       {photo && <PadKey name="photo" label={m.pad_lower()} tag="" icon={X} />}
       {!photo && <FullscreenKey />}
       {!photo && !ride?.kind && <PadKey name="photo" label={m.pad_camera()} icon={Camera} />}
-      {!photo && !ride?.kind && !!grenades && <PadKey name="grenade" label={m.pad_grenade()} tag="" icon={Bomb} />}
+      {!photo && !ride?.kind && sniping && <ScopeKey />}
+      {!photo && !ride?.kind && hunted && <PadKey name="bribe" label={m.pad_bribe()} icon={Banknote} />}
+      {!photo && !ride?.kind && !!grenades && (
+        <PadKey name="grenade" label={m.pad_grenade()} tag={m.gun_grenade()} icon={Bomb} />
+      )}
       {ride?.kind && <PadKey name="radio" label={m.pad_radio()} tag={m.tag_radio()} icon={Radio} />}
-      {ride?.role === 'driver' && ride.speed < STUCK && (
+      {ride?.role === 'driver' && ride.kind !== 'tram' && ride.speed < STUCK && !ride.stuck && (
         <PadKey name="recover" label={m.pad_recover()} tag={m.tag_recover()} icon={RotateCcw} />
       )}
     </div>
@@ -219,39 +274,88 @@ function ThumbKeys() {
   const armed = useTrait(world, Weapon)?.gun;
   const ride = useTrait(world, Ride);
   const passenger = ride?.role === 'passenger';
+  const tram = ride?.kind === 'tram';
   return (
     <div className="absolute right-4 bottom-3 grid grid-cols-2 place-items-center gap-2">
       {ride?.kind ? (
-        <PadKey name="horn" label={passenger ? m.do_bell() : m.pad_horn()} icon={passenger ? Bell : Megaphone} />
+        <PadKey name="horn" label={tram ? m.do_bell() : m.pad_horn()} icon={tram ? Bell : Megaphone} />
       ) : (
         <CloseKey />
       )}
-      {armed ? <Trigger /> : <span />}
-      {!ride?.kind && <PadKey name="sprint" label={m.pad_sprint()} icon={Zap} />}
-      {ride?.kind &&
-        !passenger &&
-        (ride.speed < JUMPABLE ? <PadKey name="enter" label={m.pad_exit()} icon={DoorOpen} /> : <span />)}
-      {ride?.kind && !passenger && <ThumbKey name="jump" label={m.pad_brake()} icon={CircleStop} />}
-      {!ride?.kind && <JumpKey />}
+      {armed === 'umbrella' ? (
+        <ThumbKey name="fire" label={m.do_swing()} tag={m.tag_swing()} icon={Swords} />
+      ) : armed ? (
+        <Trigger />
+      ) : (
+        <span />
+      )}
+      {ride?.kind ? (
+        <PadKey name="enter" label={m.pad_exit()} icon={DoorOpen} />
+      ) : (
+        <PadKey name="sprint" label={m.pad_sprint()} icon={Zap} />
+      )}
+      {passenger ? (
+        <PadKey name="kick" label={m.tram_take()} tag={m.tag_take()} icon={TramFront} />
+      ) : ride?.kind ? (
+        <ThumbKey name="jump" label={m.pad_brake()} icon={CircleStop} />
+      ) : (
+        <JumpKey />
+      )}
     </div>
+  );
+}
+/** The way out for a vehicle that is going nowhere, in words, between the thumbs. */
+function StuckPlate() {
+  const ride = useTrait(world, Ride);
+  if (!ride?.stuck || ride.role === 'passenger') return null;
+  return (
+    <button
+      type="button"
+      className="arrow flex items-center gap-2 text-lg leading-tight before:bg-sodium"
+      ref={gone('recover')}
+      onPointerDown={press('recover')}
+      onClick={activate('recover')}
+      onPointerUp={lift('recover')}
+      onPointerCancel={lift('recover')}
+    >
+      <RotateCcw aria-hidden="true" size={20} strokeWidth={2.5} />
+      {m.pad_recover()}
+    </button>
+  );
+}
+function Plate({
+  button,
+  text,
+  tone = '',
+}: {
+  readonly button: Button;
+  readonly text: string;
+  readonly tone?: string;
+}) {
+  return (
+    <button
+      type="button"
+      className={`arrow text-lg leading-tight ${tone}`}
+      ref={gone(button)}
+      onPointerDown={press(button)}
+      onClick={activate(button)}
+      onPointerUp={lift(button)}
+      onPointerCancel={lift(button)}
+    >
+      {text}
+    </button>
   );
 }
 function ActionPlate() {
   const prompt = useTrait(world, Prompt);
   const text = prompt?.text();
   if (!text) return null;
-  const button = prompt?.kick ? 'kick' : 'enter';
+  const take = prompt?.take();
   return (
-    <button
-      type="button"
-      className="arrow text-lg leading-tight"
-      ref={gone(button)}
-      onPointerDown={press(button)}
-      onPointerUp={lift(button)}
-      onPointerCancel={lift(button)}
-    >
-      {text}
-    </button>
+    <>
+      {take && <Plate button="kick" text={take} tone="text-white before:bg-taxi" />}
+      <Plate button={prompt?.kick ? 'kick' : 'enter'} text={text} />
+    </>
   );
 }
 
@@ -271,6 +375,8 @@ const stick = (zone: HTMLDivElement) => {
     const f = Math.min(1, e.data.force);
     touch.x = e.data.vector.x * f;
     touch.y = -e.data.vector.y * f;
+    const { settings, set } = useStore.getState();
+    if (!settings.walked) set({ walked: true });
   });
   s.on('end', rest);
   return () => {
@@ -279,6 +385,13 @@ const stick = (zone: HTMLDivElement) => {
   };
 };
 
+/** Said until the player has walked once. Nothing else on the screen shows that a thumb can. */
+function WalkHint() {
+  const walked = useStore((s) => s.settings.walked);
+  const riding = useTrait(world, Ride)?.kind;
+  if (walked || riding) return null;
+  return <p className="hint over text-center text-base font-bold">{m.walk_hint()}</p>;
+}
 /** Composing a picture leaves no room for anything else. */
 function Photographing() {
   return (
@@ -293,16 +406,17 @@ function Photographing() {
 function Acting() {
   return (
     <>
-      <div className="absolute top-17 left-4 max-w-[28vw] portrait:max-w-[55vw]">
+      <div className="goal absolute top-17 left-4 max-w-[28vw] max-[700px]:top-34 portrait:max-w-[55vw]">
         <Goal />
       </div>
+      <BossTags />
       <Sights />
       <div className="absolute top-3 right-4 flex items-start gap-2 portrait:flex-col-reverse portrait:items-end">
         <Trouble />
         <WeaponKey />
         <div className="flex flex-col items-end gap-2">
           <Wallet />
-          <Compass size="size-28 short:size-24" />
+          <Compass size="size-28 short:size-24 max-[340px]:size-24" />
           <Pace short />
         </div>
       </div>
@@ -310,8 +424,10 @@ function Acting() {
         <Announcement />
       </div>
       <div className="foot absolute flex flex-col items-center justify-end gap-2">
+        <WalkHint />
         <PhotoHint />
         <Arrest />
+        <StuckPlate />
         <Speedometer />
         <TramCard />
         <ActionPlate />
@@ -323,9 +439,17 @@ function Acting() {
 
 export function TouchPlay() {
   const photo = useTrait(world, Camera35)?.active;
+  // a counter's menu covers the keys and has its own way out
+  const shopping = useTrait(world, Counter)?.id;
+  // the keys under the map are taken away, which also lifts any that a thumb is still on
+  if (useTrait(world, Atlas)?.open) return <QuickMap />;
+  if (shopping) return null;
   return (
     <div className="touch">
-      <div ref={stick} className="pointer-events-auto absolute bottom-0 left-0 h-[52%] w-[44%] touch-none" />
+      <div ref={stick} className="stick pointer-events-auto absolute bottom-0 left-0 h-[52%] w-[44%] touch-none">
+        {/* where a thumb can go, until one does */}
+        <span aria-hidden="true" className="rest" />
+      </div>
       {photo ? <Photographing /> : <Acting />}
       <div className="absolute top-3 left-4">
         <Strip />

@@ -122,12 +122,56 @@
     clip-path: inherit;
     transition: background-color 120ms;
   }
-  .arrow:hover::before,
   .arrow:active::before {
     background: var(--color-sodium);
   }
+  /* a phone keeps the last thing you tapped hovered */
+  @media (hover: hover) {
+    .arrow:hover::before {
+      background: var(--color-sodium);
+    }
+    .plain:hover {
+      background: var(--color-soot);
+      color: var(--color-enamel);
+    }
+  }
   .arrow:focus-visible::before {
     background: var(--color-sodium);
+  }
+  /* The title and loading screens: one bright way in, and everything else dark so that the picture shows. */
+  .nametag {
+    display: inline-block;
+    border-left: 5px solid var(--color-sodium);
+    padding: 0.1em 0.7em;
+    background: var(--color-enamel);
+    color: var(--color-soot);
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .marquee > :not([role='dialog']) .arrow::before {
+    background: var(--color-sodium);
+  }
+  .marquee > :not([role='dialog']) .arrow:hover::before {
+    background: var(--color-enamel);
+  }
+  .marquee > .plain,
+  .marquee > :not([role='dialog']) .plain {
+    border: 1px solid rgb(244 244 238 / 0.45);
+    background: rgb(21 18 15 / 0.82);
+    color: var(--color-enamel);
+  }
+  @media (hover: hover) {
+    .marquee > .plain:hover,
+    .marquee > :not([role='dialog']) .plain:hover {
+      border-color: var(--color-sodium);
+      color: var(--color-sodium);
+    }
+  }
+  .marquee .corner {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
   }
   .plain {
     min-height: 52px;
@@ -137,7 +181,6 @@
       background-color 120ms,
       color 120ms;
   }
-  .plain:hover,
   .plain:active {
     background: var(--color-soot);
     color: var(--color-enamel);
@@ -152,12 +195,12 @@
   }
   /* News, between the objective and the map, and what to do here, between the thumbs. */
   .touch .notice {
-    top: 4.25rem;
+    top: 4.5rem;
     inset-inline: max(9rem, 28vw + 1.75rem);
   }
   .touch .foot {
     bottom: 0.75rem;
-    inset-inline: calc(var(--key) + var(--thumb) + 2rem);
+    inset-inline: calc(2 * var(--thumb) + 2rem);
   }
   @media (max-width: 640px) {
     .touch .notice {
@@ -166,7 +209,7 @@
   }
   @media (orientation: portrait) {
     .touch .notice {
-      top: 20rem;
+      top: 19.5rem;
       inset-inline: 1.5rem;
     }
     .touch .foot {
@@ -174,7 +217,61 @@
       inset-inline: 1rem;
     }
   }
-  /* The title paintings. Each drifts in for its third of the round, and fades into the next. */
+  /* A short upright phone has no room for news further down, so it takes the objective's place while it lasts. */
+  @media (orientation: portrait) and (max-height: 700px) {
+    .touch .notice {
+      top: 8.5rem;
+      left: 1rem;
+      right: 8rem;
+    }
+    .touch:has(.notice :is(.over, .plate)) .goal {
+      display: none;
+    }
+  }
+  /* On a short sideways phone news in large type would cover the sights and whoever is talking to you. */
+  @media (orientation: landscape) and (max-height: 480px) {
+    .touch .notice {
+      /* below the top keys, level with the objective and clear of the map, the same from either side to stay centred */
+      top: 4rem;
+      inset-inline: 9rem;
+    }
+    .touch:has(.notice :is(.over, .plate)) .goal {
+      display: none;
+    }
+  }
+  /* news and the walking hint are never said at once */
+  .touch:has(.notice :is(.over, .plate)) .hint {
+    display: none;
+  }
+  /* on the narrowest of them the news takes every pixel between the top keys and the map */
+  @media (orientation: landscape) and (max-height: 480px) and (max-width: 600px) {
+    .touch .notice {
+      inset-inline: 7.25rem;
+    }
+  }
+  /* a sixth key at the top makes their second row as long as the first, and the news has to stay clear of it */
+  @media (orientation: landscape) and (max-height: 480px) and (max-width: 700px) {
+    .touch:has(.strip > :nth-child(6)) .notice {
+      inset-inline: 11.75rem;
+    }
+  }
+  .rest {
+    position: absolute;
+    bottom: 1.25rem;
+    left: 1.25rem;
+    width: 5.5rem;
+    height: 5.5rem;
+    border: 3px solid var(--color-enamel);
+    border-radius: 50%;
+    background: rgb(21 18 15 / 0.25);
+    box-shadow: inset 0 0 0 2px var(--color-soot);
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .stick:has(.joystick) .rest {
+    display: none;
+  }
+  /* The title paintings. Each drifts in for its share of the round, and fades into the next. */
   .backdrop {
     position: absolute;
     inset: 0;
@@ -189,7 +286,7 @@
     height: 100%;
     object-fit: cover;
     /* a narrow screen keeps the right of the picture, where the hero is */
-    object-position: 75% 50%;
+    object-position: 72% 50%;
     opacity: 0;
   }
   .backdrop img:first-child {
@@ -197,8 +294,14 @@
   }
   .backdrop-shade {
     background:
-      linear-gradient(to right, rgb(21 18 15 / 0.72), rgb(21 18 15 / 0.4) 30%, transparent 55%),
-      linear-gradient(to top, rgb(21 18 15 / 0.6), transparent 40%);
+      linear-gradient(to right, rgb(21 18 15 / 0.82), rgb(21 18 15 / 0.5) 32%, transparent 62%),
+      linear-gradient(to top, rgb(21 18 15 / 0.85), transparent 45%);
+  }
+  /* upright, the sights are above and the words below */
+  @media (orientation: portrait) {
+    .backdrop-shade {
+      background: linear-gradient(to top, rgb(21 18 15 / 0.94) 30%, rgb(21 18 15 / 0.7) 48%, transparent 66%);
+    }
   }
   .backdrop-rain,
   .backdrop-flash {
@@ -206,25 +309,44 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     .backdrop img {
-      animation: painting 27s linear infinite both;
+      animation: painting 32s linear infinite both;
     }
     /* the first is already there, and the others wait for their turn */
     .backdrop img:nth-child(1) {
-      animation-delay: -1.8s;
+      animation-delay: -1.6s;
     }
     .backdrop img:nth-child(2) {
-      animation-delay: 7.2s;
+      animation-delay: 6.4s;
     }
     .backdrop img:nth-child(3) {
-      animation-delay: 16.2s;
+      animation-delay: 14.4s;
     }
-    /* two depths of rain: each layer moves by exactly one tile, so the loop has no seam */
+    .backdrop img:nth-child(4) {
+      animation-delay: 22.4s;
+    }
+    .arrive {
+      animation: arriving 500ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    /* Two depths of rain, falling straight inside a tilted box. Each moves by exactly one tile, so the loop has no seam.
+       Only transforms move: the browser keeps those going while loading holds up everything else. */
     .backdrop-rain {
       display: block;
-      background:
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='320' stroke='%23dfe8ff' stroke-linecap='round'%3E%3Cpath d='M30 20l-5 46M112 110l-5 46M66 230l-5 46M145 260l-4 40' stroke-opacity='.3' stroke-width='1.4'/%3E%3C/svg%3E"),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='160' stroke='%23c4d0ee' stroke-linecap='round'%3E%3Cpath d='M20 10l-2 18M62 66l-2 18M36 118l-2 18' stroke-opacity='.22'/%3E%3C/svg%3E");
+      inset: -6vmax;
+      transform: rotate(5.7deg);
+    }
+    .backdrop-rain::before,
+    .backdrop-rain::after {
+      content: '';
+      position: absolute;
+      inset: -320px 0 0;
       animation: downpour 0.5s linear infinite;
+    }
+    .backdrop-rain::before {
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='320' stroke='%23dfe8ff' stroke-linecap='round'%3E%3Cpath d='M30 20v46M112 110v46M66 230v46M145 260v40' stroke-opacity='.3' stroke-width='1.4'/%3E%3C/svg%3E");
+    }
+    .backdrop-rain::after {
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='160' stroke='%23c4d0ee' stroke-linecap='round'%3E%3Cpath d='M20 10v18M62 66v18M36 118v18' stroke-opacity='.22'/%3E%3C/svg%3E");
+      animation-duration: 1s;
     }
     .backdrop-flash {
       display: block;
@@ -239,31 +361,29 @@
       opacity: 0;
       transform: scale(1);
     }
-    6.7% {
+    5% {
       opacity: 1;
     }
-    33.3% {
+    25% {
       opacity: 1;
     }
-    40% {
+    30% {
       opacity: 0;
-      transform: scale(1.04);
+      transform: scale(1.06) translateX(-1%);
     }
     100% {
       opacity: 0;
-      transform: scale(1.04);
+      transform: scale(1.06) translateX(-1%);
+    }
+  }
+  @keyframes arriving {
+    from {
+      transform: translateY(1.5rem);
     }
   }
   @keyframes downpour {
-    from {
-      background-position:
-        0 0,
-        0 0;
-    }
     to {
-      background-position:
-        -32px 320px,
-        -16px 160px;
+      transform: translateY(320px);
     }
   }
   /* two soft flickers, half a second apart, once in thirteen seconds */
@@ -353,6 +473,45 @@
   animation: hoist 520ms cubic-bezier(0.22, 1, 0.36, 1);
   transform-origin: top right;
 }
+@keyframes fate {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.fate {
+  animation: fate 1.2s ease-out backwards;
+}
+/* A pill from the clinic: the picture sways and its colours turn, and the interface over it stays still. Scaled up
+   so that no edge comes into view. The game clock sets how hard (--trip) and how far along (the delay). */
+@keyframes swim {
+  0% {
+    transform: scale(calc(1 + 0.09 * var(--trip))) rotate(calc(-1.1deg * var(--trip))) skewX(calc(1deg * var(--trip)));
+    filter: hue-rotate(calc(-60deg * var(--trip))) saturate(calc(1 + 0.9 * var(--trip)));
+  }
+  25% {
+    transform: scale(calc(1 + 0.11 * var(--trip))) rotate(calc(0.6deg * var(--trip))) skewX(calc(-1.1deg * var(--trip)));
+  }
+  50% {
+    transform: scale(calc(1 + 0.1 * var(--trip))) rotate(calc(1.1deg * var(--trip))) skewX(calc(0.7deg * var(--trip)));
+  }
+  75% {
+    transform: scale(calc(1 + 0.12 * var(--trip))) rotate(calc(-0.4deg * var(--trip)))
+      skewX(calc(-0.8deg * var(--trip)));
+  }
+  100% {
+    transform: scale(calc(1 + 0.1 * var(--trip))) rotate(calc(-0.8deg * var(--trip))) skewX(calc(0.9deg * var(--trip)));
+    filter: hue-rotate(calc(60deg * var(--trip))) saturate(calc(1 + 0.9 * var(--trip)));
+  }
+}
+#stage canvas.trip {
+  filter: sepia(calc(0.4 * var(--trip)));
+}
+@media (prefers-reduced-motion: no-preference) {
+  #stage canvas.swim {
+    animation: swim 2.8s ease-in-out infinite alternate paused;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -363,10 +522,26 @@
 }
 
 /* Four ticks around the point of aim. They open up with every shot. */
+/* Looking down the sniper rifle: a round view with a fine cross, and the usual sights put away. */
+.scope {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(#000, #000) center / 1px 90vmin no-repeat,
+    linear-gradient(#000, #000) center / 90vmin 1px no-repeat,
+    /* a pale edge, or the cross is lost at night */
+    linear-gradient(rgb(243 243 238 / 45%), rgb(243 243 238 / 45%)) center / 3px 88vmin no-repeat,
+    linear-gradient(rgb(243 243 238 / 45%), rgb(243 243 238 / 45%)) center / 88vmin 3px no-repeat,
+    radial-gradient(circle, transparent 44vmin, #000 45vmin);
+}
+.scope + .sights > i {
+  display: none;
+}
 .sights > i {
   position: absolute;
   background: currentColor;
-  box-shadow: 0 0 0 1px rgb(21 18 15 / 55%);
+  box-shadow: 0 0 0 1.5px var(--color-soot);
 }
 .sights > i:nth-child(1),
 .sights > i:nth-child(2) {
@@ -391,4 +566,70 @@
 }
 .sights > i:nth-child(4) {
   left: var(--gap, 6px);
+}
+
+/* The large map: the key stands beside it on a wide screen and under it on a tall one. */
+.map-sheet {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 24rem;
+  color: var(--color-soot);
+}
+.map-sheet .map-key {
+  border-left: 3px solid var(--color-soot);
+  /* a shade along the bottom while more rows wait below: the first layer scrolls with them and covers it at the end */
+  background:
+    linear-gradient(transparent, var(--color-enamel) 60%) bottom / 100% 2rem no-repeat local,
+    linear-gradient(transparent, rgb(21 18 15 / 45%)) bottom / 100% 1rem no-repeat;
+}
+.map-sheet .map-key ul {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 1024px) and (min-height: 900px) {
+  .map-sheet {
+    grid-template-columns: minmax(0, 1fr) 19rem;
+  }
+  .map-sheet .map-key ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (orientation: portrait) {
+  .map-sheet {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .map-sheet canvas {
+    aspect-ratio: 1040 / 802;
+    height: auto;
+  }
+  .map-sheet .map-key {
+    border-top: 3px solid var(--color-soot);
+    border-left: 0;
+  }
+}
+/* News in large type would cover the sights or a way out on a short phone. Not in a layer, to beat the type classes. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .touch .notice p:first-child {
+    font-size: 1.25rem;
+    line-height: 1.4;
+  }
+  .touch .notice p + p {
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+  /* the weapon key with its name on reaches further in than the map above it */
+  .touch .notice .plate {
+    max-width: 9rem;
+    margin-right: auto;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .touch .notice p:first-child {
+    font-size: 1.125rem;
+    line-height: 1.3;
+  }
+  .touch .notice p + p {
+    font-size: 0.875rem;
+    line-height: 1.2;
+  }
 }

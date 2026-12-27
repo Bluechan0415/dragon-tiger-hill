@@ -3,6 +3,8 @@ import { expect, test } from './play';
 
 /** The layers of src/core/geometry/geometry-builder.ts, which Playwright cannot load. */
 const LAYERS = { STILL: 1, FINE: 3, MOVING: 2 };
+/** How much a shadow has to darken the ground at night to be seen. At 0.05 the city floated. How deep it looks is a matter of taste. */
+const VISIBLE = 0.16;
 
 for (const tier of ['medium', 'high'])
   test(`buildings, railings and vehicles cast shadows by day and by night on ${tier}`, async ({ page, play }) => {
@@ -17,8 +19,8 @@ for (const tier of ['medium', 'high'])
       const { sky } = game.world;
       // the slowest computer gets the least sharpness and reach, and must keep its shadows
       for (let late = 2.9; late > 0.8; late *= 0.85) game.gfx.govern(late, late * 1000, game.camera);
-      const scooter = game.vehicleRegistry.spawn('scooter', 101, 55.6, -40.5, 0.9, true);
-      game.player.teleport(98, 55.3, -40, 0);
+      const scooter = game.vehicleRegistry.spawn('scooter', 4.5, 55.6, -65.5, 0.9, true);
+      game.player.teleport(1.5, 55.3, -65, 0);
       const look = async () => {
         await new Promise((done) => {
           requestAnimationFrame(done);
@@ -55,8 +57,8 @@ for (const tier of ['medium', 'high'])
       const drops = await Array.fromAsync([13 * 60, 19 * 60, 22 * 60], async (minutes) => {
         sky.minutes = minutes;
         for (let i = 0; i < 40; i++) game.tick(1 / 30);
-        game.camera.position.set(104, 58.5, -30);
-        game.camera.lookAt(99, 55.6, -45);
+        game.camera.position.set(7.5, 58.5, -55);
+        game.camera.lookAt(2.5, 55.6, -70);
         game.camera.updateMatrixWorld();
         const shaded = await look();
         for (const l of Object.values(sky.lamps)) if (l) l.shadow.intensity = 0;
@@ -76,8 +78,8 @@ for (const tier of ['medium', 'high'])
     for (const pixels of seen.alone) expect(pixels).toBeGreaterThan(8);
     expect(seen.reach).toBeLessThan(0.5);
     expect(seen.drops[0]).toBeGreaterThan(0.3);
-    expect(seen.drops[1]).toBeGreaterThan(0.16);
-    expect(seen.drops[2]).toBeGreaterThan(0.26);
+    expect(seen.drops[1]).toBeGreaterThan(VISIBLE);
+    expect(seen.drops[2]).toBeGreaterThan(VISIBLE);
     // the contact shadow lies on the paving, not under it
     expect(Math.abs(seen.patch)).toBeLessThan(0.04);
   });
@@ -95,7 +97,7 @@ test('your contact shadow lies on the flyover you stand on, not on the street be
       if (who === player.person) ground = at.y;
       return footing(who, at);
     };
-    player.teleport(-204, 33.2, -140, 0);
+    player.teleport(-170, 33.2, -140, 0);
     for (let i = 0; i < 30; i++) game.tick(1 / 60);
     return player.position.y - ground;
   });

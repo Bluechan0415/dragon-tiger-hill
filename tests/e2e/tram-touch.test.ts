@@ -1,13 +1,19 @@
 /** On a touch screen: wait at the platform, tap to board, ring the bell, ride to the next stop and tap to get off. */
 import type { Locator, Page } from '@playwright/test';
 
+import { TRAM_STOPS } from '../../src/world/streets/tram-stops';
 import { expect, type Play, test } from './play';
 
 const DVR = 'DVR';
-const CENTRE_STREET = 389;
-const SHEUNG_WAN = 459;
-/** An eastbound tram a short run from the berth at Centre Street. */
-const FROM = CENTRE_STREET - 12;
+const stopAt = (id: string) => {
+  const stop = TRAM_STOPS.find((o) => o.id === id);
+  if (!stop) throw new Error(`Missing tram stop ${id}`);
+  return stop.s;
+};
+const WESTERN_STREET = stopAt('western-street');
+const WESTERN_MARKET = stopAt('western-market');
+/** An eastbound tram a short run from the berth at Western Street. */
+const FROM = WESTERN_STREET - 12;
 /** The north pavement beside the eastbound rails: ahead of the berth, beyond the kerb. */
 const PLATFORM = { ahead: 2.2, north: 9.92, kerb: 0.16, lift: 0.22 } as const;
 
@@ -96,7 +102,7 @@ test('on a phone a passenger taps to board, rings the bell, rides and taps to ge
   expect(await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))).toEqual({ width: 844, height: 390 });
   await play.start();
   await play.skipScenes();
-  await stage(page, FROM, CENTRE_STREET);
+  await stage(page, FROM, WESTERN_STREET);
 
   // wait on the north platform on foot until the eastbound tram settles square on its berth
   const waited = await page.evaluate(
@@ -126,7 +132,7 @@ test('on a phone a passenger taps to board, rings the bell, rides and taps to ge
         dwellLeft: tram.dwell?.left ?? 0,
       };
     },
-    { berth: CENTRE_STREET, DVR, PLATFORM },
+    { berth: WESTERN_STREET, DVR, PLATFORM },
   );
   expect(waited.stopped).toBe(true);
   expect(waited.ticks).toBeLessThan(30 * 15);
@@ -137,7 +143,7 @@ test('on a phone a passenger taps to board, rings the bell, rides and taps to ge
     onPlatform: true,
     dir: 1,
     lane: -1.5,
-    s: CENTRE_STREET,
+    s: WESTERN_STREET,
   });
   expect(waited.dwellLeft).toBeGreaterThan(4.5);
 
@@ -145,7 +151,7 @@ test('on a phone a passenger taps to board, rings the bell, rides and taps to ge
   const pause = page.getByRole('button', { name: '暫停' });
   const board = page.locator('#ui button.arrow').filter({ hasText: /搭電車/ });
   await expect(board).toBeVisible();
-  await expect(board).toHaveText('搭電車去上環');
+  await expect(board).toHaveText('搭電車去西港城（$5）');
   await shot(page, play, 'tram touch: waiting on the north platform', 'tram-touch-wait.jpg');
   await boxes(page, 'waiting on foot', [
     ['ActionPlate', board],
@@ -174,29 +180,33 @@ test('on a phone a passenger taps to board, rings the bell, rides and taps to ge
     inTram: true,
     mode: 'vehicle',
     onRails: true,
-    s: CENTRE_STREET,
-    dwellAt: CENTRE_STREET,
+    s: WESTERN_STREET,
+    dwellAt: WESTERN_STREET,
   });
 
   // a passenger gets the tram card and the passenger controls, not a driver's dials
   const card = page.getByRole('region', { name: '電車' });
   const bell = page.getByRole('button', { name: '響鐘' });
   const radio = page.getByRole('button', { name: '轉台' });
-  const recover = page.getByRole('button', { name: '重置車輛' });
+  const exit = page.getByRole('button', { name: '落車', exact: true });
+  const recover = page.getByRole('button', { name: '將架車放返上路' });
   const condition = page.locator('#ui progress[aria-label="車身耐久度"]');
   const speed = page.locator('#ui').getByText('km/h', { exact: false });
   await expect(card).toBeVisible();
-  await expect(card).toContainText('而家喺正街');
-  await expect(card).toContainText('下一站：上環');
+  await expect(card).toContainText('而家喺西邊街');
+  await expect(card).toContainText('下一站：西港城');
   await expect(bell).toBeVisible();
   // the bell key says what it does on screen, not only to a screen reader
   await expect(bell.getByText('響鐘', { exact: true })).toBeVisible();
   await expect(radio).toBeVisible();
   await expect(radio).toContainText('轉台');
+  // A passenger always has the exit key on a phone, whether the doors are open or not.
+  await expect(exit).toBeVisible();
+  await expect(exit).toHaveText('落車');
   await expect(recover).toHaveCount(0);
   await expect(condition).toHaveCount(0);
   await expect(speed).toHaveCount(0);
-  const keyBoxes = await Promise.all([bell, radio].map((key) => key.boundingBox()));
+  const keyBoxes = await Promise.all([bell, radio, exit].map((key) => key.boundingBox()));
   for (const rect of keyBoxes) {
     expect(rect?.width, 'touch key width').toBeGreaterThanOrEqual(44);
     expect(rect?.height, 'touch key height').toBeGreaterThanOrEqual(44);
@@ -204,15 +214,16 @@ test('on a phone a passenger taps to board, rings the bell, rides and taps to ge
 
   const getOffHere = page.locator('#ui button.arrow').filter({ hasText: /落車/ });
   await expect(getOffHere).toBeVisible();
-  await expect(getOffHere).toHaveText('喺正街落車');
-  await boxes(page, 'aboard at Centre Street', [
+  await expect(getOffHere).toHaveText('喺西邊街落車');
+  await boxes(page, 'aboard at Western Street', [
     ['TramCard', card],
     ['ActionPlate', getOffHere],
+    ['exit', exit],
     ['bell', bell],
     ['radio', radio],
     ['pause', pause],
   ]);
-  await shot(page, play, 'tram touch: aboard at Centre Street', 'tram-touch-aboard.jpg');
+  await shot(page, play, 'tram touch: aboard at Western Street', 'tram-touch-aboard.jpg');
 
   // tap the bell key: it must ring the tram bell through the audio system, without a fault
   await page.evaluate(() => {
@@ -269,7 +280,7 @@ test('on a phone a passenger taps to board, rings the bell, rides and taps to ge
       onRails: !tram.car.simulated,
       dwellOpen: tram.dwell !== null,
     };
-  }, CENTRE_STREET);
+  }, WESTERN_STREET);
   expect(departed.ticks).toBeLessThan(30 * 12);
   expect(departed).toMatchObject({
     aboardAll: true,
@@ -279,14 +290,17 @@ test('on a phone a passenger taps to board, rings the bell, rides and taps to ge
     onRails: true,
     dwellOpen: false,
   });
-  expect(departed.s).toBeGreaterThan(CENTRE_STREET + 1);
+  expect(departed.s).toBeGreaterThan(WESTERN_STREET + 1);
   expect(departed.v).toBeGreaterThan(1.5);
   await expect(card).toBeVisible();
-  await expect(card).toContainText('下一站：上環');
-  await expect(card).not.toContainText('而家喺正街');
-  await shot(page, play, 'tram touch: riding to Sheung Wan', 'tram-touch-riding.jpg');
+  await expect(card).toContainText('下一站：西港城');
+  await expect(card).not.toContainText('而家喺西邊街');
+  // The way off stays under the right thumb while the tram is moving, even though tapping it now would jump off in
+  // the middle of the road.
+  await expect(exit).toBeVisible();
+  await shot(page, play, 'tram touch: riding to Western Market', 'tram-touch-riding.jpg');
 
-  // ride to the next berth at Sheung Wan, still aboard throughout
+  // ride to the next berth at Western Market, still aboard throughout
   const reached = await page.evaluate((next) => {
     const { game } = window;
     const tram = game.traffic.drivers.findLast((d) => d.tram && d.dir === 1);
@@ -312,7 +326,7 @@ test('on a phone a passenger taps to board, rings the bell, rides and taps to ge
       onRails: !tram.car.simulated,
       dwellLeft: tram.dwell?.left ?? 0,
     };
-  }, SHEUNG_WAN);
+  }, WESTERN_MARKET);
   expect(reached.reached).toBe(true);
   expect(reached.ticks).toBeLessThan(30 * 50);
   expect(reached).toMatchObject({
@@ -321,15 +335,25 @@ test('on a phone a passenger taps to board, rings the bell, rides and taps to ge
     inTram: true,
     driver: true,
     onRails: true,
-    s: SHEUNG_WAN,
+    s: WESTERN_MARKET,
   });
   expect(reached.dwellLeft).toBeGreaterThan(4.5);
 
-  // the doors open at Sheung Wan: the card says where we are and the plate offers the way off
-  await expect(card).toContainText('而家喺上環');
+  // the doors open at Western Market, the eastern terminus: the card says where we are and that this is the end of
+  // the line, and the plate offers the way off
+  await expect(card).toContainText('而家喺西港城');
+  await expect(card).toContainText('到總站喇，落車');
   const getOff = page.locator('#ui button.arrow').filter({ hasText: /落車/ });
   await expect(getOff).toBeVisible();
-  await expect(getOff).toHaveText('喺上環落車');
+  await expect(getOff).toHaveText('喺西港城落車');
+  await boxes(page, 'aboard at Western Market', [
+    ['TramCard', card],
+    ['ActionPlate', getOff],
+    ['exit', exit],
+    ['bell', bell],
+    ['radio', radio],
+    ['pause', pause],
+  ]);
   await getOff.tap();
   expect(await play.run(1)).toMatchObject({ phase: 'playing', mode: 'foot' });
 
@@ -354,7 +378,7 @@ test('on a phone a passenger taps to board, rings the bell, rides and taps to ge
         s: tram.s,
       };
     },
-    { next: SHEUNG_WAN, DVR, PLATFORM },
+    { next: WESTERN_MARKET, DVR, PLATFORM },
   );
   expect(out.kind).toBe('foot');
   expect(out.onFoot).toBe(true);
@@ -365,14 +389,16 @@ test('on a phone a passenger taps to board, rings the bell, rides and taps to ge
   expect(out.height).toBeLessThan(0.6);
   expect(out.offset).toBeLessThan(-9.5);
   expect(out.parked).toBe(true);
-  expect(out.s).toBe(SHEUNG_WAN);
+  expect(out.s).toBe(WESTERN_MARKET);
 
   // on the pavement the passenger display and keys are gone
   await expect(card).toBeHidden();
   await expect(bell).toHaveCount(0);
   await expect(radio).toHaveCount(0);
+  await expect(exit).toHaveCount(0);
   await expect(condition).toHaveCount(0);
   await expect(speed).toHaveCount(0);
+  // At the end of the eastbound line there is nowhere further to go, so the plate offers the tram itself.
   const again = page.locator('#ui button.arrow').filter({ hasText: /上電車/ });
   await expect(again).toBeVisible();
   await expect(again).toContainText('上電車');
@@ -380,5 +406,5 @@ test('on a phone a passenger taps to board, rings the bell, rides and taps to ge
     ['ActionPlate', again],
     ['pause', pause],
   ]);
-  await shot(page, play, 'tram touch: alighted at Sheung Wan', 'tram-touch-alight.jpg');
+  await shot(page, play, 'tram touch: alighted at Western Market', 'tram-touch-alight.jpg');
 });

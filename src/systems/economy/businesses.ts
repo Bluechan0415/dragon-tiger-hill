@@ -3,11 +3,13 @@ import { Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry, type Material, Vecto
 
 import { GeometryBuilder, hex, type Style } from '../../core/geometry/geometry-builder';
 import { canvas } from '../../core/rendering/textures';
-import { gunName, m, money } from '../../i18n';
+import { blank, gunName, m, money } from '../../i18n';
 import type { Arms, Gun } from '../../logic/arms';
 import { expected, type Haul, HOLDUP, type Offer, offers, SHUT, takings, type Trade } from '../../logic/economy';
 import type { Text } from '../../logic/mission-machine';
+import { announce } from '../../state/events';
 import { Counter, notify, world as state } from '../../state/observable-traits';
+import { earn, spend } from '../../state/purse';
 import { groundY } from '../../world/layout';
 import { BUTTONS, type Intent } from '../input/input-adapter';
 
@@ -34,10 +36,10 @@ export const BUSINESSES: readonly Business[] = [
     name: m.biz_dealer,
     zh: '蝦叔後巷檔',
     en: 'UNCLE HA',
-    x: -13.45,
-    y: 36.5,
-    z: -98.8,
-    ry: -RIGHT,
+    x: -27.7,
+    y: 35.16,
+    z: -106.7,
+    ry: RIGHT - 0.19,
   },
   {
     id: 'clinic',
@@ -47,7 +49,7 @@ export const BUSINESSES: readonly Business[] = [
     en: 'PING ON CLINIC',
     x: 125.5,
     y: 24.2,
-    z: -151.3,
+    z: -150.2,
     ry: 0,
   },
   {
@@ -58,9 +60,9 @@ export const BUSINESSES: readonly Business[] = [
     zh: '金豬找換',
     en: 'GOLDEN PIG FX',
     x: 323.9,
-    y: 35.2,
-    z: -110,
-    ry: RIGHT,
+    y: 32.16,
+    z: -111.85,
+    ry: 0,
   },
   {
     id: 'mahjong',
@@ -69,10 +71,10 @@ export const BUSINESSES: readonly Business[] = [
     name: m.biz_mahjong,
     zh: '四喜耍樂',
     en: 'FOUR JOYS MAHJONG',
-    x: 143.95,
-    y: 8.8,
-    z: -218.2,
-    ry: RIGHT,
+    x: 144,
+    y: 8.85,
+    z: -225.6,
+    ry: 0.33,
   },
   {
     id: 'pawn',
@@ -81,9 +83,9 @@ export const BUSINESSES: readonly Business[] = [
     name: m.biz_pawn,
     zh: '旺記當舖',
     en: 'WONG KEE PAWN',
-    x: 365.8,
-    y: 12.2,
-    z: -184.75,
+    x: 327.75,
+    y: 7.6,
+    z: -214.7,
     ry: Math.PI,
   },
 ];
@@ -137,10 +139,16 @@ export interface Customer {
   riding(): boolean;
   arms(): Arms;
   health(): number;
+  armour(): number;
   cash(): number;
-  pay(amount: number): void;
   give(gun: Gun, rounds: number): void;
   heal(): void;
+  /** Puts on new body armour. */
+  protect(): void;
+  /** Seconds left of the last pill. The next one has to wait for that. */
+  trip(): number;
+  /** A pill has just been bought and taken. */
+  dose(): void;
   /** A menu has opened or closed. */
   browsing(): void;
   /** A gun is up and pointed this way. */
@@ -179,7 +187,9 @@ export class Businesses {
   list(open = state.get(Counter)): Offer[] {
     const b = BUSINESSES.find((o) => o.id === open?.id);
     const { customer: c } = this;
-    return b ? offers(b.trade, { arms: c.arms(), health: c.health(), cash: c.cash() }) : [];
+    return b
+      ? offers(b.trade, { arms: c.arms(), health: c.health(), armour: c.armour(), cash: c.cash(), trip: c.trip() })
+      : [];
   }
   close() {
     state.set(Counter, { id: '', at: 0 });
@@ -188,12 +198,24 @@ export class Businesses {
   buy(at: number) {
     const offer = this.list().at(at);
     if (!offer?.ok) return;
-    this.customer.pay(-offer.price);
+    spend(offer.price, offer.kind === 'heal' ? 'doctor' : offer.kind === 'pill' ? 'drugs' : 'arms');
+    announce({ type: 'bought', what: offer.kind });
     if (offer.kind === 'heal') this.customer.heal();
+    else if (offer.kind === 'armour') this.customer.protect();
+    else if (offer.kind === 'pill') this.customer.dose();
     else this.customer.give(offer.gun, offer.count);
     state.set(Counter, { sold: (state.get(Counter)?.sold ?? 0) + 1 });
-    const what = offer.kind === 'heal' ? m.counter_healed : () => m.picked_up({ gun: gunName(offer.gun) });
-    notify(what, () => money(-offer.price), 'good');
+    const what =
+      offer.kind === 'heal'
+        ? m.counter_healed
+        : offer.kind === 'armour'
+          ? m.counter_armoured
+          : offer.kind === 'pill'
+            ? m.pill_taken
+            : offer.kind === 'rounds'
+              ? () => m.picked_rounds({ count: offer.count })
+              : () => m.picked_up({ gun: gunName(offer.gun) });
+    notify(what, () => money(-offer.price), offer.kind === 'pill' ? 'info' : 'good');
   }
 
   /** Runs the open menu, which takes over the controls, and any hold-up. */
@@ -228,12 +250,13 @@ export class Businesses {
     this.meter = 0;
     this.shut.set(near.id, SHUT);
     const taken = takings(near.haul, this.customer.level(), Math.random(), Math.random());
-    this.customer.pay(taken);
+    earn(taken, 'robbery');
+    announce({ type: 'robbed', shop: near.id, haul: near.haul });
     this.customer.robbery(near.haul);
     notify(m.robbed_title, () => m.robbed_body({ sum: money(taken) }), 'bad');
   }
 
-  /** Stick or W and S, or the D-pad, choose; E or Space buys; Q or R closes. */
+  /** Stick or W and S, or the D-pad, choose; E or Space buys; Q, R or Esc closes. */
   private steer(intent: Intent) {
     const { pressed } = intent;
     const lean = Math.abs(intent.y) > 0.5 ? Math.sign(intent.y) : 0;
@@ -243,7 +266,7 @@ export class Businesses {
     const at = ((state.get(Counter)?.at ?? 0) + step + count) % count;
     state.set(Counter, { at });
     if (pressed.enter || pressed.jump) this.buy(at);
-    if (pressed.kick || pressed.radio) this.close();
+    if (pressed.kick || pressed.radio || pressed.map) this.close();
     // nothing else gets through while the menu is up
     Object.assign(intent, { x: 0, y: 0, lookX: 0, lookY: 0, gas: 0 });
     for (const key of BUTTONS) if (key !== 'map') intent.held[key] = intent.pressed[key] = false;
@@ -255,9 +278,14 @@ export class Businesses {
     if (!b || state.get(Counter)?.id) return null;
     const { haul } = b;
     if (!haul) return b.trade === 'clinic' ? m.see_doctor : m.deal;
-    if (this.shut.has(b.id)) return m.shop_shut;
+    if (this.shut.has(b.id)) return null;
     if (this.meter <= 0) return () => m.rob({ sum: money(expected(haul, this.customer.level())) });
     const left = Math.ceil(HOLDUP - this.meter);
     return () => m.robbing({ seconds: left });
+  }
+  /** What to say at a robbed shop, where the key is free for something else. */
+  notice(): Text {
+    const b = this.near();
+    return b && this.shut.has(b.id) ? m.shop_shut : blank;
   }
 }

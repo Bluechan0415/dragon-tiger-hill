@@ -11,7 +11,7 @@ export const EVERYTHING = 0xffff;
 
 export type PhysicsWorld = World;
 
-/** The terrain grid as triangles. */
+/** The terrain grid as triangles, the same ones that the height field of the physics is made of. */
 function hillside() {
   const v = new Float32Array(HNX * HNZ * 3);
   const idx = new Uint32Array((HNX - 1) * (HNZ - 1) * 6);
@@ -55,9 +55,9 @@ export function collisionMesh() {
     );
     add(corners, [4, 6, 5, 4, 7, 6, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]);
   }
-  // An octagon is enough for navigation. Wind the top and the walls outwards for Recast.
-  const sides = 8;
+  // An octagon is enough for a post, not for a gun mount. Wind the top and the walls outwards for Recast.
   for (const post of posts.filter((p) => !p.offMap)) {
+    const sides = post.radius > 1 ? 24 : 8;
     const base = positions.length / 3;
     for (const y of [post.y - post.hy, post.y + post.hy])
       for (let i = 0; i < sides; i++) {
@@ -78,14 +78,27 @@ export function collisionMesh() {
 export async function createPhysics(): Promise<PhysicsWorld> {
   await init();
   const world = new World({ x: 0, y: -16, z: 0 });
+  // After every step Rapier walks every body and collider, one WebAssembly call each, to pick up what a torn soft body
+  // leaves behind. There are none, so it is only worth it once something has been removed.
+  const tidy = world.mapNewSoftBodies.bind(world);
+  world.mapNewSoftBodies = () => {
+    if (world.colliders.len() !== world.colliders.raw.len()) tidy();
+  };
   const g = groups(GROUP.world, EVERYTHING);
   const fixed = (d: ColliderDesc, soft = false) =>
     world.createCollider(d.setCollisionGroups(soft ? groups(GROUP.prop, EVERYTHING) : g).setFriction(0.9));
-  const { v, idx } = hillside();
-  fixed(ColliderDesc.trimesh(v, idx));
+  // the engine counts north to south first
+  const heights = Float32Array.from(HEIGHTS, (_, n) => HEIGHTS[(n % HNZ) * HNX + Math.floor(n / HNZ)]);
+  fixed(
+    ColliderDesc.heightfield(HNZ - 1, HNX - 1, heights, { x: SIZE.x, y: 1, z: SIZE.z }).setTranslation(
+      BOUNDS.minX + SIZE.x / 2,
+      0,
+      BOUNDS.minZ + SIZE.z / 2,
+    ),
+  );
   fixed(ColliderDesc.trimesh(Float32Array.from(tri.v), Uint32Array.from(tri.i)));
   for (const b of boxes)
-    fixed(
+    b.collider = fixed(
       ColliderDesc.cuboid(b.hx, b.hy, b.hz)
         .setTranslation(b.x, b.y, b.z)
         .setRotation({ x: 0, y: Math.sin(b.ry / 2), z: 0, w: Math.cos(b.ry / 2) }),

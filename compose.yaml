@@ -1,0 +1,4 @@
+services:
+  game:
+    build: { context: ., target: site }
+    ports: ['8080:80']

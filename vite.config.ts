@@ -4,12 +4,14 @@ import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import babel from '@rolldown/plugin-babel';
 import tailwind from '@tailwindcss/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
-import { defineConfig, type UserConfig } from 'vite';
+import { defineConfig, type Plugin, type UserConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
 import { version } from './package.json';
 import { attachments } from './vite.attachments';
 import { homescreen } from './vite.homescreen';
+import { offline } from './vite.offline';
+import { release } from './vite.release';
 
 /** The version and commit, which a problem report has to name. A copy without git still builds. */
 function facts(): string {
@@ -20,6 +22,25 @@ function facts(): string {
     return version;
   }
 }
+
+/** Counts visits to the hosted game with the script and the GoatCounter account of eric15342335.github.io. It sets no cookies. */
+const visits: Plugin = {
+  name: 'visits',
+  transformIndexHtml: () => [
+    {
+      tag: 'script',
+      attrs: {
+        async: true,
+        fetchpriority: 'low',
+        'data-goatcounter': 'https://eric310.goatcounter.com/count',
+        // Cloudflare serves the game from `/`, which that account already uses for the home page of the other site
+        'data-goatcounter-settings': JSON.stringify({ path: '/dragon-tiger-hill/' }),
+        src: 'https://eric15342335.github.io/lib/count.js',
+      },
+      injectTo: 'head',
+    },
+  ],
+};
 
 // One command, one file: every script, style, font and the Rapier WASM are inlined.
 // `--mode web` leaves them as separate files, because web hosts limit the size of each one.
@@ -37,13 +58,29 @@ const config = (web: boolean): UserConfig => ({
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     tailwind(),
-    attachments(['src/assets/audio', 'src/assets/surfaces', 'src/assets/people', 'src/assets/navigation'], web),
+    attachments(
+      [
+        'src/assets/audio',
+        // the spare songs: only web hosts carry them, because one file would grow by all of them
+        ...(web ? ['src/assets/audio/more'] : []),
+        'src/assets/surfaces',
+        'src/assets/people',
+        'src/assets/navigation',
+        'src/world/sight',
+        'src/assets/shops',
+      ],
+      web,
+    ),
     web && homescreen(),
+    web && release(),
+    web && offline(),
+    web && visits,
     !web && viteSingleFile({ removeViteModuleLoader: true }),
   ],
   build: {
     target: 'es2022',
     outDir: web ? 'dist-web' : 'dist',
+    sourcemap: web, // the single page would lose its map as soon as it is moved
     assetsInlineLimit: web ? 0 : 100_000_000,
     chunkSizeWarningLimit: 20_000,
     cssCodeSplit: false,

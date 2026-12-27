@@ -5,14 +5,15 @@
  *   bun run shot --at 98,56,-40,0 --minutes 1100 --storm 0.6
  *   bun run shot --tram --chapter 5 --out reports/tram-desktop.jpg
  *
- * `--tram` stages an eastbound tram just west of Centre Street and Kit on its north platform, then boards it with E and
+ * `--tram` stages an eastbound tram just west of Western Street and Kit on its north platform, then boards it with E and
  * takes the picture after the tram pulls away.
  */
 import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { launch } from './lib/game';
+import { TRAM_PLATFORM_AHEAD, TRAM_STOPS } from '../src/world/streets/tram-stops';
+import { launch, leaveMouse } from './lib/game';
 import { serveBuild } from './lib/site';
 
 const { values } = parseArgs({
@@ -30,12 +31,15 @@ const { values } = parseArgs({
   },
 });
 const [width, height] = values.size.split('x').map(Number);
+const westernStreet = TRAM_STOPS.find((stop) => stop.id === 'western-street');
+if (!westernStreet) throw new Error('Missing Western Street tram stop');
 const site = serveBuild();
 const browser = await launch();
 const page = await browser.newPage({ viewport: { width, height } });
 page.on('pageerror', (e) => {
   process.stderr.write(`${e.message}\n`);
 });
+await page.addInitScript(leaveMouse);
 await page.goto(`${site.url.href}?webgl&e2e`);
 await page.waitForFunction(() => 'game' in window, null, { timeout: 120_000 });
 if (!values.title) {
@@ -43,7 +47,7 @@ if (!values.title) {
   await page.waitForFunction(() => window.game.stats().phase !== 'title');
 }
 const stats = await page.evaluate(
-  ({ chapter, seconds, at, minutes, storm, title, scene, tram }) => {
+  ({ chapter, seconds, at, minutes, storm, title, scene, tram, stop, platformAhead }) => {
     const { game, flow } = window;
     const run = (s: number) => {
       for (let t = 0; t < s; t += 1 / 30) game.tick(1 / 30);
@@ -68,12 +72,12 @@ const stats = await page.evaluate(
     if (storm !== null) game.director.forecast = storm;
     if (tram) {
       // Centrally stage the ride so the berth, boarding and HUD are visible in every chapter.
-      const STOP = 389;
+      const STOP = stop;
       const ride = game.traffic.drivers.find((d) => d.tram && d.dir === 1);
       if (!ride) throw new Error('no eastbound tram to stage');
       ride.dir = 1;
       ride.lane = -1.5;
-      ride.s = 370;
+      ride.s = STOP - 19;
       ride.v = 5;
       ride.want = 7.5;
       ride.pass = null;
@@ -86,7 +90,7 @@ const stats = await page.evaluate(
       ride.heading = Math.atan2(start.tx * ride.dir, start.tz * ride.dir);
       ride.car.place(start.x, start.y, start.z, ride.heading);
 
-      const platform = window.streets.onRoad('DVR', STOP + 2.2, -(9 + 0.92));
+      const platform = window.streets.onRoad('DVR', STOP + platformAhead, -(9 + 0.92));
       game.player.teleport(platform.x, platform.y + 0.16, platform.z, 0);
       game.rig.snap(game.player.position, 0);
 
@@ -149,6 +153,8 @@ const stats = await page.evaluate(
     title: values.title,
     scene: values.scene,
     tram: values.tram,
+    stop: westernStreet.s,
+    platformAhead: TRAM_PLATFORM_AHEAD,
   },
 );
 // the interface mounts between frames, so give it one more to draw into

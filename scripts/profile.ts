@@ -7,6 +7,7 @@
  */
 import { parseArgs } from 'node:util';
 
+import { browsers } from './lib/compare';
 import { openGame, SPOTS } from './lib/game';
 
 const { values } = parseArgs({
@@ -15,9 +16,11 @@ const { values } = parseArgs({
     tier: { type: 'string', default: 'medium' },
     dpr: { type: 'string', default: '2' },
     page: { type: 'string', default: 'dist/index.html' },
+    browser: { type: 'string', default: 'chromium' },
   },
 });
-const game = await openGame({ page: values.page, tier: values.tier, dpr: Number(values.dpr) });
+const [browser] = browsers(values.browser);
+const game = await openGame({ browser, page: values.page, tier: values.tier, dpr: Number(values.dpr) });
 await game.stand(SPOTS[values.spot] ?? SPOTS['campus']);
 const costs = await game.page.evaluate(async () => {
   const { game: g } = window;
@@ -53,6 +56,7 @@ const costs = await game.page.evaluate(async () => {
   });
   return { all, out: out.toSorted((a, b) => b[2] - a[2]) };
 });
+process.stdout.write(`${game.chip}\n`);
 process.stdout.write(`whole frame ${costs.all.toFixed(0)} ms\n`);
 for (const [name, count, ms] of costs.out)
   process.stdout.write(`${ms.toFixed(0).padStart(6)} ms  ${name} (${count} objects)\n`);

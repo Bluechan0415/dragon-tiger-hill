@@ -125,14 +125,14 @@ for (const tier of TIERS) {
     const street = await rain([60, 12.4, -187, 1.57]);
     expect(street.pixels).toBeGreaterThan(50);
     expect(street.heard).toBeGreaterThan(0.5);
-    expect(await rain([98, 55.3, -19, 0])).toEqual({ pixels: 0, heard: 0 });
+    expect(await rain([1.5, 60, -47.24, 0])).toEqual({ pixels: 0, heard: 0 });
   });
 
   test(`drops burst on the paving, not in the air above it, ${tier}`, async ({ page, play }) => {
     await roam(page, play, tier);
     const burst = await page.evaluate(async () => {
       const { game } = window;
-      game.player.teleport(98, 55.3, -40, 0);
+      game.player.teleport(1.5, 55.3, -65, 0);
       game.rig.snap(game.player.position, 0);
       game.director.forecast = 0.9;
       for (let i = 0; i < 90; i++) {
@@ -140,7 +140,7 @@ for (const tier of TIERS) {
         game.tick(1 / 30);
       }
       // a level look from just above the tallest splash: anything over the horizon is floating
-      const [x, z] = [98, -36];
+      const [x, z] = [1.5, -61];
       const y = game.navigation.floor({ x, y: 55.5, z }) + 0.16;
       game.camera.position.set(x, y, z);
       game.camera.lookAt(x + 1, y, z);
@@ -243,7 +243,7 @@ test('people stand on the ground, also on steep streets', async ({ page, play })
     for (const [x, y, z] of [
       [-214, 4, -289],
       [254, 44, -60],
-      [331, 12.4, -187],
+      [272, 12, -198],
     ] as const) {
       game.player.teleport(x, y, z, 0);
       for (let i = 0; i < 120; i++) game.tick(1 / 30);
@@ -316,6 +316,43 @@ for (const tier of TIERS) {
   });
 }
 
+for (const tier of TIERS)
+  test(`a street lamp is dimmer than daylight, and dimmer still on wet paving, ${tier}`, async ({ page, play }) => {
+    await roam(page, play, tier);
+    const [noon, dry, wet] = await page.evaluate(async () => {
+      const { game } = window;
+      const { sky } = game.world;
+      const run = (storm: number, seconds: number) => {
+        for (let i = 0; i < seconds * 30; i++) {
+          game.director.forecast = storm;
+          sky.storm = storm;
+          game.tick(1 / 30);
+        }
+      };
+      /** How bright the paving under a lamp on the pier is, seen from straight above. */
+      const paving = async () => {
+        game.camera.position.set(24, 9, -331);
+        game.camera.lookAt(24, 3, -331.01);
+        game.camera.updateMatrixWorld();
+        const data = await window.snap();
+        return data.filter((_, i) => i % 4 === 1).reduce((sum, v) => sum + v, 0) / (data.length / 4);
+      };
+      game.player.teleport(50, 3.6, -326, 1.57);
+      sky.minutes = 12 * 60;
+      run(0, 1);
+      const day = await paving();
+      sky.minutes = 23 * 60;
+      run(0, 1);
+      const night = await paving();
+      // paving stays wet for a while after the rain has stopped
+      run(0.9, 6);
+      run(0, 0.2);
+      return [day, night, await paving()];
+    });
+    expect(dry).toBeLessThan(noon * 0.9);
+    expect(wet).toBeLessThan(dry * 0.9);
+  });
+
 test('lamps on a wet night do not burn the walls out, high', async ({ page, play }) => {
   await roam(page, play, 'high');
   const shares = await page.evaluate(async () => {
@@ -335,8 +372,107 @@ test('lamps on a wet night do not burn the walls out, high', async ({ page, play
       return white / data.length;
     };
     // the Main Building entrance, and the white wall beside Bonham Road
-    return [await bright(98, 55.3, -40, 0), await bright(120, 48, -48, 1.57)];
+    return [await bright(1.5, 55.3, -65, 0), await bright(120, 48, -48, 1.57)];
   });
   expect(shares[0]).toBeLessThan(0.04);
   expect(shares[1]).toBeLessThan(0.025);
 });
+
+test('everyone keeps the gaps in their own hair', async ({ page, play }) => {
+  // the desktop material is the one whose picture can be reached from outside
+  await roam(page, play, 'high');
+  const lowest = await page.evaluate(() => {
+    const material = window.game.cast.get('kit')?.material;
+    const colour: unknown = material && 'colorNode' in material ? material.colorNode : null;
+    let alphas: number[] = [];
+    if (!(colour instanceof Object) || !('traverse' in colour) || typeof colour.traverse !== 'function') return alphas;
+    colour.traverse((node: object) => {
+      const value: unknown = 'value' in node ? node.value : null;
+      if (!(value instanceof Object) || !('isDataArrayTexture' in value) || !('image' in value)) return;
+      const image: unknown = value.image;
+      if (!(image instanceof Object) || !('data' in image) || !(image.data instanceof Uint8Array)) return;
+      if (!('width' in image) || !('height' in image) || !('depth' in image)) return;
+      const { data } = image;
+      const [width, height, depth] = [Number(image.width), Number(image.height), Number(image.depth)];
+      // one layer to a person, and the cards sit in the right three eighths of it
+      alphas = Array.from({ length: depth }, (_, layer) => {
+        let low = 255;
+        for (let y = Math.ceil(height * 0.6); y < height; y++)
+          for (let x = Math.ceil(width * 0.625); x < width * 0.875; x++)
+            low = Math.min(low, data[((layer * height + y) * width + x) * 4 + 3] ?? 255);
+        return low;
+      });
+    });
+    return ['kit', 'dot'].map((name) => alphas[window.game.cast.get(name)?.layer ?? -1] ?? 255);
+  });
+  expect(Math.max(...lowest)).toBeLessThan(115);
+});
+
+test('the Main Building plate does not read backwards from inside its arcade', async ({ page, play }) => {
+  await roam(page, play, 'medium');
+  const black = await page.evaluate(async () => {
+    const { game } = window;
+    game.camera.position.set(1.5, 56.7, -53.4);
+    game.camera.lookAt(1.5, 59.9, -55.24);
+    game.camera.updateMatrixWorld();
+    const data = await window.snap();
+    // the middle of the arch top, where the black board and its mirrored name showed against the sky
+    return [...data.keys()].filter(
+      (i) =>
+        i % 4 === 0 &&
+        Math.abs(((i / 4) % 480) - 240) < 40 &&
+        Math.abs(i / 4 / 480 - 140) < 6 &&
+        Math.max(data[i], data[i + 1], data[i + 2]) < 40,
+    ).length;
+  });
+  expect(black).toBe(0);
+});
+
+test('a moon shadow on an unlit slope is dark but not black', async ({ page, play }) => {
+  await roam(page, play, 'medium');
+  const seen = await page.evaluate(async () => {
+    const { game } = window;
+    const look = (minutes: number) => {
+      game.player.teleport(80, 4.5, -252, 0);
+      game.rig.snap(game.player.position, 0);
+      for (let i = 0; i < 60; i++) {
+        game.world.sky.minutes = minutes;
+        game.world.sky.storm = 0;
+        game.tick(1 / 30);
+      }
+    };
+    look(12 * 60);
+    const noon = game.world.sky.sun.shadow.intensity;
+    look(22 * 60);
+    const data = await window.snap();
+    // the green of one pixel on the slope, in the shadow of the towers
+    return { noon, green: data[(95 * 480 + 127) * 4 + 1] };
+  });
+  expect(seen.noon).toBe(1);
+  expect(seen.green).toBeGreaterThan(13);
+});
+
+for (const tier of TIERS)
+  test(`the game centre shows its poster of Salt, ${tier}`, async ({ page, play }) => {
+    await roam(page, play, tier);
+    const violet = await page.evaluate(async () => {
+      const { game } = window;
+      // GAMEZONE, on the north pavement of Queen's Road West.
+      game.player.teleport(-415.9, 12.3, -200.6, 3.14);
+      for (let i = 0; i < 9; i++) {
+        game.world.sky.minutes = 22 * 60;
+        game.tick(1 / 30);
+      }
+      game.camera.position.set(-417.74, 13.96, -201.1);
+      game.camera.lookAt(-417.68, 13.96, -203.5);
+      game.camera.updateMatrixWorld();
+      const data = await window.snap();
+      // the hair, in the middle of the poster, is the only violet on the street
+      const middle = [...data.keys()].filter(
+        (i) => i % 4 === 0 && Math.abs(((i / 4) % 480) - 240) < 30 && Math.abs(i / 4 / 480 - 135) < 30,
+      );
+      return middle.filter((i) => data[i] > data[i + 1] + 8 && data[i + 2] > data[i] + 8).length / middle.length;
+    });
+    await page.screenshot({ path: `reports/salt-${tier}.png` });
+    expect(violet).toBeGreaterThan(0.1);
+  });

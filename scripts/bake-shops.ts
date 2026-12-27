@@ -11,6 +11,7 @@ import { createHash } from 'node:crypto';
 import { z as schema } from 'zod';
 
 import references from '../references/places.json';
+import licences from '../references/research/shops/licences.json';
 import records from '../references/research/shops/shops.json';
 import { clamp, lerp } from '../src/logic/math';
 import { isLadder } from '../src/logic/shops';
@@ -100,30 +101,30 @@ if (pinned.shopsSHA256 !== (await digest(SHOPS)))
 const JUNCTIONS: Partial<Record<string, readonly (readonly [real: number, game: number])[]>> = {
   DVR: [
     [114.1323, -400],
-    [114.13543, -205],
-    [114.1388, -20],
-    [114.14082, 150],
-    [114.14233, 330],
+    [114.13543, -144],
+    [114.1388, 62],
+    [114.14082, 184],
+    [114.14233, 275],
     [114.1455, 472],
   ],
   QRW: [
     [114.1323, -400],
-    [114.13523, -208],
-    [114.13905, -20],
-    [114.14072, 151],
-    [114.1423, 330],
+    [114.13523, -156],
+    [114.13905, 82],
+    [114.14072, 180],
+    [114.1423, 273],
     [114.1455, 472],
   ],
   THI: [
     [114.13739, -100],
     [114.13897, -20],
-    [114.14074, 154],
-    [114.14223, 331],
+    [114.14074, 178],
+    [114.14223, 270],
   ],
   BON: [
     [114.1373, -20],
-    [114.14069, 158],
-    [114.1422, 330],
+    [114.14069, 174],
+    [114.1422, 269],
     [114.1455, 472],
   ],
   PFL: [
@@ -132,8 +133,8 @@ const JUNCTIONS: Partial<Record<string, readonly (readonly [real: number, game: 
   ],
   HIL: [
     [-22.2874, -312],
-    [-22.28683, -250],
-    [-22.2861, -194],
+    [-22.28683, -216],
+    [-22.2861, -168],
   ],
   WAT: [
     [-22.28835, -312],
@@ -144,17 +145,17 @@ const JUNCTIONS: Partial<Record<string, readonly (readonly [real: number, game: 
   ],
   WES: [
     [-22.28865, -312],
-    [-22.28797, -250],
-    [-22.287, -192],
-    [-22.28569, -145],
-    [-22.28425, -75],
+    [-22.28797, -282],
+    [-22.287, -226],
+    [-22.28569, -143],
+    [-22.28425, -69],
   ],
   CEN: [
     [-22.2885, -312],
-    [-22.28788, -250],
-    [-22.28693, -194],
-    [-22.28565, -145],
-    [-22.28457, -92],
+    [-22.28788, -284],
+    [-22.28693, -224],
+    [-22.28565, -140],
+    [-22.28457, -69],
   ],
 };
 /** How far along its street a shop is, or null beyond the last junction. */
@@ -183,12 +184,13 @@ const HOURS: Partial<Record<string, readonly [opens: number, closes: number]>> =
   pharmacy: [9, 22],
   garage: [9, 18],
   laundry: [7, 23],
+  amusement: [10, 24],
 };
 const DAY = 96;
 /** The game has one day that repeats, a Saturday. */
 const SATURDAY = /Sa|Mo-Su|Tu-Su/;
 /** Opening time and duration, in quarter-hours. */
-function hours(s: Entry) {
+function hours(s: Pick<Entry, 'osm' | 'category'> & { hours?: string | null }) {
   if (s.hours === '24/7') return [0, DAY];
   const spell = s.hours?.split(';').find((part) => SATURDAY.test(part)) ?? s.hours;
   const times = Array.from(spell?.matchAll(/(\d\d):(\d\d)/g) ?? [], (m) => Number(m[1]) * 4 + Number(m[2]) / 15);
@@ -201,6 +203,7 @@ function hours(s: Entry) {
 
 /** Typing mistakes in OpenStreetMap. */
 const TYPOS = [
+  ['fairwood', 'Fairwood'],
   ['潮洲', '潮州'],
   ['Siu Hinf', 'Siu Hing'],
   ['Lense Centre', 'Lens Centre'],
@@ -216,7 +219,14 @@ const shops = addressed.flatMap((s) => {
   const [opens, duration] = hours(s);
   const [zh, en] = [corrected(s.zh), corrected(s.en)];
   const category = s.type === 'beauty' ? 'hair' : s.category;
-  return [{ osm, road: roadOf(s), side, at, zh, en, category, opens, duration }];
+  return [{ osm, road: roadOf(s), side, at, zh, en: en === '759' ? '759 Store' : en, category, opens, duration }];
 });
+// Ground-floor FEHD licences, 24 December 2026. The survey's sides take precedence over number parity.
+// Two are game centre licences. Their streets are not in the game, so they stand on its west end of Queen's Road West.
+for (const { licence, road, side, at, zh, en, category } of licences) {
+  const osm = 'licence/' + licence;
+  const [opens, duration] = hours({ osm, category });
+  shops.push({ osm, road, side, at, zh, en, category, opens, duration });
+}
 await write('src/assets/shops.json', { attribution: ATTRIBUTION, shops });
 process.stdout.write(`${shops.length} street-level shops\n`);

@@ -1,0 +1,22 @@
+name: Dependency review
+# Stops a pull request that adds a dependency with a known fault or a licence that AGPL-3.0 cannot include.
+on:
+  pull_request:
+permissions: {}
+
+jobs:
+  review:
+    name: Review new dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: low
+          allow-licenses: >-
+            0BSD, AGPL-3.0-only, AGPL-3.0-or-later, Apache-2.0, BlueOak-1.0.0, BSD-2-Clause, BSD-3-Clause, BSL-1.0,
+            CC-BY-4.0, CC0-1.0, GPL-3.0-only, GPL-3.0-or-later, ISC, LGPL-2.1-or-later, LGPL-3.0-only, LGPL-3.0-or-later,
+            MIT, MIT-0, MPL-2.0, OFL-1.1, Python-2.0, Unlicense, Zlib

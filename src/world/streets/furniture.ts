@@ -20,6 +20,7 @@ const turned = (path: number[][]) =>
     path.map(([r, y]) => new Vector2(r, y)),
     8,
   );
+// turned by half a side, so that a flat face and not a corner looks each way along the pavement
 const bin = turned([
   [0.245, 0],
   [0.29, 0.65],
@@ -28,7 +29,7 @@ const bin = turned([
   [0.25, 0.98],
   [0.16, 1.02],
   [0, 1.02],
-]);
+]).rotateY(Math.PI / 8);
 const hydrant = turned([
   [0.2, 0],
   [0.2, 0.09],
@@ -43,8 +44,8 @@ const outlet = new CylinderGeometry(0.09, 0.09, 0.49, 8);
 function litterBin(k: GeometryBuilder) {
   k.add(orange, bin);
   // The slot and the reflective band face along the pavement.
-  k.box(IRON, 0, 0.716, 0, 0.59, 0.13, 0.26);
-  k.box(cream, 0, 0.56, 0, 0.56, 0.05, 0.23);
+  k.box(IRON, 0, 0.716, 0, 0.56, 0.13, 0.2);
+  k.box(cream, 0, 0.56, 0, 0.535, 0.05, 0.2);
 }
 
 function firePlug(k: GeometryBuilder) {
@@ -94,12 +95,12 @@ function mark(k: GeometryBuilder, st: Style, x: number, z: number, y: number, w:
 /** In local crossing coordinates: a strip of warning tiles and ribs pointing across the street. */
 export function tactile(k: GeometryBuilder, x: number) {
   mark(k, yellow, x, 0, KERB + 0.02, 0.68, 2.64);
-  for (let i = -4; i <= 4; i++) mark(k, cream, x, i * 0.29, KERB + 0.036, 0.54, 0.059);
+  for (let i = -4; i <= 4; i++) mark(k, cream, x, i * 0.29, KERB + 0.028, 0.54, 0.059);
 }
 
 function grate(k: GeometryBuilder) {
   mark(k, IRON, 0, 0, 0.02, 0.7, 0.43);
-  for (let i = -3; i <= 3; i++) mark(k, silver, i * 0.09, 0, 0.036, 0.036, 0.37);
+  for (let i = -3; i <= 3; i++) mark(k, silver, i * 0.09, 0, 0.028, 0.036, 0.37);
 }
 
 /** Whether nothing solid stands within `reach` metres of a spot, up to the height of a shelter. */
@@ -125,6 +126,8 @@ interface Fitting {
 const SHELTER: Fitting = { draw: shelter, spots: [-3, -2, -1, 0, 1, 2, 3], reach: 1.1 };
 const BIN: Fitting = { draw: litterBin, spots: [0], reach: 0.44 };
 const HYDRANT: Fitting = { draw: firePlug, spots: [0], reach: 0.44 };
+/** Where the bus shelters ended up, as x and z. */
+export const shelters: [number, number][] = [];
 /** Puts something at the kerb if it blocks no junction, crossing, flyover or depot track there. */
 function site(k: GeometryBuilder, r: Road, i: number, side: number, { draw, spots, reach }: Fitting) {
   const [x, y, z] = beside(r, i, side * (r.hw + 0.92), KERB);
@@ -137,6 +140,7 @@ function site(k: GeometryBuilder, r: Road, i: number, side: number, { draw, spot
   k.at(x, y, z, Math.atan2(r.tz[i] * side, -r.tx[i] * side), () => {
     if (draw === litterBin) standBin(k, litterBin);
     else draw(k);
+    if (draw === shelter) shelters.push([x, z]);
     k.at(0, -KERB, 1.76, 0, () => grate(k));
   });
   return true;

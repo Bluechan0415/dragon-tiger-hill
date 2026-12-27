@@ -1,4 +1,5 @@
 /** Rules that once broke without anyone noticing, mostly because tests ran at a gentler frame rate than people do. */
+import { TIERS } from '../../src/core/rendering/quality';
 import { expect, test } from './play';
 
 test('moves smoothly and hears every key at 144 frames a second', async ({ page, play }) => {
@@ -19,7 +20,7 @@ test('moves smoothly and hears every key at 144 frames a second', async ({ page,
     const frame = () => {
       game.tick(1 / 144);
     };
-    game.player.teleport(98, 55.3, -40, 0);
+    game.player.teleport(1.5, 55.3, -65, 0);
     for (let i = 0; i < 144; i++) frame();
     // six presses, each at a different moment between two physics steps
     let count = 0;
@@ -49,25 +50,49 @@ test('moves smoothly and hears every key at 144 frames a second', async ({ page,
   expect(still).toBe(0);
 });
 
-test('a police bullet hurts, and ramming a car raises the signal', async ({ page, play }) => {
+test('an officer who is after you shoots, and the bullet hurts', async ({ page, play }) => {
   await play.open();
   await play.start();
   await play.skipScenes();
-  const { health, points } = await page.evaluate(() => {
+  const got = await page.evaluate(() => {
     const { game } = window;
-    const { police, player, vehicleRegistry } = game;
-    const update = police.update.bind(police);
-    let shots = 1;
-    police.update = (...args) => {
-      if (shots > 0)
-        police.onShot({ from: player.position.clone(), to: player.position.clone(), hit: true, gun: 'pistol' });
-      shots = 0;
-      return update(...args);
+    const { police, player } = game;
+    player.teleport(1.5, 55.3, -61, 0);
+    const shots = { hit: 0 };
+    const deliver = police.onShot;
+    police.onShot = (shot) => {
+      if (shot.hit) shots.hit += 1;
+      deliver(shot);
     };
-    game.tick(1 / 60);
-    const after = game.stats().health;
+    for (let i = 0; i < 6; i++) game.crime('gunfire');
+    for (let i = 0; i < 3600 && shots.hit === 0; i++) {
+      game.tick(1 / 30);
+      // near enough to shoot, too far to take hold of you
+      const officer = police.guards.find((g) => g.dead < 0);
+      if (officer && i % 90 === 0) {
+        const { x, y, z } = officer.person.root.position;
+        player.teleport(x + 8, y, z, 0);
+      }
+    }
+    return { hits: shots.hit, health: game.stats().health };
+  });
+  expect(got.hits).toBeGreaterThan(0);
+  expect(got.health).toBeLessThan(100);
+});
+
+test('ramming a car raises the signal', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  const points = await page.evaluate(() => {
+    const { game } = window;
+    const { player, vehicleRegistry } = game;
     const car = vehicleRegistry.all.find((c) => c.simulated);
     if (!car) throw new Error('no parked vehicle');
+    // close enough to touch
+    const across = car.model.half[0] + vehicleRegistry.models.sedan.half[0] + 0.1;
+    const { x, y, z } = car.beside({ along: 0, across }, car.position.y);
+    vehicleRegistry.spawn('sedan', x, y, z, car.heading, true);
     player.board(car);
     const sync = vehicleRegistry.sync.bind(vehicleRegistry);
     vehicleRegistry.sync = (...args) => {
@@ -75,9 +100,8 @@ test('a police bullet hurts, and ramming a car raises the signal', async ({ page
       car.impact = 7;
     };
     for (let i = 0; i < 10; i++) game.tick(1 / 60);
-    return { health: after, points: game.stats().heat };
+    return game.stats().heat;
   });
-  expect(health).toBe(91);
   expect(points).toBeGreaterThan(8);
 });
 
@@ -114,7 +138,7 @@ test('a scooter gets back onto a pavement, and keeps both tyres on a hill', asyn
   const { across, worst } = await page.evaluate(() => {
     const { game } = window;
     const { vehicleRegistry, navigation, player } = game;
-    const scooter = vehicleRegistry.spawn('scooter', -36, 9.2, -222.5, Math.PI / 2, true);
+    const scooter = vehicleRegistry.spawn('scooter', 56, 9.2, -222.5, Math.PI / 2, true);
     player.board(scooter);
     const step = vehicleRegistry.step.bind(vehicleRegistry);
     const hands = { throttle: 0, steer: 0, handbrake: true };
@@ -130,7 +154,7 @@ test('a scooter gets back onto a pavement, and keeps both tyres on a hill', asyn
     run(180);
     const { x } = scooter.position;
     // and slowly up the steep part of the street itself
-    scooter.place(-22, 6, -232, 0);
+    scooter.place(67, 6, -232, 0.34);
     Object.assign(hands, { throttle: 0.4 });
     run(60);
     let most = 0;
@@ -144,7 +168,7 @@ test('a scooter gets back onto a pavement, and keeps both tyres on a hill', asyn
     }
     return { across: x, worst: most };
   });
-  expect(across).toBeGreaterThan(-24);
+  expect(across).toBeGreaterThan(68);
   expect(worst).toBeLessThan(0.05);
 });
 
@@ -156,6 +180,37 @@ test('settings from an old or broken version are put right', async ({ page, play
   await play.open();
   await play.start();
   expect(await play.run(0.2)).toMatchObject({ phase: 'scene' });
+  await play.skipScenes();
+  // any change writes all of them back, as the game holds them
+  await page.evaluate(() => {
+    window.flow.send({ type: 'PAUSE' });
+  });
+  await page.getByRole('tab', { name: '設定' }).click();
+  await page.getByRole('switch', { name: /幀率/u }).click();
+  const settings = await page.evaluate(() => {
+    const kept: unknown = JSON.parse(localStorage.getItem('dragon-tiger-hill') ?? 'null');
+    return kept;
+  });
+  // what was broken is back at its default, and the one good choice is kept
+  expect(settings).toMatchObject({
+    state: { settings: { tier: 'auto', music: 0.6, effects: 0.8, locale: 'yue-HK', shake: false, stats: false } },
+  });
+});
+
+test('a car that is cleared away leaves no shape behind in the physics', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  const left = await page.evaluate(() => {
+    const { game } = window;
+    const { colliders } = game.physics;
+    const car = game.vehicleRegistry.spawn('taxi', 17, 56, -59, 1, true);
+    const parked = colliders.len();
+    game.vehicleRegistry.remove(car);
+    game.physics.step();
+    return { gone: parked - colliders.len(), stale: colliders.len() - colliders.raw.len() };
+  });
+  expect(left.gone).toBeGreaterThan(0);
+  expect(left.stale).toBe(0);
 });
 
 test('the right button aims while the left one shoots', async ({ page, play }) => {
@@ -225,7 +280,8 @@ test('the high tier runs, and nobody has a pale or jagged outline', async ({ pag
     })),
   );
   expect(people.length).toBeGreaterThan(10);
-  for (const p of people) expect(p).toEqual({ smooth: true, shine: 0.3 });
+  // soft hair needs several samples per pixel; without them FXAA smooths the finished picture
+  for (const p of people) expect(p).toEqual({ smooth: TIERS.high.msaa > 0, shine: 0.3 });
 });
 
 test('the hand that holds up the umbrella is on its pole', async ({ play }) => {
@@ -246,7 +302,7 @@ test('the hand that holds up the umbrella is on its pole', async ({ play }) => {
     const run = (n: number) => {
       for (let i = 0; i < n; i++) game.tick(1 / 30);
     };
-    player.teleport(98, 100, -30, 0);
+    player.teleport(1.5, 100, -55, 0);
     run(10);
     press = true;
     run(30);

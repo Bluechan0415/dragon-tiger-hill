@@ -74,7 +74,7 @@ export const TIERS: Record<Tier, Quality> = {
     close: 55,
     wide: 2048,
     movers: 2048,
-    msaa: 4,
+    msaa: 0,
     bloom: true,
     ao: false,
     trees: 1,

@@ -3,20 +3,25 @@ import type { PerspectiveCamera, Vector3 } from 'three/webgpu';
 
 import { noticed } from '../../core/rendering/detail';
 import { rng } from '../../core/rng';
-import { clamp, damp, wrapPi } from '../../logic/math';
+import { heard, pullOver } from '../../logic/horn';
+import { clamp, damp, lerp, wrapPi } from '../../logic/math';
 import { turns } from '../../logic/network';
-import { groundY, openEnds, road, STEP } from '../../world/layout';
+import { tramSpeed } from '../../logic/tram';
+import { groundY, road, STEP } from '../../world/layout';
+import { cornering, laneOf, LINES, LOCK, met, overlap, paceAt, paceOn, pointOn, type Way, wayOver } from './crossings';
 import { NET, onRoad } from './road-network';
 import {
   TRAM_DWELL,
+  TRAM_HOLD,
   TRAM_STOPS,
   nearTramPlatform,
   nextTramStop,
   tramPlatform,
   tramStopAt,
+  tramTerminalS,
   type TramStop,
 } from './tram-stops';
-import type { Vehicle } from './vehicle';
+import type { Controls, Vehicle } from './vehicle';
 import type { Kind } from './vehicle-model-factory';
 import { CAR_REACH, type VehicleRegistry, TRAM_REACH } from './vehicle-registry';
 
@@ -33,19 +38,68 @@ export interface Driver {
   want: number;
   tram: boolean;
   bell: number;
-  /** Seconds spent standing behind a vehicle. */
+  /** Seconds spent standing behind a vehicle, or at the end of the line. */
   waited?: number;
   /** The way round a vehicle that will not move: which lane, past which sample, and what is being passed. */
   pass?: { lane: number; end: number; car: Vehicle } | null;
-  /** A tram standing at its berth, with the seconds left before it leaves. */
+  /** Seconds left of being hooted at, and the lane pulled into for it, if there was room. */
+  urged?: number;
+  over?: number | null;
+  /** A tram standing at its berth, with the seconds left before it leaves, below nothing while it holds its doors for somebody. */
   dwell?: { stop: TramStop; left: number } | null;
+  /** The street it takes at the next junction, its way over, and how many metres of that lie behind it. */
+  turn?: string;
+  way?: Way | null;
+  gone?: number;
+  /** Whether that way is its own, or it waits at the line for the others to be out of it. */
+  claimed?: boolean;
+  held?: boolean;
+  /** How far it is beside its lane, to the left of itself, and how steeply it steers there: metres for each metre. */
+  aside?: number;
+  slant?: number;
 }
-const MIX: readonly Kind[] = ['taxi', 'taxi', 'taxi', 'sedan', 'sedan', 'minibus', 'minibus', 'van', 'bus', 'coupe'];
-const LIMIT: Record<string, number> = { CRW: 15, DVR: 10, QRW: 10, PFL: 12, UD: 9, FLY: 13, WES: 8, CEN: 8 };
+const MIX: readonly Kind[] = [
+  'taxi',
+  'taxi',
+  'taxi',
+  'sedan',
+  'sedan',
+  'sedan',
+  'sedan',
+  'minibus',
+  'van',
+  'van',
+  'bus',
+];
+/** How often a car in traffic is the fast red coupé, which is a find. */
+const COUPE = 0.01;
+/** How often it is somebody on a scooter. */
+const SCOOTER = 0.04;
+const LIMIT: Record<string, number> = {
+  CRW: 15,
+  DVR: 10,
+  QRW: 10,
+  PFL: 12,
+  UD: 9,
+  FLY: 13,
+  WES: 8,
+  CEN: 8,
+  EAS: 8,
+  FIR: 6,
+  SEC: 6,
+  HIG: 7,
+  WHI: 6,
+};
+/** Streets wide enough to leave a scooter at the kerb without holding anybody up, and how many stand around you. */
+const KERBS = new Set(['QRW', 'DVR', 'PFL', 'WAT', 'WES', 'CEN', 'SMI', 'PKF']);
+const PARKED = 2;
+/** How far apart they stand, in metres, and the steepest street that anybody leaves one on, as metres up for each along. */
+const APART = 60;
+const STEEP = 0.1;
 /** Comfortable deceleration for a tram running up to its stop, in m/s². */
 const TRAM_BRAKE = 2;
-/** Samples either side of a berth within which a tram must not turn in place. */
-const BERTH_REACH = 1;
+/** Seconds a tram rests at the end of the line in plain view. */
+const TRAM_REST = 20;
 const open = (id: string) => id !== 'HAT' && id !== 'EGD';
 /** Streets that leave the map end at a barrier. */
 const leadsOut = (edge: string) => !NET.getNodeAttribute(NET.target(edge), 'open');
@@ -55,10 +109,20 @@ function options(edges: string[]) {
   const through = edges.filter((e) => !leadsOut(e));
   return through.length ? through : edges;
 }
+/** The flyover comes down along Connaught Road, where turning back would be a U-turn across all of its lanes. */
+const back = (from: string, onto: string) => {
+  const [a, b] = [from, onto].map((e) => NET.getEdgeAttributes(e));
+  const [p, q] = [onRoad(a.road, a.to, 0), onRoad(b.road, b.from, 0)];
+  return (p.tx * q.tx + p.tz * q.tz) * Math.sign(a.to - a.from) * Math.sign(b.to - b.from) < -0.9;
+};
+/** The stretches of the tramway between two junctions. */
+const TRAMWAY = NET.edges().filter((e) => NET.getEdgeAttribute(e, 'road') === 'DVR');
 const exits = Object.fromEntries(
   NET.edges().map((edge) => {
-    const onward = turns(NET, edge, open);
-    const buses = onward.filter((e) => !['WES', 'CEN', 'THI'].includes(NET.getEdgeAttribute(e, 'road')));
+    const onward = turns(NET, edge, open).filter((e) => !back(edge, e));
+    const buses = onward.filter(
+      (e) => !['WES', 'CEN', 'THI', 'EAS', 'FIR', 'SEC', 'HIG', 'WHI'].includes(NET.getEdgeAttribute(e, 'road')),
+    );
     return [edge, { car: options(onward), bus: options(buses) }] as const;
   }),
 );
@@ -69,6 +133,7 @@ export class Traffic {
   onBell: (at: Vector3) => void = () => undefined;
   private readonly r = rng(7);
   private readonly edges = NET.edges().filter((e) => open(NET.getEdgeAttribute(e, 'road')) && !leadsOut(e));
+  private readonly kerbs = this.edges.filter((e) => KERBS.has(NET.getEdgeAttribute(e, 'road')));
   private timer = 0;
 
   constructor(
@@ -111,6 +176,17 @@ export class Traffic {
   private readonly strays: Vehicle[] = [];
   adopt(car: Vehicle) {
     if (!this.strays.includes(car)) this.strays.push(car);
+  }
+  /** Scooters that somebody left at the kerb, for anyone to take. */
+  private readonly parked: Vehicle[] = [];
+  /** Trams without a driver of their own. They are no part of the traffic, which treats them like any parked vehicle. */
+  private readonly taken: Driver[] = [];
+  /** Lets the player drive a tram. */
+  take(car: Vehicle) {
+    const i = this.drivers.findIndex((d) => d.car === car);
+    if (i < 0) return;
+    const [d] = this.drivers.splice(i, 1);
+    this.taken.push(Object.assign(d, { dwell: null, way: null, claimed: false, held: false, waited: 0 }));
   }
   /** The tram a person on foot can get on: one waiting at this pavement, or one standing still beside them. */
   boardable(point: {
@@ -155,7 +231,7 @@ export class Traffic {
   tramStatus(
     car: Vehicle,
   ): { at: TramStop | null; next: TramStop | null; terminus: boolean; destination: TramStop | null } | null {
-    const d = this.drivers.find((o) => o.tram && o.car === car);
+    const d = [...this.drivers, ...this.taken].find((o) => o.tram && o.car === car);
     if (!d) return null;
     const at = d.dwell?.stop ?? null;
     const next = nextTramStop(at ? at.s : d.s, d.dir);
@@ -164,16 +240,22 @@ export class Traffic {
   }
   /** Puts a tram back near a saved spot, for a reload while somebody is riding it. */
   restoreTram(at: { x: number; y: number; z: number }, heading: number): Vehicle | null {
+    const dir = Math.sin(heading) >= 0 ? 1 : -1;
     let near: Driver | undefined;
-    let nearest = Infinity;
-    for (const d of this.drivers) {
-      if (!d.tram || d.car.simulated) continue;
-      const distance = Math.hypot(d.car.position.x - at.x, d.car.position.z - at.z);
-      if (distance < nearest) [near, nearest] = [d, distance];
+    // Keep the tram going the way the saved one was; taking the nearest of the other track would reverse it.
+    for (const sameWay of [true, false]) {
+      let nearest = Infinity;
+      for (const d of this.drivers) {
+        if (!d.tram || d.car.simulated || (sameWay && d.dir !== dir)) continue;
+        const distance = Math.hypot(d.car.position.x - at.x, d.car.position.z - at.z);
+        if (distance < nearest) [near, nearest] = [d, distance];
+      }
+      if (near) break;
     }
     if (!near) return null;
     const r = road('DVR');
-    const [first, last] = openEnds(r);
+    const first = tramTerminalS(-1);
+    const last = tramTerminalS(1);
     let s = first;
     let best = Infinity;
     for (let i = first; i <= last; i++) {
@@ -184,7 +266,7 @@ export class Traffic {
     const berth = tramStopAt(s, 0.2);
     if (berth) s = berth.s;
     near.s = s;
-    near.dir = Math.sin(heading) >= 0 ? 1 : -1;
+    near.dir = dir;
     near.lane = near.dir > 0 ? -1.5 : 1.5;
     const p = onRoad('DVR', s, near.lane);
     near.x = p.x;
@@ -193,6 +275,8 @@ export class Traffic {
     near.v = 0;
     near.want = 7.5;
     near.pass = null;
+    near.way = null;
+    near.claimed = false;
     near.waited = 0;
     near.dwell = berth ? { stop: berth, left: TRAM_DWELL } : null;
     near.bell = this.r.range(9, 24);
@@ -206,6 +290,13 @@ export class Traffic {
   }
   private tidy(focus: Vector3, player: Vehicle | null) {
     const far = (v: Vehicle) => v.position.distanceTo(focus);
+    for (const [i, car] of [...this.parked.entries()].toReversed()) {
+      // once taken it is a stray like any other
+      const taken = !this.vehicleRegistry.has(car) || this.strays.includes(car);
+      if (!taken && (far(car) < CAR_REACH + 10 || this.seen(car.position))) continue;
+      this.parked.splice(i, 1);
+      if (!taken) this.vehicleRegistry.remove(car);
+    }
     this.strays.sort((a, b) => far(b) - far(a));
     for (let i = this.strays.length - 1; i >= 0; i--) {
       const car = this.strays[i];
@@ -221,19 +312,42 @@ export class Traffic {
   private seen({ x, y, z }: { x: number; y: number; z: number }, far = CAR_REACH - 12) {
     return noticed(this.camera, x, y, z, 40, far);
   }
+  /** Leaves a scooter at the kerb of a street where traffic can still get past it, out of sight. */
+  private park(focus: Vector3) {
+    const edge = this.r.pick(this.kerbs);
+    const a = NET.getEdgeAttributes(edge);
+    const dir = a.to > a.from ? 1 : -1;
+    const [first, last] = [
+      a.from + (dir * (LINES[edge].clear + 4)) / STEP,
+      a.to - (dir * (LINES[edge].stop + 4)) / STEP,
+    ];
+    if ((last - first) * dir < 0) return;
+    const s = this.r.range(first, last);
+    if (Math.abs(onRoad(a.road, s + 1, 0).y - onRoad(a.road, s - 1, 0).y) > STEEP * 2 * STEP) return;
+    const p = onRoad(a.road, s, -dir * (road(a.road).hw - 0.45));
+    const d = Math.hypot(p.x - focus.x, p.z - focus.z);
+    const near = (o: Vehicle) =>
+      Math.hypot(o.position.x - p.x, o.position.z - p.z) < (this.parked.includes(o) ? APART : 10);
+    if (d < 25 || d > CAR_REACH || this.seen(p) || this.vehicleRegistry.all.some(near)) return;
+    this.parked.push(this.vehicleRegistry.spawn('scooter', p.x, p.y, p.z, Math.atan2(p.tx * dir, p.tz * dir), true));
+  }
   private spawn(focus: Vector3, near: number) {
     const edge = this.r.pick(this.edges);
     const a = NET.getEdgeAttributes(edge);
-    const s = this.r.range(a.from, a.to);
     const dir = a.to > a.from ? 1 : -1;
+    // with room to stop before the junction, and never in the middle of one
+    const [first, last] = [a.from + (dir * LINES[edge].clear) / STEP, a.to - (dir * (LINES[edge].stop + 10)) / STEP];
+    if ((last - first) * dir < 0) return;
+    const s = this.r.range(first, last);
     const q = road(a.road);
-    const lane = -dir * (a.road === 'DVR' ? 5.7 : q.lanes === 4 ? this.r.pick([0.27, 0.74]) * q.hw : q.hw * 0.48);
+    const lane = q.lanes === 4 && !q.tram ? -dir * this.r.pick([0.27, 0.74]) * q.hw : laneOf(edge);
     const p = onRoad(a.road, s, q.elevated ? -Math.abs(lane) : lane);
     const d = Math.hypot(p.x - focus.x, p.z - focus.z);
     if (d < near || d > CAR_REACH || this.seen(p) || this.drivers.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 14))
       return;
-    const kind = this.r.pick(MIX);
-    if (kind === 'bus' && ['WES', 'CEN', 'THI', 'HIL', 'WAT', 'UD'].includes(a.road)) return;
+    const kind = this.r.chance(COUPE) ? 'coupe' : this.r.chance(SCOOTER) ? 'scooter' : this.r.pick(MIX);
+    if (kind === 'bus' && ['WES', 'CEN', 'THI', 'EAS', 'FIR', 'SEC', 'HIG', 'HIL', 'WHI', 'WAT', 'UD'].includes(a.road))
+      return;
     const heading = Math.atan2(p.tx * dir, p.tz * dir);
     const car = this.vehicleRegistry.spawn(kind, p.x, p.y, p.z, heading, false);
     car.occupied = true;
@@ -253,17 +367,20 @@ export class Traffic {
     });
   }
 
-  update(dt: number, focus: Vector3, player: Vehicle | null, storm: number) {
+  update(dt: number, focus: Vector3, player: Vehicle | null, storm: number, inputs?: ReadonlyMap<Vehicle, Controls>) {
     this.timer -= dt;
     const count = Math.round(this.max * (1 - storm * 0.55));
     if (this.timer <= 0) {
       this.timer = 0.12;
       this.tidy(focus, player);
       for (let i = 0; i < 6 && this.drivers.length - 4 < count; i++) this.spawn(focus, 60);
+      if (this.parked.length < PARKED) this.park(focus);
     }
     for (let i = this.drivers.length - 1; i >= 0; i--) {
       const d = this.drivers[i];
       const gone = Math.hypot(d.x - focus.x, d.z - focus.z) > CAR_REACH + 10 && !d.tram;
+      // nothing left to drive: it rolls to a stop as a physical thing, which is also what lets it burn
+      if (d.car.health <= 0) d.car.release();
       if (gone || d.car.simulated) {
         if (gone && !d.car.pinned && d.car !== player) this.vehicleRegistry.remove(d.car);
         else this.adopt(d.car);
@@ -272,6 +389,45 @@ export class Traffic {
       }
       this.step(d, dt, focus, player);
     }
+    for (const d of this.taken.slice()) {
+      if (d.car.health <= 0) d.car.release();
+      const unseen = d.car !== player && d.v === 0 && !this.seen(d.car.position, TRAM_REACH);
+      if (d.car.simulated) this.adopt(d.car);
+      else if (unseen) {
+        d.car.occupied = true;
+        this.drivers.push(d);
+      } else {
+        this.roll(d, dt, inputs?.get(d.car));
+        continue;
+      }
+      this.taken.splice(this.taken.indexOf(d), 1);
+    }
+  }
+  /** Moves a tram as whoever took it says, or lets it roll to a stop with nobody there. */
+  private roll(d: Driver, dt: number, input?: Controls) {
+    const { car } = d;
+    const [hx, hy, hz] = car.model.half;
+    let room = this.runway(d);
+    for (const o of [...this.drivers, ...this.taken]) {
+      const ahead = (o.s - d.s) * d.dir * STEP;
+      if (o.tram && o.dir === d.dir && ahead > 0) room = Math.min(room, ahead - hz * 2 - 1);
+    }
+    d.v = tramSpeed(d.v, input?.handbrake ? -1 : (input?.throttle ?? 0), car.model.top, room, dt);
+    for (const o of this.vehicleRegistry.all) {
+      const { x, z } = o.position.clone().sub(car.position);
+      if (!o.simulated || x * car.forward.x + z * car.forward.z < 0) continue;
+      const [at, there] = [car, o].map(({ position: p, heading }) => ({ x: p.x, y: p.y, z: p.z, heading }));
+      if (!overlap(at, [hx, hy, hz], there, o.model.half)) continue;
+      const v = o.body.linvel();
+      const closing = d.v - v.x * car.forward.x - v.z * car.forward.z;
+      // pressed a metre into the front it has nowhere to go
+      const stuck = overlap(at, [hx - 0.5, hy, hz - 1.25], there, o.model.half);
+      if (closing > 1) car.bump(closing * 0.4);
+      if (stuck) d.v = 0;
+      else if (closing > 1) d.v -= closing * 0.15;
+    }
+    d.s += (d.dir * d.v * dt) / STEP;
+    this.followOnRoad(d, 'DVR', dt);
   }
 
   /** Space to brake before a barrier or a junction with no permitted turns. */
@@ -281,15 +437,17 @@ export class Traffic {
       const setback = leadsOut(d.edge) ? 0 : d.car.model.half[2] + 1;
       return (stop - d.s) * d.dir * STEP - setback;
     }
-    const [first, last] = openEnds(road('DVR'));
-    return (d.dir > 0 ? last - d.s : d.s - first) * STEP;
+    return (tramTerminalS(d.dir) - d.s) * d.dir * STEP;
   }
-  /** Sends a tram that has reached the end of the line back on the other track. Only for when nobody is looking. */
+  /** Sends a tram that has reached the end of the line back on the other track. Best while nobody is looking. */
   private turnTram(d: Driver) {
-    if (d.dwell || tramStopAt(d.s, BERTH_REACH) !== null) return;
-    if (this.drivers.some((o) => o.tram && o.dir !== d.dir && Math.abs(o.s - d.s) * STEP < 12)) return;
+    if ([...this.drivers, ...this.taken].some((o) => o.tram && o.dir !== d.dir && Math.abs(o.s - d.s) * STEP < 12))
+      return;
     d.dir = d.dir === 1 ? -1 : 1;
     d.lane = -d.lane;
+    d.way = null;
+    d.claimed = false;
+    d.waited = 0;
     const p = onRoad('DVR', d.s, d.lane);
     [d.x, d.z, d.v] = [p.x, p.z, 0];
     d.heading = Math.atan2(p.tx * d.dir, p.tz * d.dir);
@@ -312,11 +470,15 @@ export class Traffic {
     this.onBell(d.car.position);
   }
 
+  /** How much higher the road may be where the other one is: these streets are steep. */
+  private slope(a: Vehicle, b: Vehicle) {
+    return 0.3 * Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z);
+  }
   private driving(car: Vehicle) {
     return this.drivers.some((o) => o.car === car);
   }
-  /** A strip of carriageway beside a vehicle in the way, with nothing else in it, or null to go on waiting. */
-  private wayRound(d: Driver, blocker: Vehicle): Driver['pass'] {
+  /** Looks along and across the street from where a driver is, to find strips of carriageway with nothing in them. */
+  private survey(d: Driver) {
     const id = NET.getEdgeAttribute(d.edge, 'road');
     const [hx, , hz] = d.car.model.half;
     const p = onRoad(id, d.s, 0);
@@ -326,61 +488,103 @@ export class Traffic {
     const wide = (o: Vehicle) =>
       Math.abs(o.forward.x * p.tx + o.forward.z * p.tz) * o.model.half[0] +
       Math.abs(o.forward.x * p.tz - o.forward.z * p.tx) * o.model.half[2];
+    const empty = (lane: number, far: number, but?: Vehicle) =>
+      this.vehicleRegistry.all.every(
+        (o) =>
+          o === d.car ||
+          o === but ||
+          Math.abs(aside(o) - lane) > hx + wide(o) + 0.2 ||
+          along(o) < -hz - 3 ||
+          along(o) > far + 15,
+      );
+    return { id, hx, hz, along, aside, wide, empty };
+  }
+  /** A strip of carriageway beside a vehicle in the way, with nothing else in it, or null to go on waiting. */
+  private wayRound(d: Driver, blocker: Vehicle): Driver['pass'] {
+    const { id, hx, hz, along, aside, wide, empty } = this.survey(d);
     const far = along(blocker) + blocker.model.half[2] + hz + 3;
     const free = [-1, 1]
       .map((side) => aside(blocker) + side * (wide(blocker) + hx + 0.5))
-      .filter(
-        (lane) =>
-          Math.abs(lane) + hx < road(id).hw &&
-          this.vehicleRegistry.all.every(
-            (o) =>
-              o === d.car ||
-              o === blocker ||
-              Math.abs(aside(o) - lane) > hx + wide(o) + 0.2 ||
-              along(o) < -hz - 3 ||
-              along(o) > far + 15,
-          ),
-      )
+      .filter((lane) => Math.abs(lane) + hx < road(id).hw && empty(lane, far, blocker))
       .toSorted((a, b) => Math.abs(a - d.lane) - Math.abs(b - d.lane));
     return free.length ? { lane: free[0], end: d.s + (d.dir * far) / STEP, car: blocker } : null;
   }
 
+  /** Computer-driven cars ahead and going your way pull over if there is room, and otherwise get a move on. */
+  honk(from: Vehicle) {
+    for (const d of this.drivers) {
+      const { x: fx, z: fz } = from.forward;
+      if (d.tram || Math.abs(d.car.position.y - from.position.y) > 3) continue;
+      if (!heard(d.x - from.position.x, d.z - from.position.z, fx, fz)) continue;
+      if (Math.sin(d.heading) * fx + Math.cos(d.heading) * fz < 0.5) continue;
+      // asked again while still at it, a driver carries on
+      if (!d.urged) {
+        const { id, hx, empty } = this.survey(d);
+        const to = pullOver(d.lane, hx, road(id).hw);
+        d.over = to !== null && empty(to, 10) ? to : null;
+      }
+      d.urged = 6;
+      // no sitting and waiting behind whatever is in the way
+      d.waited = Math.max(d.waited ?? 0, 4);
+    }
+  }
+
   private step(d: Driver, dt: number, focus: Vector3, player: Vehicle | null) {
     if (d.tram && d.dwell) {
-      // A tram waits longer while somebody is on foot at its platform, and leaves once they are aboard.
-      const last = d.dir > 0 ? TRAM_STOPS.at(-1) : TRAM_STOPS[0];
-      const terminalBusy =
-        d.dwell.stop === last &&
-        this.drivers.some((o) => o !== d && o.tram && o.dir === d.dir && (o.s - d.s) * d.dir > 0.4);
-      if (!terminalBusy && (player || !nearTramPlatform(focus, d.dwell.stop, d.dir))) d.dwell.left -= dt;
+      const waiting = !player && nearTramPlatform(focus, d.dwell.stop, d.dir);
+      d.dwell.left -= dt;
       d.v = 0;
       d.car.steer = damp(d.car.steer, 0, 8, dt);
-      if (d.dwell.left <= 0) d.dwell = null;
+      if (d.dwell.left <= (waiting ? -TRAM_HOLD : 0)) d.dwell = null;
       this.followOnRoad(d, 'DVR', dt);
       return;
     }
     const [fx, fz] = [Math.sin(d.heading), Math.cos(d.heading)];
-    const reach = 5 + d.v * 1.15 + d.car.model.half[2];
-    let v = d.want;
+    const reach = 5 + d.v * 1.15 + d.car.model.half[2] + d.car.wheelbase * 1.6;
+    d.urged = Math.max(0, (d.urged ?? 0) - dt);
+    if (!d.urged) d.over = null;
+    // out of the way slowly enough to be passed, or briskly on if there is nowhere to pull in
+    let v = d.over ? Math.min(d.want, 3) : d.urged ? d.want * 1.35 : d.want;
     let blocker: Vehicle | undefined;
     const avoid = (x: number, z: number, r: number, gap = 2, car?: Vehicle) => {
-      const [dx, dz] = [x - d.x, z - d.z];
+      const dx = x - d.x;
+      const dz = z - d.z;
       const along = dx * fx + dz * fz;
       if (along > 0.5 && along < reach + r && Math.abs(dx * fz - dz * fx) < 1.5 + d.car.model.half[0]) {
         const most = Math.max(0, (along - r - d.car.model.half[2] - gap) * 0.9);
         if (most < v) [v, blocker] = [most, car];
       }
     };
+    const apart = new Set<Vehicle>();
+    if (d.claimed)
+      for (const o of this.drivers) {
+        if (o.way?.node !== d.way?.node) continue;
+        // whoever has another way, or waits for its own, is not in this one, whatever the nose points at
+        if (o.claimed ? o.way?.id !== d.way?.id : o.held && o.edge !== d.edge) apart.add(o.car);
+        // and round a corner the one in front is not straight ahead
+        const gap = (o.gone ?? 0) - (d.gone ?? 0);
+        if (o.claimed && o.way?.id === d.way?.id && gap > 0)
+          v = Math.min(v, Math.max(0, gap - o.car.model.half[2] - d.car.model.half[2] - 2) * 0.9);
+      }
     for (const o of this.vehicleRegistry.all)
-      if (o !== d.car && o !== d.pass?.car && Math.abs(o.position.y - d.car.position.y) < 3)
+      if (
+        o !== d.car &&
+        o !== d.pass?.car &&
+        !apart.has(o) &&
+        Math.abs(o.position.y - d.car.position.y) < 3 + this.slope(o, d.car)
+      )
         // room to steer out, behind something that may never move
-        avoid(o.position.x, o.position.z, o.model.half[2], this.driving(o) ? 2 : 4.5, o);
+        avoid(o.position.x, o.position.z, o.model.half[2], this.driving(o) ? 2 : 3 + d.car.wheelbase * 1.6, o);
+    v = Math.min(v, this.bend(d), this.giveWay(d));
     if (d.pass) v = Math.min(v, 4);
     if (!player && Math.abs(focus.y - d.car.position.y) < 3) avoid(focus.x, focus.z, 0.6);
     const next = d.tram ? [] : exits[d.edge][d.car.kind === 'bus' ? 'bus' : 'car'];
     const left = next.length ? Infinity : this.runway(d);
     v = Math.min(v, Math.max(0, left * 0.9));
-    if (left < 2 && !this.seen(d.car.position, d.tram ? TRAM_REACH : undefined)) {
+    // with somebody watching the end of the line a tram rests there for a while, but not until the others pile up behind it
+    const rested =
+      d.tram && d.car !== player && (d.waited ?? 0) > TRAM_REST && Math.hypot(d.x - focus.x, d.z - focus.z) > 6;
+    if (left < 2 && (rested || !this.seen(d.car.position, d.tram ? TRAM_REACH : undefined))) {
       if (d.tram) this.turnTram(d);
       else {
         this.vehicleRegistry.remove(d.car);
@@ -388,7 +592,7 @@ export class Traffic {
         return;
       }
     }
-    d.waited = blocker && d.v < 0.5 ? (d.waited ?? 0) + dt : 0;
+    d.waited = (blocker || left < 2 || (d.held && !d.tram)) && d.v < 0.5 ? (d.waited ?? 0) + dt : 0;
     if (blocker && d.waited > 4 && !d.tram && !this.driving(blocker)) d.pass = this.wayRound(d, blocker);
     if (d.waited > 15 && !this.seen(d.car.position, d.tram ? TRAM_REACH : undefined)) {
       if (d.tram) this.turnTram(d);
@@ -408,7 +612,8 @@ export class Traffic {
       this.berth(d, stop, dt);
       return;
     }
-    d.s += (d.dir * d.v * dt) / STEP;
+    if (d.way && !d.tram) this.cross(d, d.way, d.v * dt);
+    else d.s += (d.dir * d.v * dt) / STEP;
     let id = 'DVR';
     if (d.tram) {
       d.bell -= dt;
@@ -417,40 +622,107 @@ export class Traffic {
         this.onBell(d.car.position);
       }
     } else {
-      const a = NET.getEdgeAttributes(d.edge);
-      id = a.road;
-      if (next.length && (a.to - d.s) * d.dir <= 0) {
-        d.edge = this.r.pick(next);
-        d.pass = null;
-        const b = NET.getEdgeAttributes(d.edge);
-        id = b.road;
-        d.s = b.from;
-        d.dir = b.to > b.from ? 1 : -1;
-        const q = road(id);
-        d.lane = -d.dir * (id === 'DVR' ? 5.7 : q.lanes === 4 ? 0.74 * q.hw : q.hw * 0.48);
-        if (q.elevated) d.lane = -Math.abs(d.lane);
-        d.want = LIMIT[id] ?? 9;
-      }
+      id = NET.getEdgeAttribute(d.edge, 'road');
     }
     if (d.pass && (d.s - d.pass.end) * d.dir > 0) d.pass = null;
     this.followOnRoad(d, id, dt);
   }
 
-  /** Points the tram along its lane, pitching it to the pavement under its nose and tail. */
+  /** Looks up where to turn next. @returns the most speed that the bends ahead allow, in m/s */
+  private bend(d: Driver): number {
+    if (d.tram) return Infinity;
+    const next = exits[d.edge][d.car.kind === 'bus' ? 'bus' : 'car'];
+    if (!d.way && next.length) {
+      d.turn = this.r.pick(next);
+      d.way = wayOver(d.car, d.edge, d.turn, d.lane);
+      d.gone = (d.s - d.way.from) * d.dir * STEP;
+    }
+    const pace = paceOn(NET.getEdgeAttribute(d.edge, 'road'), d.s, d.dir, cornering(d.car));
+    return d.way ? Math.min(pace, paceAt(d.way, d.gone ?? 0)) : pace;
+  }
+  /** Nobody goes out into a junction before the way over it is clear. @returns the most speed that leaves, in m/s */
+  private giveWay(d: Driver): number {
+    if (d.tram) {
+      const on = (e: string) => {
+        const { from, to } = NET.getEdgeAttributes(e);
+        return (to - from) * d.dir > 0 && (d.s - from) * d.dir >= 0 && (to - d.s) * d.dir > 0;
+      };
+      const edge = d.way ? undefined : TRAMWAY.find((e) => on(e));
+      const next =
+        edge && TRAMWAY.find((e) => NET.source(e) === NET.target(edge) && NET.target(e) !== NET.source(edge));
+      if (edge && next) d.way = wayOver(d.car, edge, next, d.lane);
+      if (d.way) d.gone = (d.s - d.way.from) * d.dir * STEP;
+      if (d.way && (d.gone ?? 0) > d.way.length) {
+        d.way = null;
+        d.claimed = false;
+      }
+    }
+    const { way, gone = 0 } = d;
+    // trams ask sooner, which gives them the right of way
+    if (!way || d.claimed || -gone > (d.tram ? 25 : 4 + d.v * 1.2)) return Infinity;
+    // but not before they have called at a stop on this side
+    const stop = d.tram ? nextTramStop(d.s, d.dir, 0) : null;
+    if (stop && (stop.s - way.from) * d.dir * STEP < way.middle) return Infinity;
+    d.claimed = this.clear(d, way);
+    d.held = !d.claimed;
+    return d.claimed ? Infinity : Math.max(0, -gone * 0.9);
+  }
+  /** Whether everyone with a way over the same junction is out of this one, and nobody stands in it. */
+  private clear(d: Driver, way: Way) {
+    // on a short street a driver starts part of the way along, and whoever queues behind is not in the way
+    const ahead = way.poses.slice(Math.max(0, Math.ceil(((d.gone ?? 0) / way.length) * (way.poses.length - 1))));
+    return this.drivers.every((o) => {
+      if (o === d) return true;
+      if (o.claimed && o.way?.node === way.node) return o.way.id === way.id || (o.gone ?? 0) > met(o.way, way);
+      if (o.v > 3 || Math.hypot(o.x - way.poses[0].x, o.z - way.poses[0].z) > way.length + 10) return true;
+      const at = { x: o.x, y: o.car.position.y, z: o.z, heading: o.heading };
+      return !ahead.some((p) => overlap(p, way.half, at, o.car.model.half));
+    });
+  }
+  /** Goes on along the way over a junction, into the next street. */
+  private cross(d: Driver, way: Way, far: number) {
+    const gone = (d.gone = (d.gone ?? 0) + far);
+    if (d.turn && gone >= way.middle) {
+      d.lane = way.points.length ? laneOf(d.turn) : d.lane;
+      d.edge = d.turn;
+      d.turn = undefined;
+      d.pass = null;
+      d.over = null;
+      const { from, to, road: id } = NET.getEdgeAttributes(d.edge);
+      d.dir = to > from ? 1 : -1;
+      d.want = LIMIT[id] ?? 9;
+    }
+    const { from, to } = NET.getEdgeAttributes(d.edge);
+    if (gone >= way.length) {
+      d.s = way.to + (d.dir * (gone - way.length)) / STEP;
+      d.way = null;
+      d.claimed = false;
+    } else if (d.turn) d.s = gone < 0 ? way.from + (d.dir * gone) / STEP : lerp(way.from, to, gone / way.middle);
+    else d.s = lerp(from, way.to, (gone - way.middle) / (way.length - way.middle));
+  }
+
+  /** Stands a vehicle on its lane with both axles, pitching it to the pavement under its nose and tail. */
   private followOnRoad(d: Driver, id: string, dt: number) {
-    const own = d.pass?.lane ?? d.lane;
-    // pursue a point a little way down the lane, like a driver does; this rounds every corner naturally
-    const look = 3.4 + d.v * 0.42;
-    const t = onRoad(id, d.s + (d.dir * look) / STEP, own);
-    const aim = Math.atan2(t.x - d.x, t.z - d.z);
-    const turn = clamp(wrapPi(aim - d.heading), -1, 1);
-    d.heading += turn * Math.min(1, dt * (1.2 + d.v * 0.32));
-    d.car.steer = damp(d.car.steer, turn, 8, dt);
-    d.x += Math.sin(d.heading) * d.v * dt;
-    d.z += Math.cos(d.heading) * d.v * dt;
-    const lane = onRoad(id, d.s, own);
-    d.x = damp(d.x, lane.x, 0.7, dt);
-    d.z = damp(d.z, lane.z, 0.7, dt);
+    const { wheelbase } = d.car;
+    const spot = (u: number) => {
+      const at = d.way?.points.length ? (d.gone ?? 0) + u : -1;
+      if (d.way && at > d.way.length) return onRoad(id, d.way.to + (d.dir * (at - d.way.length)) / STEP, d.lane);
+      return d.way && at >= 0 ? pointOn(d.way, at) : onRoad(id, d.s + (d.dir * u) / STEP, d.lane);
+    };
+    const [front, rear] = [spot(wheelbase / 2), spot(-wheelbase / 2)];
+    const heading = Math.atan2(front.x - rear.x, front.z - rear.z);
+    // over to another lane no more sharply than its front wheels can turn
+    const [far, tightest] = [d.v * dt, wheelbase / Math.tan(LOCK)];
+    const own = d.pass?.lane ?? d.over ?? d.lane;
+    const [aside, slant] = [d.aside ?? 0, d.slant ?? 0];
+    const wanted = clamp(((d.dir * (d.lane - own) - aside) * 1.2) / tightest, -LOCK, LOCK);
+    d.slant = slant + clamp(wanted - slant, -far / tightest, far / tightest);
+    d.aside = aside + d.slant * far;
+    const turned = wrapPi(heading + Math.atan(d.slant) - d.heading);
+    d.heading += turned;
+    if (far > 0.001) d.car.steer = damp(d.car.steer, clamp(Math.atan((wheelbase * turned) / far), -LOCK, LOCK), 8, dt);
+    d.x = (front.x + rear.x) / 2 + Math.cos(heading) * d.aside;
+    d.z = (front.z + rear.z) / 2 - Math.sin(heading) * d.aside;
     const h = d.car.model.half[2] * 0.7;
     const height = (x: number, z: number, s: number) =>
       road(id).elevated ? onRoad(id, s, 0).y : Math.min(groundY(x, z), onRoad(id, s, 0).y + 0.5);

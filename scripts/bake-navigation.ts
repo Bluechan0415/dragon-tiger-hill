@@ -2,9 +2,11 @@
  * Works out where people can walk. Recast turns the game's own collision shapes into a navigation mesh, which ships with
  * the build. Run it again whenever roads, buildings or terrain move: `bun run build && bun run navigation`.
  */
-import { exportNavMesh, init } from 'recast-navigation';
+import { exportNavMesh, FloatArray, init, Raw } from 'recast-navigation';
 import { generateTiledNavMesh } from 'recast-navigation/generators';
 
+import { ROAD_AREA, ROAD_FLAG } from '../src/systems/navigation/navigation-facade';
+import { carriageways } from '../src/world/streets/junctions';
 import { launch } from './lib/game';
 
 // The page cannot finish loading without the file this script makes, so it only waits for the scenery to be there.
@@ -23,6 +25,19 @@ const bytes = (s: string) => Uint8Array.fromBase64(s).buffer;
 
 await init();
 const [CELL, HIGH] = [0.3, 0.2];
+// The generator has a step for marking areas but leaves it empty, so it is filled in behind the step before
+const roadways = carriageways().map(({ y, corners }) => {
+  const outline = new FloatArray();
+  outline.copy(corners.flatMap(([x, z]) => [x, y, z]));
+  return { y, outline };
+});
+const erode = Raw.Recast.erodeWalkableArea.bind(Raw.Recast);
+Raw.Recast.erodeWalkableArea = (context, radius, field) => {
+  const done = erode(context, radius, field);
+  for (const { y, outline } of roadways)
+    Raw.Recast.markConvexPolyArea(context, outline.raw, 4, y - 1.5, y + 1.5, ROAD_AREA, field);
+  return done;
+};
 const { success, navMesh } = generateTiledNavMesh(new Float32Array(bytes(p)), new Uint32Array(bytes(i)), {
   cs: CELL,
   ch: HIGH,
@@ -40,6 +55,13 @@ const { success, navMesh } = generateTiledNavMesh(new Float32Array(bytes(p)), ne
   detailSampleMaxError: 1,
 });
 if (!success || !navMesh) throw new Error('No navigation mesh');
+// and it lets nobody onto ground it does not know the name of
+for (let t = 0; t < navMesh.getMaxTiles(); t++) {
+  const tile = navMesh.getTile(t);
+  for (let n = 0; n < (tile.header()?.polyCount() ?? 0); n++)
+    if ((tile.polys(n).areaAndType() & 0x3f) === ROAD_AREA)
+      navMesh.setPolyFlags(navMesh.getPolyRefBase(tile) + n, ROAD_FLAG);
+}
 const data = exportNavMesh(navMesh);
 await Bun.write('src/assets/navigation/mesh.bin', data);
 await Bun.write('src/assets/navigation/stamp.json', `${JSON.stringify({ stamp })}\n`);

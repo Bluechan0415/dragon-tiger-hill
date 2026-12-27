@@ -2,16 +2,14 @@
 import {
   cameraPosition,
   Discard,
-  dot,
   float,
   Fn,
-  fract,
+  interleavedGradientNoise,
   type Nd,
   positionWorld,
   saturate,
   screenCoordinate,
   uniform,
-  vec2,
 } from 'three/tsl';
 import { type Material, Mesh, type Object3D, type PerspectiveCamera, Vector3 } from 'three/webgpu';
 
@@ -34,10 +32,16 @@ export const presence = (reach: Nd, away: Nd) => {
   return saturate(end.sub(away).div(end.mul(0.25)));
 };
 /** An even pattern of thresholds from 0 to 1. Drawing only the pixels below a share fades things without blending. */
-export const speckle = () => fract(fract(dot(screenCoordinate.xy, vec2(0.067_110_56, 0.005_837_15))).mul(52.982_918_9));
+export const speckle = () => interleavedGradientNoise(screenCoordinate.xy);
 
 const FOREVER = 1e6;
-const reachOf = uniform(FOREVER).onObjectUpdate(({ object }) => Number(object.userData['reach'] ?? FOREVER));
+/** Share of their reach that people and vehicles keep. On a slow machine they would otherwise come up right in front of a fast car. */
+export const livingShare = () => Math.max(0.7, U.reach.value);
+/** Everything is cut by `U.reach` alike, so what lives gets a longer reach to make up for it. */
+const reachOf = uniform(FOREVER).onObjectUpdate(
+  ({ object: { userData } }) =>
+    Number(userData['reach'] ?? FOREVER) * (userData['living'] ? livingShare() / U.reach.value : 1),
+);
 /**
  * The same material, for things that carry a reach: they dissolve towards the end of it, so nothing is ever seen to
  * appear. Skipping pixels has a cost, so walls and ground, which are always drawn, keep the original.
@@ -72,7 +76,9 @@ export function noticed(camera: PerspectiveCamera, x: number, y: number, z: numb
   const d = Math.hypot(dx, dy, dz);
   if (d < near) return true;
   const { x: gx, y: gy, z: gz } = camera.getWorldDirection(gaze);
-  return d < far && (dx * gx + dy * gy + dz * gz) / d > 0.55;
+  // from the middle of the picture to its corners, and a little beyond for the next turn of the head
+  const half = Math.atan(Math.tan((camera.fov * Math.PI) / 360) * Math.hypot(1, camera.aspect));
+  return d < far && (dx * gx + dy * gy + dz * gz) / d > Math.cos(half + 0.12);
 }
 
 /** Distances are looked at again every 2 m, so things are switched on this much before they start to show. */

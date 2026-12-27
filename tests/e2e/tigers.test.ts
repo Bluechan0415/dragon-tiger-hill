@@ -7,9 +7,9 @@ test('every jade tiger can be walked to and picked up, and the journal says wher
   const result = await page.evaluate(() => {
     const { game } = window;
     const map = game.navigation;
-    const forecourt = { x: 98, y: 55.1, z: -38 };
+    const forecourt = { x: 1.5, y: 55.1, z: -63 };
     // the lift is the only way onto the roof of Centennial Campus
-    const roof = { x: -213, y: 104.7, z: 84 };
+    const roof = { x: -221.372, y: 105.14, z: -10.886 };
     // a long way is more than one search can cover, so each goes on from where the last one stopped
     const walks = (from: typeof roof, to: typeof roof) => {
       let at = from;
@@ -58,8 +58,8 @@ test('every jade tiger is fair: a way in wide enough to walk, and a glimpse of i
     const map = game.navigation;
     const sight = game['police']['ballistics'];
     const at = (x: number, y: number, z: number) => game.player.position.clone().set(x, y, z);
-    const forecourt = { x: 98, y: 55.1, z: -38 };
-    const roof = { x: -213, y: 104.7, z: 84 };
+    const forecourt = { x: 1.5, y: 55.1, z: -63 };
+    const roof = { x: -221.372, y: 105.14, z: -10.886 };
     const route = (start: typeof roof, to: typeof roof) => {
       const points = [start];
       for (let i = 0; i < 12; i++) {
@@ -89,7 +89,8 @@ test('every jade tiger is fair: a way in wide enough to walk, and a glimpse of i
             y: a.y + ((b.y - a.y) * s) / long,
             z: a.z + ((b.z - a.z) * s) / long,
           };
-          const floor = map.floor(p);
+          // the straight line between two corners cuts through a terrace, so the height comes from the walking map
+          const floor = map.floor({ ...p, y: map.stand(p)?.y ?? p.y });
           const side = (k: number) =>
             sight.obstacle(at(p.x, floor + 1, p.z), at((-(b.z - a.z) / long) * k, 0, ((b.x - a.x) / long) * k), 4, null)
               ?.distance ?? 4;

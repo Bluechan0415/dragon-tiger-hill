@@ -4,7 +4,7 @@ import { mkdir } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 import lighthouse from 'lighthouse';
 
-import { serveBuild } from './lib/site';
+import { PROCESSOR, serveBuild } from './lib/site';
 
 const FLOORS: Record<string, number> = { accessibility: 1, 'best-practices': 1, seo: 1 };
 const DEBUG_PORT = 9333;
@@ -12,7 +12,7 @@ const DEBUG_PORT = 9333;
 const site = serveBuild();
 const browser = await chromium.launch({
   executablePath: process.env['CHROMIUM_PATH'] || undefined,
-  args: [`--remote-debugging-port=${DEBUG_PORT}`, '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  args: [`--remote-debugging-port=${DEBUG_PORT}`, ...PROCESSOR],
 });
 const result = await lighthouse(`${site.url.href}?webgl&e2e`, {
   port: DEBUG_PORT,
@@ -40,7 +40,10 @@ const scoreOf = (id: string) => {
   const total = ran.reduce((sum, a) => sum + a.weight, 0);
   return total ? ran.reduce((sum, a) => sum + a.weight * (a.score ?? 0), 0) / total : 0;
 };
-let failed = false;
+// any other audit that breaks would drop out of the average unseen
+const broken = Object.values(result.lhr.audits).filter((a) => a.scoreDisplayMode === 'error' && a.id !== 'charset');
+for (const { id, errorMessage } of broken) process.stdout.write(`${id} did not run: ${errorMessage}\n`);
+let failed = broken.length > 0;
 for (const [id, { auditRefs }] of Object.entries(result.lhr.categories)) {
   const [score, floor] = [scoreOf(id), FLOORS[id] ?? 0];
   const low = score < floor;

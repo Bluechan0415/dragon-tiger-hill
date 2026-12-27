@@ -16,7 +16,7 @@ export class WheelInstancePool {
         mesh.instanceMatrix.setUsage(DynamicDrawUsage);
         mesh.frustumCulled = false;
         mesh.castShadow = true;
-        mesh.userData['reach'] = reach;
+        Object.assign(mesh.userData, { reach, living: true });
         mesh.layers.enable(MOVING);
         mesh.count = 0;
         this.pools.set(design + detail, mesh);
