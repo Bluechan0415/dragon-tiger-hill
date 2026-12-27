@@ -6,6 +6,7 @@ import { hex, type GeometryBuilder } from '../../core/geometry/geometry-builder'
 import type { Rng } from '../../core/rng';
 import { rng, clamp } from '../../core/rng';
 import { along, clearOfStory, isLadder } from '../../logic/shops';
+import { addLight } from '../atmosphere/lightmap';
 import { roundPost, solid } from '../colliders';
 import type { Road } from '../layout';
 import { BOUNDS, KERB, PADS, ROADS, SIZE, groundY, road, roadsNear, terrainY, verge } from '../layout';
@@ -15,6 +16,7 @@ import { TRAM_PLATFORM_AHEAD, TRAM_STOPS } from '../streets/tram-stops';
 import { draw, fillBlocks } from './blocks';
 import { centreMarkets } from './centre-markets';
 import { con, fac, metal, roofHut } from './facade';
+import { kennedyPool } from './kennedy-pool';
 import { kiLingLane } from './ki-ling-lane';
 import { kingsCollege } from './kings-college';
 import { kwanYick } from './kwan-yick';
@@ -77,7 +79,13 @@ reserve(126, 154, 109, 132);
 reserve(98, 142, 47, 92);
 reserve(124, 141, -20, 6);
 reserve(306, 324, -185, -164);
-reserve(-359, -242, -296, -261);
+// Keep the seaward side of the tram curve clear for the pool, park,
+// depot tracks and promenade. No procedural infill in the harbour.
+for (let x = -520; x <= -150; x += C) {
+  const tram = road('DVR');
+  const i = tram.x.findIndex((v) => v >= x);
+  reserve(x, x, -342, tram.z[i]);
+}
 // HKU Station C1 lift tower and stairs.
 reserve(-205, -187, -70, -50);
 // Clear the full gliding corridor, including the outer edges of the rings.
@@ -419,6 +427,8 @@ function office(k: GeometryBuilder, r: Rng, w: number, d: number, floors: number
 }
 
 export const CAFE = { x: 0, z: 0, ry: 0 };
+/** Beside Fairwood, turned towards the Whitty Street crossing. The service counter faces local +Z. */
+export const SEALMANWOOD = { x: -67.7, y: 4.56, z: -206.75, ry: -2.53 };
 const low = () => 'low';
 export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlocks) {
   const r = rng(1842);
@@ -531,7 +541,7 @@ export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlock
   };
   // The two blocks of Phase I follow the tram bend. Keep the flight
   // above the gap to their west rather than moving the estate one block.
-  estate(-207, -209.5, -0.34, kwanYickOne, [
+  estate(-207, -207, -0.235, kwanYickOne, [
     ['3189416428P20060312', 0, 0, 56, 26, 10.2],
     ['3189816436T20050430', 0, 1.8, 55.6, 19.8, 71.8],
   ]);
@@ -561,6 +571,7 @@ export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlock
     const [x, , z] = k.world(1.9, 0, 1.3);
     FOOTPRINTS.push({ x, z, ry: 0.18, w: 23.8, d: 15.1, h: 22, surveyId: '3252016543T20050430' });
   });
+  kennedyPool(k, FOOTPRINTS);
   westwood(k, FOOTPRINTS);
   yipCheong(k, FOOTPRINTS);
   kiLingLane(k);
@@ -573,7 +584,7 @@ export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlock
   reserve(235.4, 248.4, -193.1, -180.5);
   marketStation(k, FOOTPRINTS);
   expand(k, FOOTPRINTS, claim);
-  for (const id of ['HIL', 'WAT', 'WES', 'CEN', 'SMI', 'PKF'])
+  for (const id of ['HIL', 'WAT', 'WES', 'CEN', 'SAC', 'PKF'])
     front(road(id), [-1, 1], (_x, z) => (z < -182 ? 'low' : 'slope'));
   front(road('THI'), [-1, 1], () => 'slope');
   front(road('UD'), [-1], (x, z) => (x > 225 && z > -40 ? 'lux' : null));
@@ -646,6 +657,15 @@ export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlock
             }
         }
   dressShopfronts(k);
+  // Like the other counters, the sign and fittings are drawn by Businesses.
+  const stall = SEALMANWOOD;
+  k.at(stall.x, stall.y, stall.z, stall.ry, () => {
+    solid(k, 0, -0.32, -0.36, 2.44, 1.32, 1.22);
+    solid(k, 0, 1, -0.9, 2.44, 1.3, 0.14);
+    solid(k, 0, 2.3, -0.25, 2.6, 0.7, 1.6);
+    const [x, , z] = k.world(0, 0, 0.6);
+    addLight(x, z, 6, '#ffac55', 0.65);
+  });
   // pedestrian rails, bus shelters and the litter of street life on the flat streets
   const rail = metal('#8b9691', 0.45, 0.7);
   for (const id of ['DVR', 'CRW', 'QRW']) {

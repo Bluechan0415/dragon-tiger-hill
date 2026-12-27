@@ -117,9 +117,46 @@ it('leaves Centre Street open below Queen’s Road and routes through traffic ar
   const route = directions({ x: 273, y: 7.4, z: -224 }, { x: 269, y: 39, z: -69 });
   expect(route.some((e) => ['WES', 'WAT', 'EAS'].includes(e.road))).toBe(true);
 });
-it('joins Pokfield and Smithfield at grade and connects both ends of Water Street', () => {
-  crossings('PKF', ['SMI', 'PFL']);
-  crossings('SMI', ['DVR', 'QRW', 'PKF']);
+it('rounds the swimming pool on the Praya and ends Queen’s Road at the tramway', () => {
+  const west = road('QRW');
+  expect(Math.hypot(west.x[0] + 331, west.z[0] + 208)).toBeLessThan(2);
+  crossings('DVR', ['SAC', 'COL', 'QRW', 'HIL']);
+  crossings('QRW', ['DVR', 'BEL', 'YAT', 'WOO', 'HIL']);
+  crossings('SAC', ['CRW', 'DVR', 'BEL']);
+  crossings('BEL', ['QRW', 'COL', 'SAC', 'PKF']);
+  crossings('PKF', ['BEL', 'PFL']);
+  crossings('SOU', ['YAT', 'WOO', 'HIL']);
+  const tram = road('DVR');
+  expect(roadName(tram, 0).zh).toBe('堅彌地城海旁');
+  expect(
+    roadName(
+      tram,
+      tram.x.findIndex((x) => x > -310),
+    ).id,
+  ).toBe('DVR');
+});
+
+it('follows the two surveyed waterfront arcs past the pool and up to Hill Road', () => {
+  // OSM 35928004, 232499459, 205674756 and 774636024 on the game survey grid.
+  for (const [id, x, z] of [
+    ['CRW', -426, -156],
+    ['CRW', -370, -220],
+    ['DVR', -386, -114],
+    ['DVR', -357, -155],
+    ['DVR', -331, -208],
+    ['DVR', -304, -245],
+    ['DVR', -280, -249],
+    ['DVR', -250, -243],
+    ['DVR', -180, -224],
+  ] as const) {
+    expect(
+      roadsNear(x, z, 4).some((n) => n.road.id === id),
+      id + ' at ' + x,
+    ).toBe(true);
+  }
+});
+
+it('connects both ends of Water Street', () => {
   const streets = road('WAT');
   // The surveyed x=45 is halfway between samples on Connaught Road.
   // Follow the same snapped junctions used by the driving graph.

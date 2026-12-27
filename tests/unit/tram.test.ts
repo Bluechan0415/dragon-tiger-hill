@@ -25,20 +25,21 @@ vi.mock('../../src/world/atmosphere/lightmap', () => ({ addLight: () => undefine
 beforeAll(prepareFleet);
 
 it('finds the next stop strictly ahead in each direction', () => {
+  const [{ s: terminus }, { s: depot }] = TRAM_STOPS;
   expect(nextTramStop(0, 1)?.id).toBe('kennedy-town');
-  expect(nextTramStop(17, 1)?.id).toBe('whitty-street-depot');
-  expect(nextTramStop(16.64, 1)?.id).toBe('kennedy-town');
-  expect(nextTramStop(16.7, 1)?.id).toBe('whitty-street-depot');
+  expect(nextTramStop(terminus, 1)?.id).toBe('whitty-street-depot');
+  expect(nextTramStop(terminus - 0.36, 1)?.id).toBe('kennedy-town');
+  expect(nextTramStop(terminus - 0.3, 1)?.id).toBe('whitty-street-depot');
   const market = TRAM_STOPS.find((s) => s.id === 'western-market');
   if (!market) throw new Error('Missing Western Market');
   expect(nextTramStop(market.s, 1)).toBeNull();
   expect(nextTramStop(market.s - 0.4, 1)?.id).toBe('western-market');
 
-  expect(nextTramStop(100, -1)?.id).toBe('whitty-street-depot');
-  expect(nextTramStop(79, -1)?.id).toBe('kennedy-town');
-  expect(nextTramStop(79.36, -1)?.id).toBe('whitty-street-depot');
-  expect(nextTramStop(79.3, -1)?.id).toBe('kennedy-town');
-  expect(nextTramStop(17, -1)).toBeNull();
+  expect(nextTramStop(depot + 21, -1)?.id).toBe('whitty-street-depot');
+  expect(nextTramStop(depot, -1)?.id).toBe('kennedy-town');
+  expect(nextTramStop(depot + 0.36, -1)?.id).toBe('whitty-street-depot');
+  expect(nextTramStop(depot + 0.3, -1)?.id).toBe('kennedy-town');
+  expect(nextTramStop(terminus, -1)).toBeNull();
   const water = TRAM_STOPS.find((s) => s.id === 'water-street');
   if (!water) throw new Error('Missing Water Street');
   expect(tramStopAt(water.s, 0.35)?.id).toBe('water-street');
@@ -84,7 +85,7 @@ it('brakes at a berth, holds its doors for someone there, but not for ever', () 
   if (!stop) throw new Error('Missing Water Street stop');
 
   // Bring this tram up to its approach to Water Street, travelling west at its full line speed.
-  tram.s = 270;
+  tram.s = stop.s + 9;
   tram.v = tram.want = 7.5;
   tram.dwell = null;
   tram.pass = null;

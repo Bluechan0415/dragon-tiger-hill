@@ -44,7 +44,7 @@ import { canvas } from '../../core/rendering/textures';
 import { rng } from '../../core/rng';
 import { skyGradient } from '../atmosphere/sky';
 import { fac } from '../buildings/facade';
-import { BOUNDS, SEA_Y, terrainY } from '../layout';
+import { BOUNDS, SEA_Y, shoreZ, terrainY } from '../layout';
 import { skylineMirror, waterDeep } from '../material-factory/shared';
 
 const FAR_Z = -1650;
@@ -223,6 +223,7 @@ function horizonLand(k: GeometryBuilder) {
   for (let i = 0; i < 210; i++) {
     const side = r.pick([-1, 1]);
     const [x, z] = [side * r.range(535, 1250), r.range(-330, 60)];
+    if (z < shoreZ(x) + 20) continue;
     const tall = r.range(35, 120);
     k.box(
       fac(r.pick(walls), r(), 0.5, 0, 3.2, 3.1, 1.8, 1.5),
@@ -249,11 +250,11 @@ export class Harbour {
   ) {
     const sky = skylineTexture();
     const water = new Mesh(
-      new PlaneGeometry(5200, 2600, 1, 1).rotateX(-Math.PI / 2),
+      new PlaneGeometry(5200, 2840, 1, 1).rotateX(-Math.PI / 2),
       lite ? lite.water(sky, PLANE) : waterMaterial(noise, sky),
     );
     const how = { cast: () => false, ...(lite ? { packingStrategy: lite.packingStrategy } : {}) };
-    water.position.set(0, SEA_Y, -342 - 1300);
+    water.position.set(0, SEA_Y, -342 - 1180);
     water.receiveShadow = false;
     const far = new Mesh(new PlaneGeometry(SPAN, TALL), farSkyline(sky));
     far.position.set(0, TALL / 2 - 2, FAR_Z);

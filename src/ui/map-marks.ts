@@ -21,6 +21,7 @@ export const KINDS = [
   'target',
   'dealer',
   'clinic',
+  'rice',
   'shop',
   'police',
   'gang',
@@ -59,6 +60,13 @@ export const MARKS: Record<Kind, Mark> = {
     size: [12, 16],
     name: m.mark_clinic,
     hint: m.mark_clinic_hint,
+  },
+  rice: {
+    colour: '#ff853e',
+    path: 'M10 2H14V5Q20 5 21 9H23V12H21L19 19Q18 22 15 22H9Q6 22 5 19L3 12H1V9H3Q4 5 10 5Z',
+    size: [14, 18],
+    name: m.biz_rice,
+    hint: m.mark_rice_hint,
   },
   shop: {
     colour: '#ffe066',

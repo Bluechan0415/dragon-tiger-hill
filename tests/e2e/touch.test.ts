@@ -1,6 +1,23 @@
 import { expect, test } from './play';
 import { layOn, range, view } from './sniper';
 
+test('a single hold on a Circle K till lasts through the changing countdown', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  const id = await page.evaluate(() => window.game.businesses.places.find((b) => b.en === 'Circle K')?.id);
+  if (!id) throw new Error('No Circle K on the map');
+  await play.visit(id);
+  await page.getByRole('button', { name: '撳住打劫攞 $800' }).dispatchEvent('pointerdown');
+  await play.run(1.2);
+  await expect(page.getByRole('button', { name: '打劫緊，仲有 2 秒' })).toBeVisible();
+  await play.run(2);
+  const empty = page.getByRole('button', { name: '收銀機冇錢喇 · 5:00' });
+  await expect(empty).toBeVisible();
+  await empty.dispatchEvent('pointerup');
+  expect(await page.evaluate(() => window.game.businesses.cash)).toBe(920);
+});
+
 test('touch controls are thumb-sized and clear of the display', async ({ page, play }) => {
   await play.open();
   await play.start();

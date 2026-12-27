@@ -248,6 +248,15 @@ function plant(density: number) {
   put('street', 139, -244, 0.77);
   put('street', -306.95, -156.55, 0.65);
   put('street', -313.9, -139.6, 0.79);
+  // Belcher Bay Park and the promenade beyond Shing Sai Road.
+  for (let i = 0; i < 6; i++) {
+    const x = -412 - i * 8,
+      z = -113 + i * 7.5;
+    put('banyan', x, z, 0.72);
+    put('street', x - 11, z - 11, 0.86);
+    put('shrub', x - 8, z - 7, 1.15);
+  }
+  for (let i = 0; i < 12; i++) put('palm', -454 + i * 9, -172 - i * 8.7, 0.86);
   // Every trunk is solid. The later forest depends on quality and cannot enter the shared navigation map.
   for (const kind of ['palm', 'banyan', 'street'] as const) {
     const radius = { palm: 0.25, banyan: 0.55, street: 0.2 }[kind];

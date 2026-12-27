@@ -27,7 +27,7 @@ import {
   bankEdge,
   verge,
 } from '../layout';
-import { beside as at } from './beside';
+import { beside as at, inDepotMouth } from './beside';
 import { buildFurniture, tactile } from './furniture';
 import { CROSSINGS } from './junctions';
 import { standLamp } from './lamps';
@@ -645,7 +645,7 @@ export function buildRoads(k: GeometryBuilder) {
       const s = f % 2 ? 1 : -1,
         off = s * (hw + (r.walk ? 0.55 : 0.15)),
         p = at(r, i, off);
-      if (needsAccess(p) || (r.id === 'DVR' && s < 0 && p[0] > -344 && p[0] < -312)) continue;
+      if (needsAccess(p) || (r.id === 'DVR' && s < 0 && inDepotMouth(p[0]))) continue;
       if (!r.elevated && (other(r, p[0], p[2], 0.8) || underFlyover(p))) continue;
       const h = r.lanes === 4 ? 9 : 7.2; // arm points at the road
       const l = at(r, i, s * (hw - 1.4));

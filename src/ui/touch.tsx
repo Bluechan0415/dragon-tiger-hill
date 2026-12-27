@@ -11,6 +11,8 @@ import {
   Bomb,
   Camera,
   CircleStop,
+  CloudFog,
+  CookingPot,
   Crosshair,
   DoorOpen,
   Footprints,
@@ -22,6 +24,7 @@ import {
   Repeat2,
   RotateCcw,
   RotateCw,
+  Sun,
   Swords,
   Telescope,
   TramFront,
@@ -249,6 +252,9 @@ function Strip() {
   const ride = useTrait(world, Ride);
   const photo = useTrait(world, Camera35)?.active;
   const grenades = useTrait(world, Weapon)?.grenades;
+  const smoke = useTrait(world, Weapon)?.smoke;
+  const flashbang = useTrait(world, Weapon)?.flashbang;
+  const rice = useTrait(world, Weapon)?.rice;
   const sniping = useTrait(world, Weapon)?.gun === 'sniper';
   const hunted = heatLevel(useTrait(world, HeatState)?.points ?? 0) > 0;
   return (
@@ -261,6 +267,15 @@ function Strip() {
       {!photo && !ride?.kind && hunted && <PadKey name="bribe" label={m.pad_bribe()} icon={Banknote} />}
       {!photo && !ride?.kind && !!grenades && (
         <PadKey name="grenade" label={m.pad_grenade()} tag={m.gun_grenade()} icon={Bomb} />
+      )}
+      {!photo && !ride?.kind && !!smoke && (
+        <PadKey name="smoke" label={m.pad_smoke()} tag={m.tag_smoke()} icon={CloudFog} />
+      )}
+      {!photo && !ride?.kind && !!flashbang && (
+        <PadKey name="flashbang" label={m.pad_flashbang()} tag={m.tag_flashbang()} icon={Sun} />
+      )}
+      {!photo && !ride?.kind && !!rice && (
+        <PadKey name="rice" label={m.pad_rice()} tag={m.tag_rice()} icon={CookingPot} />
       )}
       {ride?.kind && <PadKey name="radio" label={m.pad_radio()} tag={m.tag_radio()} icon={Radio} />}
       {ride?.role === 'driver' && ride.kind !== 'tram' && ride.speed < STUCK && !ride.stuck && (
@@ -323,12 +338,14 @@ function StuckPlate() {
     </button>
   );
 }
+// Changing the countdown text must not detach the ref and lift a thumb still holding the button.
+const plateRefs = { enter: gone('enter'), kick: gone('kick') };
 function Plate({
   button,
   text,
   tone = '',
 }: {
-  readonly button: Button;
+  readonly button: keyof typeof plateRefs;
   readonly text: string;
   readonly tone?: string;
 }) {
@@ -336,7 +353,7 @@ function Plate({
     <button
       type="button"
       className={`arrow text-lg leading-tight ${tone}`}
-      ref={gone(button)}
+      ref={plateRefs[button]}
       onPointerDown={press(button)}
       onClick={activate(button)}
       onPointerUp={lift(button)}

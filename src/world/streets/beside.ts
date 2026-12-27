@@ -9,5 +9,5 @@ export const beside = (r: Road, i: number, off: number, up = 0): V3 => [
 ];
 
 /** Where the tracks leave Des Voeux Road West for the depot, on its harbour side. Nothing may stand on the pavement. */
-const DEPOT_MOUTH = { west: -344, east: -312 };
+const DEPOT_MOUTH = { west: -254, east: -227 };
 export const inDepotMouth = (x: number, margin = 0) => x > DEPOT_MOUTH.west - margin && x < DEPOT_MOUTH.east + margin;

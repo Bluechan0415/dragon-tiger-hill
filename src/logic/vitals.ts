@@ -1,5 +1,8 @@
 /** What time gives back of your health, and what armour keeps. */
 
+/** Starting health, also used for wounds that take a share of maximum health. */
+export const FULL_HEALTH = { player: 100, officer: 100, bystander: 60 };
+
 /** Health comes back by itself only this far. The clinic, a respawn and a new chapter give all of it. */
 export const MENDS = 80;
 

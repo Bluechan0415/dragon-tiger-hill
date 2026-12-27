@@ -1,6 +1,6 @@
 /**
- * Every shop sign, street plate and road legend in the game, painted onto one atlas. Surveyed businesses only appear as
- * scenery. The two businesses that the story uses are invented.
+ * Every shop sign, street plate and road legend in the game, painted onto one atlas.
+ * The two businesses that the story uses are invented.
  */
 import shopData from '../../assets/shops.json';
 import marks from '../../assets/shops/marks.json';

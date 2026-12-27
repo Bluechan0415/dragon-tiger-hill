@@ -45,7 +45,20 @@ const DEFS: RoadDef[] = [
     walk: 3.2,
     lanes: 4,
     pts: [
-      [-472, -312, 3.6],
+      // Shing Sai Road follows the reclamation, outside the tram curve.
+      [-474, -111, 4.4],
+      [-427, -158, 4.4],
+      [-370, -220, 4.4],
+      [-336, -253, 4.4],
+      [-310, -269, 4.4],
+      [-280, -274, 4.4],
+      [-235, -266, 4.4],
+      [-195, -257, 4.4],
+      [-174, -256, 4.3],
+      [-155, -263, 4.1],
+      [-127, -300, 3.7],
+      [-104, -310, 3.6],
+      [-77, -312, 3.6],
       [0, -312, 3.6],
       [472, -312, 3.6],
     ],
@@ -59,13 +72,23 @@ const DEFS: RoadDef[] = [
     lanes: 4,
     tram: true,
     pts: [
-      [-472, -229, 4.4],
-      [-430, -245, 4.4],
-      [-394, -250, 4.4],
-      [-355, -250, 4.4],
-      [-269, -250, 4.4],
-      [-236, -250, 4.4],
-      [-200, -238, 4.4],
+      // The tramway is continuous through the change of street name at
+      // Queen's Road. OSM tracks 774636024, 205674756 and 205674755.
+      [-474, -35, 4.4],
+      [-432, -72, 4.4],
+      [-386, -114, 4.4],
+      [-375, -125, 4.4],
+      [-368, -134, 4.4],
+      [-357, -155, 4.4],
+      [-331, -208, 4.4],
+      [-321, -228, 4.4],
+      [-314, -237, 4.4],
+      [-304, -244, 4.4],
+      [-292, -248, 4.4],
+      [-279, -249, 4.4],
+      [-250, -243, 4.4],
+      [-232, -240, 4.4],
+      [-200, -232.5, 4.4],
       [-170, -225, 4.4],
       [-144, -216, 4.4],
       [-106, -208, 4.4],
@@ -92,10 +115,11 @@ const DEFS: RoadDef[] = [
     walk: 3,
     lanes: 2,
     pts: [
-      [-472, -194, 12],
-      [-300, -190, 12],
-      [-258, -190, 12],
-      [-228, -185, 12],
+      [-331, -208, 4.4],
+      [-302, -201, 5],
+      [-270, -193, 7.8],
+      [-236, -185, 10],
+      [-210, -179, 11.5],
       [-156, -168, 12],
       [-100, -153, 12],
       [-64, -146, 12],
@@ -237,8 +261,14 @@ const DEFS: RoadDef[] = [
     walk: 3,
     lanes: 2,
     pts: [
+      [-155, -263, 4.1],
+      [-149, -238, 4.4],
+      [-143.2, -224, 4.4],
       [-144, -216, 4.4],
+      [-149, -196, 7.6],
       [-156, -168, 12],
+      [-162, -147, 14],
+      [-170, -120, 18],
     ],
   },
   {
@@ -386,22 +416,68 @@ const DEFS: RoadDef[] = [
     ],
   },
   {
-    id: 'SMI',
-    name: 'Smithfield',
-    zh: '士美菲路',
+    // Sai Cheung Street North continues as Sai Cheung Street across the Praya.
+    id: 'SAC',
+    name: 'Sai Cheung Street',
+    zh: '西祥街',
     hw: 4.5,
     walk: 2.6,
     lanes: 2,
     pts: [
-      [-430, -312, 3.6],
-      [-430, -250, 4.4],
-      [-430, -193, 12],
-      [-434, -183, 12.3],
-      [-441, -130, 27],
-      [-442, -120, 27],
-      [-443, -110, 27],
-      [-448, -63, 36],
-      [-472, -20, 43],
+      [-427, -158, 4.4],
+      [-386, -114, 4.4],
+      [-355, -80, 10],
+    ],
+  },
+  {
+    id: 'COL',
+    name: 'Collinson Street',
+    zh: '歌連臣街',
+    hw: 2.15,
+    walk: 1.7,
+    lanes: 1,
+    pts: [
+      [-357, -155, 4.4],
+      [-324, -140, 8],
+    ],
+  },
+  {
+    id: 'WOO',
+    name: 'Woo Hop Street',
+    zh: '和合街',
+    hw: 2.05,
+    walk: 1.8,
+    lanes: 1,
+    pts: [
+      [-210, -179, 11.5],
+      [-222, -133, 16],
+    ],
+  },
+  {
+    id: 'YAT',
+    name: 'Yat Fu Lane',
+    zh: '日富里',
+    hw: 2,
+    walk: 1.5,
+    lanes: 1,
+    pts: [
+      [-236, -185, 10],
+      [-245, -150, 15],
+      [-245, -143, 15.6],
+      [-241, -138, 16],
+    ],
+  },
+  {
+    id: 'SOU',
+    name: 'South Lane',
+    zh: '南里',
+    hw: 2.25,
+    walk: 1.7,
+    lanes: 1,
+    pts: [
+      [-241, -138, 16],
+      [-222, -133, 16],
+      [-170, -120, 18],
     ],
   },
   {
@@ -412,14 +488,15 @@ const DEFS: RoadDef[] = [
     walk: 2.6,
     lanes: 2,
     pts: [
-      [-300, -190, 12],
-      [-310, -165, 15],
-      [-316, -150, 15],
-      [-322, -135, 15],
-      [-331, -114, 20],
-      [-355, -80, 27],
-      [-390, -51, 37],
-      [-414, -50, 40],
+      [-302, -201, 5],
+      [-309, -189, 5.5],
+      [-318, -161, 8],
+      [-324, -140, 8],
+      [-335, -110, 8.5],
+      [-343, -94, 9.8],
+      [-355, -80, 10],
+      [-390, -51, 16],
+      [-414, -50, 20],
     ],
   },
   {
@@ -430,13 +507,11 @@ const DEFS: RoadDef[] = [
     walk: 2.6,
     lanes: 2,
     pts: [
-      [-442, -120, 27],
-      [-427, -118, 27],
-      [-410, -94, 32],
-      [-414, -50, 40],
-      // The western return to Smithfield is compressed inside the edge of play.
-      [-440, 40, 48],
-      [-452, 102, 52.8],
+      // Keep the compressed return to Pokfield above the Praya.
+      [-414, -50, 20],
+      [-426, -17, 27],
+      [-440, 40, 41],
+      [-452, 102, 52.5],
       [-417, 143, 55.5],
       [-378, 132, 55.9],
       [-363, 127, 56],
@@ -498,6 +573,9 @@ export const STEP = 2;
  * Kadoorie at OSM node 499019105, west of the Main Building. */
 export function roadName(r: Road, i: number) {
   const midX = (r.x[i] + (r.x[i + 1] ?? r.x[i])) / 2;
+  if (r.id === 'DVR' && midX < -331) return { id: 'PRA', name: 'Praya, Kennedy Town', zh: '堅彌地城海旁' };
+  if (r.id === 'CRW' && midX < -155) return { id: 'SHI', name: 'Shing Sai Road', zh: '城西道' };
+  if (r.id === 'SAC' && midX < -386) return { id: 'SAN', name: 'Sai Cheung Street North', zh: '西祥街北' };
   return r.id === 'PFL' && midX > -30.3
     ? { id: 'BON', name: 'Bonham Road', zh: '般咸道' }
     : { id: r.id, name: r.name, zh: r.zh };
@@ -654,10 +732,10 @@ export function roadsNear(x: number, z: number, max: number, elevated = false): 
 export function safeStreet(x: number, z: number, preferNearSide = false) {
   const [{ road: r, i, side }] = roadsNear(x, z, 2000);
   const j = clamp(i, ...openEnds(r));
-  // A two-metre offset puts a recovered car on the kerb of Whitty Street.
-  // Centre it in the single lane and face away from the tram crossing.
-  if (r.id === 'WHI') {
-    const dir = r.z[j] < WHITTY_TRAM_Z ? -1 : 1;
+  // Centre a recovered car on a one-way lane. Both arms of Whitty
+  // Street run away from the tram crossing.
+  if (r.lanes === 1) {
+    const dir = r.id === 'WHI' && r.z[j] < WHITTY_TRAM_Z ? -1 : 1;
     return { x: r.x[j], y: r.y[j], z: r.z[j], heading: Math.atan2(dir * r.tx[j], dir * r.tz[j]) };
   }
   const way = preferNearSide && j === i ? -side : j < i ? -1 : 1;
@@ -676,6 +754,9 @@ const RANK: Record<string, number> = {
   CRW: 9,
   DVR: 9,
   QRW: 8,
+  BEL: 5,
+  SAC: 4,
+  SOU: 3,
   PFL: 8,
   UD: 5,
   THI: 3,
@@ -762,7 +843,7 @@ export interface Pad {
 export const PADS: Pad[] = [
   { name: 'kings', x0: 128, x1: 167, z0: -64, z1: -54, y: 41.25 },
   { name: 'ki-ling', x0: 220, x1: 234, z0: -267, z1: -242, y: 5.64 },
-  { name: 'westwood', x0: -314, x1: -295, z0: -162, z1: -134, y: 15 },
+  { name: 'westwood', x0: -314, x1: -295, z0: -162, z1: -134, y: 8 },
   { name: 'street', x0: -130, x1: 47, z0: -33, z1: 66, y: 56 },
   { name: 'east', x0: 50, x1: 194, z0: -32, z1: 50, y: 55 },
   { name: 'main', x0: -29, x1: 55, z0: -67, z1: -5, y: 55 },
@@ -823,15 +904,18 @@ function section(z: number, profile: [number, number][]) {
     [b, k] = profile[i + 1];
   return lerp(h, k, clamp((z - a) / (b - a)));
 }
-const BELCHER_BANK: [number, number][] = [
-  [-180, 13],
-  [-150, 15.5],
-  [-135, 16],
-  [-114, 20.5],
-  [-80, 27.5],
-  [-50, 37],
-  [-40, 40],
+// Western District Public Cargo Working Area meets the sloping Belcher Bay
+// waterfront. Shared by the ground mesh, quay and map.
+export const SHORE: [number, number][] = [
+  [-520, -127],
+  [-405, -239],
+  [-353, -289],
+  [-318, -307],
+  [-209, -310],
+  [-185, -342],
+  [520, -342],
 ];
+export const shoreZ = (x: number) => section(x, SHORE);
 // Shift the profile with the two streets through Hill Road. Without this
 // the old Queen's Road terrace reaches the backs of the tram-side shops.
 const tramLine = road('DVR').pts.map(([x, z]): [number, number] => [x, z]);
@@ -849,12 +933,23 @@ function baseHeight(x: number, z: number) {
   h += up * (noise(x * 0.009, z * 0.009) * 13 + noise(x * 0.03, z * 0.03) * 3.2);
   h -= up * 26 * smooth(200, 480, Math.abs(x - 40)); // the spur falls away east and west
   h -= smooth(-280, -480, x) * smooth(-150, 40, z) * 9;
-  // Ease the bank beside Belcher's Street down to its surveyed approach.
-  // The old north-south profile otherwise leaves an eight metre drop at the kerb.
-  if (x < -285 && x > -428 && z < -40 && z > -180) {
-    const bank = section(z, BELCHER_BANK);
-    const weight = smooth(-285, -313, x) * smooth(-428, -380, x) * smooth(-40, -65, z) * smooth(-180, -150, z);
-    h = lerp(h, bank, weight);
+  // The Praya follows the flat reclaimed ground. The hill starts behind
+  // Belcher's Street, not at the latitude of the Queen's Road shops.
+  if (x < -278 && z < 70) {
+    const inland = z - section(x, tramLine);
+    const shore = 4.4 + smooth(15, 47, inland) * 3.6 + Math.max(0, inland - 51) * 0.32;
+    const shelf = lerp(shore, 8 + Math.max(0, z + 130) * 0.22, smooth(-330, -302, x));
+    h = lerp(
+      h,
+      shelf,
+      smooth(-278, -315, x) * smooth(70, -24, z) * Math.max(smooth(-303, -345, x), smooth(-43, -72, z)),
+    );
+  }
+  if (x < -130 && z < -95 && z < section(x, tramLine) + 24) {
+    const water = shoreZ(x);
+    const apron = lerp(3.24, 4.4, smooth(water, water + 16, z));
+    h = lerp(h, apron, smooth(-130, -185, x) * smooth(section(x, tramLine) + 24, section(x, tramLine) - 4, z));
+    if (z < water) return -5;
   }
   // Behind the downhill kerb below Hung Hing Ying, spread Bonham's drop
   // over the whole bank rather than a single steep triangle beside the houses.
@@ -1024,6 +1119,8 @@ export const PLACES: Place[] = [
   { id: 'pier', name: 'Western Cargo Pier', zh: '西環貨運碼頭', x: 40, z: -334, r: 90 },
   { id: 'kings', name: "King's College", zh: '英皇書院', x: 148, z: -73, r: 34 },
   { id: 'kwan-yick-iii', name: 'Kwan Yick Building Phase III', zh: '均益大廈第三期', x: 145, z: -286.65, r: 34 },
+  { id: 'pool', name: 'Kennedy Town Swimming Pool', zh: '堅尼地城游泳池', x: -382, z: -167, r: 30 },
+  { id: 'bay', name: 'Belcher Bay Park', zh: '卑路乍灣公園', x: -446, z: -102, r: 25 },
   { id: 'westwood', name: 'The Westwood', zh: '西寶城', x: -307, z: -148, r: 32 },
   { id: 'ki-ling', name: "Ki Ling Lane Children's Playground", zh: '奇靈里兒童遊樂場', x: 227, z: -256, r: 13 },
   { id: 'syp', name: 'Sai Ying Pun', zh: '西營盤', x: 240, z: -200, r: 130 },

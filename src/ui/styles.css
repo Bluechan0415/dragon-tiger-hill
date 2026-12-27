@@ -435,6 +435,48 @@
     background: var(--fill, var(--color-sodium));
   }
 }
+/* On a sideways phone with a full loadout, keep the throw buttons clear of the signal and weapon display. */
+@media (700px < width <= 940px) and (orientation: landscape) {
+  .strip:has(> :nth-child(7)) {
+    max-width: calc(5 * var(--key) + 2rem);
+    flex-wrap: wrap;
+  }
+  .touch:has(.strip > :nth-child(7)) .goal {
+    top: 8.5rem;
+  }
+  .touch:has(.strip > :nth-child(8)) .notice {
+    inset-inline: 12rem;
+  }
+  .touch:has(.strip > :nth-child(9)) .notice {
+    inset-inline-start: calc(4 * var(--key) + 3rem);
+  }
+}
+/* Seven keys on a narrow strip need a third row. The goal and news wait below it. */
+@media (max-width: 700px) {
+  .touch:has(.strip > :nth-child(7)) .goal {
+    top: 12rem;
+  }
+  @media (orientation: portrait) and (max-height: 700px) {
+    .touch:has(.strip > :nth-child(7)) .notice {
+      top: 12rem;
+    }
+  }
+}
+/* On a short desktop window the news reaches down to the two-column key guide. While a notice is up the guide folds
+   into the one narrow column it has on a tall window: that clears the news sideways, and with the tighter leading it
+   still fits between the wallet and the ammunition. Shorter than 481px it already uses its short layout under the
+   news. Not in a layer, to beat the grid and spacing utilities on the guide. */
+@media (min-height: 481px) and (max-height: 620px) {
+  .guide-with-news {
+    display: flex;
+    flex-direction: column;
+    row-gap: 1px;
+    line-height: 1;
+  }
+  .guide-with-news > * {
+    margin-block: 0;
+  }
+}
 #stage,
 #stage canvas {
   position: fixed;

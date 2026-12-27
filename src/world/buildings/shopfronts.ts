@@ -7,7 +7,7 @@ import type { Rng } from '../../core/rng';
 import { along, clearOfStory, displayFor, displayIndex, type Front, matchFronts, SHUTTER } from '../../logic/shops';
 import { addLight } from '../atmosphere/lightmap';
 import { solid, triQuad } from '../colliders';
-import { groundY, type Road, roadsNear } from '../layout';
+import { groundY, type Road, roadName, roadsNear } from '../layout';
 import { driedGoods } from './dried-goods';
 import { con, fac, metal } from './facade';
 import { CAFE_SIGN, COPY_SHOP_SIGN, HORIZONTAL, signUV, NEIGHBOURS, TENANTS, VERTICAL, verticalIndex } from './signs';
@@ -16,7 +16,7 @@ type Tenant = (typeof TENANTS)[number];
 type Neighbour = (typeof NEIGHBOURS)[number];
 /** The shop fitting districts split at Water Street. Keep the same pool of
  * bays for the campus copy shop even where the public name is Bonham Road. */
-export const shopDistrict = (r: Road, i: number) => (r.id === 'PFL' && r.x[i] > 86 ? 'BON' : r.id);
+export const shopDistrict = (r: Road, i: number) => (r.id === 'PFL' ? (r.x[i] > 86 ? 'BON' : r.id) : roadName(r, i).id);
 /** A sign that sticks out over the pavement. */
 interface Blade {
   h: number;
@@ -40,8 +40,10 @@ interface Bay extends Front {
   invented?: number;
 }
 export const bays: Bay[] = [];
-/** Where the real shops ended up, for the large map. */
-export const fronts: { x: number; z: number; name: string; zh: string; opens: number; duration: number }[] = [];
+/** Where each branch ended up, for the large map and pavement interactions. */
+type Shopfront = Pick<Bay, 'x' | 'y' | 'z' | 'ry'> &
+  Pick<Tenant, 'osm' | 'opens' | 'duration'> & { name: string; zh: string };
+export const fronts: Shopfront[] = [];
 const corners: Bay[] = [];
 /** Use the side wall of an existing corner building, just proud of the masonry. */
 function sideWindows(k: GeometryBuilder, w: number, d: number, ry: number, paint: string) {
@@ -319,14 +321,30 @@ export function dressShopfronts(k: GeometryBuilder) {
       const [neighbour] = available.splice(at, 1);
       shops.set(b, neighbour);
     }
+  }
+  // The café and copy shop also have windows, with fixed display cards.
+  // Keep both neighbours distinct even when the shop order changes.
+  for (const row of Map.groupBy(bays, (b) => b.road + b.side).values()) {
+    row.sort((a, b) => a.at - b.at);
     let previous = -1;
-    for (const b of row) {
+    for (const [i, b] of row.entries()) {
       const tenant = shops.get(b);
-      if (!tenant) continue;
+      if (!tenant) {
+        previous = INVENTED.get(b.invented ?? -1) ?? SHUTTER;
+        continue;
+      }
       const name = tenant.en || tenant.zh;
       const base = displayFor(tenant.category, name);
       const alternate = displayFor(tenant.category, name, 1);
-      const view = previous === base ? alternate : previous === alternate ? base : tenant.id % 2 ? alternate : base;
+      const next = INVENTED.get(row[i + 1]?.invented ?? -1);
+      const view =
+        previous === base || next === base
+          ? alternate
+          : previous === alternate || next === alternate
+            ? base
+            : tenant.id % 2
+              ? alternate
+              : base;
       views.set(b, view);
       previous = view;
     }
@@ -335,8 +353,9 @@ export function dressShopfronts(k: GeometryBuilder) {
   for (const b of bays) {
     const shop = shops.get(b);
     if (shop && 'osm' in shop && views.get(b) !== SHUTTER) {
-      const { en, zh, opens, duration } = shop;
-      fronts.push({ x: b.x, z: b.z, name: en || zh, zh: zh || en, opens, duration });
+      const { osm, en, zh, opens, duration } = shop;
+      const { x, y, z, ry } = b;
+      fronts.push({ osm, x, y, z, ry, name: en || zh, zh: zh || en, opens, duration });
     }
     k.at(b.x, b.y, b.z, b.ry, () => dress(k, b, views.get(b) ?? INVENTED.get(b.invented ?? -1) ?? SHUTTER, shop));
   }

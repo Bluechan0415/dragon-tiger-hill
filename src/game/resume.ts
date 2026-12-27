@@ -1,13 +1,12 @@
 /** Carries play across a reload of the page, so that a new graphics setting does not cost you your place. */
 import { z } from 'zod';
 
-import type { Kind } from '../actors/vehicles/vehicle-model-factory';
 import { U } from '../core/rendering/shared-uniforms';
 import { trace } from '../core/trace';
-import { ORDER, UNARMED } from '../logic/arms';
+import { CARRIED, UNARMED } from '../logic/arms';
 import { LEADERS } from '../logic/economy';
 import { eased } from '../logic/heat';
-import { TRIP } from '../logic/trip';
+import { RIDES } from '../logic/records';
 import { PLACES, recess, STAGES } from '../logic/wat';
 import { flow, phase } from '../state/flow-machine';
 import { HeatState, Vitals, world } from '../state/observable-traits';
@@ -20,18 +19,7 @@ import { MISSIONS, TARGETS } from './story';
 const KEY = 'dragon-tiger-hill-resume';
 const spot = z.object({ x: z.number(), y: z.number(), z: z.number() });
 const count = z.int().min(0);
-const rounds = z.partialRecord(z.enum(ORDER), count);
-const KINDS = [
-  'sedan',
-  'taxi',
-  'minibus',
-  'van',
-  'patrol',
-  'bus',
-  'coupe',
-  'scooter',
-  'tram',
-] as const satisfies Kind[];
+const rounds = z.partialRecord(z.enum(CARRIED), count);
 const place = z.object({ name: z.string(), zh: z.string(), x: z.number(), z: z.number() });
 const job = z.object({
   kind: z.enum(['food', 'race', 'fare']),
@@ -56,7 +44,7 @@ const schema = z.object({
   aloft: z.boolean(),
   car: spot
     .extend({
-      kind: z.enum(KINDS),
+      kind: z.enum(RIDES),
       heading: z.number(),
       health: z.number().positive(),
       prop: z.string().nullable(),
@@ -67,11 +55,12 @@ const schema = z.object({
   health: z.number().positive().max(100),
   arrest: z.number().min(0).max(1).default(0),
   unhurt: z.number().min(0).default(99),
-  trip: z.number().min(0).max(TRIP).default(0),
+  trip: z.number().min(0).default(0),
+  tripStarted: z.number().min(0).default(0),
   killings: z.number().min(0).default(0),
   played: z.number().min(0).default(0),
   falls: z.array(z.number().min(0)).default([]),
-  held: z.enum([...ORDER, 'umbrella']).nullable(),
+  held: z.enum([...CARRIED, 'umbrella']).nullable(),
   loaded: rounds,
   spare: rounds,
   points: z.number().min(0).max(100),
@@ -133,6 +122,7 @@ function snapshot(game: Game): Snapshot {
     arrest: world.get(Vitals)?.arrest,
     unhurt: game.unhurt,
     trip: game.trip,
+    tripStarted: game.tripStarted,
     killings: game.killings,
     played: game.played,
     falls: game.falls,
@@ -274,6 +264,7 @@ export function resume(game: Game) {
   game.risen = kept.risen;
   game.unhurt = kept.unhurt;
   game.trip = kept.trip;
+  game.tripStarted = kept.tripStarted;
   game.killings = kept.killings;
   game.played = kept.played;
   game.falls = kept.falls;

@@ -14,11 +14,10 @@ import { busy } from '../logic/jobs';
 import { clearOfMarks, openAt } from '../logic/shops';
 import { Atlas, HeatState, Objective, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
-import { BUSINESSES } from '../systems/economy/businesses';
 import { FOOTPRINTS } from '../world/buildings/city';
 import { MAIN, MAIN_PLAN } from '../world/buildings/main-levels';
 import { fronts } from '../world/buildings/shopfronts';
-import { BOUNDS, PADS, PLACES, ROADS, SIZE } from '../world/layout';
+import { BOUNDS, PADS, PLACES, roadName, ROADS, SHORE, SIZE } from '../world/layout';
 import { useGame } from './context';
 import { isTouch } from './fullscreen';
 import { Key } from './key';
@@ -37,9 +36,22 @@ function mapSheet(): HTMLCanvasElement {
   g.fillRect(0, 0, c.width, c.height);
   g.setTransform(S, 0, 0, S, -BOUNDS.minX * S, -BOUNDS.minZ * S + 60);
   g.fillStyle = '#1c2b29';
-  g.fillRect(BOUNDS.minX, BOUNDS.minZ, SIZE.x, SIZE.z);
+  g.beginPath();
+  for (const [x, z] of SHORE) g.lineTo(x, z);
+  g.lineTo(BOUNDS.maxX, BOUNDS.maxZ);
+  g.lineTo(BOUNDS.minX, BOUNDS.maxZ);
+  g.fill();
   g.fillStyle = '#1b3a2c';
   g.fillRect(BOUNDS.minX, 140, SIZE.x, 400);
+  g.beginPath();
+  for (const [x, z] of [
+    [-487, -87],
+    [-429, -142],
+    [-404, -115],
+    [-464, -62],
+  ])
+    g.lineTo(x, z);
+  g.fill();
   g.fillStyle = '#5c3a2c';
   for (const p of PADS) g.fillRect(p.x0, p.z0, p.x1 - p.x0, p.z1 - p.z0);
   g.fillStyle = '#33423f';
@@ -145,7 +157,7 @@ function drawMap(
   const put = (mark: Kind, x: number, z: number, colour?: string) => {
     stamp(g, MARKS[mark], { x, z }, view, { large, ...(colour && { colour }) });
   };
-  for (const b of BUSINESSES) put(b.trade, b.x, b.z);
+  for (const b of game.businesses.places) put(b.trade, b.x, b.z);
   for (const kind of jobStarts(game)) put(kind, JOB_STARTS[kind].x, JOB_STARTS[kind].z);
   // jade tigers still to be found show once they are close
   const { tigers } = useStore.getState().save;
@@ -239,16 +251,24 @@ function letter(
     );
   g.fillStyle = '#f3f3ee';
   for (const r of ROADS) {
-    if (!dense || r.len < 240) continue;
-    write(
-      nameOf(r),
-      11,
-      [0.3, 0.65, 0.85].map((along) => {
-        const i = Math.floor(r.n * along);
-        const a = Math.atan2(r.tz[i] ?? 0, r.tx[i] ?? 1);
-        return { x: r.x[i] ?? 0, z: r.z[i] ?? 0, turn: Math.abs(a) > Math.PI / 2 ? a + Math.PI : a };
-      }),
-    );
+    if (!dense) continue;
+    for (let start = 0; start < r.n - 1;) {
+      const street = roadName(r, start);
+      let end = start + 1;
+      while (end < r.n - 1 && roadName(r, end).id === street.id) end++;
+      if ((end - start) * 2 >= (k >= READABLE ? 28 : 100)) {
+        write(
+          nameOf(street),
+          11,
+          [0.5, 0.3, 0.75].map((along) => {
+            const i = start + Math.floor((end - start) * along);
+            const a = Math.atan2(r.tz[i], r.tx[i]);
+            return { x: r.x[i], z: r.z[i], turn: Math.abs(a) > Math.PI / 2 ? a + Math.PI : a };
+          }),
+        );
+      }
+      start = end;
+    }
   }
   // shops come last, so that they only take room that nothing else wants
   g.fillStyle = '#b9c4bf';
@@ -279,7 +299,7 @@ const wholeMap = (game: Game, zoomed: boolean) => (el: HTMLCanvasElement) => {
       // sizes are in CSS pixels, so names stay readable however small the map is shown
       const { target } = game.director;
       const cafe = TARGETS['cafe'];
-      const fixed = [...BUSINESSES, ...jobStarts(game).map((kind) => JOB_STARTS[kind]), cafe];
+      const fixed = [...game.businesses.places, ...jobStarts(game).map((kind) => JOB_STARTS[kind]), cafe];
       // the markers that move: the gang, the police and the next objective
       const moving = [
         ...game.gunmen.standing.map((s) => s.person.root.position),

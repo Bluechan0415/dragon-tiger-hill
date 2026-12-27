@@ -93,6 +93,6 @@ it('branches north of Des Voeux Road West to the depot, west of the Hill Road fl
   expect(yard.z + yard.hz).toBeLessThan(-250 - road('DVR').hw);
   expect(yard.x + yard.hx).toBeLessThan(-205);
   const g = k.geo('prop', 0, 0);
-  const rails = new Set(g.p.filter((_, i) => i % 3 === 2 && Math.abs(g.p[i - 2] + 248) < 0.001 && g.p[i - 1] < 5));
+  const rails = new Set(g.p.filter((_, i) => i % 3 === 2 && Math.abs(g.p[i - 2] + 209) < 0.001 && g.p[i - 1] < 5));
   expect(rails.size).toBeGreaterThanOrEqual(8);
 });

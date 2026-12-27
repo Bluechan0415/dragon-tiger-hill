@@ -1,15 +1,19 @@
-/** Invented businesses on the pavements: a back-alley gun dealer, a night clinic and three shops with a till. */
+/** Pavement counters and the tills of the district's convenience stores. */
 import { Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry, type Material, Vector3 } from 'three/webgpu';
 
 import { GeometryBuilder, hex, type Style } from '../../core/geometry/geometry-builder';
 import { canvas } from '../../core/rendering/textures';
-import { blank, gunName, m, money } from '../../i18n';
-import type { Arms, Gun } from '../../logic/arms';
+import { stamp } from '../../core/trace';
+import { blank, gunName, m, money, nameOf } from '../../i18n';
+import { type Arms, type Gun, isThrowable } from '../../logic/arms';
 import { expected, type Haul, HOLDUP, type Offer, offers, SHUT, takings, type Trade } from '../../logic/economy';
 import type { Text } from '../../logic/mission-machine';
 import { announce } from '../../state/events';
 import { Counter, notify, world as state } from '../../state/observable-traits';
 import { earn, spend } from '../../state/purse';
+import { SEALMANWOOD } from '../../world/buildings/city';
+import { riceStall } from '../../world/buildings/rice-stall';
+import { fronts } from '../../world/buildings/shopfronts';
 import { groundY } from '../../world/layout';
 import { BUTTONS, type Intent } from '../input/input-adapter';
 
@@ -18,6 +22,8 @@ export interface Business {
   trade: Trade;
   /** What there is to rob. */
   haul?: Haul;
+  /** A till that refills on its own schedule and pays the same at every signal. */
+  fixed?: { cash: number; cooldown: number };
   name: Text;
   zh: string;
   en: string;
@@ -51,6 +57,14 @@ export const BUSINESSES: readonly Business[] = [
     y: 24.2,
     z: -150.2,
     ry: 0,
+  },
+  {
+    id: 'sealmanwood',
+    trade: 'rice',
+    name: m.biz_rice,
+    zh: '小慢活煲仔飯',
+    en: 'Sealmanwood Clay Pot Rice',
+    ...SEALMANWOOD,
   },
   {
     id: 'exchange',
@@ -94,9 +108,10 @@ const REACH = 2.6;
 const NEAR = 60;
 
 const paint = (c: string): Style => ({ mat: 'body', c: hex(c), a: [0.7, 0, 0, 0] });
-const CANOPY: Record<Trade, string> = { dealer: '#3a3f2c', clinic: '#e8efe9', shop: '#8e2a1f' };
+const CANOPY: Record<Exclude<Trade, 'rice'>, string> = { dealer: '#3a3f2c', clinic: '#e8efe9', shop: '#8e2a1f' };
 
 function stall(b: Business, body: Material) {
+  if (b.trade === 'rice') return riceStall(b, body);
   const k = new GeometryBuilder(0);
   // level on the highest paving under it, with a base that reaches the lowest
   const [x, z] = [Math.cos(b.ry) * 0.95, -Math.sin(b.ry) * 0.95];
@@ -145,8 +160,6 @@ export interface Customer {
   heal(): void;
   /** Puts on new body armour. */
   protect(): void;
-  /** Seconds left of the last pill. The next one has to wait for that. */
-  trip(): number;
   /** A pill has just been bought and taken. */
   dose(): void;
   /** A menu has opened or closed. */
@@ -160,8 +173,28 @@ export interface Customer {
 
 export class Businesses {
   readonly group = new Group();
+  // The city has already fitted these branches to bays. Use each branch's persistent ID, never the chain name.
+  readonly places: readonly Business[] = [
+    ...BUSINESSES,
+    ...fronts
+      .filter((s) => s.name === '7-Eleven' || s.name === 'Circle K')
+      .map((s): Business => ({
+        id: s.osm,
+        trade: 'shop',
+        haul: 'till',
+        fixed: { cash: 800, cooldown: 5 * 60 },
+        name: () => nameOf(s),
+        zh: s.zh,
+        en: s.name,
+        x: s.x,
+        y: s.y,
+        z: s.z,
+        ry: s.ry,
+      })),
+  ];
   /** Seconds each robbed shop stays shut. */
   readonly shut = new Map<string, number>();
+  private target: Business | null = null;
   private meter = 0;
   private pushed = 0;
   private readonly to = new Vector3();
@@ -177,9 +210,16 @@ export class Businesses {
   near(): Business | null {
     if (this.customer.riding()) return null;
     const p = this.customer.position;
-    return BUSINESSES.find((b) => Math.abs(p.y - b.y) < 2 && Math.hypot(p.x - b.x, p.z - b.z) < REACH) ?? null;
+    return (
+      this.places.find((b) => {
+        const dx = p.x - b.x;
+        const dz = p.z - b.z;
+        if (Math.abs(p.y - b.y) >= 2 || Math.hypot(dx, dz) >= REACH) return false;
+        // The kitchen has a closed back. Order at the open counter.
+        return b.trade !== 'rice' || dx * Math.sin(b.ry) + dz * Math.cos(b.ry) > 0;
+      }) ?? null
+    );
   }
-  readonly places = BUSINESSES;
   get cash() {
     return this.customer.cash();
   }
@@ -187,9 +227,7 @@ export class Businesses {
   list(open = state.get(Counter)): Offer[] {
     const b = BUSINESSES.find((o) => o.id === open?.id);
     const { customer: c } = this;
-    return b
-      ? offers(b.trade, { arms: c.arms(), health: c.health(), armour: c.armour(), cash: c.cash(), trip: c.trip() })
-      : [];
+    return b ? offers(b.trade, { arms: c.arms(), health: c.health(), armour: c.armour(), cash: c.cash() }) : [];
   }
   close() {
     state.set(Counter, { id: '', at: 0 });
@@ -206,15 +244,19 @@ export class Businesses {
     else this.customer.give(offer.gun, offer.count);
     state.set(Counter, { sold: (state.get(Counter)?.sold ?? 0) + 1 });
     const what =
-      offer.kind === 'heal'
-        ? m.counter_healed
-        : offer.kind === 'armour'
-          ? m.counter_armoured
-          : offer.kind === 'pill'
-            ? m.pill_taken
-            : offer.kind === 'rounds'
-              ? () => m.picked_rounds({ count: offer.count })
-              : () => m.picked_up({ gun: gunName(offer.gun) });
+      'gun' in offer && offer.gun === 'rice'
+        ? m.rice_bought
+        : offer.kind === 'heal'
+          ? m.counter_healed
+          : offer.kind === 'armour'
+            ? m.counter_armoured
+            : offer.kind === 'pill'
+              ? m.pill_taken
+              : offer.kind === 'rounds' && !isThrowable(offer.gun)
+                ? () => m.picked_rounds({ count: offer.count })
+                : isThrowable(offer.gun)
+                  ? () => m.picked_throwable({ gun: gunName(offer.gun) })
+                  : () => m.picked_up({ gun: gunName(offer.gun) });
     notify(what, () => money(-offer.price), offer.kind === 'pill' ? 'info' : 'good');
   }
 
@@ -227,15 +269,16 @@ export class Businesses {
     for (const o of this.group.children) o.visible = o.position.distanceTo(eye) < NEAR;
     const open = state.get(Counter)?.id;
     const near = this.near();
+    if (this.target !== near) {
+      this.target = near;
+      this.meter = 0;
+    }
     if (open) {
       if (near?.id === open) this.steer(intent);
       else this.close();
       return;
     }
-    if (!near) {
-      this.meter = 0;
-      return;
-    }
+    if (!near) return;
     if (!near.haul) {
       if (!intent.pressed.enter) return;
       intent.pressed.enter = false;
@@ -248,8 +291,8 @@ export class Businesses {
     this.meter = threat ? this.meter + dt : 0;
     if (this.meter < HOLDUP) return;
     this.meter = 0;
-    this.shut.set(near.id, SHUT);
-    const taken = takings(near.haul, this.customer.level(), Math.random(), Math.random());
+    this.shut.set(near.id, near.fixed?.cooldown ?? SHUT);
+    const taken = near.fixed?.cash ?? takings(near.haul, this.customer.level(), Math.random(), Math.random());
     earn(taken, 'robbery');
     announce({ type: 'robbed', shop: near.id, haul: near.haul });
     this.customer.robbery(near.haul);
@@ -277,15 +320,22 @@ export class Businesses {
     const b = this.near();
     if (!b || state.get(Counter)?.id) return null;
     const { haul } = b;
+    if (b.trade === 'rice') return m.buy_rice;
     if (!haul) return b.trade === 'clinic' ? m.see_doctor : m.deal;
     if (this.shut.has(b.id)) return null;
-    if (this.meter <= 0) return () => m.rob({ sum: money(expected(haul, this.customer.level())) });
+    if (this.meter <= 0) {
+      const { fixed } = b;
+      if (fixed) return () => m.rob_fixed({ sum: money(fixed.cash) });
+      return () => m.rob({ sum: money(expected(haul, this.customer.level())) });
+    }
     const left = Math.ceil(HOLDUP - this.meter);
     return () => m.robbing({ seconds: left });
   }
   /** What to say at a robbed shop, where the key is free for something else. */
   notice(): Text {
     const b = this.near();
-    return b && this.shut.has(b.id) ? m.shop_shut : blank;
+    const left = b && this.shut.get(b.id);
+    if (!left) return blank;
+    return b.fixed ? () => m.till_empty({ time: stamp(Math.ceil(left)) }) : m.shop_shut;
   }
 }

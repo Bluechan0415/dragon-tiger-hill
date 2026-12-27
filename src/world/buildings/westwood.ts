@@ -83,10 +83,10 @@ function entrance(k: GeometryBuilder) {
     signUV('h', plate),
   );
   // The lift shaft comes down beside the entrance from the roof garden.
-  k.box(shell, 13.5, -4, -1.1, 3, 58, 3);
-  solid(k, 13.5, -4, -1.1, 3, 58, 3);
-  k.box(glass, 13.5, -2, 0.46, 1.42, 55.9, 0.14);
-  for (let j = 0; j < 17; j++) k.box(white, 13.5, j * 3.2, 0.57, 1.42, 0.06, 0.1);
+  k.box(shell, 13.5, -4, -1.1, 3, 65, 3);
+  solid(k, 13.5, -4, -1.1, 3, 65, 3);
+  k.box(glass, 13.5, -2, 0.46, 1.42, 62.9, 0.14);
+  for (let j = 0; j < 19; j++) k.box(white, 13.5, j * 3.2, 0.57, 1.42, 0.06, 0.1);
 }
 
 export function westwood(k: GeometryBuilder, plots: Footprint[]) {
@@ -106,24 +106,24 @@ export function westwood(k: GeometryBuilder, plots: Footprint[]) {
       plots.push({ x, z, ry, w, d, h: height });
     });
   }
-  terrace(-274, -78, 98, 36, 23);
-  terrace(-269, -108, 69, 24, 20);
-  terrace(-271, -131, 42, 22, 14);
-  terrace(-278, -153, 29, 22, 10);
+  terrace(-274, -78, 98, 36, 10);
+  terrace(-269, -108, 69, 24, 7);
+  terrace(-271, -131, 42, 22, 5);
+  terrace(-278, -153, 29, 22, 4);
   const ry = -1.95;
-  k.at(-307.25, 15, -147.65, ry, () => {
+  k.at(-307.25, 8, -147.65, ry, () => {
     const [x, , z] = k.world(0, 0, -15);
     // Body behind the recessed glazed facade.
-    k.box(cream, 0, -6, -15.06, 24, 60.9, 30, 'b');
-    solid(k, 0, -6, -15.06, 24, 60.9, 30);
-    plots.push({ x, z, ry, w: 24, d: 30, h: 54.9, surveyId: '3173716341T20080229' });
-    for (let y = 16.5; y < 54; y += 3.8) {
+    k.box(cream, 0, -6, -15.06, 24, 67.9, 30, 'b');
+    solid(k, 0, -6, -15.06, 24, 67.9, 30);
+    plots.push({ x, z, ry, w: 24, d: 30, h: 61.9, surveyId: '3173716341T20080229' });
+    for (let y = 16.5; y < 61; y += 3.8) {
       k.box(glass, 0, y, 0, 24, 2.1, 0.19);
       k.box(cream, 0, y + 2.1, 0, 24, 0.35, 0.65);
     }
     entrance(k);
   });
-  plots.push({ x: -271.82, z: -98.41, w: 102, d: 104, h: deck - 15, ry: 0, surveyId: '3177916240P20060312' });
+  plots.push({ x: -271.82, z: -98.41, w: 102, d: 104, h: deck - 8, ry: 0, surveyId: '3177916240P20060312' });
   for (const [surveyId, x, z, roof, floors, w] of towers) {
     const height = roof - deck,
       h = height - 3.7;

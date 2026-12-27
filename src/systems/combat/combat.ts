@@ -1,14 +1,22 @@
 /** The player's side of a gunfight: aiming, shooting, what each shot meets, and what it does there. */
 import { type Material, type PerspectiveCamera, Vector3 } from 'three/webgpu';
 
-import { createGrenade, createUmbrella, type Firearm } from '../../actors/people/firearm-factory';
+import {
+  createCanister,
+  createGrenade,
+  createTakeaway,
+  createUmbrella,
+  type Firearm,
+} from '../../actors/people/firearm-factory';
 import type { Person } from '../../actors/people/person';
 import type { Player } from '../../actors/people/player';
+import type { Traffic } from '../../actors/vehicles/traffic';
 import type { Vehicle } from '../../actors/vehicles/vehicle';
 import type { VehicleRegistry } from '../../actors/vehicles/vehicle-registry';
 import { noticed } from '../../core/rendering/detail';
 import { U } from '../../core/rendering/shared-uniforms';
 import {
+  ammoFor,
   type Arms,
   damage,
   type Gun,
@@ -16,8 +24,10 @@ import {
   GRAZE,
   GUNS,
   type Held,
+  isThrowable,
   lean,
   lob,
+  ORDER,
   pull,
   recoil,
   reload,
@@ -28,13 +38,17 @@ import {
   swap,
   take,
   THROW,
+  THROWABLES,
+  type Throwable,
   UMBRELLA,
   UNARMED,
 } from '../../logic/arms';
+import { RICE_FIRE } from '../../logic/fire';
 import type { Crime } from '../../logic/heat';
 import { damp } from '../../logic/math';
 import type { Blow } from '../../logic/records';
 import { ENEMIES, type Side } from '../../logic/sides';
+import { FULL_HEALTH } from '../../logic/vitals';
 import { announce } from '../../state/events';
 import { Vitals, Weapon, world as state } from '../../state/observable-traits';
 import type { InputAdapter, Intent } from '../input/input-adapter';
@@ -50,12 +64,20 @@ import type { Guard, Police } from './police';
 
 const SOUNDS: Record<Gun, readonly Cue[]> = {
   pistol: ['pistol-1', 'pistol-2'],
+  tec9: ['pistol-1', 'pistol-2'],
   smg: ['smg-1', 'smg-2'],
   shotgun: ['shotgun-1'],
   rifle: ['rifle-1', 'rifle-2'],
   sniper: ['shotgun-1'],
   grenade: ['rack'],
+  smoke: ['rack'],
+  flashbang: ['rack'],
+  rice: ['rack'],
 };
+export function gunshot(gun: Gun): Cue {
+  const [a, b] = SOUNDS[gun];
+  return b && Math.random() < 0.5 ? b : a;
+}
 export interface Field {
   ballistics: Ballistics;
   camera: PerspectiveCamera;
@@ -64,6 +86,7 @@ export interface Field {
   gunmen: Gunmen;
   police: Police;
   crowd: Crowd;
+  traffic: Traffic;
   cars: VehicleRegistry;
   effects: Effects;
   gore: Gore;
@@ -74,9 +97,9 @@ export interface Field {
   crime(c: Crime): void;
   /** Tells the story that a vehicle was hit. */
   struck(v: Vehicle, amount: number): void;
-  hurt(amount: number): void;
-  /** A grenade has left your hand. */
-  threw(): void;
+  hurt(amount: number, bypassArmour?: boolean): void;
+  /** A throwable has left your hand. */
+  threw(gun: Throwable): void;
   /** Something has blown up there. */
   blasted(at: Vector3): void;
 }
@@ -120,8 +143,23 @@ export class Combat {
     };
     f.police.foes = () => ENEMIES.officer.flatMap((side) => armed[side]());
     f.gunmen.foes = () => ENEMIES.crew.flatMap((side) => armed[side]());
-    this.fire = new Explosives(f.ballistics, f.effects);
+    this.fire = new Explosives(f.ballistics, f.effects, this.throwable.rice.geometry, f.material);
     f.effects.group.add(this.fire.group);
+    // Everyone checks sight against the clouds that are drawn.
+    f.ballistics.smoke = this.fire.smoke.clouds;
+    f.crowd.smoke = this.fire.smoke.clouds;
+    this.fire.onSmoke = (at) => {
+      this.fire.smoke.add(at.setY(f.ballistics.floor(at)));
+      // a canister cracking open: a little metal, no bang, and nobody's crime
+      this.f.audio.cue('metal-2', 0.3);
+    };
+    this.fire.onFlash = (at) => this.flashbang(at);
+    this.fire.onRice = (at) => {
+      this.fire.igniteRice(at);
+      this.f.audio.cue('metal-2', 0.7, 0.75);
+      this.f.crowd.scare(at.x, at.y, at.z, 30);
+      this.f.crime('gunfire');
+    };
     this.fire.onBoom = (at) => {
       this.explode(at);
       this.fire.ignite(at, 1.8, 7, true);
@@ -144,7 +182,12 @@ export class Combat {
     return held === 'umbrella' ? this.umbrella : this.f.guns.get(held);
   }
   private readonly umbrella = createUmbrella();
-  private readonly grenade = createGrenade();
+  private readonly throwable = {
+    grenade: createGrenade(),
+    smoke: createCanister('smoke'),
+    flashbang: createCanister('flashbang'),
+    rice: createTakeaway(),
+  };
 
   private foes(): Foe[] {
     return [
@@ -165,11 +208,13 @@ export class Combat {
         height: Math.max(0.5, head.y - y + 0.2),
         radius: Math.max(BODY.radius, Math.hypot(head.x - x, head.z - z)),
       };
-    return { x, y, z, ...BODY, ...(foe.kind === 'gunman' && foe.who.low && { height: 1.2 }) };
+    const low = foe.who.stunned || (foe.kind === 'gunman' && foe.who.low);
+    return { x, y, z, ...BODY, ...(low && { height: 1.2 }) };
   }
   private chest(foe: Foe) {
     const { x, y, z } = foe.who.person.root.position;
-    return new Vector3(x, y + (foe.kind === 'gunman' && foe.who.low ? 0.85 : 1.25), z);
+    const low = foe.who.stunned || (foe.kind === 'gunman' && foe.who.low);
+    return new Vector3(x, y + (low ? 0.85 : 1.25), z);
   }
   /** Without a mouse, the sights settle on whoever is closest to the middle of the view. */
   private seek(from: Vector3, range: number): Foe | null {
@@ -211,12 +256,12 @@ export class Combat {
     if (!free) this.fumble();
     else if (this.windup > 0) this.wind(dt);
     this.fire.update(dt, U.storm.value, camera.quaternion, player.position, player.vehicle);
-    if (intent.pressed.grenade && free) this.pitch();
+    if (free) for (const kind of THROWABLES) if (intent.pressed[kind]) this.pitch(kind);
     const held = busy || player.mode === 'glide' ? null : this.arms.held;
     const gun = held === 'umbrella' ? null : held;
     const shape = held ? (this.shape(held) ?? null) : null;
     const inHand = player.person.toss > 0 ? null : shape;
-    player.person.hold(riding ? null : this.windup > 0 ? this.grenade : inHand, this.f.material);
+    player.person.hold(riding ? null : this.windup > 0 ? this.throwable[this.kind] : inHand, this.f.material);
     this.sight.hit = Math.max(0, this.sight.hit - dt);
     this.sight.down = Math.max(0, this.sight.down - dt);
     const scoped = gun === 'sniper' && !riding && intent.held.aim;
@@ -304,15 +349,18 @@ export class Combat {
         .at(0) ?? null
     );
   }
-  /** Seconds until the grenade in the hand leaves it, or 0. */
+  /** Seconds until the throwable in the hand leaves it, or 0. */
   private windup = 0;
-  /** Starts to throw a grenade. It is only taken from the pocket once it leaves the hand. */
-  private pitch() {
-    if (!lob(this.arms)) return;
-    this.arms = { ...this.arms, wait: GUNS.grenade.interval };
+  /** Which throwable is being wound up for. */
+  private kind: Throwable = 'grenade';
+  /** The throwable is only taken from the pocket once it leaves the hand. */
+  private pitch(kind: Throwable) {
+    if (this.windup > 0 || !lob(this.arms, kind)) return;
+    this.kind = kind;
+    this.arms = { ...this.arms, wait: GUNS[kind].interval };
     this.windup = THROW.lands;
     this.f.player.person.toss = THROW.interval;
-    this.f.audio.cue('rack', 0.8);
+    this.f.audio.cue(kind === 'rice' ? 'step-3' : 'rack', 0.8);
   }
   /** Turns the way you are looking, and lets go when the arm is far enough forward. */
   private wind(dt: number) {
@@ -320,17 +368,19 @@ export class Combat {
     const way = camera.getWorldDirection(new Vector3());
     player.face(Math.atan2(way.x, way.z), dt);
     this.windup = Math.max(0, this.windup - dt);
-    const next = lob({ ...this.arms, wait: 0 });
+    const kind = this.kind;
+    const next = lob({ ...this.arms, wait: 0 }, kind);
     if (this.windup > 0 || !next) return;
     this.arms = { ...next, wait: this.arms.wait };
     const shoulder = player.position.clone().setY(player.position.y + 1.5);
-    if (this.arms.held === 'grenade' && this.target) way.copy(this.chest(this.target)).sub(shoulder).normalize();
+    if (kind === 'grenade' && this.arms.held === kind && this.target)
+      way.copy(this.chest(this.target)).sub(shoulder).normalize();
     const hand = player.person.grasp('R', new Vector3());
     // a hand poked through a wall is not a way through it
-    this.fire.throw(ballistics.clear(shoulder, hand, 0, null) ? hand : shoulder, way);
-    this.f.threw();
+    this.fire.throw(ballistics.clear(shoulder, hand, 0, null) ? hand : shoulder, way, kind);
+    this.f.threw(kind);
   }
-  /** Gives up a throw that is cut short. The grenade never left the pocket. */
+  /** Gives up a throw that is cut short. The throwable never left the pocket. */
   fumble() {
     const { person } = this.f.player;
     if (this.windup > 0) person.hold(null, this.f.material);
@@ -365,9 +415,9 @@ export class Combat {
   }
   private trigger(gun: Gun, from: Vector3, at: Vector3, fresh: boolean, late = 0) {
     const { arms, result } = pull(this.arms, fresh);
-    if (gun === 'grenade' && result === 'fire') {
+    if (isThrowable(gun) && result === 'fire') {
       this.quiet = this.fired = 0;
-      this.pitch();
+      this.pitch(gun);
       return;
     }
     this.arms = arms;
@@ -376,8 +426,7 @@ export class Combat {
     if (!fresh) arms.wait = Math.max(0, arms.wait - late);
     const { player, audio, effects, rig, crowd, ballistics } = this.f;
     this.quiet = this.fired = 0;
-    const [a, b] = SOUNDS[gun];
-    audio.cue(b && Math.random() < 0.5 ? b : a);
+    audio.cue(gunshot(gun));
     rig.jolt(gun === 'shotgun' ? 0.5 : 0.16);
     const { up, side } = recoil(gun, { aiming: this.aiming, kick: arms.kick }, Math.random() * 2 - 1);
     if (!player.vehicle) rig.recoil(up, side);
@@ -519,7 +568,45 @@ export class Combat {
   bled({ root }: Person) {
     this.f.gore.stain(root.position, 1.5);
   }
-  /** Blast damage around a burning vehicle. `car` is the one that went up, and `own` whether the player was in it. */
+  /** The player sees the flash. Only people in reach and clear of walls are stunned. */
+  private flashbang(at: Vector3) {
+    const { audio, ballistics, crowd, police, traffic } = this.f;
+    const { flash } = this.fire;
+    flash.burst();
+    audio.cue('blast', 0.65, 1.8);
+    const source = at.clone().setY(at.y + 0.4);
+    const caught = (p: Vector3) => p.distanceTo(at) <= 12 && ballistics.open(source, p.clone().setY(p.y + 1.4));
+    for (const foe of this.foes()) {
+      const { person, agent } = foe.who;
+      if (!caught(person.root.position)) continue;
+      flash.stun(foe.who);
+      // Stop the navigation agent as well as its animation, or it walks away under the pose.
+      agent.teleport(agent.position());
+      agent.maxSpeed = 0.01;
+      if (foe.kind === 'bystander') continue;
+      const g = foe.who;
+      person.aim = g.seen = g.look = g.mark.speed = 0;
+      g.foe = null;
+      if (foe.kind === 'gunman') {
+        foe.who.sighted = false;
+        foe.who.glance = foe.who.think = foe.who.burst = 0;
+      } else {
+        foe.who.sees = false;
+        foe.who.replan = foe.who.taking = 0;
+        state.set(Vitals, { arrest: 0 });
+      }
+    }
+    crowd.scare(at.x, at.y, at.z, 30);
+    for (const unit of police.units) {
+      if (!caught(unit.car.position)) continue;
+      flash.stun(unit);
+      unit.sees = false;
+      unit.replan = unit.reverse = unit.stuck = 0;
+    }
+    for (const driver of traffic.drivers) if (caught(driver.car.position)) flash.stun(driver);
+  }
+
+  /** Blast damage from a grenade or a burning vehicle. `own` means the player was in the vehicle. */
   explode(at: Vector3, car: Vehicle | null = null, own = false) {
     const { gunmen, police, player, audio, rig, crowd } = this.f;
     const d = player.position.distanceTo(at);
@@ -528,7 +615,8 @@ export class Combat {
     rig.jolt(3 * Math.max(0, 1 - d / 45), 3);
     crowd.scare(at.x, at.y, at.z, 70);
     this.f.blasted(at);
-    this.fire.fireball(at);
+    const dispersed = car === null && this.fire.smoke.disperse(at, this.f.camera.quaternion);
+    this.fire.fireball(at, dispersed);
     this.f.gore.scorch(at.clone().setY(this.f.ballistics.floor(at) + 0.2), car ? 10 : 6);
     // from a little above where it went off, so that a kerb is not a wall
     const heart = at.clone().setY(at.y + 0.4);
@@ -582,13 +670,14 @@ export class Combat {
   }
 
   /** What a patch of fire does to everything standing in it. */
-  private scorch({ p, radius, mine, over }: Patch) {
+  private scorch({ p, radius, mine, over, rice }: Patch) {
     const { gunmen, police, player, crowd } = this.f;
     const inside = (at: Vector3, reach = radius) =>
       Math.abs(at.y - p.y) < 2 && Math.hypot(at.x - p.x, at.z - p.z) < reach;
     const heart = p.clone().setY(p.y + 0.5);
     const reached = (to: Vector3, up: number) => this.f.ballistics.open(heart, to.clone().setY(to.y + up));
-    const weapon = over ? 'vehicle' : 'grenade';
+    const weapon = rice ? 'rice' : over ? 'vehicle' : 'grenade';
+    const pain = (max: number) => (rice ? max * RICE_FIRE.perSecond * RICE_FIRE.interval : 6);
     const murder = (killed: boolean, whom: 'officer' | 'bystander') => {
       if (!killed || !mine) return;
       announce({ type: 'killed', victim: whom, weapon, cause: 'fire' });
@@ -597,22 +686,27 @@ export class Combat {
     const catches = (person: Person, hurt: () => void) => {
       if (!inside(person.root.position) || !reached(person.root.position, 1.1)) return;
       hurt();
-      this.fire.burn(person, hurt);
+      if (!rice) this.fire.burn(person, hurt);
     };
     for (const g of gunmen.standing)
       catches(g.person, () => {
-        if (gunmen.wound(g, 6) && mine) announce({ type: 'killed', victim: g.boss ?? 'crew', weapon, cause: 'fire' });
+        if (gunmen.wound(g, pain(g.most)) && mine)
+          announce({ type: 'killed', victim: g.boss ?? 'crew', weapon, cause: 'fire' });
       });
     for (const g of police.guards)
       catches(g.person, () => {
-        murder(police.wound(g, 6), 'officer');
+        murder(police.wound(g, pain(FULL_HEALTH.officer)), 'officer');
       });
     for (const w of crowd.walks)
       catches(w.person, () => {
-        const killed = crowd.wound(w, 6, false);
+        const killed = crowd.wound(w, pain(FULL_HEALTH.bystander), false);
         if (killed && mine) w.purse = true;
         murder(killed, 'bystander');
       });
+    if (rice) {
+      if (inside(player.position) && reached(player.position, 1.1)) this.f.hurt(pain(FULL_HEALTH.player), true);
+      return;
+    }
     for (const v of this.f.cars.all)
       if (v.simulated && inside(v.position, radius + v.model.half[2] * 0.5) && reached(v.position, v.model.centre))
         v.health = Math.max(0, v.health - 2);
@@ -634,13 +728,18 @@ export class Combat {
     // there is no swinging it from a seat
     const stowed = this.f.player.vehicle !== null;
     const held = stowed && this.arms.held === 'umbrella' ? null : this.arms.held;
+    // Count the same weapons that swap() cycles through. Quick throws have their own buttons.
+    const drawable = ORDER.filter((g) => loaded[g] !== undefined).length;
     state.set(Weapon, {
       gun: held ?? '',
-      owned: Object.keys(loaded).length + (stowed ? 0 : 1),
+      owned: drawable + (stowed ? 0 : 1),
       loaded: held ? (loaded[held] ?? 0) : 0,
-      spare: held ? (spare[held] ?? 0) : 0,
+      spare: held && held !== 'umbrella' ? (spare[ammoFor(held)] ?? 0) : 0,
       reloading: reloading > 0,
       grenades: rounds(this.arms, 'grenade'),
+      smoke: rounds(this.arms, 'smoke'),
+      flashbang: rounds(this.arms, 'flashbang'),
+      rice: rounds(this.arms, 'rice'),
       scoped: this.scoped,
     });
   }

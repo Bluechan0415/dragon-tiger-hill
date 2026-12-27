@@ -24,7 +24,7 @@ const DIRTY: Record<string, number> = {
   WES: 4,
   CEN: 4,
   THI: 4,
-  SMI: 4,
+  SAC: 4,
   PKF: 4,
 };
 

@@ -131,6 +131,9 @@ export const shelters: [number, number][] = [];
 /** Puts something at the kerb if it blocks no junction, crossing, flyover or depot track there. */
 function site(k: GeometryBuilder, r: Road, i: number, side: number, { draw, spots, reach }: Fitting) {
   const [x, y, z] = beside(r, i, side * (r.hw + 0.92), KERB);
+  // A rigid shelter needs level paving across its entire base.
+  const reachSamples = Math.ceil(Math.max(...spots) / 2);
+  if (reachSamples && r.y[i - reachSamples] !== r.y[i + reachSamples]) return false;
   if (r.tram && side < 0 && inDepotMouth(x, 3)) return false;
   // the forecourt of the cafe
   if (r.id === 'QRW' && Math.abs(x - 60) < 14) return false;

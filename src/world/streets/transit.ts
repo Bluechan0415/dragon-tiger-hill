@@ -20,23 +20,35 @@ const rubber: Style = { mat: 'prop', c: hex('#282927') };
 /** The elevated road above Connaught Road West. Piers stay clear of side streets and the Hill Road ramp. */
 export function routeFour(k: GeometryBuilder) {
   const r = road('CRW');
-  const [base, z] = [r.y[0], r.z[0]];
-  const soffit = base + 9.8;
-  const width = r.len + 60;
-  k.box(concrete, 0, soffit, z, width, 1.4, 12.8);
-  k.box(concrete, 0, soffit + 1.4, z, width, 0.45, 15.2);
-  k.box(steel, 0, soffit + 1.85, z, width, 0.1, 14.4);
-  solid(k, 0, soffit, z, width, 1.95, 15.2);
-  for (const s of [-1, 1]) {
-    k.box(concrete, 0, soffit + 1.85, z + s * 7.4, width, 1.1, 0.4);
-    k.box(steel, 0, soffit + 2.95, z + s * 7.4, width, 0.14, 0.3);
+  // Sweep the deck with the road. Each joint shares its vertices with
+  // the next span, including the inside of the Shing Sai Road bend.
+  const section = (i: number, offset: number, height: number) => beside(r, i, offset, 9.8 + height);
+  for (let i = 0; i < r.n - 1; i += 3) {
+    const end = Math.min(i + 3, r.n - 1);
+    const strip = (style: Style, a: number, b: number, y: number, top: number) => {
+      const p = section(i, a, y),
+        q = section(i, b, top),
+        s = section(end, b, top),
+        t = section(end, a, y);
+      k.sheet(style, p, q, s, t);
+      triQuad(p, q, s, t);
+    };
+    strip(concrete, 6.4, -6.4, 0, 0);
+    strip(steel, -7.6, 7.6, 1.95, 1.95);
+    for (const side of [-1, 1]) {
+      strip(concrete, side * 6.4, side * 7.6, 0, 1.4);
+      strip(concrete, side * 7.6, side * 7.6, 1.4, 2.95);
+      strip(steel, side * 7.6, side * 7.6, 2.95, 3.09);
+    }
   }
   const shaft = new CylinderGeometry(0.75, 0.75, 8.2, 10);
   const capital = new CylinderGeometry(1.8, 0.75, 1.4, 10);
-  for (let x = -448; x <= 448; x += 32) {
+  for (let i = 14; i < r.n - 12; i += 16) {
+    const [x, base, z] = beside(r, i, 0);
+    if (inDepotMouth(x, 4)) continue;
     if (roadsNear(x, z, 20).some((n) => n.road !== r && n.d < n.road.hw + 12) || roadsNear(x, z, 17, true).length)
       continue;
-    k.at(x, base, z, 0, () => {
+    k.at(x, base, z, Math.atan2(-r.tz[i], r.tx[i]), () => {
       k.box(concrete, 0, -0.3, 0, 5, 0.55, 1.8);
       solid(k, 0, -0.3, 0, 5, 0.55, 1.8);
       k.add(concrete, shaft, new Matrix4().makeTranslation(0, 4.35, 0));
@@ -59,8 +71,9 @@ function siding(k: GeometryBuilder, points: number[][]) {
   const n = 48;
   const track = Array.from({ length: n + 1 }, (_, i) => {
     const [v, t] = [curve.getPointAt(i / n), curve.getTangentAt(i / n)];
-    // the yard is as high as the pavement, so the track climbs a kerb on its way in
-    const y = 4.4 + KERB * clamp((-v.z - 255) / 3);
+    // Cross Shing Sai at grade before climbing onto the yard.
+    const near = roadsNear(v.x, v.z, 14)[0];
+    const y = 4.4 + KERB * (near ? clamp((near.d - near.road.hw + 1) / 1.8) : 1);
     return (offset: number, height: number): V3 => [v.x - t.z * offset, y + height, v.z + t.x * offset];
   });
   for (const [i, a] of track.entries()) {
@@ -96,35 +109,35 @@ export function tramway(k: GeometryBuilder) {
 }
 
 function depot(k: GeometryBuilder) {
-  k.box(concrete, -299, 3, -278.7, 108, 1.56, 28.6);
-  solid(k, -299, 3, -278.7, 108, 1.56, 28.6);
-  k.box(turquoise, -266, 10.7, -280, 40, 0.55, 24);
-  solid(k, -266, 10.7, -280, 40, 0.55, 24);
-  for (const x of [-285, -266, -247])
-    for (const z of [-291, -269]) {
+  // The through line and the yard tracks separate near OSM 205674767.
+  k.box(concrete, -248, 2.8, -294.5, 84, 1.76, 15);
+  solid(k, -248, 2.8, -294.5, 84, 1.76, 15);
+  k.box(turquoise, -226, 10.7, -294.5, 38, 0.55, 14);
+  solid(k, -226, 10.7, -294.5, 38, 0.55, 14);
+  for (const x of [-244, -226, -208])
+    for (const z of [-301, -288]) {
       k.box(steel, x, 4.56, z, 0.35, 6.14, 0.35);
       solid(k, x, 4.56, z, 0.35, 6.14, 0.35);
     }
-  // a short ramp from the road up to the yard
-  k.quad(concrete, [-343, 4.435, -255], [-318, 4.435, -255], [-318, 4.595, -258], [-343, 4.595, -258]);
-  triQuad([-343, 4.435, -255], [-318, 4.435, -255], [-318, 4.595, -258], [-343, 4.595, -258]);
-  k.box(concrete, -330.5, 4.4, -258.5, 25, 0.195, 1);
-  solid(k, -330.5, 4.4, -258.5, 25, 0.195, 1);
   siding(k, [
-    [-302, -251.5],
-    [-318, -253],
-    [-329, -264],
-    [-319, -275],
-    [-294, -276],
-    [-248, -276],
+    [-273, -249.5],
+    [-255, -246],
+    [-247, -249],
+    [-242, -264],
+    [-239, -279],
+    [-232, -290],
+    [-222, -292],
+    [-209, -292],
   ]);
   siding(k, [
-    [-311, -248.5],
-    [-328, -251],
-    [-337, -264],
-    [-325, -283],
-    [-294, -284],
-    [-248, -284],
+    [-218, -234.5],
+    [-237, -239],
+    [-244, -246],
+    [-245, -262],
+    [-243, -280],
+    [-235, -294],
+    [-222, -297],
+    [-209, -297],
   ]);
 }
 

@@ -154,8 +154,8 @@ const STORY: readonly Zone[] = [
   // the rings of the delivery round
   [72, -225, RING],
   [-144, -216, RING],
-  [-318, -250, RING],
-  [-430, -222, RING],
+  [-303, -244, RING],
+  [-386, -114, RING],
   [-414, -50, RING],
   [-300, 8, RING],
   [-100, -51, RING],
