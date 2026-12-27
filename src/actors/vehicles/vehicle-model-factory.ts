@@ -1,7 +1,7 @@
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 /** Vehicle catalogue. Bodies are bevelled extrusions of a side profile, then tapered and crowned like pressed steel. */
 import {
-  type BufferGeometry,
+  BufferGeometry,
   CylinderGeometry,
   ExtrudeGeometry,
   LatheGeometry,
@@ -21,7 +21,7 @@ import { minibus } from './minibus-model';
 import { TAXI, taxi } from './taxi-model';
 import type { WheelDesign } from './wheel-factory';
 
-export const KINDS = ['taxi', 'sedan', 'coupe', 'patrol', 'van', 'minibus', 'bus', 'tram', 'scooter'] as const;
+export const KINDS = ['taxi', 'sedan', 'coupe', 'patrol', 'van', 'minibus', 'bus', 'tram', 'scooter', 'cow'] as const;
 export type Kind = (typeof KINDS)[number];
 interface Wheel {
   x: number;
@@ -635,5 +635,21 @@ export function createVehicleModels(lite: boolean): Record<Kind, VehicleModel & 
       top: 29,
       grip: 2.4,
     }),
+    // it has a body of its own, see `Cow`, and stands on two wheels that nobody sees
+    cow: {
+      geometry: new BufferGeometry(),
+      far: new BufferGeometry(),
+      tyres: 'scooter',
+      wheels: [0.47, -0.47].map((z) => ({ x: 0, y: 0.3, z, r: 0.3, w: 0.1 })),
+      half: [0.34, 0.62, 1.15],
+      centre: 0.95,
+      seat: [0, 0.67, -0.2],
+      mass: 420,
+      name: 'Yellow Cow',
+      zh: '黃牛',
+      power: 6500,
+      top: 12.5,
+      grip: 3.6,
+    },
   };
 }

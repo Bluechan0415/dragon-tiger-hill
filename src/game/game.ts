@@ -22,16 +22,16 @@ import { tramPlatform } from '../actors/vehicles/tram-stops';
 import type { Controls, Vehicle } from '../actors/vehicles/vehicle';
 import { VehicleRegistry } from '../actors/vehicles/vehicle-registry';
 import { castWorld, createPhysics, GROUP } from '../core/physics';
-import { fading, livingShare } from '../core/rendering/detail';
+import { fading, livingShare, noticed } from '../core/rendering/detail';
 import { detectTier, type Quality, type Tier, TIERS } from '../core/rendering/quality';
 import { Graphics } from '../core/rendering/renderer';
 import { U } from '../core/rendering/shared-uniforms';
 import { blank, gunName, m, money, nameOf } from '../i18n';
 import { dry, GRAZE, type Gun, GUNS, KICK, ORDER, room, rounds, steady, UNARMED } from '../logic/arms';
 import { asking } from '../logic/bribe';
-import { DEADLY, meet } from '../logic/collision';
+import { bruise, DEADLY, meet } from '../logic/collision';
 import { nerve, RECENT } from '../logic/difficulty';
-import { type Boss, FARE, LEADERS, loss, purse, spoils } from '../logic/economy';
+import { type Boss, FARE, LEADERS, loss, purse, scrap, search, spoils } from '../logic/economy';
 import { clearance } from '../logic/footprint';
 import { thumbDrive } from '../logic/gait';
 import { jumpDamage } from '../logic/glide';
@@ -51,9 +51,10 @@ import {
 import { clamp, damp, ease } from '../logic/math';
 import { STATIONS } from '../logic/music';
 import type { Stretch } from '../logic/network';
+import { gap } from '../logic/ram';
 import { collect, restock } from '../logic/save';
 import { exposure } from '../logic/shelter';
-import { TRIP, tripStrength } from '../logic/trip';
+import { COMEDOWN, TRIP } from '../logic/trip';
 import { absorb, ARMOUR, mend } from '../logic/vitals';
 import { announce } from '../state/events';
 import { flow, phase } from '../state/flow-machine';
@@ -70,7 +71,6 @@ import {
   Prompt,
   Ride,
   Stance,
-  Trip,
   unchanged,
   Vitals,
   Whereabouts,
@@ -86,6 +86,7 @@ import { Police } from '../systems/combat/police';
 import { BUSINESSES, Businesses } from '../systems/economy/businesses';
 import { atlas, closeAtlas } from '../systems/input/atlas';
 import { InputAdapter, type Intent } from '../systems/input/input-adapter';
+import { pressButton } from '../systems/input/press-button';
 import { Crowd } from '../systems/navigation/crowd';
 import { NavigationFacade, type Spot } from '../systems/navigation/navigation-facade';
 import { AudioFacade } from '../systems/presentation/audio-facade';
@@ -114,14 +115,17 @@ import { lanes } from '../world/streets/roads';
 import { breathe, buildWorld, type World } from '../world/world';
 import { Accidents } from './accidents';
 import { Director } from './director';
+import { Herd } from './herd';
 import { Jobs, JOB_STARTS } from './jobs';
 import { Odometer } from './odometer';
 import { COURSES, LANDMARKS, SCENES, syncTargets, TARGETS, TIGERS } from './story';
 import { Wat } from './wat';
 
 const FIXED = 1 / 60;
+/** Seconds after a kick in which another one counts as fighting on. */
+const PATIENCE = 6;
 const UP = new Vector3(0, 1, 0);
-/** Metres from Max Hung within which nobody calls the police about shots. */
+/** Metres from Max Hung, or from the gang you have to beat, within which nobody calls the police about shots. */
 const TOWN = 100;
 /** Seconds a boss's bundle stays, and then for as long as you are within so many metres. */
 const STAY = 300;
@@ -218,9 +222,11 @@ export class Game {
       material: world.mats['body'],
       guns,
       crime: (c) => {
-        // nobody calls the police on a fight the police already know about, nor over a stray shot in it, but a death is always news
-        const known = this.director.step?.kind === 'clear' || this.wat.far <= TOWN;
-        if (!known || c === 'murder' || (c === 'assault' && !this.gunmen.standing.length)) this.crime(c);
+        // nobody calls the police about the shots in a fight they already know about, nor over a stray one that hits a bystander
+        const { step, target } = this.director;
+        const near = step?.kind === 'clear' && target && this.player.position.distanceTo(target) <= TOWN;
+        const known = near || this.wat.far <= TOWN;
+        if (!known || (c !== 'gunfire' && (c !== 'assault' || !this.gunmen.standing.length))) this.crime(c);
       },
       blasted: (at) => {
         blastBins(this.physics, at, this.clatter);
@@ -254,10 +260,9 @@ export class Game {
       protect: () => {
         useStore.getState().record({ armour: ARMOUR });
       },
+      trip: () => this.trip,
       dose: () => {
-        state.set(Trip, { seconds: TRIP });
-        // a second pill starts the swim again from still, not from wherever the last one had got to
-        U.trip.value = tripStrength(TRIP);
+        this.trip = TRIP;
       },
       threatening: (at) => {
         const to = at.clone().sub(camera.position).normalize();
@@ -317,6 +322,12 @@ export class Game {
         this.police.clear();
       },
       gunmen,
+      hidden: (at, radius, count) =>
+        Array.from({ length: count * 8 }, () => navigation.wander(at, radius))
+          .filter((q) => q !== null)
+          .map(({ x, y, z }) => new Vector3(x, y, z))
+          .filter((q) => q.distanceTo(this.player.position) > 7 && !gunmen.watched(q))
+          .slice(0, count),
       arm: (gun) => {
         this.combat.give(gun, GUNS[gun].magazine * 4);
         this.keepGuns();
@@ -426,8 +437,9 @@ export class Game {
       flow.send({ type: 'PAUSE' });
       game.keep();
     });
-    window.addEventListener('pagehide', () => {
+    window.addEventListener('pagehide', ({ persisted }) => {
       game.keep();
+      if (!persisted) gfx.release();
     });
     progress(m.load_ready, 0.99);
     await breathe();
@@ -458,6 +470,7 @@ export class Game {
   readonly businesses: Businesses;
   readonly jobs = new Jobs(this);
   readonly wat = new Wat(this);
+  readonly herd = new Herd(this);
   readonly accidents = new Accidents(this);
   private readonly odometer = new Odometer();
   private readonly cigarettes = new Cigarettes();
@@ -564,13 +577,22 @@ export class Game {
   /** People and officers killed since the police last lost interest. */
   killings = 0;
   /** Seconds since the signal last went up. */
-  private risen = Infinity;
+  risen = 99;
+  /** Seconds since you last kicked an officer. */
+  private kicked = 99;
   private heat(points: number) {
     const before = heatLevel(state.get(HeatState)?.points ?? 0);
     state.set(HeatState, { points, unseen: 0 });
+    this.police.alert();
+    this.keepHeat(before, points);
     if (heatLevel(points) <= before) return;
     this.risen = 0;
     announce({ type: 'signalled', signal: SIGNALS[heatLevel(points)] });
+  }
+
+  /** Saves the signal as it changes, because a browser that crashes never says goodbye. */
+  private keepHeat(before: number, points: number) {
+    if (heatLevel(points) !== before) useStore.getState().record({ heat: points });
   }
 
   /** Begins (or continues) play from the title screen. */
@@ -650,14 +672,12 @@ export class Game {
     } else if (mode === 'title' || mode === 'loading') this.simulate(dt);
     else if (mode === 'scene' || mode === 'choice' || mode === 'ending') this.converse(dt);
     else if (mode === 'down') this.aftermath(dt, intent);
-    if (mode === 'scene' && intent.pressed.enter) flow.send({ type: 'NEXT' });
+    if (mode === 'scene' && (intent.pressed.enter || intent.confirm)) flow.send({ type: 'NEXT' });
     if (mode === 'scene' && intent.pressed.swap) flow.send({ type: 'SKIP' });
+    if (mode !== 'playing' && mode !== 'loading' && mode !== 'scene') pressButton(intent);
     if (mode === 'paused' && (intent.pressed.map || intent.pressed.chart)) flow.send({ type: 'RESUME' });
     // what a fade ends in waits with the rest of the world
     if (mode !== 'paused' && !waiting) this.fadeStep(dt);
-    // a phone's large map holds the world (and the player), so it holds the trip as well; the HUD and the screen
-    // effects read the trip after this, so the last frame and the sway class go together
-    if (!waiting && phase() !== 'paused') this.buzz(dt);
     this.paint(dt);
     if (mode !== 'paused') {
       this.ambient(dt);
@@ -677,7 +697,8 @@ export class Game {
       rpm,
       rails,
       load: v ? Math.abs(this.inputs.get(v)?.throttle ?? 0) : 0,
-      riding: v !== null,
+      // a cow has neither an engine nor a radio
+      riding: v !== null && v.kind !== 'cow',
       slip: v?.slip ?? 0,
       rain: U.rain.value * exposure(ROOFS, ear.x, ear.y, ear.z),
       gust: U.gust.value * U.storm.value,
@@ -696,16 +717,6 @@ export class Game {
     this.rig.snap(player.position, player.heading);
   }
   private talking = false;
-
-  /** The screen trip of a clinic pill wears off on the game clock; paused time does not count against it. */
-  private buzz(dt: number) {
-    const was = state.get(Trip)?.seconds ?? 0;
-    const left = Math.max(0, was - dt);
-    // adding up thirds of a second leaves a sliver behind at thirty; it is over, and it must read as over
-    const seconds = left < 1e-9 ? 0 : left;
-    if (seconds !== was) state.set(Trip, { seconds });
-    U.trip.value = tripStrength(seconds);
-  }
 
   private fadeStep(dt: number) {
     if (this.fadeAt > 0) {
@@ -864,6 +875,7 @@ export class Game {
       intent.pressed.kick = false;
       if (player.grounded) intent.pressed.jump = false;
     }
+    this.wearOff(dt);
     this.businesses.update(dt, intent);
     if (intent.pressed.guide) useStore.getState().set({ guide: !settings.guide });
     // the scope magnifies about four times, so the view turns that much slower
@@ -918,6 +930,7 @@ export class Game {
     this.crowd.armed = this.gunmen.standing.map((g) => g.person.root.position);
     this.crowd.update(dt, player.position, this.vehicleRegistry.all, driving, U.storm.value);
     this.ram(driving);
+    this.bump(dt);
     this.justice(dt, hurt);
     // down or nicked: nothing more is paid, reached or boarded
     if (phase() === 'down') return;
@@ -925,6 +938,7 @@ export class Game {
     this.accidents.update(dt, intent);
     this.jobs.update(dt, intent);
     this.wat.update(dt);
+    this.herd.update(dt);
     this.interact(intent);
     this.collectables(intent, photo, shutter);
     U.brake.value = damp(
@@ -995,6 +1009,15 @@ export class Game {
   }
   /** Seconds since the last wound. */
   unhurt = 99;
+  /** Seconds left of a pill from the clinic. Only play uses them up, so a conversation cannot hide the end of it. */
+  trip = 0;
+  private wearOff(dt: number) {
+    if (this.trip <= 0) return;
+    this.trip = Math.max(0, this.trip - dt);
+    if (this.trip > 0) return;
+    this.harm(Math.min(COMEDOWN, (state.get(Vitals)?.health ?? 0) - 1), 0);
+    notify(m.pill_over, m.pill_over_body, 'bad');
+  }
   /** Somebody else has fired, at you or at each other. */
   private returned(s: Shot) {
     const d = this.player.position.distanceTo(s.from);
@@ -1040,10 +1063,11 @@ export class Game {
           Math.abs(d.y) < 3 && meet(d.x * v.forward.x + d.z * v.forward.z, across, v.speed, v.model.half) === 'hit'
         );
       });
-    const guards = met(police.guards.filter((g) => g.down <= 0));
+    const fast = v !== null && Math.abs(v.speed) > DEADLY;
+    // whoever is down already can still be run over
+    const guards = met(police.guards.filter((g) => g.down <= 0 || (fast && g.dead < 0)));
     const crew = met(gunmen.standing);
     for (const g of guards) {
-      const fast = v !== null && Math.abs(v.speed) > DEADLY;
       this.gore.spray(g.person.root.position.clone().setY(g.person.root.position.y + 0.9), v?.forward ?? UP, 10);
       if (fast && police.wound(g, Infinity)) {
         announce({ type: 'killed', victim: 'officer', weapon: 'vehicle', cause: 'impact' });
@@ -1068,6 +1092,27 @@ export class Game {
       this.thump();
     }
     this.under = new Set(crew);
+  }
+  /** Seconds until another vehicle can hurt you, so that one collision counts once. */
+  private bruised = 0;
+  /** Being run into by a vehicle costs you a little health. */
+  private bump(dt: number) {
+    const { player } = this;
+    // nor by the one you have just got out of
+    this.bruised = player.vehicle ? 1.5 : this.bruised - dt;
+    if (this.bruised > 0) return;
+    for (const c of this.vehicleRegistry.all) {
+      const { along, across } = c.local(player.position);
+      // running into you has already stopped it, so what it has just lost counts too
+      const speed = Math.abs(c.speed) + c.impact;
+      const toward = c.impact > 2 || along * c.speed > 0;
+      if (!toward || Math.abs(c.position.y - player.position.y) > 2.5) continue;
+      if (meet(along, across, speed, c.model.half) !== 'hit') continue;
+      this.harm(bruise(speed));
+      this.audio.crash(0.3);
+      this.bruised = 1.5;
+      return;
+    }
   }
   /** A very fast vehicle can take something off whoever it kills. */
   private maim(person: Person, v: Vehicle | null) {
@@ -1108,7 +1153,8 @@ export class Game {
   private paced = 0;
   private footsteps(dt: number) {
     const { player } = this;
-    if (player.vehicle || !player.grounded || player.speed < 0.6) return;
+    const cow = player.vehicle?.kind === 'cow';
+    if ((player.vehicle ? !cow : !player.grounded) || player.speed < 0.6) return;
     this.paced += player.speed * dt;
     if (this.paced < (player.speed > 5 ? 1.5 : 0.82)) return;
     this.paced = 0;
@@ -1139,14 +1185,24 @@ export class Game {
     if (out && left) this.effects.hover(left.person.root.position, 0.9);
     else this.effects.mark(null, 0);
   }
-  /** Takes a gun or its rounds, as far as there is room for them, and says what that came to. */
-  private gather(gun: Gun, count: number) {
+  /** Takes the rounds for a gun, or money for those of no use to you, and says what that came to. */
+  private gather(gun: Gun, count: number, gift = false) {
     const { arms } = this.combat;
-    const fits = Math.min(count, room(arms, gun));
-    this.combat.give(gun, count);
-    if (gun === 'grenade' ? fits > 0 : arms.loaded[gun] === undefined)
-      return () => (gun === 'grenade' ? `${gunName(gun)} ×${fits}` : m.picked_up({ gun: gunName(gun) }));
-    return () => (fits > 0 ? m.picked_rounds({ count: fits }) : m.no_room({ gun: gunName(gun) }));
+    const owned = arms.loaded[gun] !== undefined;
+    // guns are for sale: only a boss leaves you his, and somebody with none at all may help himself
+    const takes = owned || gift || gun === 'grenade' || ORDER.every((g) => g === 'grenade' || !(g in arms.loaded));
+    const fits = takes ? Math.min(count, room(arms, gun)) : 0;
+    if (takes) this.combat.give(gun, count);
+    const cash = scrap(gun, count - fits);
+    if (cash > 0) earn(cash, 'loot');
+    const got = () =>
+      gun === 'grenade'
+        ? `${gunName(gun)} ×${fits}`
+        : owned
+          ? m.picked_rounds({ count: fits })
+          : m.picked_up({ gun: gunName(gun) });
+    const sold = () => m.picked_scrap({ gun: gunName(gun), sum: money(cash) });
+    return () => [...(fits > 0 ? [got()] : []), ...(cash > 0 ? [sold()] : [])].join(' + ');
   }
   /** Puts what a boss had on him on the ground. */
   leave(who: Boss, at: Spot) {
@@ -1170,7 +1226,7 @@ export class Game {
       mesh.visible = false;
       const had = this.combat.arms.loaded.sniper !== undefined;
       const { cash, arms } = spoils(who, had, Math.random());
-      const named = arms.map(([gun, count]) => this.gather(gun, count));
+      const named = arms.map(([gun, count]) => this.gather(gun, count, true));
       this.keepGuns();
       this.audio.cue('rack', 0.7);
       earn(cash, 'loot');
@@ -1228,7 +1284,8 @@ export class Game {
     // at the title nothing has been taken out of the save yet
     if (phase() === 'title' || phase() === 'loading') return;
     this.keepGuns();
-    const heat = state.get(HeatState)?.points ?? 0;
+    // once you are down that is over, and has been paid for
+    const heat = phase() === 'down' ? 0 : (state.get(HeatState)?.points ?? 0);
     useStore.getState().record({ heat, shut: Object.fromEntries(this.businesses.shut) });
   }
   /** Chooses the music. Talk is calm. */
@@ -1285,9 +1342,8 @@ export class Game {
       // running the van down is the job, so it brings no trouble
       if (onQuarry) continue;
       if (this.bolted > 0) continue;
-      const touches = (o: Vehicle) =>
-        o !== c && o.position.distanceTo(c.position) < o.model.half[2] + c.model.half[2] + 0.6;
-      if (this.police.units.some((u) => u.car.position.distanceTo(c.position) < 5.5)) this.crime('ram');
+      const touches = (o: Vehicle) => o !== c && Math.abs(o.position.y - c.position.y) < 2 && gap(o, c) < 0.35;
+      if (this.police.units.some((u) => touches(u.car))) this.crime('ram');
       // a wall, a shop or a post is nobody's business, however hard you hit it
       else if (c.impact > 5 && this.vehicleRegistry.all.some(touches)) this.crime('wreck');
       else continue;
@@ -1295,9 +1351,14 @@ export class Game {
     }
     this.bolted -= dt;
     this.risen += dt;
+    this.kicked += dt;
     this.dazed -= dt;
     for (const c of this.vehicleRegistry.all) {
       if (!c.simulated || c.health > 0 || c.burnt || this.director.quarry?.car === c) continue;
+      if (c.kind === 'cow') {
+        if (c === v || !this.inputs.has(c)) this.herd.bolt(c);
+        continue;
+      }
       c.burnt = true;
       if (c.kind === 'patrol') {
         this.police.surrender(c);
@@ -1308,7 +1369,7 @@ export class Game {
       this.combat.explode(c.position.clone().setY(c.position.y + 0.8), c, c === driving);
     }
     for (const c of this.vehicleRegistry.all)
-      if (c.simulated && !c.burnt && c.health < 42 && Math.random() < dt * (c.health < 15 ? 16 : 7))
+      if (c.simulated && !c.burnt && c.kind !== 'cow' && c.health < 42 && Math.random() < dt * (c.health < 15 ? 16 : 7))
         this.effects.puff(
           new Vector3()
             .copy(c.position)
@@ -1329,7 +1390,7 @@ export class Game {
     if (!heat) return;
     const { armed, ...sent } = forceFor(heat.points);
     const { killings } = this;
-    this.grabbed = grabs({ armed, health, killings, quiet: this.combat.quiet, before: this.grabbed });
+    this.grabbed = grabs({ armed, health, killings, quiet: this.combat.fired, before: this.grabbed });
     const force = { ...sent, armed, grabs: this.grabbed };
     const seen = this.police.update(dt, player, force, this.inputs);
     if (this.police.paid) notify(m.bribe_done, m.bribe_done_body, 'good');
@@ -1340,13 +1401,15 @@ export class Game {
     const storm = stormFor(cooled.points, this.director.forecast);
     const nextHeat = { ...cooled, storm };
     if (!unchanged(now, nextHeat)) state.set(HeatState, nextHeat);
+    this.keepHeat(heatLevel(now.points), nextHeat.points);
     const held = arrest(vit.arrest, dt, {
       distance: now.points > 0 && (v || force.grabs) ? this.police.nearest : Infinity,
       speed: player.speed,
       riding: v !== null,
       armed: force.armed,
     });
-    const drowned = player.position.y < -1.2;
+    // not again while the picture fades on the way out of the water
+    const drowned = player.position.y < -1.2 && !this.afterFade;
     // explosions and bullets have already been taken off the stored value
     health -= vit.health - (state.get(Vitals)?.health ?? vit.health);
     const fighting = seen || this.combat.quiet < 9 || this.gunmen.standing.some((g) => g.sighted);
@@ -1354,8 +1417,8 @@ export class Game {
     U.hurt.value = damp(U.hurt.value, clamp((60 - health) / 60) + held * 0.4, 5, dt);
     const nextVitals = { health: Math.max(0, health), arrest: held };
     if (!unchanged(state.get(Vitals), nextVitals)) state.set(Vitals, nextVitals);
-    if (held >= 1) this.fall('nicked');
-    else if (health <= 0 || drowned) this.fall('wiped');
+    if (health <= 0 || drowned) this.fall('wiped');
+    else if (held >= 1) this.fall('nicked');
   }
 
   /** Throws a wad of notes at the officers after you, if there is a price for it and you have it. */
@@ -1386,9 +1449,22 @@ export class Game {
   /** Seconds played this session, and when in them you were killed or arrested. */
   played = 0;
   falls: number[] = [];
+  /** What the last of those cost. */
+  bill = 0;
+  /** What officers took off you then, and how many rounds of it, or 0 for the gun itself. */
+  seized: ReturnType<typeof search> = null;
   private fall(how: 'nicked' | 'wiped') {
+    if (phase() !== 'playing') return;
+    const level = heatLevel(state.get(HeatState)?.points ?? 0);
+    this.bill = loss(useStore.getState().save.cash, level);
+    this.seized = search(this.combat.arms, level, Math.random(), Math.random());
     flow.send({ type: 'DOWN', how });
-    if (phase() !== 'down') return;
+    // at once, or loading the page again would get out of it
+    spend(this.bill, how === 'nicked' ? 'fine' : 'doctor');
+    if (this.seized) {
+      this.combat.arms = this.seized.arms;
+      this.keepGuns();
+    }
     this.falls.push(this.played);
     announce({ type: how === 'nicked' ? 'arrested' : 'downed' });
   }
@@ -1399,18 +1475,19 @@ export class Game {
     this.combat.fumble();
     this.jobs.drop();
     this.accidents.drop();
-    const { cash } = useStore.getState().save;
-    spend(loss(cash, heatLevel(state.get(HeatState)?.points ?? 0)), how === 'nicked' ? 'fine' : 'doctor');
     state.set(HeatState, { points: 0, unseen: 0 });
     this.keep();
     state.set(Vitals, { health: 100, arrest: 0 });
     this.unhurt = 99;
+    // the clinic or the cells have seen it out
+    this.trip = 0;
     this.killings = 0;
-    this.police.clear();
     flow.send({ type: 'RESPAWN' });
     if (this.director.step) this.director.signal({ type: 'fail', reason: 'taken' });
     else
       this.fade(() => {
+        this.heat(0);
+        this.police.clear();
         this.player.leave(() => false);
         // the wounded come round at the clinic, the arrested by the pond
         const bed = how === 'wiped' ? BUSINESSES.find((b) => b.trade === 'clinic') : null;
@@ -1420,7 +1497,8 @@ export class Game {
   }
 
   private driven(car: Vehicle) {
-    return this.director.quarry?.car === car || this.police.units.some((u) => u.car === car);
+    const bolted = car.kind === 'cow' && car.health <= 0;
+    return bolted || this.director.quarry?.car === car || this.police.units.some((u) => u.car === car);
   }
 
   /** Whether a wall or a railing stands between a vehicle and a place beside it. */
@@ -1434,7 +1512,7 @@ export class Game {
   /** The vehicle within reach of someone on foot, if any. */
   boardable(p: Vector3) {
     return this.vehicleRegistry.all
-      .filter((c) => c.kind !== 'tram' || (!c.occupied && !c.simulated))
+      .filter((c) => c !== this.director.van && (c.kind !== 'tram' || (!c.occupied && !c.simulated)))
       .filter((c) => c.health > 0 && c.position.distanceTo(p) < c.model.half[2] + 1.9)
       .filter((c) => Math.abs(c.speed) < SLOW && beside(c, p) < 1.9)
       .toSorted((a, b) => beside(a, p) - beside(b, p))
@@ -1471,7 +1549,7 @@ export class Game {
       }
       if (intent.pressed.horn && player.driving) this.honk(v);
       else if (intent.pressed.horn) this.audio.dingDing(1);
-      if (intent.pressed.radio) {
+      if (intent.pressed.radio && v.kind !== 'cow') {
         this.audio.tune(this.audio.station + 1);
         const s = STATIONS[this.audio.station];
         const { onAir } = this.audio;
@@ -1489,6 +1567,9 @@ export class Game {
       if (!unchanged(state.get(Prompt), riding)) state.set(Prompt, riding);
       return;
     }
+    prompt = this.businesses.notice();
+    // held at a till, the key robs it, and must not also put you in the car beside it
+    if (this.businesses.prompt()) intent.pressed.enter = false;
     const tram = this.traffic.boardable(p);
     // whoever is close enough to fight comes first
     const foe = this.police.nearest < KICK.reach || this.gunmen.kickable(p);
@@ -1567,6 +1648,11 @@ export class Game {
     if (police.nearest > KICK.reach && (!player.grounded || player.busy > 0)) return;
     player.act('kick', 0.75);
     const officer = police.kick(p);
+    // one kick gets you free, but whoever keeps kicking is not giving up, and those still standing draw their guns again
+    if (officer) {
+      if (this.kicked < PATIENCE) this.combat.fired = 2;
+      this.kicked = 0;
+    }
     const foe = officer ?? gunmen.kickable(p);
     if (foe) {
       const at = foe.person.root.position;
@@ -1624,16 +1710,12 @@ export class Game {
     if (!tram) this.traffic.adopt(car);
     else if (!this.player.vehicle) this.rig.snap(car.position, car.heading);
     this.player.board(car);
-    const { step, props } = this.director;
-    // a named vehicle is the one parked for the story, not any other of its kind, unless that one has been wrecked
-    const own = step?.kind === 'enter' ? props.get(step.vehicle) : undefined;
-    if (!tram && (!own || own === car || own.health <= 0 || !this.vehicleRegistry.has(own)))
-      this.director.signal({ type: 'entered', vehicle: car.kind });
     notify(() => nameOf(car.model));
   }
   private honk(v: Vehicle) {
     announce({ type: 'honked', kind: v.kind });
     if (v.kind === 'tram') this.audio.dingDing(1);
+    else if (v.kind === 'cow') this.audio.moo();
     else this.audio.honk(v.model.mass > 2400);
     this.crowd.honk(v);
     this.traffic.honk(v);
@@ -1739,6 +1821,12 @@ export class Game {
       const from = p.root.position.distanceTo(eye);
       // through a scope there is no such thing as too far to draw
       p.seen(from, livingShare(), this.combat.scoped || i >= people.length - armed.length);
+      // out of the picture, and too far off to throw a shadow into it
+      const { x, y, z } = p.root.position;
+      if (!noticed(this.camera, x, y, z, 40, Infinity)) {
+        p.mesh.visible = false;
+        continue;
+      }
       if (p.mesh.visible || from < 60) p.root.updateWorldMatrix(true, true);
       if (from < 60) contactShadowPool.person(p, p.root.position.y, from, this.navigation.footing(p, p.root.position));
     }
@@ -1890,8 +1978,8 @@ export class Game {
       health: state.get(Vitals)?.health ?? 0,
       level: this.lift,
       heat: state.get(HeatState)?.points ?? 0,
-      high: state.get(Trip)?.seconds ?? 0,
-      trip: U.trip.value,
+      high: this.trip,
+      trip: Number(this.gfx.renderer.domElement.style.getPropertyValue('--trip')),
       x: this.player.position.x,
       y: this.player.position.y,
       z: this.player.position.z,

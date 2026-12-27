@@ -63,8 +63,71 @@ test('Escape opens and closes the pause menu, and M closes it', async ({ page, p
   await press(page, play, 'Escape');
   expect(await play.run(0.1)).toMatchObject({ phase: 'playing' });
   await press(page, play, 'Escape');
+  // the arrow keys belong to the page, not to the game
+  await page.getByRole('tab', { name: '操作' }).click();
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => page.getByRole('dialog').evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   await press(page, play, 'KeyM');
   expect(await play.run(0.1)).toMatchObject({ phase: 'playing' });
+});
+
+test('one Esc resumes for good, and the mouse comes back as soon as the browser allows', async ({ page, play }) => {
+  await play.open();
+  // as a real browser does: Esc takes the mouse, refuses it for a second, and takes back one given while Esc is down
+  await page.evaluate(() => {
+    let holder: Element | null = null;
+    let refusing = 0;
+    let down = false;
+    const change = (to: Element | null) => {
+      setTimeout(() => {
+        holder = to;
+        document.dispatchEvent(new Event('pointerlockchange'));
+      });
+    };
+    Object.defineProperty(document, 'pointerLockElement', { get: () => holder });
+    document.exitPointerLock = () => {
+      change(null);
+    };
+    Element.prototype.requestPointerLock = function request() {
+      if (performance.now() < refusing) return Promise.reject(new Error('refused'));
+      change(this);
+      // judged once the event is over, when the page has heard all of it
+      setTimeout(() => {
+        if (down) change(null);
+      });
+      return Promise.resolve();
+    };
+    window.addEventListener('keydown', (e) => (down ||= e.key === 'Escape'), true);
+    window.addEventListener('keyup', (e) => (down &&= e.key !== 'Escape'), true);
+    window.addEventListener('test-esc', () => {
+      refusing = performance.now() + 1000;
+      change(null);
+    });
+  });
+  await play.start();
+  await play.skipScenes();
+  const held = () => page.evaluate(() => document.pointerLockElement !== null);
+  const userEsc = () => page.evaluate(() => window.dispatchEvent(new Event('test-esc')));
+  const phase = async () => (await play.run(0.1)).phase;
+  await expect.poll(held).toBe(true);
+
+  await userEsc();
+  await expect.poll(phase).toBe('paused');
+  await page.waitForTimeout(1100);
+  await page.keyboard.press('Escape', { delay: 100 });
+  await expect.poll(held).toBe(true);
+  expect(await phase()).toBe('playing');
+
+  // too soon for the browser: the game goes on, and the next key gets the mouse
+  await userEsc();
+  await expect.poll(phase).toBe('paused');
+  await page.keyboard.press('Escape');
+  expect(await phase()).toBe('playing');
+  expect(await held()).toBe(false);
+  await page.waitForTimeout(1100);
+  await page.keyboard.press('KeyW');
+  await expect.poll(held).toBe(true);
+  expect(await phase()).toBe('playing');
 });
 
 test('language can be switched mid-game and is remembered', async ({ page, play }) => {
@@ -79,12 +142,17 @@ test('language can be switched mid-game and is remembered', async ({ page, play 
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
   await expect(page.getByText("Ride Auntie Lin's delivery scooter", { exact: true })).toBeVisible();
   await play.open();
-  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeVisible();
 });
 
 test('dialogue moves on with a click anywhere or E, and X skips the rest', async ({ page, play }) => {
   await play.open();
   await play.start();
+  await expect(page.getByText('叫得一杯凍檸水')).toBeVisible();
+  // a key still held from the street presses nothing
+  await page.keyboard.down('Space');
+  await page.keyboard.down('Space');
+  await page.keyboard.up('Space');
   await expect(page.getByText('叫得一杯凍檸水')).toBeVisible();
   await page.mouse.click(300, 200);
   await expect(page.getByText('幫佢畫咗三張通風圖')).toBeVisible();
@@ -131,6 +199,8 @@ test('keys and frame rate are on screen, and both can be put away', async ({ pag
   await play.start();
   await play.skipScenes();
   await expect(page.getByText('選單及設定')).toBeVisible();
+  // in a window this low the rest of the keys wait until the name of the chapter has gone
+  await play.run(8);
   await expect(page.getByText('上車', { exact: false }).first()).toBeVisible();
   await page.evaluate(() => {
     window.game.loop();
@@ -428,4 +498,31 @@ test('a new graphics setting reloads the page and puts you back where you were',
   expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
   await page.getByRole('button', { name: '繼續' }).click();
   expect(await play.run(0.3)).toMatchObject({ phase: 'playing', mode: 'vehicle' });
+});
+
+test('the desktop guide has the horn and the weapon keys at the wheel, and grenades only on foot', async ({
+  page,
+  play,
+}) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  const guide = page.getByLabel('按鍵', { exact: true });
+  await page.evaluate(() => {
+    window.game.combat.give('pistol', 40);
+    window.game.combat.give('grenade', 2);
+  });
+  await play.run(0.1);
+  await expect(guide).toContainText('B掟手榴彈');
+  await expect(guide).not.toContainText('響咹');
+  await page.evaluate(() => {
+    const { vehicleRegistry, player } = window.game;
+    const { x, y, z } = player.position;
+    player.board(vehicleRegistry.spawn('taxi', x, y, z, 0, true));
+  });
+  await play.run(0.1);
+  await expect(guide).toContainText('H響咹');
+  await expect(guide).toContainText('開槍');
+  await expect(guide).not.toContainText('入彈');
+  await expect(guide).not.toContainText('掟手榴彈');
 });

@@ -51,9 +51,10 @@ export class NavigationFacade {
     return new NavigationFacade(importNavMesh(new Uint8Array(data)).navMesh, world);
   }
 
-  /** The closest place to stand, or null if there is none within a couple of metres. */
-  stand(p: Spot): Spot | null {
-    const { success, point } = this.query.findClosestPoint(p, { halfExtents: REACH });
+  /** The closest place to stand, or null if there is none within a couple of metres. `paved` leaves out the carriageway. */
+  stand(p: Spot, paved = false): Spot | null {
+    const filter = paved ? this.crowd.getFilter(OFF_ROAD) : undefined;
+    const { success, point } = this.query.findClosestPoint(p, { halfExtents: REACH, ...(filter && { filter }) });
     return success ? point : null;
   }
   /** Whether there is room to stand right there, and not only somewhere near. */
@@ -128,11 +129,15 @@ export class NavigationFacade {
     const { success, path } = this.query.computePath(from, to, { halfExtents: REACH });
     return success ? path : [];
   }
-  /** Whether there is a way on foot from one place to another. */
-  reaches(from: Spot, to: Spot): boolean {
-    const end = this.path(from, to).at(-1);
+  /** Whether there is a way on foot from one place to another, no longer than `most` metres. */
+  reaches(from: Spot, to: Spot, most = Infinity): boolean {
+    const way = this.path(from, to);
+    const end = way.at(-1);
+    const far = way.slice(1).reduce((sum, q, i) => sum + Math.hypot(q.x - way[i].x, q.z - way[i].z), 0);
     // a road straight below a bridge is not the end of the way to it
-    return end !== undefined && Math.hypot(end.x - to.x, end.z - to.z) < 2.5 && Math.abs(end.y - to.y) < 3;
+    return (
+      end !== undefined && far <= most && Math.hypot(end.x - to.x, end.z - to.z) < 2.5 && Math.abs(end.y - to.y) < 3
+    );
   }
   enter(p: Spot, speed: number, radius = 0.34, filter = ANYWHERE): CrowdAgent | null {
     const at = this.stand(p);

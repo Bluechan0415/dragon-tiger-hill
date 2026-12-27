@@ -1,4 +1,5 @@
 /** Rules that once broke without anyone noticing, mostly because tests ran at a gentler frame rate than people do. */
+import { TIERS } from '../../src/core/rendering/quality';
 import { expect, test } from './play';
 
 test('moves smoothly and hears every key at 144 frames a second', async ({ page, play }) => {
@@ -88,7 +89,9 @@ test('ramming a car raises the signal', async ({ page, play }) => {
     const { player, vehicleRegistry } = game;
     const car = vehicleRegistry.all.find((c) => c.simulated);
     if (!car) throw new Error('no parked vehicle');
-    const { x, y, z } = car.beside({ along: 0, across: 2.5 }, car.position.y);
+    // close enough to touch
+    const across = car.model.half[0] + vehicleRegistry.models.sedan.half[0] + 0.1;
+    const { x, y, z } = car.beside({ along: 0, across }, car.position.y);
     vehicleRegistry.spawn('sedan', x, y, z, car.heading, true);
     player.board(car);
     const sync = vehicleRegistry.sync.bind(vehicleRegistry);
@@ -277,7 +280,8 @@ test('the high tier runs, and nobody has a pale or jagged outline', async ({ pag
     })),
   );
   expect(people.length).toBeGreaterThan(10);
-  for (const p of people) expect(p).toEqual({ smooth: true, shine: 0.3 });
+  // soft hair needs several samples per pixel; without them FXAA smooths the finished picture
+  for (const p of people) expect(p).toEqual({ smooth: TIERS.high.msaa > 0, shine: 0.3 });
 });
 
 test('the hand that holds up the umbrella is on its pole', async ({ play }) => {

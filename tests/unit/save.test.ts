@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { collect, completion, FRESH, parseSave, restock } from '../../src/logic/save';
+import { begun, collect, completion, FRESH, parseSave, restock } from '../../src/logic/save';
 
 describe('saves', () => {
+  it('can be carried on once anything has been done, but not for the records alone', () => {
+    expect([FRESH, { ...FRESH, records: { kills: 3 }, trial: 70 }].map(begun)).toEqual([false, false]);
+    const some = [{ chapter: 1 }, { cash: 0 }, { heat: 95 }, { guns: ['pistol' as const] }, { tigers: [2] }];
+    expect(some.every((patch) => begun({ ...FRESH, ...patch }))).toBe(true);
+  });
   it('round-trips', () => {
     const save = {
       ...FRESH,

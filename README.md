@@ -96,12 +96,14 @@ Open `Dragon Tiger Hill.html` in a current browser. The game is a single file an
 | Settings and pause                    | Esc                     | Start                                |
 | Large map                             | M                       | D-pad left                           |
 | Show or hide the key guide            | G                       | D-pad down                           |
-| Next line of dialogue                 | E, Enter or a click     | Y                                    |
+| Next line of dialogue                 | E, Enter or a click     | A or Y                               |
 | Skip a scene                          | X                       | D-pad up                             |
 
 On phones, you get on-screen controls. Start switches to full screen where the browser allows it, and the sights automatically settle on the gunman closest to the middle of the view. Walk over someone you have beaten to pick up their ammunition and cash.
 
-Trams call at five stops along Des Voeux Road West, from Kennedy Town to Western Market. Stand on the pavement by a stop and a waiting tram will hold its doors for you. Press E to board for $5, and E again at a stop or whenever you want to get off. H rings the bell and R changes the radio. Press Q (X on a gamepad) beside it or on board to kick the driver out and drive it yourself.
+Yellow cows graze on the hills above the campus. Press E beside one to ride it. It is slower than a scooter, but climbs better than any car and does not slip in the rain. When it has been hurt enough, it throws you off and runs away.
+
+Trams call at five stops along Des Voeux Road West, from Kennedy Town to Western Market. Wait on the pavement by a stop, and the tram holds its doors for you for a few seconds. Press E to board for $5, and E again to get off, at a stop or on the way. H rings the bell and R changes the radio station. Press Q (X on a gamepad) beside it or on board to kick the driver out and drive it yourself.
 
 If something goes wrong, Settings and the error screens have a button that copies a problem report as text. Nothing is sent automatically.
 

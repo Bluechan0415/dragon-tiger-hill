@@ -115,6 +115,8 @@ Real recordings of adults, cut short and levelled.
 
 Everything else was made for this game: the city, the Main Building, other vehicles, shaders, signs, engine and weather sounds, and the story. That part is AGPL-3.0-or-later, like the code.
 
+Riding a cow was Kingsley's idea. The cow was made for this game too.
+
 The University of Hong Kong had no part in this project. Its buildings appear because the story happens there.
 
 Except for `playtest`, the agent skills under `.claude/skills/` are other people's work copied from the repositories listed in `skills-lock.json`. They help with development and are not part of the game.

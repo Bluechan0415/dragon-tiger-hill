@@ -260,6 +260,8 @@ const needsAccess = ([x, , z]: V3) =>
   (x > 235 && x < 249 && z > -181 && z < -177) || // B2 station lifts and steps on Second Street
   (x > 278 && x < 294 && z > -169 && z < -165) || // Sai Ying Pun Market frontage on Second Street
   (x > 233 && x < 244 && z > -136 && z < -132) || // path behind Third Street
+  (x > -222 && x < -201 && z > -176 && z < -169) || // shops on Queen's Road West, by Whitty Street
+  (x > -153 && x < -112 && z > -159 && z < -146) || // and by Hill Road
   (x > 128 && x < 168 && z > -62 && z < -49); // King's College
 /** Retaining walls uphill and railings downhill, wherever the road is cut into the slope. */
 export function roadsideBanks(r: Road, s: number) {
@@ -322,7 +324,7 @@ function wallRoots(k: GeometryBuilder, r: Road, i: number, h: number) {
   }
 }
 
-function hillside(k: GeometryBuilder, r: Road, s: number) {
+export function hillside(k: GeometryBuilder, r: Road, s: number) {
   const list = roadsideBanks(r, s);
   const rubble: Style = { mat: 'rubble' };
   const coping: Style = { mat: 'concrete' };

@@ -14,7 +14,6 @@ import { DesktopHud } from './hud';
 import { PauseMenu } from './pause';
 import { Choice, Down, Ending, Loading, Lost, Scene, Stopped, Title } from './screens';
 import { TouchPlay } from './touch';
-import { TripScreen } from './trip';
 
 const SCREENS: Record<Phase, ComponentType> = {
   loading: Loading,
@@ -43,7 +42,6 @@ function Playing({ starting }: { readonly starting: Promise<Game> }) {
   const Screen = SCREENS[phase];
   return (
     <GameContext value={game}>
-      <TripScreen />
       <Veil />
       <Screen key={locale} />
       {/* a counter's menu waits behind the pause page, which switching to another app opens */}

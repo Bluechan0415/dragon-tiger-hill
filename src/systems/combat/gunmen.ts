@@ -23,6 +23,8 @@ export interface Gunman extends Fighter {
   heading: number;
   /** Whether they have you in view now, which is also whether no wall is between you. */
   sighted: boolean;
+  /** Seconds until they look for you again. */
+  glance: number;
   /** Seconds until the next shot. */
   wait: number;
   /** Shots left in this burst. */
@@ -37,11 +39,15 @@ export interface Gunman extends Fighter {
   boss: Boss | null;
   /** Crouching behind something, which makes a smaller target. */
   low: boolean;
+  /** How much better than the usual man he shoots. */
+  aim: number;
 }
 const THUGS = ['p2', 'p4', 'p6', 'p8'];
 /** How much each boss takes. */
 const BOSSES: Record<Boss, number> = { sung: 420, wat: 600 };
 const EYES = 1.55;
+/** Seconds between two looks at whether you are in view. */
+const GLANCE = 0.1;
 /** Metres beyond which a crew stays where it is, or it would follow you all over town. */
 const BEAT = 100;
 
@@ -78,6 +84,7 @@ export class Gunmen {
     boss: boolean,
     who: Boss = 'sung',
     posts: readonly Spot[] = [],
+    aim = 1,
   ) {
     for (let i = 0; i < count; i++) {
       const lead = boss && i === 0;
@@ -107,6 +114,7 @@ export class Gunmen {
         look: this.r.range(0, 0.3),
         seen: 0,
         sighted: false,
+        glance: (this.list.length % 6) / 60,
         wait: this.r.range(0.8, 2),
         burst: 0,
         plan: 'hold',
@@ -115,6 +123,7 @@ export class Gunmen {
         looted: false,
         boss: lead ? who : null,
         low: false,
+        aim,
       });
     }
   }
@@ -206,7 +215,11 @@ export class Gunmen {
     const p = g.agent.position();
     const { root } = g.person;
     this.navigation.walk(g.person, p, dt);
-    g.sighted = this.sees(g, you);
+    g.glance -= dt;
+    if (g.glance <= 0) {
+      g.glance = GLANCE;
+      g.sighted = this.sees(g, you);
+    }
     const eye = root.position.clone().setY(root.position.y + EYES);
     const foe = this.ballistics.seek(g, eye, foes, g.sighted ? you : null, dt);
     const mark = foe ?? you;
@@ -241,7 +254,7 @@ export class Gunmen {
     g.wait -= dt;
     if (!sees || g.low || g.seen < 0.45 || g.wait > 0 || distance > GUNS[g.gun].range) return;
     if (g.burst <= 0) g.burst = g.gun === 'pistol' ? this.r.int(1, 3) : g.gun === 'shotgun' ? 1 : this.r.int(3, 6);
-    const skill = (g.boss ? 0.65 : 0.43) / (GUNS[g.gun].auto ? 1.7 : 1);
+    const skill = ((g.boss ? 0.65 : 0.43) * g.aim) / (GUNS[g.gun].auto ? 1.7 : 1);
     const shot = this.ballistics.fire(
       g.person,
       mark,

@@ -2,7 +2,7 @@
 import { useTrait } from 'koota/react';
 import { Camera } from 'lucide-react';
 import { AlertDialog, Dialog, Label, RadioGroup, Slider, Switch, Tabs } from 'radix-ui';
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 
 import { forget } from '../game/offline';
 import { reload } from '../game/resume';
@@ -15,17 +15,19 @@ import { Objective, Release, world } from '../state/observable-traits';
 import { erase, type Settings, useStore } from '../state/settings';
 import { useGame } from './context';
 import { canFill, fill, isTouch, unfill, useFullscreen } from './fullscreen';
-import { MapSheet } from './minimap';
+import { MapSheet, ZoomKey } from './minimap';
 import { ProblemReport } from './problem';
 import { RecordsPage } from './records';
 import { Rich } from './rich';
 
 function Dial({
   name,
+  min = 0,
   max,
   children,
 }: {
   readonly name: 'music' | 'effects' | 'sensitivity';
+  readonly min?: number;
   readonly max: number;
   readonly children: string;
 }) {
@@ -37,6 +39,7 @@ function Dial({
       <span aria-hidden="true">{children}</span>
       <Slider.Root
         className="relative flex h-13 touch-none items-center"
+        min={min}
         max={max}
         step={0.05}
         value={[value]}
@@ -200,24 +203,30 @@ const startOver = async () => {
   await forget();
   location.reload();
 };
-function Reset() {
+/** Asks before it throws a game away. */
+export function Reset({
+  label,
+  about,
+  onYes,
+  className = '',
+}: {
+  readonly label: string;
+  readonly about: string;
+  readonly onYes: () => void;
+  readonly className?: string;
+}) {
   return (
     <AlertDialog.Root>
-      <AlertDialog.Trigger data-cuelume-tap className="plate plain mt-8 text-lg [&:hover]:border-enamel">
-        {m.reset_game()}
+      <AlertDialog.Trigger data-cuelume-tap className={`plate plain text-lg ${className}`}>
+        {label}
       </AlertDialog.Trigger>
       <AlertDialog.Content className="clear fixed inset-0 grid place-items-center overflow-y-auto bg-soot/75 p-4 text-soot outline-none">
         <div className="max-w-lg rounded-[3px] border-[3px] border-soot bg-enamel p-6">
           <AlertDialog.Title className="font-display text-3xl">{m.reset_sure()}</AlertDialog.Title>
-          <AlertDialog.Description className="mt-3">{m.reset_about()}</AlertDialog.Description>
+          <AlertDialog.Description className="mt-3">{about}</AlertDialog.Description>
           <div className="mt-6 flex flex-wrap gap-3">
             <AlertDialog.Cancel className="arrow text-lg">{m.reset_no()}</AlertDialog.Cancel>
-            <AlertDialog.Action
-              className="plate plain text-lg [&:hover]:border-enamel"
-              onClick={() => {
-                void startOver();
-              }}
-            >
+            <AlertDialog.Action className="plate plain text-lg [&:hover]:border-enamel" onClick={onYes}>
               {m.reset_yes()}
             </AlertDialog.Action>
           </div>
@@ -229,14 +238,13 @@ function Reset() {
 function Options() {
   return (
     <div className="max-w-xl">
-      <ProblemReport />
       <Dial name="music" max={1}>
         {m.music()}
       </Dial>
       <Dial name="effects" max={1}>
         {m.effects()}
       </Dial>
-      <Dial name="sensitivity" max={2}>
+      <Dial name="sensitivity" min={0.1} max={2}>
         {m.look_speed()}
       </Dial>
       <Toggle name="invert">{m.invert()}</Toggle>
@@ -245,7 +253,17 @@ function Options() {
       {isTouch && canFill && <FullScreen />}
       <Language />
       <Graphics />
-      <Reset />
+      <div className="mt-8">
+        <ProblemReport />
+      </div>
+      <Reset
+        label={m.reset_game()}
+        about={m.reset_about()}
+        onYes={() => {
+          void startOver();
+        }}
+        className="mt-8 [&:hover]:border-enamel"
+      />
     </div>
   );
 }
@@ -468,6 +486,7 @@ const CREDITS: readonly Text[] = [
   m.credits_map,
   m.credits_trees,
   m.credits_poster,
+  m.credits_cow,
   m.credits_surfaces,
   m.credits_music,
   m.credits_music_by,
@@ -505,6 +524,8 @@ export function Sheet({ page }: { readonly page: 'options' | 'controls' }) {
         {label()}
       </Dialog.Trigger>
       <Dialog.Content
+        // without it the game's key reader keeps the arrow keys, and the page does not scroll
+        aria-modal="true"
         aria-describedby={undefined}
         className="clear absolute inset-0 z-10 overflow-y-auto overscroll-contain bg-enamel p-4 text-lg text-soot outline-none md:p-10"
       >
@@ -521,8 +542,14 @@ export function Sheet({ page }: { readonly page: 'options' | 'controls' }) {
 }
 
 function MapPage() {
+  const [zoomed, setZoomed] = useState(false);
   return (
-    <MapSheet className="h-[calc(100dvh-14.5rem)] min-h-[22rem] short:h-[calc(100dvh-2rem)] short:min-h-0 portrait:h-auto" />
+    <MapSheet
+      zoomed={zoomed}
+      className="h-[calc(100dvh-14.5rem)] min-h-[25rem] short:h-[calc(100dvh-9.25rem)] short:min-h-[14rem] portrait:h-auto"
+    >
+      <ZoomKey zoomed={zoomed} onZoom={setZoomed} />
+    </MapSheet>
   );
 }
 
@@ -539,6 +566,12 @@ const resume = () => {
 };
 /** The game's own key reader skips events that are already handled, so Escape is dealt with here and only here. */
 const escape = (e: KeyboardEvent) => {
+  e.preventDefault();
+  resume();
+};
+/** The key reader leaves every key to an open menu, so M is dealt with here too. */
+const chart = (e: React.KeyboardEvent) => {
+  if (e.code !== 'KeyM' || e.repeat) return;
   e.preventDefault();
   resume();
 };
@@ -567,7 +600,9 @@ export function PauseMenu() {
     <Dialog.Root open onOpenChange={resume}>
       <Dialog.Content
         aria-describedby={undefined}
+        aria-modal="true"
         onEscapeKeyDown={escape}
+        onKeyDown={chart}
         className="clear absolute inset-0 z-10 overflow-y-auto overscroll-contain bg-enamel p-4 text-lg text-soot outline-none md:p-10 short:px-6 short:py-2"
       >
         {/* wider on a big screen, or the map sits small in the middle of a tall box */}
@@ -596,7 +631,7 @@ export function PauseMenu() {
               ))}
             </Tabs.List>
             {PAGES.map(({ id, Page }) => (
-              <Tabs.Content key={id} value={id} className="pt-6 pb-10 short:pt-3">
+              <Tabs.Content key={id} value={id} className="pt-6 pb-10 short:pt-3 short:pb-2">
                 <Page />
               </Tabs.Content>
             ))}

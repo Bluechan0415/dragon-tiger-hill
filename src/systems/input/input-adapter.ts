@@ -81,6 +81,8 @@ export interface Intent {
   gas: number;
   held: Record<Button, boolean>;
   pressed: Record<Button, boolean>;
+  /** A gamepad's press on a button of the screen. On a keyboard the browser takes care of that. */
+  confirm: boolean;
 }
 /** Written by the on-screen controls. */
 export const touch = { x: 0, y: 0, lookX: 0, lookY: 0, held: new Set<Button>(), tapped: new Set<Button>() };
@@ -127,6 +129,8 @@ export class InputAdapter {
   private releasing = false;
   /** Whether the mouse was held when the browser last reported a change. */
   private held = false;
+  /** Whether Esc is down. A browser can take straight back a lock that is asked for during the press that resumes. */
+  private escaping = false;
   /** Called when the browser takes the mouse back. The Esc that does this never arrives as a key. */
   onLost: () => void = () => undefined;
 
@@ -195,8 +199,27 @@ export class InputAdapter {
     window.addEventListener('pointerup', lift);
     window.addEventListener('pointercancel', lift);
     window.addEventListener('blur', () => {
+      this.escaping = false;
       this.letGo();
     });
+    // a browser that refused the mouse may give it at the next key, and these run before the menu hears Esc
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        this.escaping ||= e.key === 'Escape';
+        if (this.wanted && !e.repeat) this.capture();
+      },
+      true,
+    );
+    window.addEventListener(
+      'keyup',
+      (e) => {
+        if (e.key !== 'Escape') return;
+        this.escaping = false;
+        if (this.wanted) this.capture();
+      },
+      true,
+    );
   }
   private lock() {
     const wait = this.stage.requestPointerLock() as Promise<void> | undefined;
@@ -218,7 +241,7 @@ export class InputAdapter {
   /** Takes the mouse for looking around. A browser may refuse until the next click, which asks again. */
   capture() {
     this.wanted = true;
-    if (this.precise && !document.pointerLockElement) this.lock();
+    if (this.precise && !this.escaping && !document.pointerLockElement) this.lock();
   }
   release() {
     this.wanted = false;
@@ -263,6 +286,7 @@ export class InputAdapter {
           (n === 'fire' && clicked) ||
           (n === 'swap' && wheel),
       ),
+      confirm: b.actions.jump.pressed || b.actions.enter.pressed,
     };
     this.mouseX = this.mouseY = touch.lookX = touch.lookY = 0;
     touch.tapped.clear();

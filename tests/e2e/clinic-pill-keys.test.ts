@@ -5,25 +5,20 @@ const locales = ['en-HK', 'yue-HK'] as const;
 type Locale = (typeof locales)[number];
 
 /** What the title, the counter and the notice say, read from messages/en-HK.json and messages/yue-HK.json. */
-const WORDING: Record<
-  Locale,
-  { start: string; clinic: string; heal: string; pill: string; notice: string; body: string }
-> = {
+const WORDING: Record<Locale, { clinic: string; heal: string; pill: string; notice: string; body: string }> = {
   'en-HK': {
-    start: 'Start',
     clinic: 'Ping On Night Clinic',
     heal: 'Patch me up',
-    pill: 'Ecstasy pill',
-    notice: 'One pill',
-    body: 'Thirty seconds of everything breathing.',
+    pill: 'Ecstasy pill, taken here',
+    notice: 'You take the pill',
+    body: '-$300',
   },
   'yue-HK': {
-    start: '開始',
     clinic: '平安夜診',
     heal: '包紮傷口',
-    pill: '搖頭丸',
-    notice: '啪咗一粒',
-    body: '之後三十秒，成個世界都識呼吸。',
+    pill: '搖頭丸（即場食）',
+    notice: '食咗粒丸',
+    body: '-$300',
   },
 };
 
@@ -58,8 +53,7 @@ for (const locale of locales) {
     const words = WORDING[locale];
     await play.speak(locale, 1000);
     await play.open();
-    await page.getByRole('button', { name: words.start }).click();
-    await play.run(0.3);
+    await play.start();
     await play.skipScenes();
 
     // In front of the clinic, healthy, with $1000 in your pocket.

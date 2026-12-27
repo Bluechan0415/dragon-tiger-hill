@@ -2,6 +2,7 @@
 import { bind } from 'cuelume';
 
 import { directions, onRoad } from '../actors/vehicles/road-network';
+import { TRAM_STOPS, tramPlatform } from '../actors/vehicles/tram-stops';
 import { castWorld, collisionMesh } from '../core/physics';
 import { m } from '../i18n';
 import { clamp, wrapPi } from '../logic/math';
@@ -13,10 +14,23 @@ import { Game } from './game';
 import { keep } from './offline';
 import { watch } from './release';
 import { follow, listen } from './report';
-import { resume } from './resume';
+import { remember, resume } from './resume';
+import { swim } from './trip';
 
 /** The street graph, for the bot that plays the story in the tests. */
-const streets = { directions, onRoad, wrapPi, clamp, CLOSURES, closed, EDGE, groundY, castWorld };
+const streets = {
+  directions,
+  onRoad,
+  wrapPi,
+  clamp,
+  CLOSURES,
+  closed,
+  EDGE,
+  groundY,
+  castWorld,
+  TRAM_STOPS,
+  tramPlatform,
+};
 export type Streets = typeof streets;
 
 export async function boot(stage: HTMLElement): Promise<Game> {
@@ -30,7 +44,9 @@ export async function boot(stage: HTMLElement): Promise<Game> {
       Object.assign(window, { collision: collisionMesh, cast: castWorld });
   });
   follow(game);
+  swim(game);
   flow.send({ type: 'READY' });
+  remember(game);
   // kept for the next try if the graphics chip was lost on the way
   if (phase() !== 'lost') resume(game);
   void keep();

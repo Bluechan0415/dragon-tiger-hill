@@ -43,6 +43,8 @@ export interface Stage {
   fade(then: () => void): void;
   clearPolice(): void;
   gunmen: Gunmen;
+  /** Up to `count` places within `radius` metres to come from without being seen to. */
+  hidden(at: { x: number; y: number; z: number }, radius: number, count: number): { x: number; y: number; z: number }[];
   /** Hands the player a gun with some ammunition. */
   arm(gun: Gun): void;
   /** Stops the storm at once, as when the eye arrives. */
@@ -70,6 +72,12 @@ const REASONS: Record<Failure, Text> = {
 
 /** Seconds a won fight stays on screen before the picture fades into what comes next. */
 const LULL = 1.1;
+/** Seconds of standing over the van until its driver gives up. */
+const HOLD = 4;
+/** Seconds until the first men come up to a roof you will not leave, between one wave and the next, and the most at once. */
+const SWARM = { first: 4, next: 14, most: 8 };
+/** Seconds until a lost vehicle is replaced. By then its fire is out, which would burn the next one too. */
+const REPLACE = 15;
 
 export class Director {
   run: Run | null = null;
@@ -78,6 +86,8 @@ export class Director {
   forecast = 0;
   target: { x: number; y: number; z: number } | null = null;
   quarry: Runner | null = null;
+  /** The van of the chase, also once it has stopped. It is not for driving. */
+  van: Vehicle | null = null;
   /** How you stand with the van: whether you are against it, how fast you were closing, and seconds since. */
   private readonly contact = { touching: false, closing: 0, since: 9, held: 0 };
   props = new Map<string, Vehicle>();
@@ -87,6 +97,10 @@ export class Director {
   private posted = -1;
   /** Seconds since the last of the crew fell. */
   private calm = 0;
+  /** Seconds since the vehicle that the story waits for was lost. */
+  private lost = 0;
+  /** The waves that come up to the roof: how many so far, and seconds until the next. */
+  private readonly swarm = { waves: 0, wait: 0 };
   /** Whether the ending is due once the last scene is over. */
   private finale = false;
   /** Where a failed attempt starts again. */
@@ -106,7 +120,9 @@ export class Director {
 
   private prop(name: string): Vehicle {
     const old = this.props.get(name);
+    if (old && old === this.s.player.vehicle) return old;
     if (old && this.s.vehicleRegistry.has(old) && old.health > 20 && old.position.y > 0) return old;
+    if (old) this.s.vehicleRegistry.remove(old);
     const p = PROPS[name];
     const v = this.s.vehicleRegistry.spawn(p.kind, p.x, p.y, p.z, p.heading, true);
     v.pinned = true;
@@ -209,15 +225,18 @@ export class Director {
       while (q.x[i] > 194) i++;
       const v = this.s.vehicleRegistry.spawn('van', q.x[i], q.y[i], q.z[i], Math.atan2(q.tx[i], q.tz[i]), true);
       Object.assign(v, { pinned: true, occupied: true });
+      this.van = v;
       this.quarry = new Runner(v, 'PFL', i);
     } else if (this.quarry) {
       const { x, y, z } = this.quarry.car.position;
       this.park({ x, y, z });
-      this.quarry.car.health = 0;
-      this.quarry.car.pinned = false;
+      // held still until the driver gave up, it is left whole
+      if (this.contact.held <= HOLD) this.quarry.car.health = 0;
+      Object.assign(this.quarry.car, { pinned: false, occupied: false });
       this.quarry = null;
     }
     if (step.kind === 'cool') this.s.heat(44);
+    Object.assign(this.swarm, { waves: 0, wait: SWARM.first });
     if (step.gives) this.s.arm(step.gives);
     if (step.kind === 'clear') this.crew(step);
     if (this.mission.id === 'm5' && step.kind === 'reach') this.s.heat(62);
@@ -250,7 +269,7 @@ export class Director {
     gunmen.clear();
     const count = this.left?.left ?? step.count;
     const boss = this.left?.boss ?? step.boss === true;
-    gunmen.post(TARGETS[step.at], count, step.radius, step.armed, boss, 'sung', step.posts);
+    gunmen.post(TARGETS[step.at], count, step.radius, step.armed, boss, 'sung', step.posts, step.aim);
     if (gunmen.standing.length !== count) return;
     this.posted = this.run.step;
     this.left = null;
@@ -406,11 +425,24 @@ export class Director {
       this.s.effects.hover(v.position, 3.4);
       // boxed in, or stood over until the driver gives up: nobody need get hurt
       this.contact.held = Math.abs(v.speed) < 1.2 && away < 6 ? this.contact.held + dt : 0;
-      if (this.contact.held > 4) this.signal({ type: 'hit', amount: 100 });
+      if (this.contact.held > HOLD) this.signal({ type: 'hit', amount: 100 });
       if (away > 260) this.signal({ type: 'fail', reason: 'van' });
       else if (v.position.y < -2) this.signal({ type: 'hit', amount: 100 });
     }
-    if (step.kind === 'enter' && this.target) this.s.effects.hover(this.target, step.vehicle === 'minibus' ? 3.4 : 2.3);
+    if (step.kind === 'enter') {
+      if (this.target) this.s.effects.hover(this.target, step.vehicle === 'minibus' ? 3.4 : 2.3);
+      const own = this.props.get(step.vehicle);
+      this.lost = own && (own.burnt || own.position.y < 0) ? this.lost + dt : 0;
+      const car = player.driving;
+      // a named vehicle is the one parked for the story, not any other of its kind, unless that one has been wrecked
+      if (car && car.kind !== 'tram' && (!own || own === car || own.health <= 0))
+        this.signal({ type: 'entered', vehicle: car.kind });
+      else if (this.lost > REPLACE && this.run?.status === 'active')
+        this.s.fade(() => {
+          this.prop(step.vehicle);
+          this.show();
+        });
+    }
     if (step.kind === 'reach') {
       const t = TARGETS[step.at];
       if (Math.hypot(p.x - t.x, p.z - t.z) < step.radius && Math.abs(p.y - t.y) < 6)
@@ -422,6 +454,7 @@ export class Director {
         this.signal({ type: 'ring', index: this.run.progress });
       else if (step.by === 'glide' && player.mode === 'foot' && player.grounded && p.y < 60)
         this.signal({ type: 'fail', reason: 'early' });
+      if (step.swarm) this.swarmed(step.swarm, dt);
     } else if (step.kind === 'clear') {
       this.crew(step);
       const { standing } = this.s.gunmen;
@@ -447,6 +480,23 @@ export class Director {
       metres: t ? Math.round(Math.hypot(t.x - p.x, t.z - p.z)) : -1,
     };
     if (!unchanged(world.get(Objective), nextObj)) world.set(Objective, nextObj);
+  }
+  /** Sends up ever bigger waves while you stay, two men and then one more each time, and has them gone once you jump. */
+  private swarmed({ at, armed }: { at: string; armed: readonly Gun[] }, dt: number) {
+    const { gunmen, player } = this.s;
+    const roof = TARGETS[at];
+    if (player.position.y < roof.y - 8) {
+      if (gunmen.list.length) gunmen.clear();
+      return;
+    }
+    const { swarm } = this;
+    swarm.wait -= dt;
+    if (swarm.wait > 0 || player.mode !== 'foot') return;
+    swarm.wait = SWARM.next;
+    const count = Math.min(swarm.waves + 2, SWARM.most - gunmen.standing.length);
+    const spots = this.s.hidden(roof, 14, count);
+    gunmen.post(roof, spots.length, 14, armed, false, 'sung', spots, 1 + swarm.waves * 0.15);
+    swarm.waves += 1;
   }
   private nearest(list: readonly Gunman[], p: Vector3) {
     return list

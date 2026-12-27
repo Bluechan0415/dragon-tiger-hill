@@ -5,6 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { FRESH, parseSave, type Save } from '../logic/save';
 import { baseLocale, locales } from '../paraglide/runtime';
+import { phase } from './flow-machine';
 
 /** Whatever is missing, broken or from an older version goes back to its default, and the rest is kept. */
 const stored = z.object({
@@ -39,6 +40,54 @@ interface Store {
 
 /** Set once everything has been erased, because the game saves once more as the page closes. */
 let erased = false;
+const NAME = 'dragon-tiger-hill';
+const RESET = 'dragon-tiger-hill-reset';
+/** Tells the game in other tabs, which would put the old save back as they close. */
+const tellOthers = () => {
+  try {
+    localStorage.setItem(RESET, String(Date.now()));
+  } catch {
+    // storage switched off or full: they cannot save either
+  }
+};
+const PLACE = 'dragon-tiger-hill-place';
+/** Where you were when the page closed. Null once play goes on from there or starts afresh. */
+export const lastPlace = {
+  read: () => {
+    try {
+      return localStorage.getItem(PLACE);
+    } catch {
+      return null;
+    }
+  },
+  write: (text: string | null) => {
+    if (erased && text !== null) return;
+    try {
+      if (text === null) localStorage.removeItem(PLACE);
+      else localStorage.setItem(PLACE, text);
+    } catch {
+      // storage switched off or full: the chapter starts again
+    }
+  },
+};
+/** What was stored without the settings, which come first and may differ from tab to tab. */
+const progress = (text: string | null) => text?.slice(text.indexOf('"save":'));
+/** Only the game that saved last goes on. One in another tab would put its older save back as it closes, so it starts again. */
+window.addEventListener('storage', ({ key, oldValue, newValue }) => {
+  if (key !== RESET && (key !== NAME || progress(newValue) === progress(oldValue))) return;
+  if (key === NAME && (phase() === 'title' || phase() === 'loading')) {
+    void useStore.persist.rehydrate();
+    return;
+  }
+  erased = true;
+  location.reload();
+});
+// nor does a page that Back brings out of the browser's memory know what was saved in the meantime
+window.addEventListener('pageshow', ({ persisted }) => {
+  if (!persisted) return;
+  erased = true;
+  location.reload();
+});
 export const useStore = create<Store>()(
   persist(
     (set) => ({
@@ -51,11 +100,13 @@ export const useStore = create<Store>()(
         set((s) => ({ save: { ...s.save, ...patch } }));
       },
       reset: () => {
-        set({ save: FRESH });
+        tellOthers();
+        lastPlace.write(null);
+        set({ save: afresh() });
       },
     }),
     {
-      name: 'dragon-tiger-hill',
+      name: NAME,
       // a full or blocked store must not stop the game half way through: play goes on, unsaved
       storage: createJSONStorage(() => ({
         getItem: (name) => localStorage.getItem(name),
@@ -81,9 +132,15 @@ export const useStore = create<Store>()(
     },
   ),
 );
+/** The story from the start. The records stay. */
+const afresh = (): Save => {
+  const { records, trial } = useStore.getState().save;
+  return { ...FRESH, records, trial };
+};
 /** Forgets the story and the settings for good, but not the records. Only a new page can save again. */
 export const erase = () => {
-  const { records, trial } = useStore.getState().save;
-  useStore.setState({ settings: DEFAULTS, save: { ...FRESH, records, trial } });
+  tellOthers();
+  lastPlace.write(null);
+  useStore.setState({ settings: DEFAULTS, save: afresh() });
   erased = true;
 };

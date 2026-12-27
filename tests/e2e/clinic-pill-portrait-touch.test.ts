@@ -92,8 +92,7 @@ test('an upright phone fits the two-row clinic counter and buys the pill by tapp
   await page.setViewportSize(VIEWPORT);
   await play.speak('en-HK', 1000, 0, 'low');
   await play.open();
-  // Play.start looks for the Cantonese 開始, so an en-HK save taps Start by its English name.
-  await page.getByRole('button', { name: 'Start', exact: true }).tap();
+  await page.getByRole('button', { name: 'Continue', exact: true }).tap();
   await expect.poll(() => page.evaluate(() => window.game.stats().phase)).not.toBe('title');
   await play.run(0.3);
   await play.skipScenes();
@@ -154,13 +153,15 @@ test('an upright phone fits the two-row clinic counter and buys the pill by tapp
   await expect.poll(async () => (await state(page)).cash).toBe(700);
   const bought = await state(page);
   expect(bought).toMatchObject({ cash: 700, health: 100, high: 30 });
-  // the dose is announced and the till in the menu has moved
-  await expect(page.getByText('One pill', { exact: true })).toBeVisible();
+  // The touch HUD gives way to the counter. The notice appears when the player leaves.
+  await expect(pill).toBeDisabled();
   await expect(menu).toContainText('$700');
   await page.screenshot({ path: `${SCRATCH}/bought.jpg`, type: 'jpeg', quality: 85 });
 
   await leave.tap();
   await expect(menu).toBeHidden();
+  await expect(page.getByText('You take the pill', { exact: true })).toBeVisible();
+  await expect(page.getByText('-$300', { exact: true })).toBeVisible();
   // a couple of ticks let the game take the pill into the picture: the canvas gets the sway only now
   const after = await play.run(0.1);
   expect(after.high).toBeGreaterThan(29);

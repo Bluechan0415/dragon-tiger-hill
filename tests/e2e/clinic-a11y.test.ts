@@ -24,8 +24,7 @@ const ready = async (page: Play['page'], play: Play) => {
     );
   });
   await play.open();
-  await page.getByRole('button', { name: 'Start' }).click();
-  await play.run(0.3);
+  await play.start();
   await play.skipScenes();
 };
 
@@ -78,10 +77,10 @@ test('the clinic pill row is named, priced, keyboard focusable and bought with E
   expect(label).toContain('Ecstasy pill');
   expect(label).toContain('$300');
   expect(await pill.evaluate((el) => el.tagName)).toBe('BUTTON');
-  await expect(counter.getByRole('button', { name: /Ecstasy pill \$300/u })).toHaveCount(1);
+  await expect(counter.getByRole('button', { name: /Ecstasy pill, taken here \$300/u })).toHaveCount(1);
   const tree = await counter.ariaSnapshot();
   await writeFile(resolve(OUT, 'counter-open.aria.yml'), tree);
-  expect(tree).toMatch(/button "Ecstasy pill \$300"/u);
+  expect(tree).toMatch(/button "Ecstasy pill, taken here \$300"/u);
   expect(tree).toMatch(/button "Patch me up \$200" \[disabled\]/u);
 
   // 2. Baseline scan: the counter, both rows and the surrounding HUD and notice area as they are before buying.
@@ -133,9 +132,9 @@ test('the clinic pill row is named, priced, keyboard focusable and bought with E
   await page.keyboard.press('Enter');
   await expect.poll(() => cash(page)).toBe(700);
   expect(await stats(page)).toMatchObject({ health: 100, high: 30 });
-  await expect(pill).not.toHaveAttribute('aria-disabled', 'true');
-  await expect(page.getByText('One pill', { exact: true })).toBeVisible();
-  await expect(page.getByText('Thirty seconds of everything breathing.', { exact: true })).toBeVisible();
+  await expect(pill).toBeDisabled();
+  await expect(page.getByText('You take the pill', { exact: true })).toBeVisible();
+  await expect(page.getByText('-$300', { exact: true })).toBeVisible();
   await writeFile(
     resolve(OUT, 'after-buy.json'),
     JSON.stringify({ cash: await cash(page), stats: await stats(page), aria: await counter.ariaSnapshot() }, null, 2),

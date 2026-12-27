@@ -14,7 +14,7 @@ import {
 import { fading } from '../../core/rendering/detail';
 import { PERSON_REACH } from '../people/person';
 import { nextPlate, PLATE_COUNT } from './registration';
-import { type Controls, IDLE, Vehicle } from './vehicle';
+import { type Controls, Vehicle } from './vehicle';
 import { VehicleLettering } from './vehicle-lettering';
 import { createVehicleModels, type Kind } from './vehicle-model-factory';
 import { WheelInstancePool } from './wheel-instance-pool';
@@ -82,7 +82,7 @@ export class VehicleRegistry {
       simulated,
       slot,
     );
-    const reach = kind === 'tram' ? TRAM_REACH : kind === 'scooter' ? PERSON_REACH : CAR_REACH;
+    const reach = kind === 'tram' ? TRAM_REACH : kind === 'scooter' || kind === 'cow' ? PERSON_REACH : CAR_REACH;
     Object.assign(v.mesh.userData, { reach, living: true });
     const { glass } = v.model;
     if (glass) v.mesh.add(Object.assign(new Mesh(glass, this.glass), { userData: v.mesh.userData }));
@@ -106,6 +106,7 @@ export class VehicleRegistry {
    */
   wreck(v: Vehicle): { at: Vector3; radius: number } | null {
     v.mesh.material = this.charred;
+    v.occupied = false;
     v.dropGlass();
     if (v.model.wheels.length < 4) return null;
     v.lost = Math.floor(Math.random() * v.model.wheels.length);
@@ -128,7 +129,7 @@ export class VehicleRegistry {
   /** Physics-step update: `inputs` holds whoever is actively driving. */
   step(dt: number, wet: number, inputs: ReadonlyMap<Vehicle, Controls>) {
     for (const v of this.all) v.remember();
-    for (const v of this.all) if (v.simulated) v.drive(inputs.get(v) ?? IDLE, wet, dt);
+    for (const v of this.all) if (v.simulated) v.drive(inputs.get(v), wet, dt);
     // anything about to be struck by a simulated vehicle leaves its rails first, so impacts carry real mass
     for (const a of inputs.keys())
       for (const b of this.all) {
@@ -172,11 +173,11 @@ export class VehicleRegistry {
       // never nearer on a slow machine: the shape of a car is easy to see, and the processor gains nothing
       v.mesh.geometry = away > 40 ? v.model.far : v.model.geometry;
       // the far one has its windows painted on
-      for (const pane of v.mesh.children) pane.visible = away <= 40;
+      if (!v.cow) for (const pane of v.mesh.children) pane.visible = away <= 40;
       // A passing double-decker can enclose the chase camera. Don't draw its inside walls over Kit.
       const inside = away < 12 && v.pierce(eye, v.forward) === 0;
       v.mesh.visible = from < Number(v.mesh.userData['reach']) && !inside;
-      if (inside) continue;
+      if (inside || v.cow) continue;
       if (from < 65 && !v.burnt) this.lettering?.add(v);
       if (from < WHEEL_REACH + 3) v.writeWheels(this.wheelPool, away < WHEEL_DETAIL);
     }

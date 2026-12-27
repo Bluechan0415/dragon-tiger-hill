@@ -6,6 +6,8 @@ const KNOCK = 5;
 const NOTICE = 4.5;
 /** A vehicle faster than this, in m/s, kills whoever it hits. */
 export const DEADLY = 9;
+/** What being hit costs you, who are made of sterner stuff: a bruise at a crawl, never more than a fifth of your health. */
+export const bruise = (speed: number) => Math.min(18, Math.abs(speed) * 1.1);
 
 /**
  * `along` and `across` say how far the person is in front of and beside the middle of the vehicle, `speed` is negative in

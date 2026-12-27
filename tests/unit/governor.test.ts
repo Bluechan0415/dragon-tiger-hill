@@ -27,11 +27,14 @@ function run({ chip, processor, screen = 16.7 }: Machine, seconds: number, from:
 const steps = (b: Balance) => [b.sharp.step, b.reach.step];
 
 describe('the governor', () => {
+  it('never draws a 1080p screen with fewer than 720 lines', () => {
+    expect(Math.min(...SHARP) * 1080).toBeGreaterThan(720);
+  });
   it('leaves a fast machine alone', () => {
     expect(run({ chip: 5, processor: 4 }, 120).seen.every((b) => b.sharp.step + b.reach.step === 0)).toBe(true);
   });
-  it('gets a chip that is three times too slow to 60 within four seconds, without emptying the streets', () => {
-    const { load, ms } = run({ chip: 48, processor: 5 }, 4);
+  it('gets a chip that is twice too slow to 60 within four seconds, without emptying the streets', () => {
+    const { load, ms } = run({ chip: 36, processor: 5 }, 4);
     expect(ms).toBeLessThan(1000 / 56);
     expect(load.reach.step).toBe(0);
   });
@@ -51,16 +54,16 @@ describe('the governor', () => {
     expect(REACH[load.reach.step]).toBeGreaterThanOrEqual(0.7);
   });
   it('uses both when neither is enough', () => {
-    const { load, ms } = run({ chip: 95, processor: 27 }, 30);
+    const { load, ms } = run({ chip: 38, processor: 27 }, 30);
     expect(load.sharp.step).toBe(SHARP.length - 1);
     expect(load.reach.step).toBeGreaterThan(0);
     expect(ms).toBeLessThan(18);
   });
   it('does not blur the picture further once the processor is what holds it back', () => {
-    const { load, ms } = run({ chip: 900, processor: 900 }, 30);
+    const { load, ms } = run({ chip: 900, processor: 1000 }, 30);
     expect(load.reach.step).toBe(REACH.length - 1);
     expect(load.sharp.step).toBeLessThan(SHARP.length - 1);
-    expect(ms).toBeLessThan(900 * 0.65);
+    expect(ms).toBeLessThan(1000 * 0.7);
   });
   it('settles instead of swinging between two steps', () => {
     const { seen } = run({ chip: 24, processor: 5 }, 60);

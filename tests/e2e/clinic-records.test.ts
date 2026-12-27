@@ -12,8 +12,7 @@ const ready = async (page: Play['page'], play: Play) => {
     );
   });
   await play.open();
-  await page.getByRole('button', { name: 'Start' }).click();
-  await play.run(0.3);
+  await play.start();
   await play.skipScenes();
 };
 
@@ -25,7 +24,7 @@ test('the money spent on an ecstasy pill is shown under Drugs on the Records pag
   await expect(pill).toBeVisible();
   await pill.click();
   expect(await page.evaluate(() => window.game.businesses.cash)).toBe(700);
-  await expect(page.getByText('One pill', { exact: true })).toBeVisible();
+  await expect(page.getByText('You take the pill', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Leave' }).click();
   await play.run(0.3);
 

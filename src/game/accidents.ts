@@ -127,6 +127,11 @@ export class Accidents {
     else if (this.current) this.current.claim = next.claim;
   }
 
+  /** A reload does not keep any of this, so whoever you have driven off from reports you before it. */
+  settle() {
+    if (this.current?.claim?.away) this.end('reported');
+  }
+
   /** The one place where an accident is settled, one way or another. */
   private end(how: 'paid' | 'quit' | 'reported') {
     if (how === 'reported') this.game.crime('claim');

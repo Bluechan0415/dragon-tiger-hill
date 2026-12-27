@@ -42,6 +42,7 @@ test('M opens a large map over the running game, and M or Escape puts it away', 
   await press('KeyM');
   await expect(map).toBeVisible();
   await expect(map.getByRole('listitem')).toHaveCount(11);
+  await expect(page.getByLabel('按鍵', { exact: true })).toBeHidden();
   expect(await audit(page)).toEqual([]);
   // the world carries on, keys and all, and the mouse is free for the close button
   await expect.poll(() => page.evaluate(() => document.pointerLockElement === null)).toBe(true);

@@ -93,7 +93,8 @@ export function stepLamps(dt: number, world: World, movers: readonly Mover[], br
     for (const one of lamps) {
       if (one.fall) continue;
       const { x, y, z, radius, hy } = one.post;
-      const [dx, dz] = [x - v.position.x, z - v.position.z];
+      const dx = x - v.position.x;
+      const dz = z - v.position.z;
       if (Math.abs(dx) > 8 || Math.abs(dz) > 8 || Math.abs(y - hy - v.position.y) > 2.5) continue;
       const way = Math.sign(v.speed);
       const ahead = (dx * v.forward.x + dz * v.forward.z) * way;

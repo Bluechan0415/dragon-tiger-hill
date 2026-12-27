@@ -3,7 +3,7 @@ import { Group, Mesh, MeshBasicNodeMaterial, PlaneGeometry, type Material, Vecto
 
 import { GeometryBuilder, hex, type Style } from '../../core/geometry/geometry-builder';
 import { canvas } from '../../core/rendering/textures';
-import { gunName, m, money } from '../../i18n';
+import { blank, gunName, m, money } from '../../i18n';
 import type { Arms, Gun } from '../../logic/arms';
 import { expected, type Haul, HOLDUP, type Offer, offers, SHUT, takings, type Trade } from '../../logic/economy';
 import type { Text } from '../../logic/mission-machine';
@@ -145,6 +145,8 @@ export interface Customer {
   heal(): void;
   /** Puts on new body armour. */
   protect(): void;
+  /** Seconds left of the last pill. The next one has to wait for that. */
+  trip(): number;
   /** A pill has just been bought and taken. */
   dose(): void;
   /** A menu has opened or closed. */
@@ -185,7 +187,9 @@ export class Businesses {
   list(open = state.get(Counter)): Offer[] {
     const b = BUSINESSES.find((o) => o.id === open?.id);
     const { customer: c } = this;
-    return b ? offers(b.trade, { arms: c.arms(), health: c.health(), armour: c.armour(), cash: c.cash() }) : [];
+    return b
+      ? offers(b.trade, { arms: c.arms(), health: c.health(), armour: c.armour(), cash: c.cash(), trip: c.trip() })
+      : [];
   }
   close() {
     state.set(Counter, { id: '', at: 0 });
@@ -211,11 +215,7 @@ export class Businesses {
             : offer.kind === 'rounds'
               ? () => m.picked_rounds({ count: offer.count })
               : () => m.picked_up({ gun: gunName(offer.gun) });
-    notify(
-      what,
-      offer.kind === 'pill' ? m.pill_body : () => money(-offer.price),
-      offer.kind === 'pill' ? 'info' : 'good',
-    );
+    notify(what, () => money(-offer.price), offer.kind === 'pill' ? 'info' : 'good');
   }
 
   /** Runs the open menu, which takes over the controls, and any hold-up. */
@@ -278,9 +278,14 @@ export class Businesses {
     if (!b || state.get(Counter)?.id) return null;
     const { haul } = b;
     if (!haul) return b.trade === 'clinic' ? m.see_doctor : m.deal;
-    if (this.shut.has(b.id)) return m.shop_shut;
+    if (this.shut.has(b.id)) return null;
     if (this.meter <= 0) return () => m.rob({ sum: money(expected(haul, this.customer.level())) });
     const left = Math.ceil(HOLDUP - this.meter);
     return () => m.robbing({ seconds: left });
+  }
+  /** What to say at a robbed shop, where the key is free for something else. */
+  notice(): Text {
+    const b = this.near();
+    return b && this.shut.has(b.id) ? m.shop_shut : blank;
   }
 }

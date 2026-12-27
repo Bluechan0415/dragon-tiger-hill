@@ -282,6 +282,35 @@ test('a burnt patrol car leaves a wreck on the road', async ({ page, play }) => 
   expect(wreck).toEqual({ burnt: true, present: true, pursuing: false });
 });
 
+test('a patrol car pulls up short of somebody standing in the road', async ({ page, play }) => {
+  await bystander(page, play);
+  const nearest = await page.evaluate(() => {
+    const { game, streets } = window;
+    const { player, police, traffic, vehicleRegistry } = game;
+    traffic.update = () => undefined;
+    for (const v of vehicleRegistry.all.slice()) vehicleRegistry.remove(v);
+    police['addGuard'] = police['addUnit'] = () => undefined;
+    const [from, to] = [streets.onRoad('CRW', 300, 3), streets.onRoad('CRW', 325, 3)];
+    player.teleport(to.x, to.y + 0.3, to.z);
+    const car = vehicleRegistry.spawn('patrol', from.x, from.y, from.z, Math.atan2(from.tx, from.tz), true);
+    car.body.setLinvel({ x: from.tx * 20, y: 0, z: from.tz * 20 }, true);
+    police.units.push({ car, path: [], replan: 0, stuck: 0, sees: false, reverse: 0, guess: { x: 0, z: 0 } });
+    return [30, 100].map((points) => {
+      let near = Infinity;
+      for (let i = 0; i < 240; i++) {
+        game['heat'](points);
+        game.tick(1 / 30);
+        near = Math.min(near, car.position.distanceTo(player.position));
+      }
+      return near;
+    });
+  });
+  for (const near of nearest) {
+    expect(near).toBeGreaterThan(5);
+    expect(near).toBeLessThan(14);
+  }
+});
+
 test('a patrol car waits beside a railing that somebody stands behind', async ({ page, play }) => {
   await bystander(page, play);
   const seen = await page.evaluate(() => {

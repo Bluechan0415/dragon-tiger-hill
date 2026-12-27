@@ -192,6 +192,15 @@ test('people have an up-to-date map of where they can walk', async ({ page, play
   expect(stamp, 'the scenery changed: run `bun run build && bun run navigation && bun run build`').toBe(walkable.stamp);
 });
 
+test('the table of what can be seen from where is about this city', async ({ page, play }) => {
+  await play.open();
+  const { made, stamp } = await page.evaluate(() => {
+    const { sight } = window.game.world;
+    return { made: sight.made, stamp: sight.stamp() };
+  });
+  expect(made, 'the scenery changed: run `bun run build && GPU=fast bun run sight && bun run build`').toBe(stamp);
+});
+
 test('every chapter starts on top of the ground', async ({ page, play }) => {
   await play.open();
   await play.start();
@@ -250,9 +259,9 @@ test('a few solid rams stop the van, and bring no trouble', async ({ play }) => 
       vehicleRegistry.remove(car);
       for (let i = 0; i < 20; i++) game.tick(1 / 30);
     }
-    return { stopped: director.quarry === null, heat };
+    return { stopped: director.quarry === null, heat, burnt: van.burnt };
   });
-  expect(got).toEqual({ stopped: true, heat: 0 });
+  expect(got).toEqual({ stopped: true, heat: 0, burnt: true });
 });
 
 test('the van can be taken without a scratch, by holding it still', async ({ play }) => {
@@ -280,9 +289,13 @@ test('the van can be taken without a scratch, by holding it still', async ({ pla
     for (let i = 0; i < 90; i++) game.tick(1 / 30);
     const early = director.quarry !== null;
     for (let i = 0; i < 90; i++) game.tick(1 / 30);
-    return { early, stopped: director.quarry === null };
+    // nor may it be driven away, or go up beside you once the talk is over
+    const taken = game.boardable(player.position) === van;
+    window.flow.send({ type: 'SKIP' });
+    for (let i = 0; i < 60; i++) game.tick(1 / 30);
+    return { early, stopped: director.quarry === null, taken, burnt: van.burnt };
   });
-  expect(got).toEqual({ early: true, stopped: true });
+  expect(got).toEqual({ early: true, stopped: true, taken: false, burnt: false });
 });
 
 test('on foot, the minimap shows the way up the hall stairs to the courtyard', async ({ page, play }) => {

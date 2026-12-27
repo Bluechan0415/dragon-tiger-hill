@@ -44,9 +44,7 @@ const arrive = async (page: Page, play: Play) => {
     );
   });
   await play.open();
-  await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await expect.poll(() => phase(page)).not.toBe('title');
-  await play.run(0.3);
+  await play.start();
   await play.skipScenes();
   await play.visit('clinic');
 };
@@ -145,9 +143,9 @@ test('the mouse, keys and HUD still work while the clinic pill swims the picture
   await expect.poll(() => held(page)).toBe(false);
   const pausedAt = await stats(page);
   const resting = await play.run(0.5);
-  expect(resting).toMatchObject({ phase: 'paused', trip: 1 });
+  expect(resting).toMatchObject({ phase: 'paused', trip: 0 });
   expect(resting.high).toBe(pausedAt.high);
-  expect((await picture(page)).trip).toBe(true);
+  expect((await picture(page)).trip).toBe(false);
   await page.screenshot({ path: `${SCRATCH}/paused.jpg`, type: 'jpeg', quality: 85 });
   await record('paused with Escape', { pausedAt, resting, picture: await picture(page), held: await held(page) });
 

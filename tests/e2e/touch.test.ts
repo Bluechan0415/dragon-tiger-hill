@@ -11,6 +11,8 @@ test('touch controls are thumb-sized and clear of the display', async ({ page, p
     if (scooter) player.board(scooter);
     for (let i = 0; i < 4; i++) window.game.crime('ram');
   });
+  // getting on is a step of the story, with a line of its own
+  await play.skipScenes();
   await play.run(1);
   await play.draw('riding');
   const keys = page.locator('#ui button');
@@ -157,8 +159,22 @@ test('one tap puts the sniper rifle to the eye, and another takes it away', asyn
   await play.run(0.1);
   await fire.dispatchEvent('pointerup');
   expect((await view(page)).felled).toBe(true);
-  await scope.dispatchEvent('pointerdown');
+  // a screen reader clicks without touching the screen
+  await scope.dispatchEvent('click');
   await play.run(2);
   await expect(page.locator('.scope')).toBeHidden();
   expect((await view(page)).fov).toBeGreaterThan(50);
+});
+
+test('a counter takes the keys off the screen, and leaving it brings them back', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  const jump = page.getByRole('button', { name: '跳', exact: true });
+  await play.visit('dealer');
+  await expect(jump).toBeVisible();
+  await play.press('enter');
+  await expect(jump).toBeHidden();
+  await page.getByRole('button', { name: '走人' }).tap();
+  await expect(jump).toBeVisible();
 });

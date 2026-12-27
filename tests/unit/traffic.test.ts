@@ -7,7 +7,7 @@ import { NET, onRoad } from '../../src/actors/vehicles/road-network';
 import { type Driver, Traffic } from '../../src/actors/vehicles/traffic';
 import { VehicleRegistry } from '../../src/actors/vehicles/vehicle-registry';
 import { wrapPi } from '../../src/logic/math';
-import { road, STEP } from '../../src/world/layout';
+import { groundY, road, STEP } from '../../src/world/layout';
 import { prepareFleet } from './traffic-fleet';
 
 vi.mock('../../src/world/atmosphere/lightmap', () => ({ addLight: () => undefined }));
@@ -123,19 +123,29 @@ it('stops driving a car that has been shot to pieces', () => {
   world.free();
 });
 
-it('leaves scooters at the kerb for anyone to take, and puts another out for one that was taken', () => {
+it('leaves scooters at the kerb for anyone to take, never on a steep street, and puts another out for one that was taken', () => {
   const world = new World({ x: 0, y: 0, z: 0 });
   const registry = new VehicleRegistry(world, new MeshBasicNodeMaterial(), true);
   const traffic = new Traffic(registry, new PerspectiveCamera(), 0);
-  const wait = () => {
-    for (let i = 0; i < 1200; i++) traffic.update(1 / 10, new Vector3(0, 12, -200), null, 0);
+  const wait = (x = 0, z = -200) => {
+    for (let i = 0; i < 1200; i++) traffic.update(1 / 10, new Vector3(x, 12, z), null, 0);
     return registry.all.filter((v) => v.kind === 'scooter');
   };
   const parked = wait();
-  expect(parked).toHaveLength(5);
+  expect(parked).toHaveLength(2);
   expect(parked.every((v) => v.simulated && !v.occupied)).toBe(true);
   traffic.adopt(parked[0]);
-  expect(wait().filter((v) => v !== parked[0])).toHaveLength(5);
+  expect(wait().filter((v) => v !== parked[0])).toHaveLength(2);
+  // Western Street, Smithfield, Pokfield Road
+  for (const [x, z] of [
+    [180, -130],
+    [-440, -100],
+    [-430, 80],
+  ])
+    for (const { position: p, heading } of wait(x, z)) {
+      const [ahead, behind] = [1, -1].map((d) => groundY(p.x + Math.sin(heading) * d, p.z + Math.cos(heading) * d));
+      expect(Math.abs(ahead - behind) / 2).toBeLessThan(0.12);
+    }
   world.free();
 });
 
@@ -305,7 +315,7 @@ it('goes on over a junction once a tram that somebody left standing there is gon
     }
     return through.size;
   };
-  over(20, 0);
-  expect(over(60, 1)).toBeGreaterThan(4);
+  over(15, 0);
+  expect(over(40, 1)).toBeGreaterThan(4);
   world.free();
 });

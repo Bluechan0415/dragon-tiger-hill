@@ -97,7 +97,31 @@ test('officers who are paid look away, and the signal drops a step', async ({ pl
 
 test('a wad you cannot afford is not thrown', async ({ play }) => {
   await ready(play, 50);
+  // the officers get you in the end, and that costs money too
+  await play.page.evaluate(() => {
+    window.game['fall'] = () => undefined;
+  });
   const poor = await throwAt(play, 24, 0);
   expect(poor.level).toBe(1);
   expect(await saved(play)).toBe(50);
+});
+
+test('an officer who is gone before getting to the money was not paid', async ({ play }) => {
+  await ready(play, 5000);
+  const level = await play.page.evaluate(() => {
+    const { game } = window;
+    const { police, player } = game;
+    game['heat'](30);
+    for (let i = 0; i < 300 && !police.guards.length; i++) game.tick(1 / 30);
+    police.guards.length = 1;
+    const { x, y, z } = player.position;
+    police.guards[0].agent.teleport({ x: x + 10, y, z });
+    game.tick(1 / 30);
+    const how = police.bribe(player.position, 0.5);
+    police.guards.length = 0;
+    police['addGuard'] = () => undefined;
+    for (let i = 0; i < 6.5 * 30; i++) game.tick(1 / 30);
+    return { how, level: game.stats().level };
+  });
+  expect(level).toEqual({ how: 'taken', level: 2 });
 });

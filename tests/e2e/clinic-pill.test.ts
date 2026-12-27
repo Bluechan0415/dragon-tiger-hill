@@ -19,8 +19,7 @@ const ready = async (
     [tier, cash] as const,
   );
   await play.open();
-  await page.getByRole('button', { name: 'Start' }).click();
-  await play.run(0.3);
+  await play.start();
   await play.skipScenes();
 };
 
@@ -38,7 +37,7 @@ const sway = (page: Play['page']) =>
     if (t === 'none') return 1;
     return new DOMMatrixReadOnly(t).a;
   });
-/** Mean chroma of the frame actually drawn, read back from the canvas (the CSS sway is not in it). */
+/** Mean chroma of the frame actually drawn, read back from the canvas (include the browser's colour filter). */
 const colour = (page: Play['page']) =>
   page.evaluate(async () => {
     await new Promise((done) => {
@@ -49,7 +48,9 @@ const colour = (page: Play['page']) =>
     [c.width, c.height] = [240, 135];
     const g = c.getContext('2d', { willReadFrequently: true });
     if (!g) return 0;
-    g.drawImage(window.game.gfx.renderer.domElement, 0, 0, 240, 135);
+    const canvas = window.game.gfx.renderer.domElement;
+    g.filter = getComputedStyle(canvas).filter;
+    g.drawImage(canvas, 0, 0, 240, 135);
     const d = g.getImageData(0, 0, 240, 135).data;
     let chroma = 0;
     for (let i = 0; i < d.length; i += 4)
@@ -69,8 +70,8 @@ test('the clinic sells an ecstasy pill for $300 and the trip lasts thirty second
   await pill.click();
   expect(await cash(page)).toBe(700);
   expect(await stats(page)).toMatchObject({ health: 100, high: 30 });
-  await expect(page.getByText('One pill', { exact: true })).toBeVisible();
-  await expect(page.getByText('Thirty seconds of everything breathing.', { exact: true })).toBeVisible();
+  await expect(page.getByText('You take the pill', { exact: true })).toBeVisible();
+  await expect(page.getByText('-$300', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Leave' }).click();
 
   // the sway comes in with the colour instead of snapping on at full strength
@@ -107,7 +108,7 @@ test('the clinic sells an ecstasy pill for $300 and the trip lasts thirty second
   expect((await tripClass(page)).animation).not.toBe('swim');
 });
 
-test('a second pill starts the thirty seconds again, and a short purse is refused', async ({ page, play }) => {
+test('a second pill has to wait until the first wears off, even with enough money', async ({ page, play }) => {
   await ready(page, play, { cash: 600 });
   await play.visit('clinic');
   await play.press('enter');
@@ -115,7 +116,12 @@ test('a second pill starts the thirty seconds again, and a short purse is refuse
   await pill.click();
   expect(await cash(page)).toBe(300);
   expect((await play.run(12)).high).toBeCloseTo(18, 1);
-  // buy the second one twelve seconds in: the clock starts at thirty, it does not add up
+  await expect(pill).toBeDisabled();
+  await pill.click({ force: true });
+  expect(await cash(page)).toBe(300);
+  expect((await stats(page)).high).toBeCloseTo(18, 1);
+  expect(await play.run(18.1)).toMatchObject({ high: 0, health: 80 });
+  await expect(pill).toBeEnabled();
   await pill.click();
   expect(await cash(page)).toBe(0);
   expect((await stats(page)).high).toBe(30);
@@ -151,8 +157,8 @@ test('pausing holds the trip where it is until play resumes', async ({ page, pla
   expect((await stats(page)).phase).toBe('paused');
   const resting = await play.run(5);
   expect(resting.high).toBe(running.high);
-  expect(resting.trip).toBe(1);
-  expect((await tripClass(page)).trip).toBe(true);
+  expect(resting.trip).toBe(0);
+  expect((await tripClass(page)).trip).toBe(false);
   await page.evaluate(() => window.flow.send({ type: 'RESUME' }));
   const again = await play.run(1);
   expect(again.high).toBeCloseTo(running.high - 1, 1);

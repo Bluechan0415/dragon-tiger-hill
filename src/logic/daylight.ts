@@ -98,7 +98,7 @@ export function daylight(altitude: number, storm: number): Daylight {
   const cloud = clamp(storm);
   const cover = overcastFor(storm);
   // grey under broken cloud, then darker with every signal
-  const grey = mixRgb([0.56, 0.58, 0.6], [0.11, 0.13, 0.16], smooth(0.3, 1, storm));
+  const grey = mixRgb([0.56, 0.58, 0.6], [0.34, 0.36, 0.39], smooth(0.3, 1, storm));
   const murk: Rgb = mixRgb(grey, [0.06, 0.074, 0.1], night);
   return {
     zenith: mixRgb(mixRgb(a.zenith, b.zenith, t), mixRgb(murk, [0, 0, 0], 0.25), cover * 0.94),
@@ -107,10 +107,10 @@ export function daylight(altitude: number, storm: number): Daylight {
     glow: mixRgb(mixRgb(a.glow, b.glow, t), [0, 0, 0], cover * 0.92),
     key: mixRgb(a.key, b.key, t),
     keyIntensity: lerp(a.keyIntensity, b.keyIntensity, t) * lerp(1, 0.08, cover),
-    ambient: lerp(a.ambient, b.ambient, t) * lerp(1, 0.72, cloud),
-    night: Math.max(night, cloud * 0.72),
-    // a dark day is opened up a little; lamps at night are not, or they burn out
-    exposure: lerp(a.exposure, b.exposure, t) * lerp(1, 1.1, cloud * (1 - night)),
+    ambient: lerp(a.ambient, b.ambient, t) * lerp(1, 1.15, cloud * (1 - night)),
+    night: Math.max(night, cloud * 0.4),
+    // a dark day is opened up, or nobody finds their way through a storm; lamps at night much less, or they burn out
+    exposure: lerp(a.exposure, b.exposure, t) * lerp(1, lerp(2, 1.3, night), cloud),
   };
 }
 

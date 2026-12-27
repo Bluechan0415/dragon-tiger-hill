@@ -482,40 +482,34 @@
 .fate {
   animation: fate 1.2s ease-out backwards;
 }
-/* An ecstasy pill: the picture on the canvas sways and leans, while the HUD over it stays still. The shader colour
-   trip is turned up and down from the game clock; this is the part the compositor can do for nothing. */
+/* A pill from the clinic: the picture sways and its colours turn, and the interface over it stays still. Scaled up
+   so that no edge comes into view. The game clock sets how hard (--trip) and how far along (the delay). */
 @keyframes swim {
   0% {
-    transform: scale(calc(1 + 0.09 * var(--trip, 1))) rotate(calc(-1.1deg * var(--trip, 1)))
-      skewX(calc(1deg * var(--trip, 1)));
+    transform: scale(calc(1 + 0.09 * var(--trip))) rotate(calc(-1.1deg * var(--trip))) skewX(calc(1deg * var(--trip)));
+    filter: hue-rotate(calc(-60deg * var(--trip))) saturate(calc(1 + 0.9 * var(--trip)));
   }
   25% {
-    transform: scale(calc(1 + 0.11 * var(--trip, 1))) rotate(calc(0.6deg * var(--trip, 1)))
-      skewX(calc(-1.1deg * var(--trip, 1)));
+    transform: scale(calc(1 + 0.11 * var(--trip))) rotate(calc(0.6deg * var(--trip))) skewX(calc(-1.1deg * var(--trip)));
   }
   50% {
-    transform: scale(calc(1 + 0.1 * var(--trip, 1))) rotate(calc(1.1deg * var(--trip, 1)))
-      skewX(calc(0.7deg * var(--trip, 1)));
+    transform: scale(calc(1 + 0.1 * var(--trip))) rotate(calc(1.1deg * var(--trip))) skewX(calc(0.7deg * var(--trip)));
   }
   75% {
-    transform: scale(calc(1 + 0.12 * var(--trip, 1))) rotate(calc(-0.4deg * var(--trip, 1)))
-      skewX(calc(-0.8deg * var(--trip, 1)));
+    transform: scale(calc(1 + 0.12 * var(--trip))) rotate(calc(-0.4deg * var(--trip)))
+      skewX(calc(-0.8deg * var(--trip)));
   }
   100% {
-    transform: scale(calc(1 + 0.1 * var(--trip, 1))) rotate(calc(-0.8deg * var(--trip, 1)))
-      skewX(calc(0.9deg * var(--trip, 1)));
+    transform: scale(calc(1 + 0.1 * var(--trip))) rotate(calc(-0.8deg * var(--trip))) skewX(calc(0.9deg * var(--trip)));
+    filter: hue-rotate(calc(60deg * var(--trip))) saturate(calc(1 + 0.9 * var(--trip)));
   }
 }
 #stage canvas.trip {
-  animation: swim 2.8s ease-in-out infinite alternate;
-  transform-origin: 50% 50%;
-  will-change: transform;
+  filter: sepia(calc(0.4 * var(--trip)));
 }
-@media (prefers-reduced-motion: reduce) {
-  #stage canvas.trip {
-    animation: none;
-    transform: none;
-    will-change: auto;
+@media (prefers-reduced-motion: no-preference) {
+  #stage canvas.swim {
+    animation: swim 2.8s ease-in-out infinite alternate paused;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -536,7 +530,10 @@
   background:
     linear-gradient(#000, #000) center / 1px 90vmin no-repeat,
     linear-gradient(#000, #000) center / 90vmin 1px no-repeat,
-    radial-gradient(circle, transparent 44vmin, rgb(0 0 0 / 96%) 45vmin);
+    /* a pale edge, or the cross is lost at night */
+    linear-gradient(rgb(243 243 238 / 45%), rgb(243 243 238 / 45%)) center / 3px 88vmin no-repeat,
+    linear-gradient(rgb(243 243 238 / 45%), rgb(243 243 238 / 45%)) center / 88vmin 3px no-repeat,
+    radial-gradient(circle, transparent 44vmin, #000 45vmin);
 }
 .scope + .sights > i {
   display: none;
@@ -544,7 +541,7 @@
 .sights > i {
   position: absolute;
   background: currentColor;
-  box-shadow: 0 0 0 1px rgb(21 18 15 / 55%);
+  box-shadow: 0 0 0 1.5px var(--color-soot);
 }
 .sights > i:nth-child(1),
 .sights > i:nth-child(2) {
@@ -580,11 +577,15 @@
 }
 .map-sheet .map-key {
   border-left: 3px solid var(--color-soot);
+  /* a shade along the bottom while more rows wait below: the first layer scrolls with them and covers it at the end */
+  background:
+    linear-gradient(transparent, var(--color-enamel) 60%) bottom / 100% 2rem no-repeat local,
+    linear-gradient(transparent, rgb(21 18 15 / 45%)) bottom / 100% 1rem no-repeat;
 }
 .map-sheet .map-key ul {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-@media (min-width: 1024px) and (min-height: 600px) {
+@media (min-width: 1024px) and (min-height: 900px) {
   .map-sheet {
     grid-template-columns: minmax(0, 1fr) 19rem;
   }

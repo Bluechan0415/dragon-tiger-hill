@@ -54,6 +54,9 @@ export function parseSave(text: string | null): Save {
     return FRESH;
   }
 }
+/** Whether there is anything to carry on with. The records alone are not, because they outlive the story. */
+export const begun = (s: Save) =>
+  s.chapter > 0 || s.cash !== FRESH.cash || s.heat > 0 || s.guns.length + s.tigers.length + s.photos.length > 0;
 /** What a gun comes with when you carry on: what you had left. A save from before rounds were kept gets a fresh supply. */
 export const restock = (s: Save, gun: Gun) =>
   gun === 'grenade' ? s.grenades : (s.rounds[gun] ?? GUNS[gun].magazine * 4);

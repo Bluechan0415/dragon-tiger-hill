@@ -69,6 +69,41 @@ test('E boards a tram without stealing it, and at the next stop sets you on the 
   expect(off.z).toBeLessThan(-259);
 });
 
+test('every platform has room to stand and a way through the railings to the tram', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  await play.chapter(5);
+  const walked = await page.evaluate(() => {
+    const { game, streets } = window;
+    // nothing in the road to walk into
+    game.traffic.update = () => undefined;
+    for (const c of game.vehicleRegistry.all) c.place(c.position.x, c.position.y - 200, c.position.z, c.heading);
+    const platforms = streets.TRAM_STOPS.flatMap((at) => ([1, -1] as const).map((dir) => ({ at, dir })));
+    return platforms.map(({ at, dir }) => {
+      const { x, y, z } = streets.tramPlatform(at, dir);
+      const { player } = game;
+      // eastbound trams stop on the north side, so the road is to the south
+      const toRoad = dir > 0 ? 0 : Math.PI;
+      player.teleport(x, y + 0.2, z, toRoad);
+      game.rig.snap(player.position, toRoad);
+      for (let i = 0; i < 30; i++) game.tick(1 / 30);
+      const pushed = Math.hypot(player.position.x - x, player.position.z - z);
+      const from = player.position.z;
+      const read = game.input.read.bind(game.input);
+      game.input.read = (ridden, dt) => ({ ...read(ridden, dt), y: -1 });
+      for (let i = 0; i < 36; i++) game.tick(1 / 30);
+      game.input.read = read;
+      return { name: `${at.name} ${dir}`, pushed, across: (player.position.z - from) * dir };
+    });
+  });
+  expect(walked).toHaveLength(10);
+  for (const { name, pushed, across } of walked) {
+    expect(pushed, name).toBeLessThan(0.2);
+    expect(across, name).toBeGreaterThan(2);
+  }
+});
+
 test('the camera cannot trap you at the controls of a tram', async ({ page, play }) => {
   await stop(page, play);
   await play.press('photo');
@@ -220,7 +255,7 @@ const lever = (page: Page, throttle: number, seconds: number) =>
 test('Q kicks the driver out: the tram is yours, until the end of the line', async ({ page, play }) => {
   test.setTimeout(240_000);
   await stop(page, play);
-  await expect(page.getByText('踢走司機，自己揸').first()).toBeVisible();
+  await expect(page.getByText('踢司機落車，自己揸').first()).toBeVisible();
   await play.draw('prompt');
   await expect(page.getByText('踢', { exact: true })).toHaveCount(0);
   const cash = () => page.evaluate(() => window.game.businesses.cash);
@@ -353,7 +388,7 @@ test.describe('on a phone, at the controls', () => {
     await stop(page, play);
     await play.draw('phone-prompt');
     await expect(page.getByRole('button', { name: '踢', exact: true })).toHaveCount(0);
-    await page.getByRole('button', { name: '踢走司機，自己揸' }).tap();
+    await page.getByRole('button', { name: '踢司機落車，自己揸' }).tap();
     await play.run(0.1);
     expect(await page.evaluate(() => window.game.player.driving?.kind)).toBe('tram');
     expect(await lever(page, 1, 8)).toBeGreaterThan(10);
@@ -364,7 +399,7 @@ test.describe('on a phone, at the controls', () => {
     await stop(page, play);
     await away(page, play);
     await play.draw('phone-riding');
-    await page.getByRole('button', { name: '踢走司機，自己揸' }).tap();
+    await page.getByRole('button', { name: '踢司機落車，自己揸' }).tap();
     await play.run(0.1);
     expect(await page.evaluate(() => window.game.player.driving?.kind)).toBe('tram');
   });

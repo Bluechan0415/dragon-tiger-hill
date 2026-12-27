@@ -1,4 +1,4 @@
-/** A clinic pill's trip is not saved: a reload starts straight again, while the money spent and its record stay. */
+/** Continuing after a reload restores the clinic timer, the purse and the ledger together. */
 import { expect, type Play, test } from './play';
 
 /** Seeds the first visit only: the reload must read back what the game itself saved, not the seed again. */
@@ -14,8 +14,7 @@ const ready = async (page: Play['page'], play: Play) => {
     );
   });
   await play.open();
-  await page.getByRole('button', { name: 'Start' }).click();
-  await play.run(0.3);
+  await play.start();
   await play.skipScenes();
 };
 
@@ -34,7 +33,7 @@ const stored = (play: Play) =>
     return kept.state.save;
   });
 
-test('the trip is not saved, but the money spent and its record are', async ({ page, play }) => {
+test('a reload keeps the remaining time, the money spent and its record', async ({ page, play }) => {
   await ready(page, play);
   await play.visit('clinic');
   await play.press('enter');
@@ -57,13 +56,11 @@ test('the trip is not saved, but the money spent and its record are', async ({ p
 
   await page.reload();
   await page.waitForFunction(() => 'game' in window);
-  await page.getByRole('button', { name: 'Start' }).click();
-  await play.run(0.3);
-  await play.skipScenes();
-
-  // the pill's thirty seconds lived only in the simulation: after a reload the screen starts straight
-  expect(await stats(page)).toMatchObject({ health: 100, high: 0, trip: 0 });
-  expect(await tripClass(page)).toBe(false);
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect.poll(async () => (await stats(page)).phase).toBe('playing');
+  expect((await stats(page)).high).toBeCloseTo(during.high, 2);
+  expect(await play.run(0.3)).toMatchObject({ health: 100, trip: 1 });
+  expect(await tripClass(page)).toBe(true);
   // the save was read as written, not rejected as unreadable (which would put cash back to $120)
   expect(await cash(page)).toBe(700);
   const kept = await stored(play);
@@ -75,6 +72,10 @@ test('the trip is not saved, but the money spent and its record are', async ({ p
   await play.press('enter');
   const again = page.getByRole('button', { name: /Ecstasy pill/u });
   await expect(again).toBeVisible();
+  await expect(again).toBeDisabled();
+  const left = (await stats(page)).high;
+  expect(await play.run(left + 0.1)).toMatchObject({ high: 0, health: 80 });
+  await expect(again).toBeEnabled();
   await again.click();
   expect(await cash(page)).toBe(400);
   expect((await stats(page)).high).toBe(30);

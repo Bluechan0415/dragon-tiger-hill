@@ -126,6 +126,58 @@ test('changing graphics keeps the time since the last wound', async ({ page, pla
   expect((await play.run(2)).health).toBeGreaterThan(40);
 });
 
+test('changing graphics keeps what is left of a pill, and being knocked out ends it', async ({ page, play }) => {
+  await ready(play);
+  await page.evaluate(() => {
+    window.game.trip = 10;
+  });
+  await play.run(5);
+  await reload(play);
+  expect((await play.run(4)).health).toBe(100);
+  expect((await play.run(1.5)).health).toBe(80);
+  await page.evaluate(() => {
+    const { game } = window;
+    game.trip = 10;
+    game['harm'](100);
+    game.tick(1 / 30);
+    game.respawn();
+  });
+  expect((await play.run(12)).health).toBe(100);
+});
+
+test('changing graphics keeps an arrest and the signal going, and settles what cannot wait', async ({ page, play }) => {
+  await ready(play);
+  /** An officer who never lets go, for so many tenths of a second. */
+  const hold = (tenths: number) =>
+    page.evaluate((n) => {
+      const { game } = window;
+      game.police.update = () => {
+        game.police.nearest = 0;
+        return true;
+      };
+      for (let i = 0; i < n; i++) game.tick(0.1);
+      return game.stats().phase;
+    }, tenths);
+  await page.evaluate(() => {
+    const { game } = window;
+    game['heat'](60);
+    game['harm'](75);
+  });
+  expect(await hold(40)).toBe('playing');
+  await page.evaluate(() => {
+    const { game } = window;
+    const [walk] = game.crowd.walks;
+    // officers are bending down for your money, and somebody you have driven off from is on the phone
+    game.police['deal'] = { left: 1, takers: [], got: new Set(), all: true };
+    game.accidents.current = { walk, claim: { patience: 20, away: 5 }, seconds: 0 };
+  });
+  await reload(play);
+  expect((await play.run(0)).heat).toBe(26 + 9);
+  expect(await page.evaluate(() => window.game.risen)).toBeCloseTo(4);
+  // most of the way there already
+  expect(await hold(8)).toBe('down');
+});
+
 test('changing graphics keeps the help after a recent defeat', async ({ page, play }) => {
   await ready(play);
   await page.evaluate(() => {
@@ -229,13 +281,120 @@ test('only the parked story vehicle counts, not another of its kind', async ({ p
     if (director.run) director.run = { ...director.run, step };
     const { x, y, z } = player.position;
     game.board(vehicleRegistry.spawn('coupe', x + 3, y, z, 0, true));
+    game.tick(1 / 30);
     const wrong = (director.run?.step ?? 0) - step;
     player.leave(() => false);
     const car = director.props.get('coupe');
     if (car) game.board(car);
+    game.tick(1 / 30);
     return [wrong, (director.run?.step ?? 0) - step];
   });
   expect(steps).toEqual([0, 1]);
+});
+
+test('a chapter that asks for any vehicle takes the one you already sit in', async ({ page, play }) => {
+  await ready(play);
+  await page.evaluate(() => {
+    const { game } = window;
+    const { x, y, z } = game.player.position;
+    game.board(game.vehicleRegistry.spawn('sedan', x + 3, y, z, 0, true));
+  });
+  await play.chapter(1);
+  expect(await page.evaluate(() => window.game.director.step?.kind)).toBe('chase');
+});
+
+test('a story vehicle that is wrecked before you reach it is replaced', async ({ page, play }) => {
+  await ready(play);
+  await play.chapter(4);
+  const wreck = () =>
+    page.evaluate(() => {
+      const { director, vehicleRegistry } = window.game;
+      const step = director.mission?.steps.findIndex((s) => s.kind === 'enter') ?? -1;
+      if (director.run) director.run = { ...director.run, step };
+      const car = director.props.get('coupe');
+      if (car) car.health = 0;
+      window.game.tick(1 / 30);
+      return { burnt: car?.burnt, coupes: vehicleRegistry.all.filter((v) => v.pinned && v.kind === 'coupe').length };
+    });
+  expect(await wreck()).toEqual({ burnt: true, coupes: 1 });
+  await play.run(17);
+  const now = await page.evaluate(() => {
+    const { director, vehicleRegistry } = window.game;
+    const coupes = vehicleRegistry.all.filter((v) => v.pinned && v.kind === 'coupe');
+    return { coupes: coupes.length, whole: coupes[0] === director.props.get('coupe') && coupes[0].health > 90 };
+  });
+  expect(now).toEqual({ coupes: 1, whole: true });
+});
+
+test('a gamepad gets through the title, a talk, the menu, a defeat, the last choice and the ending', async ({
+  page,
+  play,
+}) => {
+  await page.addInitScript(() => {
+    const pad = {
+      id: 'pad',
+      index: 0,
+      connected: true,
+      mapping: 'standard',
+      timestamp: 0,
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })),
+    };
+    Object.assign(window, { pad });
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [pad] });
+  });
+  /** Holds the lower button, or pushes the stick to the right, for a frame. */
+  const pad = (what: 'button' | 'stick') =>
+    page.evaluate(async (which) => {
+      const it: { axes: number[]; buttons: { pressed: boolean; value: number }[] } = Reflect.get(window, 'pad');
+      const set = async (on: boolean) => {
+        if (which === 'stick') it.axes[0] = Number(on);
+        else Object.assign(it.buttons[0], { pressed: on, value: Number(on) });
+        // the pad is read once a frame
+        await new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))),
+        );
+        window.game.tick(1 / 30);
+      };
+      await set(true);
+      await set(false);
+      return window.game.stats().phase;
+    }, what);
+  await play.open();
+  await expect(page.getByRole('button', { name: '開始' })).toBeFocused();
+  expect(await pad('button')).toBe('scene');
+  const next = page.getByRole('button', { name: '下一句' });
+  await expect(next).toBeVisible();
+  const line = () => page.getByRole('dialog').innerText();
+  const said = await line();
+  await pad('button');
+  expect(await line()).not.toBe(said);
+  await play.skipScenes();
+  await page.evaluate(() => {
+    window.flow.send({ type: 'PAUSE' });
+  });
+  await expect(page.getByRole('button', { name: '繼續', exact: true })).toBeFocused();
+  await pad('stick');
+  await expect(page.getByRole('button', { name: '繼續', exact: true })).not.toBeFocused();
+  await page.getByRole('button', { name: '繼續', exact: true }).focus();
+  expect(await pad('button')).toBe('playing');
+  await page.evaluate(() => {
+    window.game['harm'](1000);
+  });
+  await play.run(0.1);
+  expect(await pad('button'), 'its button cannot be seen yet').toBe('down');
+  await expect(page.getByRole('alertdialog').getByRole('button')).toBeFocused();
+  expect(await pad('button')).toBe('playing');
+  await play.run(1.5);
+  await play.reachChoice();
+  expect(await pad('button'), 'nothing has been chosen yet').toBe('choice');
+  await pad('stick');
+  await pad('stick');
+  await expect(page.getByRole('dialog').getByRole('button').last()).toBeFocused();
+  await pad('button');
+  await play.skipScenes();
+  await expect(page.getByRole('button', { name: '繼續玩' })).toBeFocused();
+  expect(await pad('button')).toBe('playing');
 });
 
 test('landing with only the last glide ring left starts the flight again', async ({ page, play }) => {
@@ -318,6 +477,23 @@ test('a reload keeps the umbrella in your hand, and a new start keeps it in reac
     window.game.combat.draw('umbrella');
   });
   expect((await play.run(0.1)).gun).toBe('umbrella');
+});
+
+test('starting over from the title asks first, and keeps the records', async ({ page, play }) => {
+  await page.addInitScript(() => {
+    const save = { version: 2, cash: 5000, chapter: 3, trial: 70, records: { 'metres.foot': 4000 } };
+    localStorage.setItem('dragon-tiger-hill', JSON.stringify({ state: { save }, version: 0 }));
+  });
+  await play.open();
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('dragon-tiger-hill') ?? '').state.save);
+  await page.getByRole('button', { name: '重新開始' }).click();
+  await page.getByRole('button', { name: '唔好住' }).click();
+  expect(await saved()).toMatchObject({ cash: 5000, chapter: 3 });
+  await page.getByRole('button', { name: '重新開始' }).click();
+  await page.getByRole('button', { name: '重新嚟過' }).click();
+  const save = await saved();
+  expect([save.cash, save.chapter, save.trial]).toEqual([120, 0, 70]);
+  expect(save.records['metres.foot']).toBeGreaterThanOrEqual(4000);
 });
 
 test('a reload keeps the taxi fare you are on', async ({ page, play }) => {

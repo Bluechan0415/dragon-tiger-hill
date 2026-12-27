@@ -13,8 +13,7 @@ const ready = async (page: Play['page'], play: Play) => {
     );
   });
   await play.open();
-  await page.getByRole('button', { name: 'Start' }).click();
-  await play.run(0.3);
+  await play.start();
   await play.skipScenes();
 };
 

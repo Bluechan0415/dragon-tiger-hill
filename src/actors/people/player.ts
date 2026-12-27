@@ -353,7 +353,7 @@ export class Player {
       const v = this.vehicle;
       this.position.copy(v.position);
       this.heading = v.heading;
-      const open = v.kind === 'scooter';
+      const open = v.kind === 'scooter' || v.kind === 'cow';
       this.person.root.visible = true;
       v.carry(root);
       this.person.play(open ? 'ride' : 'drive', 1, 0.05);
@@ -379,6 +379,7 @@ export class Player {
     if (photo) this.person.root.visible = false;
     this.person.clasp(this.mode === 'glide');
     this.person.update(dt);
+    this.vehicle?.cow?.straddle(this.person.bones);
     if (this.mode === 'glide') this.carry();
   }
   /** Puts the handle of the umbrella into whichever hand is raised. */

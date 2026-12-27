@@ -27,17 +27,18 @@ test('smokers stand by the kerb or a wall, only a few at once, and drop the ciga
           ? 0
           : Math.hypot(w.person.root.position.x - places[n].x, w.person.root.position.z - places[n].z),
       );
-      const first = smokers.find((w) => w.smoke !== undefined);
-      const at = first?.person.root.position;
-      const from = at ? { x: at.x, z: at.z } : { x: 0, z: 0 };
-      if (at) game.crowd.scare(at.x + 1, at.y, at.z, 6);
+      const scared = lit().map((w) => ({ w, from: w.agent.position() }));
+      for (const { from } of scared) game.crowd.scare(from.x + 1, from.y, from.z, 6);
       run(2);
       return {
         count: smokers.length,
         places,
         moved,
-        stillLit: first?.smoke !== undefined,
-        fled: first ? Math.hypot(first.person.root.position.x - from.x, first.person.root.position.z - from.z) : 0,
+        stillLit: scared.some(({ w }) => w.smoke !== undefined),
+        // a wall can hold one of them up for a moment
+        fled: Math.max(
+          ...scared.map(({ w, from }) => Math.hypot(w.agent.position().x - from.x, w.agent.position().z - from.z)),
+        ),
       };
     },
     [r.x[i] - r.tz[i] * off, r.y[i] + 0.3, r.z[i] + r.tx[i] * off],

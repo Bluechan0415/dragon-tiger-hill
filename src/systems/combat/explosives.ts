@@ -151,6 +151,7 @@ export class Explosives {
       at.y += b.v.y * dt;
       if (b.fuse > 0) continue;
       this.group.remove(b.mesh);
+      b.mesh.dispose();
       this.bombs.splice(i, 1);
       this.onBoom(at.clone());
     }
@@ -198,7 +199,7 @@ export class Explosives {
     }
     for (const [person, a] of this.alight) {
       a.left = burnt(a.left, dt, storm);
-      if (a.left <= 0) {
+      if (a.left <= 0 || person.gone) {
         this.alight.delete(person);
         continue;
       }

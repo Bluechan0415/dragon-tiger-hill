@@ -2,7 +2,19 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { GUNS, take, UNARMED } from '../../src/logic/arms';
-import { expected, HEAL, loss, offers, PILL, purse, spoils, takings, VEST } from '../../src/logic/economy';
+import {
+  expected,
+  HEAL,
+  loss,
+  offers,
+  PILL,
+  purse,
+  scrap,
+  search,
+  spoils,
+  takings,
+  VEST,
+} from '../../src/logic/economy';
 import { CRIMES, signalFor } from '../../src/logic/heat';
 import { deliveryClock, deliveryPay } from '../../src/logic/jobs';
 import { ARMOUR } from '../../src/logic/vitals';
@@ -10,8 +22,6 @@ import { recess } from '../../src/logic/wat';
 
 const arms = take(UNARMED, 'pistol', 12);
 const chance = fc.double({ min: 0, max: 1, maxExcluded: true, noNaN: true });
-const pill = (health: number, cash: number) =>
-  offers('clinic', { arms, health, armour: 0, cash }).find((o) => o.kind === 'pill');
 
 describe('counters', () => {
   it('sell rounds for guns you own and the other guns themselves', () => {
@@ -33,10 +43,26 @@ describe('counters', () => {
     expect(offers('dealer', { arms, health: 100, armour: 0, cash: rounds.price })[0].ok).toBe(true);
     expect(offers('dealer', { arms, health: 100, armour: 0, cash: rounds.price - 1 })[0].ok).toBe(false);
   });
+  it('charge $300 for a pill whether the player is hurt or well', () => {
+    for (const health of [40, 100]) {
+      const pill = (cash: number) => offers('clinic', { arms, health, armour: 0, cash })[1];
+      expect(pill(300)).toEqual({ kind: 'pill', price: 300, ok: true });
+      expect(pill(299).ok).toBe(false);
+      expect(pill(0).ok).toBe(false);
+    }
+  });
+  it('sell no second pill while the first one lasts', () => {
+    const ok = [30, 0.1, 0].map((trip) => offers('clinic', { arms, health: 100, armour: 0, cash: 10_000, trip })[1].ok);
+    expect(ok).toEqual([false, false, true]);
+  });
   it('list nothing in a shop, which is only there to be robbed, and a cure and a pill in the clinic', () => {
     expect(offers('shop', { arms, health: 40, armour: 0, cash: 10_000 })).toEqual([]);
-    expect(offers('clinic', { arms, health: 40, armour: 0, cash: 10_000 })).toEqual([
+    expect(offers('clinic', { arms, health: 40, armour: 0, cash: HEAL })).toEqual([
       { kind: 'heal', price: HEAL, ok: true },
+      { kind: 'pill', price: PILL, ok: false },
+    ]);
+    expect(offers('clinic', { arms, health: 100, armour: 0, cash: PILL })).toEqual([
+      { kind: 'heal', price: HEAL, ok: false },
       { kind: 'pill', price: PILL, ok: true },
     ]);
   });
@@ -67,16 +93,6 @@ describe('counters', () => {
     expect(vest(ARMOUR, 10_000)?.ok).toBe(false);
     expect(vest(ARMOUR - 1, 10_000)?.ok).toBe(true);
     expect(offers('clinic', { arms, health: 40, armour: 0, cash: 10_000 })).toHaveLength(2);
-  });
-  it('sell one ecstasy pill for $300, hurt or whole, while the money lasts', () => {
-    expect(PILL).toBe(300);
-    expect(pill(100, PILL)).toEqual({ kind: 'pill', price: 300, ok: true });
-    expect(pill(40, PILL)).toEqual({ kind: 'pill', price: 300, ok: true });
-    expect(pill(100, PILL - 1)?.ok).toBe(false);
-    expect(pill(100, 0)?.ok).toBe(false);
-    // the cure and the pill are priced apart: one does not depend on the other
-    expect(pill(100, PILL - 1)?.ok).toBe(false);
-    expect(pill(40, PILL)?.ok).toBe(true);
   });
   it('make the first chapter pay for several magazines', () => {
     const [rounds] = offers('dealer', { arms, health: 100, armour: 0, cash: 600 });
@@ -144,4 +160,38 @@ it('never costs the rich more than $4,000, nor the poor anything', () => {
   expect(loss(5000, 4)).toBe(2000);
   expect(loss(20_000, 4)).toBe(4000);
   expect(loss(0, 5)).toBe(0);
+});
+
+describe('officers who search you', () => {
+  const all = (['pistol', 'smg', 'shotgun', 'rifle', 'sniper'] as const).reduce((a, g) => take(a, g, 40), UNARMED);
+  it('find nothing on somebody they were not looking for, nor on somebody unarmed', () => {
+    expect(search(all, 0, 0, 0)).toBeNull();
+    expect(search(take(UNARMED, 'grenade', 3), 5, 0, 0)).toBeNull();
+  });
+  it('take a gun more often the higher the signal, and otherwise half the rounds for one', () => {
+    const guns = [1, 2, 3, 4, 5].map(
+      (level) => Array.from({ length: 100 }, (_, i) => search(all, level, i / 100, 0)).filter((s) => !s?.count).length,
+    );
+    expect(guns).toEqual([20, 40, 60, 80, 100]);
+    const taken = search(all, 5, 0, 0);
+    expect(taken).toMatchObject({ gun: 'pistol', count: 0 });
+    expect(Object.keys(taken?.arms.loaded ?? {})).toEqual(['smg', 'shotgun', 'rifle', 'sniper']);
+    expect(search(all, 1, 0.9, 0)).toMatchObject({ gun: 'pistol', count: 14, arms: { spare: { pistol: 14 } } });
+  });
+  it('take cheap guns far more often than dear ones', () => {
+    const gone = Array.from({ length: 1000 }, (_, i) => search(all, 5, 0, i / 1000)?.gun);
+    const share = (gun: string) => gone.filter((g) => g === gun).length / 10;
+    expect(share('pistol')).toBeGreaterThan(55);
+    expect(share('sniper')).toBeLessThan(6);
+    expect(share('sniper')).toBeGreaterThan(0);
+  });
+  it('never take the only gun', () => {
+    expect(search(take(UNARMED, 'pistol', 40), 5, 0, 0)).toMatchObject({ gun: 'pistol', count: 14 });
+  });
+});
+
+it('pays half the price for rounds of no use to you', () => {
+  expect(scrap('pistol', GUNS.pistol.magazine)).toBe(40);
+  expect(scrap('smg', GUNS.smg.magazine * 1.5)).toBe(113);
+  expect(scrap('rifle', 0)).toBe(0);
 });

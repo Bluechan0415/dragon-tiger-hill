@@ -4,18 +4,19 @@ import { useTrait } from 'koota/react';
 import { Phone, RotateCcwSquare } from 'lucide-react';
 import { type ReactNode, useId } from 'react';
 
+import { carryOn } from '../game/resume';
 import { CAST, SCENES, TIGERS } from '../game/story';
-import { m, money, nameOf, TITLE } from '../i18n';
-import { loss } from '../logic/economy';
-import { heatLevel, SIGNALS } from '../logic/heat';
+import { gunName, m, money, nameOf, TITLE } from '../i18n';
+import { SIGNALS } from '../logic/heat';
+import { begun } from '../logic/save';
 import { flow } from '../state/flow-machine';
-import { Boot, HeatState, world } from '../state/observable-traits';
-import { useStore } from '../state/settings';
+import { Boot, world } from '../state/observable-traits';
+import { lastPlace, useStore } from '../state/settings';
 import { useGame } from './context';
 import { canFill, fill, isTouch, needsHomeScreen } from './fullscreen';
 import { Key } from './key';
 import { LanguageButton } from './language-button';
-import { Sheet, UpdateButton } from './pause';
+import { Reset, Sheet, UpdateButton } from './pause';
 import { ProblemReport } from './problem';
 
 /** Puts the keyboard on the main action when a screen opens. */
@@ -74,7 +75,7 @@ export function Loading() {
         </span>
       </div>
       {/* each step says where it will end, and the slow glide there goes on while the step holds up the page */}
-      <div aria-hidden data-loading-bar className="meter mt-3 w-full short:mt-2">
+      <div aria-hidden data-loading-bar className="meter mt-3 w-full ring-1 ring-enamel/45 short:mt-2">
         <div
           className="h-full origin-left bg-sodium motion-safe:transition-transform motion-safe:duration-[8s] motion-safe:ease-out"
           style={{ transform: `scaleX(${amount})` }}
@@ -170,11 +171,11 @@ function HomeTip() {
 
 export function Title() {
   const game = useGame();
-  const started = useStore((s) => s.save.chapter > 0);
+  const started = useStore((s) => begun(s.save)) || lastPlace.read() !== null;
   const reset = useStore((s) => s.reset);
   const play = () => {
     if (isTouch && canFill) void fill();
-    game.begin();
+    carryOn(game);
   };
   return (
     <main className="marquee clear pointer-events-auto absolute inset-0 flex flex-col overflow-y-auto p-5 pb-8 md:p-12 short:py-4 [&>:first-child]:mt-auto">
@@ -187,17 +188,14 @@ export function Title() {
           {started ? m.continue_game() : m.start()}
         </button>
         {started && (
-          <button
-            type="button"
-            data-cuelume-tap
-            className="plate plain text-lg"
-            onClick={() => {
+          <Reset
+            label={m.start_over()}
+            about={m.start_over_about()}
+            onYes={() => {
               reset();
               play();
             }}
-          >
-            {m.start_over()}
-          </button>
+          />
         )}
         <Sheet page="controls" />
         <Sheet page="options" />
@@ -209,17 +207,34 @@ export function Title() {
   );
 }
 
+/** The talk takes the keyboard rather than its button, which a key still held from the street would press. */
+const listen = (el: HTMLDialogElement) => {
+  focus(el);
+  const next = (e: KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.repeat && e.target === el) send('NEXT')();
+  };
+  el.addEventListener('keydown', next);
+  return () => {
+    el.removeEventListener('keydown', next);
+  };
+};
 export function Scene() {
   const { scene, line } = useSelector(flow, (s) => s.context);
   const said = SCENES[scene]?.at(line);
   if (!said) return null;
   const who = CAST[said.who];
   return (
-    <div className="absolute inset-0 flex flex-col justify-between">
+    <dialog
+      ref={listen}
+      open
+      aria-label={m.story()}
+      tabIndex={-1}
+      className="absolute inset-0 m-0 flex size-full max-h-none max-w-none flex-col justify-between border-0 bg-transparent p-0 text-inherit outline-none"
+    >
       {/* a click anywhere moves on, and the button below does the same for everyone else */}
       <button type="button" tabIndex={-1} aria-hidden="true" className="absolute inset-0" onClick={send('NEXT')} />
       <div className="h-[8%] bg-black short:hidden" />
-      <div className="subtitles clear relative mt-auto bg-black px-5 pt-4 pb-5 md:px-12 short:flex short:items-end short:gap-6 short:px-6 short:py-2 short:max-[720px]:gap-2 short:max-[720px]:px-4">
+      <div className="subtitles clear relative mt-auto bg-black px-5 pt-4 pb-5 md:px-12 short:flex short:items-end short:gap-6 short:px-6 short:py-2 short:max-[720px]:gap-2 short:max-[720px]:px-4 short:max-[600px]:py-1">
         <div aria-live="polite" className="mx-auto min-h-28 w-full max-w-3xl short:min-h-20">
           <p className="text-lg font-bold short:mr-3 short:inline" style={{ color: who.color }}>
             {said.phone && (
@@ -230,14 +245,14 @@ export function Scene() {
             )}
             {nameOf(who)}
           </p>
-          <p className="mt-1 text-xl leading-snug font-medium md:text-2xl short:inline short:text-lg short:max-[600px]:text-base">
+          <p className="mt-1 text-xl leading-snug font-medium md:text-2xl short:inline short:text-lg short:max-[600px]:text-base short:max-[600px]:leading-tight">
             {said.text()}
           </p>
         </div>
         <div className="mx-auto mt-2 flex max-w-3xl shrink-0 justify-end gap-3 short:max-[720px]:gap-2">
           <button
             type="button"
-            className="flex min-h-13 items-center gap-2 px-4 text-lg font-semibold underline-offset-4 hover:underline short:max-[720px]:px-1"
+            className="flex min-h-13 items-center gap-2 rounded-[3px] border border-enamel/45 px-4 text-lg font-semibold underline-offset-4 hover:underline short:max-[720px]:px-2"
             onClick={send('SKIP')}
           >
             <span aria-hidden="true">
@@ -245,7 +260,7 @@ export function Scene() {
             </span>
             {m.skip_scene()}
           </button>
-          <button ref={focus} type="button" data-cuelume-tap="tap" className="arrow text-lg" onClick={send('NEXT')}>
+          <button type="button" data-cuelume-tap="tap" className="arrow text-lg" onClick={send('NEXT')}>
             <span aria-hidden="true">
               <Key>E</Key>
             </span>
@@ -253,7 +268,7 @@ export function Scene() {
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -300,16 +315,15 @@ export function Down() {
   const game = useGame();
   const how = useSelector(flow, (s) => s.context.how);
   const fate = FATES[how];
-  const cash = useStore((s) => s.save.cash);
-  const cost = loss(cash, heatLevel(useTrait(world, HeatState)?.points ?? 0));
+  const { seized } = game;
   return (
     <div
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="fate"
       aria-describedby="cost"
-      // hidden until then, and a hidden button cannot be pressed by the key that was still braking
-      onAnimationStart={(e) => {
+      // hidden at first, and a hidden button takes no focus, nor the key that was still braking
+      onAnimationEnd={(e) => {
         focus(e.currentTarget.querySelector('button'));
       }}
       className="fate clear absolute inset-0 grid place-items-center bg-soot/65 p-6 text-center backdrop-grayscale"
@@ -320,7 +334,14 @@ export function Down() {
           {fate.title()}
         </h2>
         <p id="cost" className="mt-4 text-xl font-semibold">
-          {fate.cost({ sum: money(cost) })}
+          {fate.cost({ sum: money(game.bill) })}
+          {seized && (
+            <span className="block">
+              {seized.count
+                ? m.seized_rounds({ count: seized.count, gun: gunName(seized.gun) })
+                : m.seized_gun({ gun: gunName(seized.gun) })}
+            </span>
+          )}
         </p>
         <button
           type="button"

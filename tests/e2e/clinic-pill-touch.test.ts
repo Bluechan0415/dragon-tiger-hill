@@ -23,12 +23,10 @@ const picture = (page: Page) =>
     return { trip: canvas.classList.contains('trip'), animation: getComputedStyle(canvas).animationName };
   });
 
-/** Where the purchase announcement is drawn, so a counter that covers it can be told from one that does not. */
+/** Where the purchase announcement is drawn once the counter closes. */
 const announcement = (page: Page) =>
   page.evaluate(() => {
-    const line = [...document.querySelectorAll('p')].find(
-      (p) => p.textContent === 'Thirty seconds of everything breathing.',
-    );
+    const line = [...document.querySelectorAll('p')].find((p) => p.textContent === '-$300');
     const notice = line?.closest<HTMLElement>('.notice');
     const heading = notice?.querySelector('p');
     if (!notice || !heading) return null;
@@ -121,8 +119,7 @@ const rows = (layout: Layout, where: string, upright: boolean) => {
 const arrive = async (page: Page, play: Play) => {
   await play.speak('en-HK', 1000, 0, 'low');
   await play.open();
-  // Play.start looks for the Cantonese 開始, so an en-HK save taps Start by its English name.
-  await page.getByRole('button', { name: 'Start', exact: true }).tap();
+  await page.getByRole('button', { name: 'Continue', exact: true }).tap();
   await expect.poll(() => page.evaluate(() => window.game.stats().phase)).not.toBe('title');
   await play.run(0.3);
   await play.skipScenes();
@@ -171,21 +168,19 @@ const buyFromTheCounterByTouch = async (page: Page, play: Play, tag: Orientation
   await expect.poll(async () => (await state(page)).cash).toBe(700);
   const bought = await state(page);
   expect(bought).toMatchObject({ cash: 700, health: 100, high: 30 });
-  // the dose is announced and the till in the menu has moved
-  await expect(page.getByText('One pill', { exact: true })).toBeVisible();
-  await expect(page.getByText('Thirty seconds of everything breathing.', { exact: true })).toBeVisible();
+  // The touch HUD gives way to the counter. The notice appears when the player leaves.
+  await expect(pill).toBeDisabled();
   await expect(menu).toContainText('$700');
-  const notice = await announcement(page);
-  if (!notice) throw new Error(`${where}: the purchase announcement is not in the page`);
-  // how much of the announcement the open counter plate is drawn over
-  const covered = Math.max(
-    0,
-    Math.min(notice.bottom, layout.menu.bottom, layout.viewport.height) - Math.max(notice.top, layout.menu.top, 0),
-  );
   await page.screenshot({ path: `${SCRATCH}/${tag}-bought.jpg`, type: 'jpeg', quality: 85 });
 
   await menu.getByRole('button', { name: 'Leave', exact: true }).tap();
   await expect(menu).toBeHidden();
+  await expect(page.getByText('You take the pill', { exact: true })).toBeVisible();
+  await expect(page.getByText('-$300', { exact: true })).toBeVisible();
+  const notice = await announcement(page);
+  if (!notice) throw new Error(`${where}: the purchase announcement is not in the page`);
+  expect(notice.top).toBeGreaterThanOrEqual(0);
+  expect(notice.bottom).toBeLessThanOrEqual(layout.viewport.height);
   // a couple of ticks let the game take the pill into the picture: the canvas gets the sway only now
   const left = await play.run(0.2);
   expect(left.high).toBeGreaterThan(29);
@@ -210,7 +205,6 @@ const buyFromTheCounterByTouch = async (page: Page, play: Play, tag: Orientation
         before,
         bought,
         announcement: notice,
-        coveredByMenu: covered,
         left: { high: left.high, trip: left.trip },
         picture: await picture(page),
       },

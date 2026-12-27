@@ -33,7 +33,7 @@ test('the money spent on an ecstasy pill is shown under 丸仔 on the 紀錄 pag
   await expect(pill).toContainText('$300');
   await pill.click();
   expect(await page.evaluate(() => window.game.businesses.cash)).toBe(700);
-  await expect(page.getByText('啪咗一粒', { exact: true })).toBeVisible();
+  await expect(page.getByText('食咗粒丸', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '走人', exact: true }).click();
   await play.run(0.3);
 

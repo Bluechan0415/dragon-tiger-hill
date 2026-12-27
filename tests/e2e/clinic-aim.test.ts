@@ -15,8 +15,7 @@ const ready = async (page: Play['page'], play: Play) => {
     );
   });
   await play.open();
-  await page.getByRole('button', { name: 'Start' }).click();
-  await play.run(0.3);
+  await play.start();
   await play.skipScenes();
 };
 
@@ -89,9 +88,11 @@ test('the swimming picture keeps the crosshair on its target and a pistol still 
     const animation = canvas.getAnimations()[0];
     if (!(animation instanceof CSSAnimation)) throw new Error('the canvas has no running CSS animation');
     const out = [];
-    animation.pause();
+    const initialTime = animation.currentTime;
+    // Seek the next forward iteration so the game's negative delay never gives a negative currentTime.
+    const start = 2 * 2800 + (animation.effect?.getTiming().delay ?? 0);
     for (let ms = 0; ms <= 2800; ms += 200) {
-      animation.currentTime = ms;
+      animation.currentTime = start + ms;
       const rect = canvas.getBoundingClientRect();
       const style = getComputedStyle(canvas);
       const matrix = new DOMMatrix(style.transform);
@@ -105,7 +106,7 @@ test('the swimming picture keeps the crosshair on its target and a pistol still 
         mapped: { x: originX + matrix.e, y: originY + matrix.f },
       });
     }
-    animation.play();
+    animation.currentTime = initialTime;
     return out;
   });
   const { viewport } = baseline;
@@ -212,7 +213,7 @@ test('the swimming picture keeps the crosshair on its target and a pistol still 
     game.input.precise = true;
     gunmen.clear();
     game.police.clear();
-    // Firing raised the alarm; back on your feet with a clean sheet keeps the pill wearing off on a live game.
+    // Respawning clears the effect even though there is still time on the clock.
     game.respawn();
     return {
       viewport: { width: innerWidth, height: innerHeight, x: innerWidth / 2, y: innerHeight / 2 },
@@ -258,12 +259,9 @@ test('the swimming picture keeps the crosshair on its target and a pistol still 
   expect(aimed.after.stats.loaded).toBe(aimed.before.stats.loaded - 2);
   expect(aimed.after.stats.trip).toBe(1);
   expect(aimed.after.sight.foe).toBe(true);
-  expect(aimed.settled).toMatchObject({ trip: 1, phase: 'playing' });
-  expect(await tripClass(page)).toEqual({ trip: true, animation: 'swim' });
-
-  // Run past thirty seconds: the trip, its class and its transform are gone and the canvas fills the viewport again.
-  const left = (await stats(page)).high;
-  const ended = await play.run(left + 0.5);
+  expect(aimed.after.stats.high).toBeGreaterThan(0);
+  expect(aimed.settled).toMatchObject({ high: 0, phase: 'playing' });
+  const ended = await play.run(0.5);
   expect(ended).toMatchObject({ trip: 0, high: 0 });
   await expect.poll(async () => (await tripClass(page)).trip).toBe(false);
   const final = await aimGeometry(page);

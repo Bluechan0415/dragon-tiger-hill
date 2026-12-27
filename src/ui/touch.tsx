@@ -35,7 +35,7 @@ import type { MouseEvent, PointerEvent } from 'react';
 import { m } from '../i18n';
 import { GUNS, ORDER } from '../logic/arms';
 import { heatLevel } from '../logic/heat';
-import { HeatState, Atlas, Camera35, Prompt, Ride, Stance, Weapon, world } from '../state/observable-traits';
+import { HeatState, Atlas, Camera35, Counter, Prompt, Ride, Stance, Weapon, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
 import { type Button, touch, travel } from '../systems/input/input-adapter';
 import { canFill, fill, useFullscreen } from './fullscreen';
@@ -182,6 +182,9 @@ function WeaponKey() {
 }
 
 /** Puts the sniper rifle to the eye until tapped again, so that one thumb can still look and shoot. */
+const toggleScope = () => {
+  if (!touch.held.delete('aim')) touch.held.add('aim');
+};
 function ScopeKey() {
   const scoped = useTrait(world, Weapon)?.scoped ?? false;
   return (
@@ -191,8 +194,9 @@ function ScopeKey() {
       aria-pressed={scoped}
       className={`${keyFace} size-(--key) ${scoped ? 'bg-sodium' : ''}`}
       ref={gone('aim')}
-      onPointerDown={() => {
-        if (!touch.held.delete('aim')) touch.held.add('aim');
+      onPointerDown={toggleScope}
+      onClick={(e) => {
+        if (e.detail === 0) toggleScope();
       }}
     >
       <Telescope aria-hidden="true" size={19} strokeWidth={2.25} />
@@ -258,7 +262,9 @@ function Strip() {
       {!photo && !ride?.kind && !!grenades && (
         <PadKey name="grenade" label={m.pad_grenade()} tag={m.gun_grenade()} icon={Bomb} />
       )}
-      {ride?.kind && <PadKey name="radio" label={m.pad_radio()} tag={m.tag_radio()} icon={Radio} />}
+      {ride?.kind && ride.kind !== 'cow' && (
+        <PadKey name="radio" label={m.pad_radio()} tag={m.tag_radio()} icon={Radio} />
+      )}
       {ride?.role === 'driver' && ride.kind !== 'tram' && ride.speed < STUCK && !ride.stuck && (
         <PadKey name="recover" label={m.pad_recover()} tag={m.tag_recover()} icon={RotateCcw} />
       )}
@@ -435,8 +441,11 @@ function Acting() {
 
 export function TouchPlay() {
   const photo = useTrait(world, Camera35)?.active;
+  // a counter's menu covers the keys and has its own way out
+  const shopping = useTrait(world, Counter)?.id;
   // the keys under the map are taken away, which also lifts any that a thumb is still on
   if (useTrait(world, Atlas)?.open) return <QuickMap />;
+  if (shopping) return null;
   return (
     <div className="touch">
       <div ref={stick} className="stick pointer-events-auto absolute bottom-0 left-0 h-[52%] w-[44%] touch-none">

@@ -4,8 +4,7 @@ import { expect, type Play, test } from './play';
 const ready = async (play: Play) => {
   await play.speak('en-HK', 100);
   await play.open();
-  await play.page.getByRole('button', { name: 'Start' }).click();
-  await play.run(0.3);
+  await play.start();
   await play.skipScenes();
 };
 /** Carries the player, on whatever they ride, to one stop after another until the job is over. */
@@ -49,13 +48,19 @@ test('dropping a job brings the story objective back and pays nothing', async ({
   await ready(play);
   const story = await objective(play).locator('p').first().textContent();
   await play.startJob('race');
-  await play.page.evaluate(() => {
+  const race = await play.page.evaluate(() => {
     window.game.player.leave(() => false);
+    return window.game.jobs.running;
   });
   const after = await play.run(0.2);
   await expect(objective(play).locator('p').first()).toHaveText(story ?? '');
   expect(after.phase).toBe('playing');
   expect(await play.page.evaluate(() => [window.game.jobs.running, window.game.businesses.cash])).toEqual([null, 100]);
+  // nor can a reload that lost the scooter bring the race back
+  await play.page.evaluate((lost) => {
+    if (lost) window.game.jobs.restore(lost);
+  }, race);
+  expect(await play.page.evaluate(() => window.game.jobs.running)).toBeNull();
 });
 
 test('no job starts while the police hunt you', async ({ play }) => {

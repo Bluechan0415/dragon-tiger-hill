@@ -212,6 +212,17 @@ export async function surfaces(size = 512): Promise<Surfaces> {
   };
 }
 
+/** Gives back the memory of a picture that never changes, once the graphics chip has its own copy. Phones close the game when they run out. */
+export function once<T extends Texture>(t: T): T {
+  t.onUpdate = () => {
+    const { image }: { image: unknown } = t;
+    if (image instanceof HTMLCanvasElement) image.width = image.height = 1;
+    else if (image instanceof Object) Object.assign(image, { data: null });
+    t.onUpdate = null;
+  };
+  return t;
+}
+
 export function canvas(
   w: number,
   h: number,
@@ -230,7 +241,7 @@ export function canvas(
   t.generateMipmaps = mips;
   t.anisotropy = 8;
   t.flipY = false;
-  return t;
+  return once(t);
 }
 
 /** Leaf cluster (left half) + palm frond (right half) alpha atlas. */

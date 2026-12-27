@@ -38,9 +38,7 @@ async function ready(page: Play['page'], play: Play, { width, height }: Size, re
     );
   });
   await play.open();
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect.poll(() => page.evaluate(() => window.game.stats().phase)).not.toBe('title');
-  await play.run(0.3);
+  await play.start();
   await play.skipScenes();
 }
 
@@ -75,6 +73,8 @@ const canvasInfo = (page: Play['page']) =>
       transform: style.transform,
       origin: style.transformOrigin,
       willChange: style.willChange,
+      filter: style.filter,
+      delay: style.animationDelay,
       animations: canvas.getAnimations().length,
       running: first?.playState ?? null,
       runningName: first instanceof CSSAnimation ? first.animationName : null,
@@ -100,23 +100,6 @@ const ink = (locator: Locator) =>
     };
   });
 
-/** Mean chroma of the last frame on the canvas itself; the CSS sway is compositor-only and not part of it. */
-const chroma = (page: Play['page']) =>
-  page.evaluate(async () => {
-    await new Promise((done) => requestAnimationFrame(() => done(null)));
-    window.game.gfx.render();
-    const c = document.createElement('canvas');
-    [c.width, c.height] = [240, 135];
-    const g = c.getContext('2d', { willReadFrequently: true });
-    if (!g) return 0;
-    g.drawImage(window.game.gfx.renderer.domElement, 0, 0, 240, 135);
-    const d = g.getImageData(0, 0, 240, 135).data;
-    let total = 0;
-    for (let i = 0; i < d.length; i += 4)
-      total += Math.max(d[i] ?? 0, d[i + 1] ?? 0, d[i + 2] ?? 0) - Math.min(d[i] ?? 0, d[i + 1] ?? 0, d[i + 2] ?? 0);
-    return total / (d.length / 4);
-  });
-
 /**
  * Freezes `swim` at one of its authored keyframes through the Web Animations API. The computed matrix is checked
  * against the authored keyframe applied to a probe of the same box, then every viewport corner is mapped back into
@@ -130,8 +113,8 @@ const seekSwim = (page: Play['page'], percent: number) =>
       if (!(animation instanceof CSSAnimation)) throw new Error('The canvas has no CSS animation to seek');
       const effect = animation.effect;
       if (!(effect instanceof KeyframeEffect)) throw new Error('The canvas animation has no keyframes');
-      animation.pause();
-      animation.currentTime = (p / 100) * duration;
+      // The game advances the paused animation by negative delay. Seek a full forward pass after time zero.
+      animation.currentTime = (effect.getTiming().delay ?? 0) + (2 + p / 100) * duration;
       await new Promise<void>((done) => {
         requestAnimationFrame(() => requestAnimationFrame(() => done()));
       });
@@ -144,6 +127,7 @@ const seekSwim = (page: Play['page'], percent: number) =>
       // the authored transform uses percentages, so evaluate it on a probe of the canvas' own box
       const probe = document.createElement('div');
       probe.style.cssText = `position:fixed;inset:0;width:100%;height:100%;transform:${authored}`;
+      probe.style.setProperty('--trip', style.getPropertyValue('--trip'));
       document.body.append(probe);
       const expected = new DOMMatrixReadOnly(getComputedStyle(probe).transform);
       probe.remove();
@@ -259,7 +243,8 @@ test('the canvas swims for the thirty-second trip, then settles', async ({ page,
     animationDirection: 'alternate',
     animationIterationCount: 'infinite',
     animations: 1,
-    running: 'running',
+    running: 'paused',
+    delay: '-1.2s',
     runningName: 'swim',
   });
   expect(swimming.transform).toMatch(/^matrix\(/u);
@@ -287,185 +272,198 @@ test('the canvas swims for the thirty-second trip, then settles', async ({ page,
   });
 });
 
-test('the HUD stays level and pixel-still over the swimming canvas', async ({ page, play }, info) => {
-  await ready(page, play, { width: 1280, height: 720 });
-  await mkdir(SCRATCH, { recursive: true });
-  await play.visit('clinic');
+test.describe('HUD', () => {
+  // The price line is only five characters. Capture it at 2x to compare enough solid pixels in the small type.
+  const scale = 2;
+  test.use({ deviceScaleFactor: scale });
+  const crop = (png: Buffer, box: { left: number; top: number; width: number; height: number }) =>
+    raster(png, { left: box.left * scale, top: box.top * scale, width: box.width * scale, height: box.height * scale });
 
-  const guide = page.locator('#ui dl');
-  const goal = page.locator('#ui section.over');
-  const notices = page.locator('#ui [aria-live="polite"] .over');
-  const notice = notices.filter({ hasText: 'Thirty seconds of everything breathing.' });
-  const streetPlate = page.locator('#ui .plate[translate="no"]');
-  const promptPlate = page.locator('#ui p.plate:not([translate="no"])');
+  test('the HUD stays level and pixel-still over the swimming canvas', async ({ page, play }, info) => {
+    await ready(page, play, { width: 1280, height: 720 });
+    await mkdir(SCRATCH, { recursive: true });
+    await play.visit('clinic');
 
-  // before the pill: the mission-title notice is up, with the same anchor the pill notice will use
-  const earlyNotice = notices.first();
-  await expect(earlyNotice).toBeVisible();
-  const before = {
-    guide: await ink(guide),
-    goal: await ink(goal),
-    notice: await ink(earlyNotice),
-    street: await ink(streetPlate),
-  };
-  await page.evaluate(() => {
-    window.game.gfx.renderer.domElement.style.visibility = 'hidden';
-  });
-  const beforeHidden = await page.screenshot({ path: `${SCRATCH}/hud-before-hidden-1280x720.png` });
-  await page.evaluate(() => {
-    window.game.gfx.renderer.domElement.style.visibility = '';
-  });
+    const guide = page.locator('#ui dl');
+    const goal = page.locator('#ui section.over');
+    const anchor = page.locator('#ui [aria-live="polite"]').filter({ has: page.locator('.over') });
+    const notices = anchor.locator('.over');
+    const notice = notices.filter({ hasText: '-$300' });
+    const streetPlate = page.locator('#ui .plate[translate="no"]');
+    const promptPlate = page.locator('#ui p.plate:not([translate="no"])');
 
-  await buyPill(page, play, { visited: true });
-  const state = await play.run(1.2);
-  expect(state.trip).toBe(1);
-  await expect(notice).toBeVisible();
-  await expect(notice).toContainText('One pill');
-  await drawFrame(page);
-
-  const during = {
-    guide: await ink(guide),
-    goal: await ink(goal),
-    notice: await ink(notice),
-    street: await ink(streetPlate),
-    prompt: await ink(promptPlate),
-  };
-
-  // HUD ink is never rotated, skewed or scaled; the notice stays centred on the viewport and only grows to fit its copy
-  for (const named of Object.entries({ ...before, ...during })) {
-    const [name, box] = named;
-    expect(box.transform, `${name} transform`).toBe('none');
-    expect(box.rotate, `${name} rotate`).toBe('none');
-    expect(box.scale, `${name} scale`).toBe('none');
-  }
-  expect(during.guide).toEqual(before.guide);
-  expect(during.goal).toEqual(before.goal);
-  expect(during.guide.y).toBe(203);
-  expect(during.notice.x + during.notice.width / 2).toBeCloseTo(640, 2);
-  expect(during.notice.y).toBeCloseTo(720 * 0.18, 1);
-  expect(before.notice.x + before.notice.width / 2).toBeCloseTo(during.notice.x + during.notice.width / 2, 2);
-  expect(before.notice.y).toBeCloseTo(during.notice.y, 2);
-
-  // the HUD painted on its own, before the pill and while tripping, differs nowhere in the guide's region
-  await page.evaluate(() => {
-    window.game.gfx.renderer.domElement.style.visibility = 'hidden';
-  });
-  const duringHidden = await page.screenshot({ path: `${SCRATCH}/hud-during-hidden-1280x720.png` });
-  await page.evaluate(() => {
-    window.game.gfx.renderer.domElement.style.visibility = '';
-  });
-  const guideClip = {
-    left: Math.floor(during.guide.x) - 1,
-    top: Math.floor(during.guide.y) - 1,
-    width: Math.ceil(during.guide.width) + 2,
-    height: Math.ceil(during.guide.height) + 2,
-  };
-  const guideBefore = await raster(beforeHidden, guideClip);
-  const guideDuring = await raster(duringHidden, guideClip);
-  expect(differingPixels(guideBefore, guideDuring), 'guide region before vs during, canvas hidden').toBe(0);
-
-  // seek the live CSS animation to each authored keyframe and check the HUD boxes against the untransformed ones
-  const frozen: { canvas: SeekReading; guide: Ink; goal: Ink; notice: Ink; street: Ink; prompt: Ink }[] = [];
-  await inOrder(KEYFRAMES, async (percent) => {
-    const canvas = await seekSwim(page, percent);
-    frozen.push({
-      canvas,
+    // before the pill: the mission-title notice is up, with the same anchor the pill notice will use
+    const earlyNotice = notices.first();
+    await expect(earlyNotice).toBeVisible();
+    const before = {
       guide: await ink(guide),
       goal: await ink(goal),
+      anchor: await ink(anchor),
+      notice: await ink(earlyNotice),
+      street: await ink(streetPlate),
+    };
+    await page.evaluate(() => {
+      window.game.gfx.renderer.domElement.style.visibility = 'hidden';
+    });
+    const beforeHidden = await page.screenshot({ path: `${SCRATCH}/hud-before-hidden-1280x720.png` });
+    await page.evaluate(() => {
+      window.game.gfx.renderer.domElement.style.visibility = '';
+    });
+
+    await buyPill(page, play, { visited: true });
+    const state = await play.run(1.2);
+    expect(state.trip).toBe(1);
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText('You take the pill');
+    await drawFrame(page);
+
+    const during = {
+      guide: await ink(guide),
+      goal: await ink(goal),
+      anchor: await ink(anchor),
       notice: await ink(notice),
       street: await ink(streetPlate),
       prompt: await ink(promptPlate),
+    };
+
+    // HUD ink is never rotated, skewed or scaled; the notice stays centred on the viewport and only grows to fit its copy
+    for (const named of Object.entries({ ...before, ...during })) {
+      const [name, box] = named;
+      expect(box.transform, `${name} transform`).toBe('none');
+      expect(box.rotate, `${name} rotate`).toBe('none');
+      expect(box.scale, `${name} scale`).toBe('none');
+    }
+    expect(during.guide).toEqual(before.guide);
+    expect(during.goal).toEqual(before.goal);
+    expect(during.guide.y).toBe(203);
+    // The flex container centres both captions. An odd number of font layout units can leave a half-unit remainder.
+    await expect(anchor).toHaveCSS('justify-content', 'center');
+    expect(during.anchor.x + during.anchor.width / 2).toBeCloseTo(640, 2);
+    expect(during.notice.y).toBeCloseTo(720 * 0.18, 1);
+    expect(before.anchor.x + before.anchor.width / 2).toBeCloseTo(during.anchor.x + during.anchor.width / 2, 2);
+    expect(before.notice.y).toBeCloseTo(during.notice.y, 2);
+
+    // the HUD painted on its own, before the pill and while tripping, differs nowhere in the guide's region
+    await page.evaluate(() => {
+      window.game.gfx.renderer.domElement.style.visibility = 'hidden';
     });
-  });
-  expect(new Set(frozen.map((f) => f.canvas.transform)).size, 'distinct canvas transforms').toBe(KEYFRAMES.length);
-  for (const f of frozen) {
-    expect(f.canvas.matchesKeyframe, `computed matrix equals authored keyframe ${f.canvas.percent}%`).toBe(true);
-    expect(f.canvas.boundsMatch, 'geometry model matches the browser bounding box').toBe(true);
-    expect(f.notice).toEqual(during.notice);
-    expect(f.guide).toEqual(during.guide);
-    expect(f.goal).toEqual(during.goal);
-    expect(f.street).toEqual(during.street);
-    expect(f.prompt).toEqual(during.prompt);
-  }
+    const duringHidden = await page.screenshot({ path: `${SCRATCH}/hud-during-hidden-1280x720.png` });
+    await page.evaluate(() => {
+      window.game.gfx.renderer.domElement.style.visibility = '';
+    });
+    const guideClip = {
+      left: Math.floor(during.guide.x) - 1,
+      top: Math.floor(during.guide.y) - 1,
+      width: Math.ceil(during.guide.width) + 2,
+      height: Math.ceil(during.guide.height) + 2,
+    };
+    const guideBefore = await crop(beforeHidden, guideClip);
+    const guideDuring = await crop(duringHidden, guideClip);
+    expect(differingPixels(guideBefore, guideDuring), 'guide region before vs during, canvas hidden').toBe(0);
 
-  // the most tilted keyframe: compare the HUD with the canvas visible and removed from underneath it
-  const tilted = await seekSwim(page, 50);
-  expect(tilted.matchesKeyframe).toBe(true);
-  const visible = await page.screenshot({ path: `${SCRATCH}/hud-frozen50-visible-1280x720.png` });
-  await page.evaluate(() => {
-    window.game.gfx.renderer.domElement.style.visibility = 'hidden';
-  });
-  const hidden = await page.screenshot({ path: `${SCRATCH}/hud-frozen50-hidden-1280x720.png` });
-  await page.evaluate(() => {
-    window.game.gfx.renderer.domElement.style.visibility = '';
-  });
-  await info.attach('HUD over the canvas frozen at 50% of swim', { body: visible, contentType: 'image/png' });
-  await info.attach('The same HUD with the canvas hidden', { body: hidden, contentType: 'image/png' });
+    // seek the live CSS animation to each authored keyframe and check the HUD boxes against the untransformed ones
+    const frozen: { canvas: SeekReading; guide: Ink; goal: Ink; notice: Ink; street: Ink; prompt: Ink }[] = [];
+    await inOrder(KEYFRAMES, async (percent) => {
+      const canvas = await seekSwim(page, percent);
+      frozen.push({
+        canvas,
+        guide: await ink(guide),
+        goal: await ink(goal),
+        notice: await ink(notice),
+        street: await ink(streetPlate),
+        prompt: await ink(promptPlate),
+      });
+    });
+    expect(new Set(frozen.map((f) => f.canvas.transform)).size, 'distinct canvas transforms').toBe(KEYFRAMES.length);
+    for (const f of frozen) {
+      expect(f.canvas.matchesKeyframe, `computed matrix equals authored keyframe ${f.canvas.percent}%`).toBe(true);
+      expect(f.canvas.boundsMatch, 'geometry model matches the browser bounding box').toBe(true);
+      expect(f.notice).toEqual(during.notice);
+      expect(f.guide).toEqual(during.guide);
+      expect(f.goal).toEqual(during.goal);
+      expect(f.street).toEqual(during.street);
+      expect(f.prompt).toEqual(during.prompt);
+    }
 
-  const fullVisible = await raster(visible);
-  const fullHidden = await raster(hidden);
-  expect(differingPixels(fullVisible, fullHidden), 'the scene is actually drawn behind the HUD').toBeGreaterThan(
-    200_000,
-  );
+    // the most tilted keyframe: compare the HUD with the canvas visible and removed from underneath it
+    const tilted = await seekSwim(page, 50);
+    expect(tilted.matchesKeyframe).toBe(true);
+    const visible = await page.screenshot({ path: `${SCRATCH}/hud-frozen50-visible-1280x720.png` });
+    await page.evaluate(() => {
+      window.game.gfx.renderer.domElement.style.visibility = 'hidden';
+    });
+    const hidden = await page.screenshot({ path: `${SCRATCH}/hud-frozen50-hidden-1280x720.png` });
+    await page.evaluate(() => {
+      window.game.gfx.renderer.domElement.style.visibility = '';
+    });
+    await info.attach('HUD over the canvas frozen at 50% of swim', { body: visible, contentType: 'image/png' });
+    await info.attach('The same HUD with the canvas hidden', { body: hidden, contentType: 'image/png' });
 
-  // opaque plates: every pixel inside the border is identical whether the tilted canvas is behind them or gone
-  const plateDiffs: Record<string, number> = {};
-  await inOrder(
-    [
-      ['street', during.street],
-      ['prompt', during.prompt],
-    ] as const,
-    async ([name, box]) => {
-      const clip = inset(box, 5);
-      const on = await raster(visible, clip);
-      const off = await raster(hidden, clip);
-      plateDiffs[name] = differingPixels(on, off);
-      expect(plateDiffs[name], `${name} plate interior with canvas visible vs hidden`).toBe(0);
-    },
-  );
+    const fullVisible = await raster(visible);
+    const fullHidden = await raster(hidden);
+    expect(differingPixels(fullVisible, fullHidden), 'the scene is actually drawn behind the HUD').toBeGreaterThan(
+      200_000 * scale * scale,
+    );
 
-  // the notice is text directly over the canvas: its solid glyph pixels must stay in exactly the same places
-  const noticeClip = {
-    left: Math.floor(during.notice.x) - 8,
-    top: Math.floor(during.notice.y) - 6,
-    width: Math.ceil(during.notice.width) + 16,
-    height: Math.ceil(during.notice.height) + 12,
-  };
-  const noticeVisible = await raster(visible, noticeClip);
-  const noticeHidden = await raster(hidden, noticeClip);
-  const glyphs: Record<string, { reference: number; moved: number }> = {};
-  for (const [label, rgb, least] of [
-    ['title', [255, 180, 84], 1500],
-    ['body', [243, 243, 238], 200],
-  ] as const) {
-    const reference = solidPixels(noticeHidden, rgb);
-    const shown = solidPixels(noticeVisible, rgb);
-    expect(reference.size, `${label} solid glyph pixels in the reference`).toBeGreaterThan(least);
-    let moved = 0;
-    for (const pixel of reference) if (!shown.has(pixel)) moved++;
-    glyphs[label] = { reference: reference.size, moved };
-    expect(moved, `${label} solid glyph pixels that moved or vanished with the canvas shown`).toBe(0);
-  }
-
-  await writeFile(
-    `${SCRATCH}/hud-summary.json`,
-    `${JSON.stringify(
-      {
-        before,
-        during,
-        frozen: frozen.map((f) => ({
-          percent: f.canvas.percent,
-          transform: f.canvas.transform,
-          notice: f.notice,
-          street: f.street,
-        })),
-        tilted: { transform: tilted.transform, matrix: tilted.matrix },
-        visibleVsHidden: { differingPixels: differingPixels(fullVisible, fullHidden), plateDiffs, glyphs },
+    // opaque plates: every pixel inside the border is identical whether the tilted canvas is behind them or gone
+    const plateDiffs: Record<string, number> = {};
+    await inOrder(
+      [
+        ['street', during.street],
+        ['prompt', during.prompt],
+      ] as const,
+      async ([name, box]) => {
+        const clip = inset(box, 5);
+        const on = await crop(visible, clip);
+        const off = await crop(hidden, clip);
+        plateDiffs[name] = differingPixels(on, off);
+        expect(plateDiffs[name], `${name} plate interior with canvas visible vs hidden`).toBe(0);
       },
-      null,
-      2,
-    )}\n`,
-  );
+    );
+
+    // the notice is text directly over the canvas: its solid glyph pixels must stay in exactly the same places
+    const noticeClip = {
+      left: Math.floor(during.notice.x) - 8,
+      top: Math.floor(during.notice.y) - 6,
+      width: Math.ceil(during.notice.width) + 16,
+      height: Math.ceil(during.notice.height) + 12,
+    };
+    const noticeVisible = await crop(visible, noticeClip);
+    const noticeHidden = await crop(hidden, noticeClip);
+    const glyphs: Record<string, { reference: number; moved: number }> = {};
+    for (const [label, rgb, least] of [
+      ['title', [255, 180, 84], 1500],
+      ['body', [243, 243, 238], 200],
+    ] as const) {
+      const reference = solidPixels(noticeHidden, rgb);
+      const shown = solidPixels(noticeVisible, rgb);
+      expect(reference.size, `${label} solid glyph pixels in the reference`).toBeGreaterThan(least);
+      let moved = 0;
+      for (const pixel of reference) if (!shown.has(pixel)) moved++;
+      glyphs[label] = { reference: reference.size, moved };
+      expect(moved, `${label} solid glyph pixels that moved or vanished with the canvas shown`).toBe(0);
+    }
+
+    await writeFile(
+      `${SCRATCH}/hud-summary.json`,
+      `${JSON.stringify(
+        {
+          before,
+          during,
+          frozen: frozen.map((f) => ({
+            percent: f.canvas.percent,
+            transform: f.canvas.transform,
+            notice: f.notice,
+            street: f.street,
+          })),
+          tilted: { transform: tilted.transform, matrix: tilted.matrix },
+          visibleVsHidden: { differingPixels: differingPixels(fullVisible, fullHidden), plateDiffs, glyphs },
+        },
+        null,
+        2,
+      )}\n`,
+    );
+  });
 });
 
 for (const size of [
@@ -526,17 +524,14 @@ for (const size of [
   });
 }
 
-test('prefers-reduced-motion turns the sway off while the shader trip still runs and expires', async ({
-  page,
-  play,
-}) => {
+test('reduced motion keeps a steady tint until the pill wears off', async ({ page, play }) => {
   await ready(page, play, { width: 1280, height: 720 }, true);
   expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
   const rest = { trip: false, animationName: 'none', transform: 'none', animations: 0, rect: [0, 0, 1280, 720] };
   expect(await canvasInfo(page)).toMatchObject(rest);
 
   await play.visit('clinic');
-  const before = await chroma(page);
+  expect((await canvasInfo(page)).filter).toBe('none');
   await play.press('enter');
   await page.getByRole('button', { name: /Ecstasy pill/u }).click();
   await page.getByRole('button', { name: 'Leave' }).click();
@@ -544,14 +539,11 @@ test('prefers-reduced-motion turns the sway off while the shader trip still runs
   let state = await play.run(1.2);
   expect(state.trip).toBe(1);
   expect(state.high).toBeCloseTo(28.8, 2);
-  const during = await chroma(page);
   const tripping = await canvasInfo(page);
   // the class is on the canvas, but no animation or transform reaches it
   expect(tripping).toMatchObject({ ...rest, trip: true, willChange: 'auto', animationName: 'none' });
   expect(tripping.animationName).not.toBe('swim');
-  expect(during, `shader colour trip must still run: chroma before ${before}, during ${during}`).toBeGreaterThan(
-    before * 1.25,
-  );
+  expect(tripping.filter).toBe('sepia(0.4)');
 
   state = await play.run(27.8);
   expect(state.high).toBeCloseTo(1, 1);
@@ -563,8 +555,7 @@ test('prefers-reduced-motion turns the sway off while the shader trip still runs
   expect(state.high).toBe(0);
   expect(state.trip).toBe(0);
   await expect.poll(async () => (await canvasInfo(page)).trip).toBe(false);
-  const after = await chroma(page);
-  expect(after, `shader colour trip must settle: during ${during}, after ${after}`).toBeLessThan(during * 0.92);
+  expect((await canvasInfo(page)).filter).toBe('none');
   const settled = await canvasInfo(page);
   expect(settled).toMatchObject(rest);
   expect(settled.animationName).not.toBe('swim');

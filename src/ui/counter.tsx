@@ -7,6 +7,7 @@ import { Counter, world } from '../state/observable-traits';
 import { BUSINESSES } from '../systems/economy/businesses';
 import { useGame } from './context';
 import { isTouch } from './fullscreen';
+import { Key } from './key';
 
 const label = (o: Offer) => {
   if (o.kind === 'heal') return m.counter_heal();
@@ -22,6 +23,8 @@ export function CounterMenu() {
   const counter = useTrait(world, Counter);
   const b = BUSINESSES.find((o) => o.id === counter?.id);
   if (!b) return null;
+  // fingers tap a row, so the one that is chosen only matters to keys and pads
+  const chosen = !isTouch || navigator.getGamepads().some(Boolean);
   return (
     <section
       aria-label={b.name()}
@@ -34,15 +37,15 @@ export function CounterMenu() {
       {/* two abreast on a sideways phone, so the way out needs no scrolling */}
       <ul className="short:pointer-coarse:landscape:grid short:pointer-coarse:landscape:grid-cols-2 short:pointer-coarse:landscape:gap-x-2">
         {game.businesses.list(counter).map((o, i) => (
-          <li key={o.kind === 'gun' || o.kind === 'rounds' ? o.gun : o.kind}>
+          <li key={'gun' in o ? o.gun : o.kind}>
             <button
               type="button"
-              aria-current={counter?.at === i}
+              aria-current={chosen && counter?.at === i}
               aria-disabled={!o.ok}
               onClick={() => {
                 game.businesses.buy(i);
               }}
-              className="flex min-h-12 w-full items-center justify-between gap-4 rounded-[3px] px-2 text-left font-bold aria-[current=true]:bg-sodium aria-disabled:opacity-50 short:pointer-fine:min-h-9"
+              className="flex min-h-12 w-full items-center justify-between gap-4 rounded-[3px] px-2 text-left font-bold aria-[current=true]:bg-sodium aria-disabled:text-soot/60 short:pointer-fine:min-h-9"
             >
               <span>{label(o)}</span>
               <span>{'full' in o && o.full ? m.pockets_full() : money(o.price)}</span>
@@ -51,15 +54,26 @@ export function CounterMenu() {
         ))}
       </ul>
       <div className="mt-2 flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold">{isTouch ? '' : m.counter_keys()}</p>
+        <p className="flex items-center gap-2 text-sm font-semibold">
+          {!isTouch && (
+            <>
+              <Key>W S</Key> {m.counter_choose()} <Key>E</Key> {m.counter_buy()}
+            </>
+          )}
+        </p>
         <button
           type="button"
           onClick={() => {
             game.businesses.close();
           }}
-          className="min-h-12 rounded-[3px] border-[3px] border-soot px-4 font-bold short:pointer-fine:min-h-9"
+          className="flex min-h-12 items-center gap-2 rounded-[3px] border-[3px] border-soot px-4 font-bold short:pointer-fine:min-h-9"
         >
           {m.counter_close()}
+          {!isTouch && (
+            <span aria-hidden="true">
+              <Key>Q</Key>
+            </span>
+          )}
         </button>
       </div>
     </section>

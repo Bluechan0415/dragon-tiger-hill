@@ -180,7 +180,7 @@ test('an officer cannot see you, or your money, through a van', async ({ page, p
         officer,
         1 / 30,
         player,
-        { foot: 1, cars: 0, armed: false, skill: 0, grabs: true },
+        { foot: 1, cars: 0, armed: false, skill: 0, grabs: true, search: 12, tips: Infinity },
         [],
       );
       return [sees, police.bribe(p, 0.99) !== 'nobody'];

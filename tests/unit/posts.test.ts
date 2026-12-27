@@ -6,7 +6,7 @@ import { castWorld, collisionMesh, createPhysics, GROUP } from '../../src/core/p
 import { posts, roundPost, tri, triQuad } from '../../src/world/colliders';
 import { buildNature } from '../../src/world/landscape/nature';
 import { road, roadsNear, verge } from '../../src/world/layout';
-import { buildRoads, roadsideBanks } from '../../src/world/streets/roads';
+import { hillside, roadsideBanks } from '../../src/world/streets/roads';
 
 vi.mock('../../src/world/atmosphere/lightmap', () => ({ addLight: () => undefined }));
 
@@ -80,7 +80,7 @@ it('fills the drop behind Tang Chi Ngong gate up to the school terrace', () => {
     override quad() {}
     override add() {}
   }
-  buildRoads(new Survey());
+  hillside(new Survey(), road('PFL'), -1);
   const a = new Vector3(),
     b = new Vector3(),
     c = new Vector3(),

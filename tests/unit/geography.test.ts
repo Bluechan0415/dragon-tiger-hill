@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import places from '../../references/places.json';
 import { toGame } from '../../scripts/lib/references';
 import { NET, directions } from '../../src/actors/vehicles/road-network';
-import { PLACES, road, roadName, roadsNear } from '../../src/world/layout';
+import { PLACES, placeAt, road, roadName, roadsNear } from '../../src/world/layout';
 import { JUNCTIONS } from '../../src/world/streets/junctions';
 
 vi.mock('../../src/world/atmosphere/lightmap', () => ({ addLight: () => undefined }));
@@ -21,6 +21,11 @@ it('keeps the campus and battery on the surveyed sides of Main Building', () => 
   expect.soft(place('museum').z, 'Museum south').toBeGreaterThan(main.z);
   expect.soft(place('battery').x, 'Battery west').toBeLessThan(main.x);
   expect.soft(place('battery').z, 'Battery south').toBeGreaterThan(main.z);
+});
+it('names the forecourt after the building whose steps rise from it', () => {
+  expect(placeAt(1.5, -61)?.id).toBe('main');
+  expect(placeAt(1.5, -65)?.id).toBe('main');
+  expect(placeAt(2.5, -66)?.id).toBe('hhy');
 });
 it('keeps the hilltop and the Pokfield junction on their survey controls', () => {
   const pokfield = road('PKF');

@@ -218,6 +218,13 @@ export class AudioFacade {
     envelope: { attack: 0.02, decay: 0.05, sustain: 0.8, release: 0.08 },
     volume: -20,
   }).connect(this.effects);
+  private readonly cow = new Tone.MonoSynth({
+    oscillator: { type: 'sawtooth' },
+    filter: { type: 'bandpass', Q: 2 },
+    filterEnvelope: { attack: 0.25, decay: 0.5, sustain: 0.4, release: 0.4, baseFrequency: 260, octaves: 1.4 },
+    envelope: { attack: 0.09, decay: 0.2, sustain: 0.8, release: 0.35 },
+    volume: -6,
+  }).connect(this.effects);
   private readonly tick = new Tone.MembraneSynth({
     octaves: 1,
     pitchDecay: 0.008,
@@ -382,8 +389,8 @@ export class AudioFacade {
         : 0,
       0.1,
     );
-    this.rainGain.gain.rampTo(clamp(s.rain * 1.1) * 0.34, 0.4);
-    this.windGain.gain.rampTo(s.gust * 0.8, 0.3);
+    this.rainGain.gain.rampTo(clamp(s.rain * 1.1) * 0.15, 0.4);
+    this.windGain.gain.rampTo(s.gust * 0.45, 0.3);
     this.windTone.frequency.rampTo(220 + s.gust * 420, 0.5);
     const rolling = s.rails && !s.paused ? s.rpm * 0.05 : 0;
     this.tyreGain.gain.rampTo(s.paused ? 0 : Math.max(rolling, clamp((s.slip - 3.2) / 9) * 0.16), 0.05);
@@ -428,6 +435,13 @@ export class AudioFacade {
     const at = this.slot('bell', 0.6);
     if (at === null) return;
     for (const d of [0, 0.22]) this.bell.triggerAttackRelease('C5', '16n', at + d, clamp(near));
+  }
+  moo(near = 1) {
+    const at = this.slot('cow', 1.5);
+    if (at === null) return;
+    this.cow.triggerAttackRelease('D#2', 0.95, at, clamp(near));
+    this.cow.frequency.exponentialRampToValueAtTime(Tone.Frequency('G2').toFrequency(), at + 0.3);
+    this.cow.frequency.exponentialRampToValueAtTime(Tone.Frequency('D2').toFrequency(), at + 1.2);
   }
   honk(big: boolean) {
     if (this.ready) this.horn.triggerAttackRelease(big ? ['D3', 'F#3', 'A3'] : ['A4', 'C#5'], 0.28);

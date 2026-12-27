@@ -30,9 +30,9 @@ describe('daylight', () => {
   it('dims and greys the day in a storm', () => {
     const [clear, storm] = [daylight(45, 0), daylight(45, 1)];
     expect(storm.keyIntensity).toBeCloseTo(4.2 * 0.08);
-    expect(storm.ambient).toBeCloseTo(0.72);
-    expect(storm.exposure).toBeCloseTo(0.92 * 1.1);
-    expect(storm.night).toBeCloseTo(0.72);
+    expect(storm.ambient).toBeCloseTo(1.15);
+    expect(storm.exposure).toBeCloseTo(0.92 * 2);
+    expect(storm.night).toBeCloseTo(0.4);
     expect(storm.zenith[2]).toBeLessThan(clear.zenith[2]);
     expect(spread(storm.horizon)).toBeLessThan(spread(clear.horizon));
     expect(spread(storm.zenith)).toBeLessThan(spread(clear.zenith));

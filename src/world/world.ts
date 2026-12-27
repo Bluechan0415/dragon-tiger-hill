@@ -11,6 +11,7 @@ import {
   Vector3,
 } from 'three/webgpu';
 
+import { attachment } from '../core/attachment';
 import { GeometryBuilder } from '../core/geometry/geometry-builder';
 import { Detail } from '../core/rendering/detail';
 import type { Suit } from '../core/rendering/dress';
@@ -29,6 +30,7 @@ import { buildNature, Grove } from './landscape/nature';
 import { buildTerrain } from './landscape/terrain';
 import { createContactShadowMaterial, createLiteMaterials } from './material-factory/lite-material-factory';
 import { createStandardMaterials } from './material-factory/standard-material-factory';
+import { Sight } from './sight/sight';
 import { buildBins } from './streets/bins';
 import { buildClosures } from './streets/closures';
 import { buildFences } from './streets/fences';
@@ -43,8 +45,9 @@ export interface World {
   weather: Weather;
   harbour: Harbour;
   person: (map: Texture, normal: Texture, suit: Suit, layer: Nd) => Material;
-  /** Hides what is too far away to see and swaps trees for pictures of trees. */
+  /** Hides what is too far away or behind something, and swaps trees for pictures of trees. */
   focus(eye: Vector3): void;
+  readonly sight: Sight;
   /** The ground and everything built on it, without trees, water or boats. */
   scenery(): Mesh[];
 }
@@ -148,7 +151,11 @@ export async function buildWorld(
   await breathe();
   const sky = new Sky(gfx.renderer, lamps, scene, noise, q);
   sky.update(new Vector3(SPOTS.forecourt.x, SPOTS.forecourt.y, SPOTS.forecourt.z), true);
+  const sight = new Sight([...town.children, ...land.children].filter((o) => o instanceof Mesh));
+  const packed = await attachment(`src/world/sight/${lite ? 'coarse' : 'fine'}.bin`);
+  sight.use(await new Response(packed.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   const focus = (eye: Vector3) => {
+    // sight.update(eye) has to wait: on the lower settings its table leaves out buildings in plain view on the campus
     if (detail.update(eye, gfx.reach)) sky.shadows.expire();
     grove?.update(eye);
   };
@@ -164,6 +171,7 @@ export async function buildWorld(
     harbour,
     person,
     focus,
+    sight,
     scenery,
   };
 }

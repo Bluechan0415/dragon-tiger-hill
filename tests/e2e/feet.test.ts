@@ -74,19 +74,6 @@ test('shoes rest on the floor that is drawn', async ({ play, page }) => {
   }
 });
 
-test('the crates on the roof stand clear of the grass', async ({ play, page }) => {
-  await play.open();
-  const tops = await page.evaluate(() =>
-    // a crate is solid from the roof to its lid, so a ray from above meets the lid
-    [
-      [-207.5, -9],
-      [-206.987, -10.545],
-      [-198.636, -7.391],
-    ].map(([x, z]) => window.game.navigation.floor({ x, y: 106.5, z }) - 105.02),
-  );
-  for (const top of tops) expect(top).toBeGreaterThan(0.5);
-});
-
 test('people keep their feet on the ground when they run up a steep street', async ({ play, page }) => {
   await play.open();
   await play.start();
@@ -121,7 +108,10 @@ test('people keep their feet on the ground when they run up a steep street', asy
   expect(worst.off).toBeLessThan(0.05);
 });
 
-test('people of the story stand on the ground, not at the height somebody wrote down', async ({ play, page }) => {
+test('people of the story stand on the ground, and the crates on the roof stand clear of the grass', async ({
+  play,
+  page,
+}) => {
   await play.open();
   const off = await page.evaluate(() => {
     const { extras, navigation } = window.game;
@@ -129,4 +119,13 @@ test('people of the story stand on the ground, not at the height somebody wrote 
   });
   expect(off.length).toBeGreaterThan(3);
   for (const [who, gap] of off) expect.soft(gap, who).toBeLessThan(0.02);
+  const tops = await page.evaluate(() =>
+    // a crate is solid from the roof to its lid, so a ray from above meets the lid
+    [
+      [-207.5, -9],
+      [-206.987, -10.545],
+      [-198.636, -7.391],
+    ].map(([x, z]) => window.game.navigation.floor({ x, y: 106.5, z }) - 105.02),
+  );
+  for (const top of tops) expect.soft(top, 'a crate on the roof').toBeGreaterThan(0.5);
 });

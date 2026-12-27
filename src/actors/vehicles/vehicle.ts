@@ -24,6 +24,7 @@ import { MOVING } from '../../core/geometry/geometry-builder';
 import { EVERYTHING, GROUP, groups } from '../../core/physics';
 import { lean, steerLimit } from '../../logic/gait';
 import { clamp, damp, lerp } from '../../logic/math';
+import { Cow } from './cow';
 import { registration } from './registration';
 import type { Kind, VehicleModel } from './vehicle-model-factory';
 import type { WheelInstancePool } from './wheel-instance-pool';
@@ -33,7 +34,9 @@ export interface Controls {
   steer: number;
   handbrake: boolean;
 }
-export const IDLE: Controls = { throttle: 0, steer: 0, handbrake: false };
+const IDLE: Controls = { throttle: 0, steer: 0, handbrake: false };
+/** A scooter with nobody at the bars stands on its brakes, or it would ride off down a steep street by itself. */
+const STOOD: Controls = { ...IDLE, handbrake: true };
 const REST = 0.3;
 const CLEARANCE = 0.5;
 const [m4, wheelLocal, spin, scale] = [new Matrix4(), new Matrix4(), new Matrix4(), new Matrix4()];
@@ -70,6 +73,7 @@ export class Vehicle {
   private whirl = 0;
   private blurred = false;
   readonly wheelbase: number;
+  readonly cow: Cow | null;
   private controller: DynamicRayCastVehicleController | null = null;
   private lastSpeed = 0;
   readonly velocity = new Vector3();
@@ -93,6 +97,11 @@ export class Vehicle {
     this.mesh.castShadow = true;
     this.mesh.layers.enable(MOVING);
     this.mesh.receiveShadow = true;
+    this.cow = kind === 'cow' ? new Cow(material) : null;
+    if (this.cow) {
+      this.mesh.layers.disableAll();
+      this.mesh.add(this.cow.root);
+    }
     flat.setFromAxisAngle(UP, heading);
     const desc = (simulated ? RigidBodyDesc.dynamic() : RigidBodyDesc.kinematicPositionBased())
       .setTranslation(x, y, z)
@@ -175,14 +184,18 @@ export class Vehicle {
     this.controller = c;
   }
 
-  /** Applies driver input and advances wheels and suspension. Call once per physics step. */
-  drive(input: Controls, wet: number, dt: number) {
+  /** Applies driver input, if anybody drives, and advances wheels and suspension. Call once per physics step. */
+  drive(hands: Controls | undefined, wet: number, dt: number) {
     const c = this.controller;
     if (!c) return;
+    // left alone it falls asleep, because brakes let it creep down a slope, until something hits it or somebody drives it
+    if (hands) this.body.wakeUp();
+    else if (this.body.isSleeping()) return;
     const { model } = this;
     const n = model.wheels.length;
+    const input = hands ?? (n === 2 ? STOOD : IDLE);
     const v = c.currentVehicleSpeed();
-    const dead = this.health <= 0;
+    const dead = this.health <= 0 && !this.cow;
     const ratio = Math.abs(v) / model.top;
     const braking = input.throttle * v < -0.4 && Math.abs(v) > 1.2;
     const pull =
@@ -204,7 +217,8 @@ export class Vehicle {
     const held = !input.throttle && Math.abs(v) < 0.6;
     // each wheel takes the same share of the weight, so two need more of it to stop like four
     const brake = braking || input.handbrake || held ? model.mass * 0.0416 * (n > 2 ? 1 : 1.5) : idle;
-    const grip = model.grip * lerp(1, 0.8, wet);
+    // hooves hold in the wet as well as in the dry
+    const grip = model.grip * lerp(1, 0.8, this.cow ? 0 : wet);
     for (const [i, w] of model.wheels.entries()) {
       const front = w.z > 0;
       c.setWheelSteering(i, front ? this.steer : 0);
@@ -216,12 +230,17 @@ export class Vehicle {
     c.updateVehicle(dt, undefined, groups(GROUP.vehicle, GROUP.world));
     const grounded = model.wheels.some((_, i) => c.wheelIsInContact(i));
     const w = this.body.angvel();
-    if (grounded) this.body.applyImpulse({ x: 0, y: -model.mass * ratio * 5 * dt, z: 0 }, true);
-    else this.body.setAngvel({ x: w.x * 0.97, y: w.y + input.steer * dt * 1.6, z: w.z * 0.97 }, true);
+    if (grounded) this.body.applyImpulse({ x: 0, y: -model.mass * ratio * 5 * dt, z: 0 }, !!hands);
+    else this.body.setAngvel({ x: w.x * 0.97, y: w.y + input.steer * dt * 1.6, z: w.z * 0.97 }, !!hands);
     // two-wheelers balance themselves; cars that end up on their roof are nudged back over
     const up = UP.clone().applyQuaternion(this.rotation);
-    if (n === 2 || up.y < 0.35) {
-      const tilt = n === 2 ? lean(v, this.steer, this.wheelbase) : 0;
+    // but a kickstand only holds one that stands still, so a hit knocks it over
+    const leaning = up.y < 0 || Math.abs(SIDEWAYS.clone().applyQuaternion(this.rotation).y) > 0.3;
+    const stood = !this.burnt && !leaning && Math.hypot(this.velocity.x, this.velocity.z) < 1;
+    const balanced = hands || this.occupied || stood || this.cow;
+    if (n === 2 ? balanced : up.y < 0.35) {
+      // four legs hardly lean
+      const tilt = n === 2 ? lean(v, this.steer, this.wheelbase) * (this.cow ? 0.25 : 1) : 0;
       const side = new Vector3(this.forward.z, 0, -this.forward.x);
       const want = UP.clone().addScaledVector(side, tilt);
       // a scooter with both wheels down follows the ground, or one tyre hangs over a slope and the other sinks into it
@@ -229,10 +248,13 @@ export class Vehicle {
       if (n === 2 && c.wheelIsInContact(0) && c.wheelIsInContact(1) && ahead && behind) {
         const along = new Vector3().copy(ahead).sub(behind);
         want.addScaledVector(along, -along.y / along.lengthSq());
+      } else if (n === 2 && !hands && grounded) {
+        // nor is one left hanging: standing on one tyre, it drops onto the other
+        want.crossVectors(this.forward, side);
       }
       want.normalize();
       const fix = up.cross(want).multiplyScalar(n === 2 ? 11 : 5);
-      this.body.setAngvel({ x: damp(w.x, fix.x, 12, dt), y: w.y, z: damp(w.z, fix.z, 12, dt) }, true);
+      this.body.setAngvel({ x: damp(w.x, fix.x, 12, dt), y: w.y, z: damp(w.z, fix.z, 12, dt) }, !!hands);
     }
   }
 
@@ -251,6 +273,16 @@ export class Vehicle {
       this.world.castRay(ahead, reach, true, undefined, groups(EVERYTHING, GROUP.vehicle), undefined, this.body) !==
       null
     );
+  }
+
+  /** A blast at `from` throws a scooter that nobody rides onto its side. Its own tank does too, which has no direction. */
+  topple(from: Vector3, speed: number) {
+    if (this.model.wheels.length !== 2 || this.occupied || this.cow) return;
+    const away = this.position.clone().sub(from).setY(0);
+    if (away.lengthSq() < 0.01) away.set(this.forward.z, 0, -this.forward.x);
+    away.setLength(speed);
+    this.body.setLinvel(away, true);
+    this.body.setAngvel(UP.clone().cross(away), true);
   }
 
   /** Sets a simulated vehicle down somewhere, at rest. */
@@ -330,6 +362,7 @@ export class Vehicle {
     this.impact = this.hardest;
     this.hardest = 0;
     this.roll += this.speed * dt;
+    this.cow?.update(dt, this.speed, this.occupied);
     if (dt <= 0) return;
     this.whirl = damp(this.whirl, (Math.abs(this.speed) * dt) / this.model.wheels[0].r, 6, dt);
     // spokes that move most of the way to the next one in a frame seem to stand still or run backwards
@@ -359,7 +392,7 @@ export class Vehicle {
       .copy(wheels.length === 2 ? RIDER : DRIVER)
       .applyQuaternion(root.quaternion)
       .negate()
-      .add(new Vector3(...seat).applyQuaternion(this.rotation))
+      .add(new Vector3(seat[0], seat[1] + (this.cow?.bounce ?? 0), seat[2]).applyQuaternion(this.rotation))
       .add(this.chassis);
   }
 
@@ -411,6 +444,7 @@ export class Vehicle {
     this.controller = null;
     this.world.removeRigidBody(this.body);
     this.dropGlass();
+    this.cow?.dispose();
     this.mesh.removeFromParent();
     this.mesh.dispose();
   }

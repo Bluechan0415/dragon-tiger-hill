@@ -9,6 +9,8 @@ describe('an ecstasy pill', () => {
   it('comes on within a second, holds, and is gone at thirty seconds', () => {
     expect(tripStrength(TRIP)).toBe(0);
     expect(tripStrength(TRIP - 0.1)).toBeCloseTo(0.125);
+    expect(tripStrength(TRIP - 0.4)).toBeCloseTo(0.5);
+    expect(tripStrength(TRIP - 1)).toBe(1);
     expect(tripStrength(TRIP - 0.8)).toBe(1);
     expect(tripStrength(TRIP / 2)).toBe(1);
     expect(tripStrength(2)).toBe(1);

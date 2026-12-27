@@ -9,6 +9,8 @@ test.use({
       '--enable-unsafe-webgpu',
       '--use-angle=swiftshader',
       '--use-webgpu-adapter=swiftshader',
+      // without it Linux has nowhere to put the picture, and the graphics process quits
+      ...(process.platform === 'linux' ? ['--enable-features=Vulkan', '--use-vulkan=swiftshader'] : []),
       '--ignore-gpu-blocklist',
       // compiling every shader on a slow processor looks like a hang, and the browser would restart the renderer
       '--disable-gpu-watchdog',

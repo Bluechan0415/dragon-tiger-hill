@@ -284,7 +284,8 @@ const drive = (page: Page, who: 'walker' | 'officer' | 'gunman', speed: number) 
       lab.run(240);
       if (kind === 'officer')
         for (let i = 0; !police.guards.length && i < 40; i++) {
-          game.crime('ram');
+          // low enough for one more crime to count
+          game['heat'](12);
           lab.run(30);
         }
       if (kind === 'gunman') gunmen.post({ x: 1.5, y: 55, z: -61 }, 1, 2, ['pistol'], false);

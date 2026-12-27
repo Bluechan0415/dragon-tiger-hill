@@ -4,8 +4,7 @@ import { expect, inOrder, type Play, test } from './play';
 const ready = async (play: Play) => {
   await play.speak('en-HK', 1000);
   await play.open();
-  await play.page.getByRole('button', { name: 'Start' }).click();
-  await play.run(0.3);
+  await play.start();
   await play.skipScenes();
 };
 const purse = (page: Play['page']) =>
@@ -74,6 +73,89 @@ test('the clinic heals for money', async ({ page, play }) => {
   await play.press('enter');
   await play.press('enter');
   expect(await purse(page)).toMatchObject({ cash: 800, health: 100 });
+});
+
+test('a pill from the clinic makes the picture swim, holds still in a pause, and costs health once it is over', async ({
+  page,
+  play,
+}) => {
+  const picture = () =>
+    page.locator('#stage canvas').evaluate((el) => {
+      const { animationName, animationDelay, transform, filter } = getComputedStyle(el);
+      return { animationName, animationDelay, transform, filter, trip: el.style.getPropertyValue('--trip') };
+    });
+  await ready(play);
+  const sober = await picture();
+  expect(sober).toMatchObject({ animationName: 'none', transform: 'none', filter: 'none', trip: '' });
+  await play.visit('clinic');
+  await play.press('enter');
+  await page.keyboard.down('KeyS');
+  await play.run(0.1);
+  await page.keyboard.up('KeyS');
+  await page.keyboard.press('KeyE');
+  await play.run(10);
+  expect((await purse(page)).cash).toBe(700);
+  const swimming = await picture();
+  expect(swimming).toMatchObject({ animationName: 'swim', trip: '1' });
+  expect(swimming.transform).not.toBe('none');
+  expect(swimming.filter).toContain('hue-rotate');
+
+  await page.evaluate(() => {
+    window.flow.send({ type: 'PAUSE' });
+  });
+  await play.run(40);
+  expect(await picture()).toEqual(sober);
+  await page.evaluate(() => {
+    window.flow.send({ type: 'RESUME' });
+  });
+  await play.run(0.1);
+  expect((await picture()).trip).toBe('1');
+
+  // no second one while it lasts, which would cost more and put off the end
+  const pill = page.getByRole('button', { name: 'Ecstasy pill' });
+  await expect(pill).toBeDisabled();
+  await pill.click({ force: true });
+  expect((await purse(page)).cash).toBe(700);
+  await play.press('kick');
+  expect((await play.run(18)).health).toBe(100);
+  expect((await play.run(2.5)).health).toBe(80);
+  await expect(page.getByText('The pill has worn off')).toBeVisible();
+  expect(await picture()).toEqual(sober);
+  expect((await play.run(40)).health).toBe(80);
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  test('without camera shake, or with reduced motion, a pill only tints the picture', async ({ page, play }) => {
+    await ready(play);
+    await play.visit('clinic');
+    await play.press('enter');
+    await page.getByRole('button', { name: 'Ecstasy pill' }).tap();
+    expect((await purse(page)).cash).toBe(700);
+    await page.getByRole('button', { name: 'Leave' }).tap();
+    await play.run(1);
+    const canvas = page.locator('#stage canvas');
+    const tinted = async () => {
+      await expect(canvas).toHaveCSS('animation-name', 'none');
+      await expect(canvas).toHaveCSS('transform', 'none');
+      await expect(canvas).toHaveCSS('filter', 'sepia(0.4)');
+    };
+    await expect(canvas).toHaveCSS('animation-name', 'swim');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await tinted();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await expect(canvas).toHaveCSS('animation-name', 'swim');
+    await page.evaluate(() => {
+      window.flow.send({ type: 'PAUSE' });
+    });
+    await page.getByRole('tab', { name: 'Options' }).tap();
+    await page.getByRole('switch', { name: 'Shake the camera on impact' }).tap();
+    await page.evaluate(() => {
+      window.flow.send({ type: 'RESUME' });
+    });
+    await play.run(0.1);
+    await tinted();
+  });
 });
 
 test('rest mends you only so far, and the clinic or a new chapter does the rest', async ({ page, play }) => {
@@ -159,6 +241,15 @@ test('armour from the dealer takes most of a bullet, but not a fall', async ({ p
 test('holding the use key at a counter takes the till, once', async ({ page, play }) => {
   await ready(play);
   await play.visit('pawn');
+  // a car within reach is not what the key is for here, until the shop has been robbed
+  await page.evaluate(() => {
+    const { player, vehicleRegistry } = window.game;
+    const { x, y, z } = player.position;
+    vehicleRegistry.spawn('sedan', x, y + 0.2, z - 2.4, Math.PI / 2, true);
+  });
+  await play.run(0.5);
+  await play.press('enter');
+  expect((await play.run(0)).mode).toBe('foot');
   const rob = () =>
     page.evaluate(() => {
       const { game } = window;
@@ -177,6 +268,8 @@ test('holding the use key at a counter takes the till, once', async ({ page, pla
   expect(first.heat).toBeGreaterThanOrEqual(30);
   await rob();
   expect((await purse(page)).cash).toBe(first.cash);
+  await play.press('enter');
+  expect((await play.run(0)).mode).toBe('vehicle');
 });
 
 test('on a short screen the key guide makes way for the use prompt', async ({ page, play }) => {

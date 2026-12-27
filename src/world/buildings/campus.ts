@@ -676,7 +676,7 @@ function battery(k: GeometryBuilder) {
   });
   for (const [x, z] of [
     [-109, 371],
-    [-79, 389],
+    [-75, 391],
     [-71, 401],
     [-125, 395],
   ])

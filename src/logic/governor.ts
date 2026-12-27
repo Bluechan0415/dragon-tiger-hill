@@ -19,15 +19,15 @@ interface Load {
 const LATE = 1000 / 56;
 const EASY: Load = { step: 0, best: 0, calm: 0, late: LATE, from: null };
 
-/** Share of full resolution at each step, for when the graphics chip cannot keep up. */
-export const SHARP = [1, 0.88, 0.77, 0.67, 0.58, 0.5, 0.42] as const;
+/** Share of full resolution at each step, for when the graphics chip cannot keep up. The last turns 1080p into 720p. */
+export const SHARP = [1, 0.95, 0.91, 0.87, 0.83, 0.78, 0.67] as const;
 /** Share of the usual viewing distance that small things, people and cars keep, for when the processor cannot. */
 export const REACH = [1, 0.85, 0.7, 0.55, 0.4] as const;
 
 /** Seconds to wait before trying a better picture, and before forgetting that it once failed. */
 const PATIENCE = 6;
 const FORGET = 60;
-/** Steps down without any gain before deciding that the picture is not what holds the frame rate back. */
+/** Steps down without any gain before deciding that the picture is not what holds the frame rate back. The last step is tried once. */
 const USELESS = 3;
 
 function step(load: Load, ms: number, seconds: number, LAST: number): Load {
@@ -36,7 +36,8 @@ function step(load: Load, ms: number, seconds: number, LAST: number): Load {
     // compare with the last time a step helped, not with how bad things were at first
     const from = load.from && ms > load.from.ms * 0.93 ? load.from : { step: load.step, ms };
     // a 50 Hz screen or a power saver stays as slow however little is drawn, so give the picture back and accept it
-    if (load.step - from.step >= USELESS) return { step: from.step, best: 0, calm: 0, late: ms * 1.1, from: null };
+    if (load.step - from.step >= USELESS || (load.step === LAST && from.step < LAST))
+      return { step: from.step, best: 0, calm: 0, late: ms * 1.1, from: null };
     // failing right after a step up means that step is the one to stay away from
     const best = load.calm < PATIENCE ? Math.min(LAST, Math.max(load.best, load.step + 1)) : load.best;
     // far too slow is worth more than one step at once
@@ -64,7 +65,8 @@ export function balance({ sharp, reach }: Balance, ms: number, busy: number, sec
   // while frames are late only the cause gives way, and the other one helps out when there is nothing left to give
   const processor = busy > ms * 0.6;
   const thin = !late || (processor ? reach.step < bare : sharp.step === blurred);
-  const blur = !late || (processor ? reach.step === bare : sharp.step < blurred);
+  // the last step down still has to show that it was worth it
+  const blur = !late || (processor ? reach.step === bare : (sharp.from?.step ?? sharp.step) < blurred);
   return {
     sharp: blur ? step(sharp, ms, seconds, blurred) : sharp,
     reach: thin ? step(reach, ms, seconds, bare) : reach,

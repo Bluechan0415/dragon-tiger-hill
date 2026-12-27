@@ -11,6 +11,7 @@ import { heatLevel, signalFor } from '../logic/heat';
 import type { Text } from '../logic/mission-machine';
 import { ARMOUR, MENDS } from '../logic/vitals';
 import {
+  Atlas,
   Counter,
   Camera35,
   Clock,
@@ -334,7 +335,7 @@ export function BossTags() {
       className="over fixed top-0 left-0 text-center text-sm leading-tight font-semibold whitespace-nowrap opacity-0 transition-opacity duration-150"
     >
       {nameOf(CAST[who])}
-      <span className="invisible mx-auto mt-0.5 block h-0.5 w-12 bg-soot/70">
+      <span className="invisible mx-auto mt-0.5 block h-1.5 w-12 border border-soot bg-soot/70">
         <i className="block h-full origin-left bg-taxi" />
       </span>
     </p>
@@ -344,9 +345,11 @@ export function BossTags() {
 export function Announcement() {
   const n = useTrait(world, Notice);
   const update = useTrait(world, Release)?.shown;
+  // it would lie across the reticle
+  const scoped = useTrait(world, Weapon)?.scoped;
   const tone = n?.tone === 'good' ? 'text-[#7fe3bb]' : n?.tone === 'bad' ? 'text-[#ff9a86]' : 'text-sodium';
   return (
-    <div aria-live="polite" className="flex justify-center">
+    <div aria-live="polite" className={`flex justify-center ${scoped ? 'opacity-0' : ''}`}>
       {n?.title() && (
         <div className="over max-w-md text-center pointer-fine:max-w-[min(28rem,36vw)]">
           <p className={`font-display text-2xl text-balance md:text-4xl ${tone}`}>{n.title()}</p>
@@ -460,9 +463,12 @@ const RIDING: readonly (readonly [string, Text])[] = [
   ['A D', m.do_move],
   ['Space', m.do_jump],
   ['E', m.do_enter],
+  ['H', m.do_horn],
   ['R', m.do_radio],
   ['T', m.do_recover],
 ];
+/** A cow has no radio. */
+const COWBOY = RIDING.filter(([key]) => key !== 'R');
 const MOTORMAN: readonly (readonly [string, Text])[] = [
   ['W S', m.do_drive],
   ['E', m.do_enter],
@@ -489,37 +495,51 @@ function Guide() {
       ? ([
           [m.key_click(), m.do_fire],
           [m.key_rclick(), m.do_aim],
-          ['R', m.pad_reload],
+          // at the wheel that key is the radio's, and an empty gun reloads by itself
+          ...(role ? [] : ([['R', m.pad_reload]] as const)),
         ] as const)
       : []),
     ...(owned > 1 || (owned === 1 && !weapon?.gun) ? ([['X', m.do_swap]] as const) : []),
+    ...(weapon?.grenades && !role ? ([['B', m.pad_grenade]] as const) : []),
   ];
   const hunted = heatLevel(useTrait(world, HeatState)?.points ?? 0) > 0;
   const paying: readonly (readonly [string, Text])[] = hunted ? [['V', m.do_bribe]] : [];
   const prompt = useTrait(world, Prompt);
   const asking = prompt?.text();
+  const news = useTrait(world, Notice)?.title();
   // a counter's menu takes the same side of the screen
   // nor anything bright over the black round a scope
   const lens = useTrait(world, Camera35)?.active;
-  if (useTrait(world, Counter)?.id || weapon?.scoped || lens) return null;
+  // and it would stick out from under the large map
+  const atlas = useTrait(world, Atlas)?.open;
+  if (useTrait(world, Counter)?.id || weapon?.scoped || lens || atlas) return null;
   const list = open
-    ? role === 'passenger'
-      ? PASSENGER
-      : role === 'driver'
-        ? ride?.kind === 'tram'
-          ? MOTORMAN
-          : RIDING
-        : [...WALKING.filter(([key]) => key !== 'Q' || !prompt?.take()), ...armed, ...paying]
+    ? role
+      ? [
+          ...(role === 'passenger'
+            ? PASSENGER
+            : ride?.kind === 'tram'
+              ? MOTORMAN
+              : ride?.kind === 'cow'
+                ? COWBOY
+                : RIDING),
+          ...armed,
+        ]
+      : [...WALKING.filter(([key]) => key !== 'Q' || !prompt?.take()), ...armed, ...paying]
     : [];
   const all = [...list, ['M', m.tab_map], ['G', open ? m.guide_hide : m.hud_guide], ['Esc', m.hud_menu]] as const;
   return (
     <dl
       aria-label={m.guide()}
-      // a short screen has no room for the guide and a use prompt at once, so the guide gives way
-      className={`over absolute top-1/2 right-6 -translate-y-1/2 space-y-1.5 text-base font-semibold [@media(max-height:700px)]:space-y-0.5 [@media(max-height:700px)]:text-sm short:top-28 short:translate-y-0 short:gap-x-4 short:gap-y-1.5 short:space-y-0 short:grid-cols-2 ${asking ? 'short:hidden' : 'short:grid'}`}
+      // a short screen has no room for the guide and a use prompt at once, so the guide gives way.
+      // a low one has no room for all of it beside the news, which leaves the ways to the map, the guide and the menu
+      className={`over absolute top-1/2 right-6 -translate-y-1/2 space-y-1.5 text-base font-semibold [@media(max-height:700px)]:space-y-0.5 [@media(max-height:700px)]:text-sm [@media(min-height:481px)_and_(max-height:600px)]:grid-cols-2 [@media(min-height:481px)_and_(max-height:600px)]:gap-x-4 [@media(min-height:481px)_and_(max-height:600px)]:gap-y-0.5 [@media(min-height:481px)_and_(max-height:600px)]:space-y-0 short:top-28 short:translate-y-0 short:gap-x-4 short:gap-y-1.5 short:space-y-0 short:grid-cols-2 ${asking ? 'short:hidden' : 'short:grid'} ${news ? '' : '[@media(min-height:481px)_and_(max-height:600px)]:grid'}`}
     >
-      {all.map(([key, label]) => (
-        <div key={key} className="flex flex-row-reverse items-center gap-3">
+      {all.map(([key, label], i) => (
+        <div
+          key={key}
+          className={`flex flex-row-reverse items-center gap-3 ${news && i < list.length ? '[@media(min-height:481px)_and_(max-height:600px)]:hidden' : ''}`}
+        >
           <dt className="flex min-w-20 [text-shadow:none]">
             <Key>{key}</Key>
           </dt>
