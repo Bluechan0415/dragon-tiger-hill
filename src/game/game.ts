@@ -1286,7 +1286,7 @@ export class Game {
       if (g.person.root.position.distanceTo(this.player.position) > 1.9) continue;
       this.frisked.add(g);
       const what = this.gather('pistol', GUNS.pistol.magazine);
-      const cash = purse('officer', Math.random());
+      const cash = purse(Math.random());
       earn(cash, 'loot');
       this.audio.cue('rack', 0.7);
       notify(() => m.picked_cash({ sum: money(cash) }), what, 'good');
@@ -1299,7 +1299,7 @@ export class Game {
     for (const w of this.crowd.walks) {
       if (!w.purse || w.dead < 0.6 || w.person.root.position.distanceTo(this.player.position) > 1.9) continue;
       w.purse = false;
-      const cash = purse('pedestrian', Math.random());
+      const cash = purse(Math.random());
       earn(cash, 'loot');
       notify(() => m.picked_cash({ sum: money(cash) }), blank, 'good');
     }

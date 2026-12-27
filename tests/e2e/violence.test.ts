@@ -278,9 +278,9 @@ test('an officer who dies stays down', async ({ page, play }) => {
     return { killed, down: g.down > 100, there: police.guards.includes(g), again: police.wound(g, 100), paid };
   });
   expect(got).toMatchObject({ killed: true, down: true, there: true, again: false });
-  // $100 to $200, and up to $25 for rounds of no use to you
-  expect(got.paid).toBeGreaterThanOrEqual(100);
-  expect(got.paid).toBeLessThanOrEqual(225);
+  // $20 to $100, and up to $25 for rounds of no use to you
+  expect(got.paid).toBeGreaterThanOrEqual(20);
+  expect(got.paid).toBeLessThanOrEqual(125);
 });
 
 test('blood lies on the ground, and rain washes it away', async ({ page, play }) => {

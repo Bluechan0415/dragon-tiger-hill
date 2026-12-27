@@ -251,9 +251,8 @@ describe('robberies', () => {
 });
 
 describe('the dead', () => {
-  it('have $20 to $100 on them, or $100 to $200 on an officer, in tens', () => {
-    expect([0, 0.5, 0.999].map((c) => purse('pedestrian', c))).toEqual([20, 60, 100]);
-    expect([0, 0.5, 0.999].map((c) => purse('officer', c))).toEqual([100, 150, 200]);
+  it('have $20 to $100 on them, in tens', () => {
+    expect([purse(0), purse(0.5), purse(0.999)]).toEqual([20, 60, 100]);
   });
 });
 

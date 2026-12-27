@@ -71,13 +71,8 @@ export function offers(trade: Trade, how: { arms: Arms; health: number; armour: 
 export const HOLDUP = 3;
 /** Real seconds a robbed shop stays shut: six hours on the game's clock. */
 export const SHUT = (6 * 60) / 0.42;
-/** The least and the most that the dead have on them. Even without a miss, one of them pays less than a side job. */
-const POCKETED = { pedestrian: [20, 100], officer: [100, 200] } as const;
-/** What this one has on them, in tens, for a chance from 0 to 1. */
-export function purse(who: keyof typeof POCKETED, chance: number): number {
-  const [least, most] = POCKETED[who];
-  return least + Math.floor(chance * ((most - least) / 10 + 1)) * 10;
-}
+/** What a dead pedestrian or officer has on them, $20 to $100 for a chance from 0 to 1. One pays less than a side job. */
+export const purse = (chance: number) => 20 + Math.floor(chance * 9) * 10;
 /** Who leads a crew. */
 export const LEADERS = ['sung', 'wat'] as const;
 export type Boss = (typeof LEADERS)[number];
