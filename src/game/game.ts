@@ -318,6 +318,12 @@ export class Game {
         this.police.clear();
       },
       gunmen,
+      hidden: (at, radius, count) =>
+        Array.from({ length: count * 8 }, () => navigation.wander(at, radius))
+          .filter((q) => q !== null)
+          .map(({ x, y, z }) => new Vector3(x, y, z))
+          .filter((q) => q.distanceTo(this.player.position) > 7 && !gunmen.watched(q))
+          .slice(0, count),
       arm: (gun) => {
         this.combat.give(gun, GUNS[gun].magazine * 4);
         this.keepGuns();
