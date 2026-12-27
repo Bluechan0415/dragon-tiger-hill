@@ -232,7 +232,7 @@ export function Scene() {
       {/* a click anywhere moves on, and the button below does the same for everyone else */}
       <button type="button" tabIndex={-1} aria-hidden="true" className="absolute inset-0" onClick={send('NEXT')} />
       <div className="h-[8%] bg-black short:hidden" />
-      <div className="subtitles clear relative mt-auto bg-black px-5 pt-4 pb-5 md:px-12 short:flex short:items-end short:gap-6 short:px-6 short:py-2 short:max-[720px]:gap-2 short:max-[720px]:px-4">
+      <div className="subtitles clear relative mt-auto bg-black px-5 pt-4 pb-5 md:px-12 short:flex short:items-end short:gap-6 short:px-6 short:py-2 short:max-[720px]:gap-2 short:max-[720px]:px-4 short:max-[600px]:py-1">
         <div aria-live="polite" className="mx-auto min-h-28 w-full max-w-3xl short:min-h-20">
           <p className="text-lg font-bold short:mr-3 short:inline" style={{ color: who.color }}>
             {said.phone && (
@@ -243,7 +243,7 @@ export function Scene() {
             )}
             {nameOf(who)}
           </p>
-          <p className="mt-1 text-xl leading-snug font-medium md:text-2xl short:inline short:text-lg short:max-[600px]:text-base">
+          <p className="mt-1 text-xl leading-snug font-medium md:text-2xl short:inline short:text-lg short:max-[600px]:text-base short:max-[600px]:leading-tight">
             {said.text()}
           </p>
         </div>
