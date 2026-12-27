@@ -30,11 +30,11 @@ export const GUNS = {
   shotgun: {
     damage: 17,
     pellets: 8,
-    interval: 0.8,
+    interval: 0.7,
     magazine: 6,
     reload: 2.2,
     spread: 0.06,
-    range: 34,
+    range: 44,
     auto: false,
     bloom: 0.5,
     climb: 0.054,
@@ -167,6 +167,8 @@ const USUAL = { aimed: 0.4, hip: 1.2, moving: 0.1 };
 const HANDLING: Partial<Record<Gun, typeof USUAL>> = {
   // made for spraying on the run, and less for a careful shot
   smg: { aimed: 0.46, hip: 1.1, moving: 0.07 },
+  // close in there is no time to aim, and that is where it belongs
+  shotgun: { aimed: 0.4, hip: 0.75, moving: 0.07 },
   rifle: { ...USUAL, aimed: 0.34 },
   sniper: { ...USUAL, hip: 60 },
 };
