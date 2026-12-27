@@ -467,6 +467,8 @@ const RIDING: readonly (readonly [string, Text])[] = [
   ['R', m.do_radio],
   ['T', m.do_recover],
 ];
+/** A cow has no radio. */
+const COWBOY = RIDING.filter(([key]) => key !== 'R');
 const MOTORMAN: readonly (readonly [string, Text])[] = [
   ['W S', m.do_drive],
   ['E', m.do_enter],
@@ -513,7 +515,16 @@ function Guide() {
   if (useTrait(world, Counter)?.id || weapon?.scoped || lens || atlas) return null;
   const list = open
     ? role
-      ? [...(role === 'passenger' ? PASSENGER : ride?.kind === 'tram' ? MOTORMAN : RIDING), ...armed]
+      ? [
+          ...(role === 'passenger'
+            ? PASSENGER
+            : ride?.kind === 'tram'
+              ? MOTORMAN
+              : ride?.kind === 'cow'
+                ? COWBOY
+                : RIDING),
+          ...armed,
+        ]
       : [...WALKING.filter(([key]) => key !== 'Q' || !prompt?.take()), ...armed, ...paying]
     : [];
   const all = [...list, ['M', m.tab_map], ['G', open ? m.guide_hide : m.hud_guide], ['Esc', m.hud_menu]] as const;

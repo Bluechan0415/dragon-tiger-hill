@@ -115,6 +115,7 @@ import { lanes } from '../world/streets/roads';
 import { breathe, buildWorld, type World } from '../world/world';
 import { Accidents } from './accidents';
 import { Director } from './director';
+import { Herd } from './herd';
 import { Jobs, JOB_STARTS } from './jobs';
 import { Odometer } from './odometer';
 import { COURSES, LANDMARKS, SCENES, syncTargets, TARGETS, TIGERS } from './story';
@@ -469,6 +470,7 @@ export class Game {
   readonly businesses: Businesses;
   readonly jobs = new Jobs(this);
   readonly wat = new Wat(this);
+  readonly herd = new Herd(this);
   readonly accidents = new Accidents(this);
   private readonly odometer = new Odometer();
   private readonly cigarettes = new Cigarettes();
@@ -695,7 +697,8 @@ export class Game {
       rpm,
       rails,
       load: v ? Math.abs(this.inputs.get(v)?.throttle ?? 0) : 0,
-      riding: v !== null,
+      // a cow has neither an engine nor a radio
+      riding: v !== null && v.kind !== 'cow',
       slip: v?.slip ?? 0,
       rain: U.rain.value * exposure(ROOFS, ear.x, ear.y, ear.z),
       gust: U.gust.value * U.storm.value,
@@ -935,6 +938,7 @@ export class Game {
     this.accidents.update(dt, intent);
     this.jobs.update(dt, intent);
     this.wat.update(dt);
+    this.herd.update(dt);
     this.interact(intent);
     this.collectables(intent, photo, shutter);
     U.brake.value = damp(
@@ -1149,7 +1153,8 @@ export class Game {
   private paced = 0;
   private footsteps(dt: number) {
     const { player } = this;
-    if (player.vehicle || !player.grounded || player.speed < 0.6) return;
+    const cow = player.vehicle?.kind === 'cow';
+    if ((player.vehicle ? !cow : !player.grounded) || player.speed < 0.6) return;
     this.paced += player.speed * dt;
     if (this.paced < (player.speed > 5 ? 1.5 : 0.82)) return;
     this.paced = 0;
@@ -1350,6 +1355,10 @@ export class Game {
     this.dazed -= dt;
     for (const c of this.vehicleRegistry.all) {
       if (!c.simulated || c.health > 0 || c.burnt || this.director.quarry?.car === c) continue;
+      if (c.kind === 'cow') {
+        if (c === v || !this.inputs.has(c)) this.herd.bolt(c);
+        continue;
+      }
       c.burnt = true;
       if (c.kind === 'patrol') {
         this.police.surrender(c);
@@ -1360,7 +1369,7 @@ export class Game {
       this.combat.explode(c.position.clone().setY(c.position.y + 0.8), c, c === driving);
     }
     for (const c of this.vehicleRegistry.all)
-      if (c.simulated && !c.burnt && c.health < 42 && Math.random() < dt * (c.health < 15 ? 16 : 7))
+      if (c.simulated && !c.burnt && c.kind !== 'cow' && c.health < 42 && Math.random() < dt * (c.health < 15 ? 16 : 7))
         this.effects.puff(
           new Vector3()
             .copy(c.position)
@@ -1488,7 +1497,8 @@ export class Game {
   }
 
   private driven(car: Vehicle) {
-    return this.director.quarry?.car === car || this.police.units.some((u) => u.car === car);
+    const bolted = car.kind === 'cow' && car.health <= 0;
+    return bolted || this.director.quarry?.car === car || this.police.units.some((u) => u.car === car);
   }
 
   /** Whether a wall or a railing stands between a vehicle and a place beside it. */
@@ -1539,7 +1549,7 @@ export class Game {
       }
       if (intent.pressed.horn && player.driving) this.honk(v);
       else if (intent.pressed.horn) this.audio.dingDing(1);
-      if (intent.pressed.radio) {
+      if (intent.pressed.radio && v.kind !== 'cow') {
         this.audio.tune(this.audio.station + 1);
         const s = STATIONS[this.audio.station];
         const { onAir } = this.audio;
@@ -1705,6 +1715,7 @@ export class Game {
   private honk(v: Vehicle) {
     announce({ type: 'honked', kind: v.kind });
     if (v.kind === 'tram') this.audio.dingDing(1);
+    else if (v.kind === 'cow') this.audio.moo();
     else this.audio.honk(v.model.mass > 2400);
     this.crowd.honk(v);
     this.traffic.honk(v);

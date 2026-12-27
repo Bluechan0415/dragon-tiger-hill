@@ -31,6 +31,7 @@ const KINDS = [
   'coupe',
   'scooter',
   'tram',
+  'cow',
 ] as const satisfies Kind[];
 const place = z.object({ name: z.string(), zh: z.string(), x: z.number(), z: z.number() });
 const job = z.object({
