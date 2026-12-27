@@ -487,3 +487,24 @@ test('an umbrella passes over the wall north of the Main Building, and a walker 
   expect(reached[0]).toBeLessThan(-69);
   expect(reached[1]).toBeGreaterThan(-68.2);
 });
+
+test('running along a wall on a slope does not stop you', async ({ page, play }) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  const x = await page.evaluate(() => {
+    const { game } = window;
+    const { player } = game;
+    player.teleport(138.5, 18.6, -165.3, 0);
+    for (let i = 0; i < 10; i++) game.tick(1 / 30);
+    const read = game.input.read.bind(game.input);
+    game.input.read = (riding, dt) => {
+      const i = read(riding, dt);
+      const way = Math.atan2(143.6 - player.position.x, 0.2) - game.rig.yaw;
+      return { ...i, x: Math.sin(way), y: Math.cos(way), held: { ...i.held, sprint: true } };
+    };
+    for (let i = 0; i < 30; i++) game.tick(1 / 30);
+    return player.position.x;
+  });
+  expect(x).toBeGreaterThan(142.5);
+});
