@@ -112,11 +112,13 @@ test('a pill from the clinic makes the picture swim, holds still in a pause, and
   await play.run(0.1);
   expect((await picture()).trip).toBe('1');
 
-  // a second one starts the clock again, and there is still only one end to it
-  await page.getByRole('button', { name: 'Ecstasy pill' }).click();
-  expect((await purse(page)).cash).toBe(400);
+  // no second one while it lasts, which would cost more and put off the end
+  const pill = page.getByRole('button', { name: 'Ecstasy pill' });
+  await expect(pill).toBeDisabled();
+  await pill.click({ force: true });
+  expect((await purse(page)).cash).toBe(700);
   await play.press('kick');
-  expect((await play.run(28)).health).toBe(100);
+  expect((await play.run(18)).health).toBe(100);
   expect((await play.run(2.5)).health).toBe(80);
   await expect(page.getByText('The pill has worn off')).toBeVisible();
   expect(await picture()).toEqual(sober);

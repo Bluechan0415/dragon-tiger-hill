@@ -257,6 +257,7 @@ export class Game {
       protect: () => {
         useStore.getState().record({ armour: ARMOUR });
       },
+      trip: () => this.trip,
       dose: () => {
         this.trip = TRIP;
       },

@@ -21,12 +21,15 @@ export type Offer = { price: number; ok: boolean } & (
   | { kind: 'pill' }
 );
 /** What a counter lists. `ok` is false for what you cannot pay for or have no use or room for. */
-export function offers(trade: Trade, how: { arms: Arms; health: number; armour: number; cash: number }): Offer[] {
-  const { arms, health, armour, cash } = how;
+export function offers(
+  trade: Trade,
+  how: { arms: Arms; health: number; armour: number; cash: number; trip?: number },
+): Offer[] {
+  const { arms, health, armour, cash, trip = 0 } = how;
   if (trade === 'clinic')
     return [
       { kind: 'heal', price: HEAL, ok: cash >= HEAL && health < 100 },
-      { kind: 'pill', price: PILL, ok: cash >= PILL },
+      { kind: 'pill', price: PILL, ok: cash >= PILL && trip <= 0 },
     ];
   if (trade === 'shop') return [];
   const guns = ORDER.map((gun): Offer => {

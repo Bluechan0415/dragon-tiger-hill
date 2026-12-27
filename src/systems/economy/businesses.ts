@@ -145,6 +145,8 @@ export interface Customer {
   heal(): void;
   /** Puts on new body armour. */
   protect(): void;
+  /** Seconds left of the last pill. The next one has to wait for that. */
+  trip(): number;
   /** A pill has just been bought and taken. */
   dose(): void;
   /** A menu has opened or closed. */
@@ -185,7 +187,9 @@ export class Businesses {
   list(open = state.get(Counter)): Offer[] {
     const b = BUSINESSES.find((o) => o.id === open?.id);
     const { customer: c } = this;
-    return b ? offers(b.trade, { arms: c.arms(), health: c.health(), armour: c.armour(), cash: c.cash() }) : [];
+    return b
+      ? offers(b.trade, { arms: c.arms(), health: c.health(), armour: c.armour(), cash: c.cash(), trip: c.trip() })
+      : [];
   }
   close() {
     state.set(Counter, { id: '', at: 0 });

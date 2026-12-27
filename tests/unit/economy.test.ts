@@ -43,6 +43,10 @@ describe('counters', () => {
     expect(offers('dealer', { arms, health: 100, armour: 0, cash: rounds.price })[0].ok).toBe(true);
     expect(offers('dealer', { arms, health: 100, armour: 0, cash: rounds.price - 1 })[0].ok).toBe(false);
   });
+  it('sell no second pill while the first one lasts', () => {
+    const ok = [30, 0.1, 0].map((trip) => offers('clinic', { arms, health: 100, armour: 0, cash: 10_000, trip })[1].ok);
+    expect(ok).toEqual([false, false, true]);
+  });
   it('list nothing in a shop, which is only there to be robbed, and a cure and a pill in the clinic', () => {
     expect(offers('shop', { arms, health: 40, armour: 0, cash: 10_000 })).toEqual([]);
     expect(offers('clinic', { arms, health: 40, armour: 0, cash: HEAL })).toEqual([

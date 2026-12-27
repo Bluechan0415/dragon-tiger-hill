@@ -129,7 +129,7 @@
   "robbed_title": "You got the till!",
   "robbed_body": "{sum} taken. The police are coming.",
   "counter_heal": "Patch me up",
-  "counter_pill": "Ecstasy pill",
+  "counter_pill": "Ecstasy pill, taken here",
   "pill_taken": "You take the pill",
   "pill_over": "The pill has worn off",
   "pill_over_body": "You feel wretched, and weaker for it.",
