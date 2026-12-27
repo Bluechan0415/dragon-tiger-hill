@@ -15,7 +15,7 @@ const ready = async (play: Play) => {
   await play.run(0.5);
 };
 
-test('a wall keeps off a blast and a fire', async ({ page, play }) => {
+test('a wall keeps off a flashbang, a blast and a fire', async ({ page, play }) => {
   await ready(play);
   const got = await page.evaluate(() => {
     const { game } = window;
@@ -31,13 +31,15 @@ test('a wall keeps off a blast and a fire', async ({ page, play }) => {
     const cost = (z: number) => {
       const [his, yours] = [g.health, game.stats().health];
       const at = g.person.root.position.clone().set(-10.66, spot.y + 0.1, z);
+      combat.fire.onFlash(at);
+      const stunned = Boolean(g.stunned);
       combat.explode(at);
       combat['scorch']({ p: at, radius: 9, left: 1, mine: false, over: 0 });
-      return [his - g.health, yours - game.stats().health].map((n) => n > 0);
+      return [stunned, his > g.health, yours > game.stats().health];
     };
     return { behind: cost(-35.08), open: cost(-31.88) };
   });
-  expect(got).toEqual({ behind: [false, false], open: [true, true] });
+  expect(got).toEqual({ behind: [false, false, false], open: [true, true, true] });
 });
 
 test('a grenade does not jump a thin wall or a ceiling', async ({ page, play }) => {

@@ -16,6 +16,7 @@ import { rng } from '../../core/rng';
 import { KICK } from '../../logic/arms';
 import { AGAIN, bought, COUNT, honest, SEE } from '../../logic/bribe';
 import { cornerRound, shove } from '../../logic/collision';
+import type { FlashTarget } from '../../logic/flashbang';
 import { clamp, damp, wrapPi } from '../../logic/math';
 import type { Stretch } from '../../logic/network';
 import { swerve } from '../../logic/swerve';
@@ -73,7 +74,7 @@ export interface Guard extends Fighter {
   /** The last thing they shouted. */
   said: Shout | null;
 }
-interface Unit {
+interface Unit extends FlashTarget {
   car: Vehicle;
   /** How many officers sit in it. */
   crew: number;
@@ -204,7 +205,7 @@ export class Police {
   /** Throws notes down at `at`. Money is only worth throwing when an officer on foot is close enough to see it. */
   bribe(at: Vector3, chance: number): 'taken' | 'honest' | 'nobody' {
     const seeing = this.guards.filter((g) => {
-      return g.dead < 0 && g.down <= 0 && this.spots(g, at, SEE, null);
+      return g.dead < 0 && !g.stunned && g.down <= 0 && this.spots(g, at, SEE, null);
     });
     if (!seeing.length) return 'nobody';
     const straight = honest(chance);
@@ -224,7 +225,7 @@ export class Police {
   get agreed() {
     if (!this.deal?.all) return false;
     const { takers, got } = this.deal;
-    return takers.every((g) => g.dead < 0 && g.down <= 0 && (got.has(g) || this.guards.includes(g)));
+    return takers.every((g) => g.dead < 0 && !g.stunned && g.down <= 0 && (got.has(g) || this.guards.includes(g)));
   }
   /** Once the notes are gone, whether that was enough for all of them. */
   private settle(dt: number) {
@@ -273,7 +274,8 @@ export class Police {
     this.away = seconds;
   }
 
-  private sight(x: number, y: number, z: number, p: Vector3, range: number, what: number = GROUP.world) {
+  /** Whether the scenery leaves a straight line from an eye to the point 1 m up at `p`. No smoke is asked about. */
+  private line(x: number, y: number, z: number, p: Vector3, range: number, what: number = GROUP.world) {
     const [dx, dy, dz] = [p.x - x, p.y + 1 - y, p.z - z];
     const d = Math.hypot(dx, dy, dz);
     if (d > range) return false;
@@ -282,12 +284,28 @@ export class Police {
     return hit === null;
   }
 
-  /** The same for an officer on foot, who cannot see through a van either. */
-  private spots(g: Guard, p: Vector3, range: number, own: Vehicle | null) {
+  /** Whether a patrol car can see the point 1 m up at `p`: a clear line, and no smoke over it. */
+  private sight(x: number, y: number, z: number, p: Vector3, range: number, what: number = GROUP.world) {
+    // smoke hides even somebody close enough not to need a line of sight through the scenery
+    if (this.ballistics.smoke.length && this.ballistics.smoked(new Vector3(x, y, z), new Vector3(p.x, p.y + 1, p.z)))
+      return false;
+    return this.line(x, y, z, p, range, what);
+  }
+
+  /** Whether the scenery leaves an officer on foot a clear line to the point 1 m up at `p`. No smoke is asked about. */
+  private open(g: Guard, p: Vector3, range: number, own: Vehicle | null) {
     const { x, y, z } = g.agent.position();
     const eye = new Vector3(x, y + 1.6, z);
     const to = p.clone().setY(p.y + 1);
     return eye.distanceTo(to) <= range && this.ballistics.clear(eye, to, 0.3, own);
+  }
+
+  /** The same for an officer on foot, who cannot see through a van or a cloud of smoke either. */
+  private spots(g: Guard, p: Vector3, range: number, own: Vehicle | null) {
+    if (!this.open(g, p, range, own)) return false;
+    if (!this.ballistics.smoke.length) return true;
+    const { x, y, z } = g.agent.position();
+    return !this.ballistics.smoked(new Vector3(x, y + 1.6, z), p.clone().setY(p.y + 1));
   }
 
   /** The flyover, if that is where you are. */
@@ -517,6 +535,11 @@ export class Police {
       g.person.update(dt);
       return false;
     }
+    if (g.stunned) {
+      g.person.play('crouch', 1, 0.1);
+      g.person.update(dt);
+      return false;
+    }
     this.keepOut(g, dt);
     const at = g.agent.position();
     this.navigation.walk(g.person, at, dt);
@@ -702,9 +725,9 @@ export class Police {
       Math.abs(root.position.y - from.y) < 2.4
         ? Math.hypot(root.position.x - from.x, root.position.z - from.z)
         : Infinity;
-    // and not through a wall or a van
+    // and not through a wall or a van; being in smoke is no reason for a foot to miss
     const near = this.guards
-      .filter((g) => g.dead < 0 && away(g) < KICK.reach && this.spots(g, from, Infinity, null))
+      .filter((g) => g.dead < 0 && away(g) < KICK.reach && this.open(g, from, Infinity, null))
       .toSorted((a, b) => Number(a.down > 0) - Number(b.down > 0) || away(a) - away(b));
     for (const g of near) if (g.down <= 0) this.fell(g, KICK.seconds);
     return near.at(0) ?? null;
@@ -725,6 +748,10 @@ export class Police {
     if (!u.crew) {
       u.sees = u.halting = false;
       inputs.delete(car);
+      return false;
+    }
+    if (u.stunned) {
+      inputs.set(car, { throttle: 0, steer: 0, handbrake: true });
       return false;
     }
     const p = player.position;
@@ -758,8 +785,8 @@ export class Police {
     const [fx, fz] = u.sees ? [p.x + u.guess.x * 0.35, p.z + u.guess.z * 0.35] : [this.known.x, this.known.z];
     // follow the planned streets, always aiming a little ahead of the nearest point on them
     const clear = (to: Vector3) =>
-      this.sight(car.position.x, car.position.y + 0.9, car.position.z, to, 75, GROUP.world | GROUP.prop);
-    // a railing does not hide you, but it stops a car
+      this.line(car.position.x, car.position.y + 0.9, car.position.z, to, 75, GROUP.world | GROUP.prop);
+    // a railing does not hide you, but it stops a car; smoke is no obstacle to steering round one
     const direct = u.sees && d < 48 && clear(p);
     const ahead = !direct && u.path.length ? this.ahead(car.position, u.path) : null;
     const others = this.vehicleRegistry.all.filter(

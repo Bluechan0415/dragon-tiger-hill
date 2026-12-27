@@ -211,12 +211,15 @@ export function TramCard() {
 
 export const NAMES: Record<string, Text> = {
   pistol: m.gun_pistol,
+  tec9: m.gun_tec9,
   smg: m.gun_smg,
   shotgun: m.gun_shotgun,
   rifle: m.gun_rifle,
   sniper: m.gun_sniper,
   rpg: m.gun_rpg,
   grenade: m.gun_grenade,
+  smoke: m.gun_smoke,
+  flashbang: m.gun_flashbang,
   umbrella: m.gun_umbrella,
 };
 /** What is in your hand and how many rounds are left. */
@@ -537,17 +540,20 @@ function Guide() {
       : []),
     ...(owned > 1 || (owned === 1 && !weapon?.gun) ? ([['X', m.do_swap]] as const) : []),
     ...(weapon?.grenades && !role ? ([['B', m.pad_grenade]] as const) : []),
+    ...(weapon?.smoke && !role ? ([['N', m.pad_smoke]] as const) : []),
+    ...(weapon?.flashbang && !role ? ([['Z', m.pad_flashbang]] as const) : []),
   ];
   const hunted = heatLevel(useTrait(world, HeatState)?.points ?? 0) > 0;
   const paying: readonly (readonly [string, Text])[] = hunted ? [['V', m.do_bribe]] : [];
   const prompt = useTrait(world, Prompt);
   const asking = prompt?.text();
-  const news = useTrait(world, Notice)?.title();
   // a counter's menu takes the same side of the screen
   // nor anything bright over the black round a scope
   const lens = useTrait(world, Camera35)?.active;
   // and it would stick out from under the large map
   const atlas = useTrait(world, Atlas)?.open;
+  // on a short screen the news reaches the two-column guide, so the guide folds into one column beside it until it has gone
+  const news = Boolean(useTrait(world, Notice)?.title());
   if (useTrait(world, Counter)?.id || weapon?.scoped || lens || atlas) return null;
   const list = open
     ? role
@@ -569,7 +575,7 @@ function Guide() {
       aria-label={m.guide()}
       // a short screen has no room for the guide and a use prompt at once, so the guide gives way.
       // a low one has no room for all of it beside the news, which leaves the ways to the map, the guide and the menu
-      className={`over absolute top-1/2 right-6 -translate-y-1/2 space-y-1.5 text-base font-semibold [@media(max-height:700px)]:space-y-0.5 [@media(max-height:700px)]:text-sm [@media(min-height:481px)_and_(max-height:600px)]:grid-cols-2 [@media(min-height:481px)_and_(max-height:600px)]:gap-x-4 [@media(min-height:481px)_and_(max-height:600px)]:gap-y-0.5 [@media(min-height:481px)_and_(max-height:600px)]:space-y-0 short:top-28 short:translate-y-0 short:gap-x-4 short:gap-y-1.5 short:space-y-0 short:grid-cols-2 ${asking ? 'short:hidden' : 'short:grid'} ${news ? '' : '[@media(min-height:481px)_and_(max-height:600px)]:grid'}`}
+      className={`over absolute top-1/2 right-6 -translate-y-1/2 space-y-1.5 text-base font-semibold [@media(max-height:700px)]:space-y-0.5 [@media(max-height:700px)]:text-sm [@media(min-height:481px)_and_(max-height:600px)]:grid-cols-2 [@media(min-height:481px)_and_(max-height:600px)]:gap-x-4 [@media(min-height:481px)_and_(max-height:600px)]:gap-y-0.5 [@media(min-height:481px)_and_(max-height:600px)]:space-y-0 short:top-28 short:right-36 short:translate-y-0 short:gap-x-4 short:gap-y-1.5 short:space-y-0 short:grid-cols-2 ${asking ? 'short:hidden' : 'short:grid'} ${news ? '' : '[@media(min-height:481px)_and_(max-height:600px)]:grid'}`}
     >
       {all.map(([key, label], i) => (
         <div

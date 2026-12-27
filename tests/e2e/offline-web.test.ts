@@ -300,6 +300,7 @@ test('of two open games, the older one does not write over what the other has sa
   await host.open('/dragon-tiger-hill/');
   await prepare(context);
   await visit(page);
+  await saved(page);
   await page.evaluate(() => {
     window.game.begin();
     window.game.businesses['customer'].give('pistol', 12);
