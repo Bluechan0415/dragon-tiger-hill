@@ -116,6 +116,8 @@ function domeColor(noise: Texture, full: boolean) {
       .mul(exp(saturate(d.y).mul(-3.4)))
       .mul(0.17);
     col.assign(mix(col, dark.mul(mix(0.55, 1.15, n2)), cover.mul(0.92)).add(urban.mul(cover.add(0.25))));
+    // the light of this one is kept for up to 20 seconds, and a flash would stay in it
+    if (!full) return col;
     // lightning lights the cloud from inside, brightest round where it struck
     const inside = pow(saturate(dot(d, U.bolt)), 14).mul(n2.mul(6));
     return col.add(

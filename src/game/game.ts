@@ -713,7 +713,7 @@ export class Game {
     if (mode !== 'paused') {
       this.ambient(dt);
       fadeNotice(dt);
-    }
+    } else U.flash.value = 0; // or lightning would stand still, at its brightest, behind the menu
     const v = this.player.vehicle;
     const rails = v?.kind === 'tram';
     const pace = v ? clamp(Math.abs(v.speed) / v.model.top) : 0;

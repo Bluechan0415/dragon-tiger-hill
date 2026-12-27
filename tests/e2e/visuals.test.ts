@@ -67,6 +67,41 @@ for (const tier of TIERS) {
     expect(lit.filter((l) => l.most > 5)).toEqual([]);
   });
 
+  test(`lightning does not stay behind once it is over, nor under the pause menu, ${tier}`, async ({ page, play }) => {
+    await roam(page, play, tier);
+    const got = await page.evaluate(async () => {
+      const { game, flow } = window;
+      const { sky, weather } = game.world;
+      /** One frame of a storm at night, with lightning that has this many seconds left, in which the sky's light is stored. */
+      const frame = (left: number) => {
+        sky.minutes = 23 * 60;
+        sky.storm = 1;
+        weather['next'] = 99;
+        weather['life'] = left + 1 / 30;
+        sky['lastBake'].minutes = -99;
+        game.tick(1 / 30);
+      };
+      /** The brightest moment of a flash. */
+      const PEAK = (4.5 * Math.PI) / 38;
+      frame(-1);
+      const calm = await window.snap();
+      frame(PEAK);
+      const struck = await window.snap();
+      weather['life'] = 0;
+      game.tick(1 / 30);
+      const over = await window.snap();
+      frame(PEAK);
+      flow.send({ type: 'PAUSE' });
+      sky['lastBake'].minutes = sky.minutes;
+      game.tick(1 / 30);
+      return [calm, struck, over, await window.snap()].map((shot) => shot.reduce((sum, c) => sum + c, 0) / shot.length);
+    });
+    const [calm, struck, over, paused] = got;
+    expect(struck).toBeGreaterThan(calm * 1.05);
+    expect(over).toBeLessThan(calm * 1.03);
+    expect(paused).toBeLessThan(calm * 1.03);
+  });
+
   test(`nobody burns out in front of a headlight, ${tier}`, async ({ page, play }) => {
     await roam(page, play, tier);
     const burnt = await page.evaluate(async () => {
