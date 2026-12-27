@@ -20,7 +20,7 @@ const FORCE = [
   { foot: 3, cars: 2, skill: 0.39, search: 12, tips: Infinity, rest: 12 },
   { foot: 4, cars: 4, skill: 0.5, search: 12, tips: Infinity, rest: 18 },
   { foot: 5, cars: 5, skill: 0.6, search: 18, tips: 22, rest: 14 },
-  { foot: 6, cars: 6, skill: 0.6, search: 28, tips: 16, rest: 10 },
+  { foot: 6, cars: 6, skill: 0.6, search: 18, tips: 22, rest: 10 },
 ] as const;
 
 export const CRIMES = {
