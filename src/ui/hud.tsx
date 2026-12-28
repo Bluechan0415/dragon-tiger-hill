@@ -220,6 +220,7 @@ export const NAMES: Record<string, Text> = {
   grenade: m.gun_grenade,
   smoke: m.gun_smoke,
   flashbang: m.gun_flashbang,
+  claypot: m.gun_claypot,
   umbrella: m.gun_umbrella,
 };
 /** What is in your hand and how many rounds are left. */
@@ -542,6 +543,7 @@ function Guide() {
     ...(weapon?.grenades && !role ? ([['B', m.pad_grenade]] as const) : []),
     ...(weapon?.smoke && !role ? ([['N', m.pad_smoke]] as const) : []),
     ...(weapon?.flashbang && !role ? ([['Z', m.pad_flashbang]] as const) : []),
+    ...(weapon?.claypot && !role ? ([['Y', m.pad_claypot]] as const) : []),
   ];
   const hunted = heatLevel(useTrait(world, HeatState)?.points ?? 0) > 0;
   const paying: readonly (readonly [string, Text])[] = hunted ? [['V', m.do_bribe]] : [];
