@@ -953,6 +953,9 @@ function carvedHeight(x: number, z: number) {
   if (x >= 136.0 && x <= 153.5 && z >= -65.5 && z <= -59.0) h = Math.min(h, 37.35);
   if (x >= 141.0 && x <= 153.5 && z >= -59.0 && z <= -55.9) h = Math.min(h, 37.35);
   if (x >= 156.0 && x <= 165.0 && z >= -65.0 && z <= -58.2) h = Math.min(h, 40.3);
+  // three more points of the grid lie under the curved steps
+  if (x >= 165.0 && x <= 167.0 && z >= -64.0 && z <= -61.0) h = Math.min(h, 40.3);
+  if (x >= 155.0 && x <= 160.0 && z >= -58.2 && z <= -55.9) h = Math.min(h, 40.3);
   return h;
 }
 
