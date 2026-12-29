@@ -561,6 +561,8 @@ function cornerPavilions(k: GeometryBuilder) {
 
 /** South Wing: G/F sunken Roman arched arcade (-3.40..0.10), UG/F & 1/F coupled-column loggias, 2/F brick attic. */
 function gardenWing(k: GeometryBuilder) {
+  // The end of the walk. Ground that holds up the pavement of Bonham Road rises behind it
+  block(k, STONE, -12, -11.55, 8.7, 11.74, G_Y, UG_Y);
   const bay = 17 / 8;
   const center = -12 + 4.5 * bay;
 
