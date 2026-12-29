@@ -10,6 +10,7 @@ import { fac, metal, roofHut } from './facade';
 import { hoiTao } from './hoi-tao';
 import { nameBoard } from './name-board';
 import { blockBEntrance, pearlCourt, pearlPodium } from './pearl-court';
+import { belcherCourt, lungCheungPodium, saiCheungSigns } from './sai-cheung-street';
 import { fixedShop, type FixedShop } from './shopfronts';
 
 interface Tower {
@@ -149,7 +150,7 @@ const lots: Lot[] = [
     name: '龍翔花園',
     id: '3159116234T20050430',
     height: 116.8,
-    floors: 34,
+    floors: 33,
     podium: 18.3,
     paint: '#d7d6c7',
     trim: '#366768',
@@ -232,6 +233,12 @@ function belcherFront(k: GeometryBuilder, lot: Lot, w: number, d: number) {
     const width = (w - 0.25) / 3;
     for (let i = -1; i <= 1; i++) {
       const x = i * width;
+      if (!nam && i === 0) {
+        k.at(x, 0, 0.05, 0, () =>
+          fixedShop(k, width, { name: 'TAI YUEN', category: 'electronics', road: 'BEL', side: 1 }),
+        );
+        continue;
+      }
       if ((nam && i === -1) || (!nam && i === 1)) {
         k.box(roll, x, -0.27, 0.015, width - 0.1, 3.67, 0.14);
         for (let j = 0; j < 20; j++) k.box(steel, x, j * 0.16, 0.109, width - 0.17, 0.05, 0.05, 'n');
@@ -250,9 +257,9 @@ function belcherFront(k: GeometryBuilder, lot: Lot, w: number, d: number) {
       }
     }
     solid(k, 0, -0.32, 0.04, w - 0.14, 3.56, 0.24);
-    k.box(trim, 0, 4.26, 0.38, w, 0.35, 0.95);
-    solid(k, 0, 4.26, 0.38, w, 0.35, 0.95);
-    k.box(amber, 0, 4.19, 0.64, w - 0.48, 0.09, 0.12);
+    k.box(trim, 0, 4.48, 0.38, w, 0.35, 0.95);
+    solid(k, 0, 4.48, 0.38, w, 0.35, 0.95);
+    k.box(amber, 0, 4.41, 0.64, w - 0.48, 0.09, 0.12);
     if (nam) {
       k.box(glass, 0, 5.12, 0.011, w - 0.61, 3.75, 0.18);
       for (let j = -6; j <= 6; j++) k.box(steel, j * 0.92, 5.12, 0.13, 0.11, 3.76, 0.19);
@@ -277,6 +284,7 @@ function frontage(k: GeometryBuilder, lot: Lot, w: number, d: number) {
   const trim = paint(lot.trim);
   const stone = { mat: 'concrete', c: hex(lot.paint) };
   if (name === '珍珠閣') pearlPodium(k, stone, w, d, h);
+  else if (name === '龍翔花園') k.at(-w / 2, 0, 0, -Math.PI / 2, () => lungCheungPodium(k, stone, d, w, h));
   else {
     k.box(stone, 0, -1.6, 0, w, h + 1.6, d, 'b');
     solid(k, 0, -1.6, 0, w, h + 1.6, d);
@@ -296,7 +304,15 @@ function frontage(k: GeometryBuilder, lot: Lot, w: number, d: number) {
     const x = (i + 0.5) * span - w / 2;
     k.at(x, 0, d / 2 + 0.04, 0, () => {
       const shop = shops[i];
-      if (shop) {
+      if (name === '龍翔花園' && i === 0) {
+        k.box(glass, 0, -0.24, 0.055, span - 0.08, 3.52, 0.16);
+        for (let j = -4; j <= 4; j++) {
+          k.box(steel, j * 0.464, -0.16, 0.17, 0.063, 3.32, 0.12);
+          k.box(paint(['#39a6ac', '#eaac40', '#d15744'][(j + 4) % 3]), j * 0.464, -0.14, 0.18, 0.408, 1.16, 0.11);
+        }
+        solid(k, 0, -0.25, 0.06, span, 3.54, 0.24);
+        nameBoard(k, '仁濟醫院方江輝幼稚園', 0, 3.21, 0.12, span - 0.1, 1.13);
+      } else if (shop) {
         fixedShop(k, span, shop);
       } else if (i === n - 1) {
         k.box(glass, 0, 0, 0, span - 0.45, 3.3, 0.12, 'n');
@@ -462,6 +478,8 @@ function development(k: GeometryBuilder, plots: Footprint[], lot: Lot, front: nu
   const w = lot.east - lot.west - 0.12;
   const d = rear - front;
   k.at(u, 0, (front + rear) / 2, Math.PI, () => frontage(k, lot, w, d));
+  if (lot.name === '寶翠閣')
+    k.at(u - w / 2, 0, (front + rear) / 2, -Math.PI / 2, () => belcherCourt(k, d, lot.height, lot.podium));
   if (lot.name === '太康大廈' || lot.name === '珍珠閣') hollandFront(k, lot, front, rear);
   if (lot.name === '珍珠閣' && lot.rear) {
     pearlCourt(k, plots, ry, lot.id, lot.rear.id);
@@ -487,6 +505,7 @@ export function prayaBuildings(k: GeometryBuilder, plots: Footprint[]) {
     }
     welfareHall(k, plots);
     hoiTao(k, plots);
+    saiCheungSigns(k);
     k.at(92, 0, 18, 0.326, () => {
       for (const lot of bend) development(k, plots, lot, -10, 10, PRAYA.ry + 0.326);
     });

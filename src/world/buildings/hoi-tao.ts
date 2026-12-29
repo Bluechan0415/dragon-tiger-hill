@@ -7,6 +7,7 @@ import { paint } from './arch';
 import type { Footprint } from './city';
 import { fac, metal } from './facade';
 import { nameBoard } from './name-board';
+import { noodleCorner } from './sai-cheung-street';
 import { fixedShop, type FixedShop } from './shopfronts';
 
 const stone = paint('#cccac2');
@@ -24,7 +25,7 @@ const shops: (FixedShop | null)[] = [
   null,
   { name: '茶星人', category: 'coffee', brand: 'E.Tea', awning: '#406b59' },
   null,
-  null,
+  { name: 'A ONE', category: 'restaurant', variant: 1 },
 ];
 
 function street(k: GeometryBuilder, i: number, span: number) {
@@ -34,7 +35,7 @@ function street(k: GeometryBuilder, i: number, span: number) {
     fixedShop(k, span, { ...shop, road: 'BEL', side: 1 });
     return;
   }
-  if (i === 5 || i === 8) {
+  if (i === 5) {
     k.box(steel, 0, -0.27, 0.05, span - 0.18, 4.4, 0.11);
     for (let row = 0; row < 21; row++) k.box(dark, 0, row * 0.18, 0.12, span - 0.2, 0.04, 0.04, 'n');
     k.box(sill, 0, 3.76, 0.17, span, 0.51, 0.41);
@@ -74,6 +75,7 @@ export function hoiTao(k: GeometryBuilder, plots: Footprint[]) {
     k.at(42.08 + (i - 1) * width, 0.54, face, 0, () => {
       k.box(stone, 0, -1.1, -d / 2, width, podium + 1.1, d, 'b');
       solid(k, 0, -1.1, -d / 2, width, podium + 1.1, d);
+      if (i === 2) k.at(width / 2, 0, -d / 2, Math.PI / 2, () => noodleCorner(k, d));
       for (let j = 0; j < 3; j++) k.at((j - 1) * span, 0, 0.045, 0, () => street(k, i * 3 + j, span));
       k.box(sill, 0, 4.32, 0.45, width, 0.35, 1.18);
       solid(k, 0, 4.32, 0.45, width, 0.35, 1.18);

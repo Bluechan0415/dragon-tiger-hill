@@ -18,7 +18,7 @@ export interface RoadSpec {
   id: string;
   n: number;
   step: number;
-  oneWay?: boolean;
+  oneWay?: boolean | ((midpoint: number) => boolean);
   /** First and last sample that can be driven, where that is not the whole road. */
   ends?: readonly [number, number];
 }
@@ -49,7 +49,8 @@ export function buildNetwork(
       const length = (b.i - a.i) * r.step;
       if (a.node === b.node || g.hasDirectedEdge(a.node, b.node)) continue;
       g.addDirectedEdge(a.node, b.node, { road: r.id, from: a.i, to: b.i, length });
-      if (!r.oneWay && !g.hasDirectedEdge(b.node, a.node))
+      const forwardOnly = typeof r.oneWay === 'function' ? r.oneWay(Math.floor((a.i + b.i) / 2)) : r.oneWay;
+      if (!forwardOnly && !g.hasDirectedEdge(b.node, a.node))
         g.addDirectedEdge(b.node, a.node, { road: r.id, from: b.i, to: a.i, length });
     }
   }

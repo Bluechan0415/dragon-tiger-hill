@@ -686,6 +686,11 @@ export function roadName(r: Road, i: number) {
   return { id: r.id, name: r.name, zh: r.zh };
 }
 
+/** Sai Cheung Street North carries both directions. Beyond the tram the two lanes run inland. */
+export function oneWayAt(r: Road, i: number) {
+  return !!r.oneWay || (r.id === 'SCH' && roadName(r, i).id === 'SCH');
+}
+
 function build(def: RoadDef, index: number): Road {
   const curve = new CatmullRomCurve3(
     def.pts.map((p) => new Vector3(p[0], 0, p[1])),
@@ -843,7 +848,7 @@ export function safeStreet(x: number, z: number, preferNearSide = false) {
     const dir = !r.oneWay && r.z[j] < WHITTY_TRAM_Z ? -1 : 1;
     return { x: r.x[j], y: r.y[j], z: r.z[j], heading: Math.atan2(dir * r.tx[j], dir * r.tz[j]) };
   }
-  const way = r.oneWay ? 1 : preferNearSide && j === i ? -side : j < i ? -1 : 1;
+  const way = oneWayAt(r, j) ? 1 : preferNearSide && j === i ? -side : j < i ? -1 : 1;
   const [tx, tz] = [r.tx[j] * way, r.tz[j] * way];
   return { x: r.x[j] + tz * 2, y: r.y[j], z: r.z[j] - tx * 2, heading: Math.atan2(tx, tz) };
 }

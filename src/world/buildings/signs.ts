@@ -175,6 +175,16 @@ export const HORIZONTAL: SignDef[] = [
   { zh: '茶星人', en: 'E.TEA', bg: '#294e50', c: '#ffebaf' },
   { zh: '保良局陳區碧茵頤養院', en: 'PO LEUNG KUK CHAN AU BIG YAN HOME FOR THE ELDERLY', bg: '#eee5c4', c: '#7a2b23' },
   { zh: '卑路乍街休憩處', en: "BELCHER'S STREET SITTING-OUT AREA", bg: '#125b45', c: '#f5f5d7' },
+  { zh: 'A ONE', en: 'PORK CHOP NOODLES • SINCE 1989', bg: '#ffecbc', c: '#a52017', accent: '#bb2917' },
+  { zh: '阿一豬扒酸辣米線', en: 'A ONE PORK CHOP SPICY RICE NOODLE', bg: '#ffecbc', c: '#a52017', accent: '#bb2917' },
+  { zh: '智高物業', en: 'WISDOM BRIGHT REALTY', bg: '#b42921', c: '#fff7de', accent: '#f4b234' },
+  { zh: '利豐行洗衣專門店', en: 'LAUNDRY', bg: '#e3f5ff', c: '#18698a', accent: '#00a3a4' },
+  { zh: '順豐站', en: 'SF EXPRESS', bg: '#202632', c: '#ffffff', accent: '#db3522' },
+  { zh: '黃文雄醫生', en: 'DR WONG MAN HUNG', bg: '#e4f6e7', c: '#185747', accent: '#1d867a' },
+  { zh: '龍翔花園停車場', en: 'LUNG CHEUNG GARDEN CAR PARK', bg: '#145954', c: '#fff7db' },
+  { zh: '仁濟醫院方江輝幼稚園', en: 'YCH FONG KONG FAI KINDERGARTEN', bg: '#ffeaab', c: '#174a6c' },
+  { zh: 'TAI YUEN', en: 'ELECTRICAL', bg: '#233e67', c: '#fdfae4', accent: '#e5482b' },
+  { zh: '西祥街', en: 'Sai Cheung Street', bg: '#f3f3ee', c: '#131817' },
 ];
 const HAN = /[\u3400-\u9fff]/u;
 /** A name that reads well from top to bottom: Chinese throughout, and neither one character nor a whole sentence. */
@@ -200,8 +210,8 @@ export const verticalIndex = (id: number) => HANGING.indexOf(id);
 const FASCIAS = 640;
 const LANDMARKS = 8;
 const STRIP = 8;
-// The final eight hanging positions form a 512 by 256 sheet of local fascias.
-const LOCAL = 8;
+// The last sixteen hanging positions form a 1024 by 256 sheet of local fascias.
+const LOCAL = 16;
 const ROOM = { fascias: FASCIAS + LANDMARKS + STRIP + LOCAL, hanging: 144 - LOCAL };
 if (HORIZONTAL.length > ROOM.fascias || VERTICAL.length > ROOM.hanging) throw new Error('Sign atlas full');
 
@@ -250,8 +260,8 @@ export function signUV(
     const j = i - HORIZONTAL.length + LOCAL;
     w = 256;
     h = 64;
-    x = 1536 + (j % 2) * w;
-    y = 3584 + Math.floor(j / 2) * h;
+    x = 1024 + (j % 4) * w;
+    y = 3584 + Math.floor(j / 4) * h;
   } else if (kind === 'h' && i >= FASCIAS + LANDMARKS) {
     // Last 128 pixels to the right of the large signs and street plates.
     w = 128;

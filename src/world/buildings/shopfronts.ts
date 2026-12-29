@@ -283,7 +283,7 @@ export interface FixedShop {
   brand?: string;
   variant?: number;
   awning?: string;
-  road?: 'HOL' | 'BEL' | 'PKT';
+  road?: 'HOL' | 'BEL' | 'PKT' | 'SCH';
   side?: number;
 }
 export function fixedShop(
@@ -306,7 +306,7 @@ export function fixedShop(
     fixed: id,
     road,
     side,
-    at: road === 'HOL' ? -z : x,
+    at: road === 'HOL' ? -z : road === 'SCH' ? z : x,
   });
   FIXED_DISPLAYS.set(id, displayFor(category, brand ?? name, variant));
 }

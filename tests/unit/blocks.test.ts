@@ -163,20 +163,20 @@ it('leaves the four light wells and clipped corners open above both Pearl Court 
   }
 });
 
+function wall(u: number, v: number, eye = 6.35) {
+  const { x, z } = onPraya(u, v);
+  return boxes.some((b) => {
+    const c = Math.cos(b.ry),
+      s = Math.sin(b.ry),
+      dx = x - b.x,
+      dz = z - b.z;
+    return Math.abs(b.y - eye) < b.hy && Math.abs(dx * c - dz * s) < b.hx && Math.abs(dx * s + dz * c) < b.hz;
+  });
+}
+
 it('has a walk-up recess for Block B between Alvy’s and Twelve Flavors on Holland Street', () => {
   // The two shopfronts stay at the building line. Beyond the threshold
   // the paired doors close off the private lobby.
-  const eye = 6.35;
-  const wall = (u: number, v: number) => {
-    const { x, z } = onPraya(u, v);
-    return boxes.some((b) => {
-      const c = Math.cos(b.ry),
-        s = Math.sin(b.ry),
-        dx = x - b.x,
-        dz = z - b.z;
-      return Math.abs(b.y - eye) < b.hy && Math.abs(dx * c - dz * s) < b.hx && Math.abs(dx * s + dz * c) < b.hz;
-    });
-  };
   expect(wall(10.1, 31.62)).toBe(true);
   expect(wall(10.1, 41)).toBe(true);
   for (const v of [35.67, 36.31, 36.95]) {
@@ -202,6 +202,27 @@ it('faces Hoi Tao with the open hillside, sitting-out area and former Western Fi
     const { u, v } = fromPraya(f.x, f.z);
     if (u > 8 && u < 92 && v > 46 && v < 79) throw new Error('The wooded slope is occupied at ' + f.x + ', ' + f.z);
   }
+});
+
+it('keeps Sai Cheung Street North two-way but only takes cars inland from Praya to Belcher’s Street', () => {
+  const street = road('SCH');
+  const legs = NET.edges()
+    .map((id) => NET.getEdgeAttributes(id))
+    .filter((e) => e.road === street.id);
+  const south = legs.find((e) => e.to === street.n - 1);
+  if (!south) throw new Error('Missing turn into Belcher’s Street');
+  expect(legs.some((e) => e.to < e.from && e.from > south.from)).toBe(false);
+  expect(legs.some((e) => e.to < e.from && e.from === south.from)).toBe(true);
+  const j = Math.round((south.from + south.to) / 2);
+  const car = safeStreet(street.x[j] - 2 * street.tz[j], street.z[j] + 2 * street.tx[j], true);
+  expect(car.heading).toBeCloseTo(Math.atan2(street.tx[j], street.tz[j]));
+});
+
+it('recesses the Lung Cheung Garden parking barrier between solid piers on Sai Cheung Street', () => {
+  expect(wall(56.8, 22, 5.6)).toBe(false);
+  expect(wall(56.8, 18, 5.6)).toBe(true);
+  expect(wall(56.8, 26, 5.6)).toBe(true);
+  expect(wall(54, 22, 5.6)).toBe(true);
 });
 
 it('keeps the tram crossing, Collinson Street and the Westwood frontage on the same coastal plain', () => {

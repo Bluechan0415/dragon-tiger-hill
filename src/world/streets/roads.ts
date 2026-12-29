@@ -23,6 +23,7 @@ import {
   STEP,
   naturalHeight,
   CLOSURES,
+  oneWayAt,
   outranks,
   road,
   roadsNear,
@@ -628,7 +629,7 @@ function oneWayMarkings(k: GeometryBuilder, r: Road) {
   const centres = r.lanes === 1 ? [0] : [-r.hw * 0.5, r.hw * 0.5];
   let last = -20;
   for (let i = 3; i < r.n - 3; i++) {
-    if (roadsNear(r.x[i], r.z[i], 21).some((n) => n.road !== r && n.d < verge(n.road) + 6)) continue;
+    if (!oneWayAt(r, i) || roadsNear(r.x[i], r.z[i], 21).some((n) => n.road !== r && n.d < verge(n.road) + 6)) continue;
     k.at(r.x[i], r.y[i], r.z[i], Math.atan2(r.tx[i], r.tz[i]), () => {
       const { height, lay } = painter(k, r, i);
       if (r.lanes > 1 && i % 2 === 0) lay(white, [-0.07, 0.07], [0.94, -0.94], 0.029);
@@ -664,14 +665,14 @@ export function buildRoads(k: GeometryBuilder) {
   streetBlade(k, road('WHI'), 12);
   streetBlade(k, road('HOL'), 14);
   streetBlade(k, road('COL'), 13);
-  for (const id of ['HOL', 'COL', 'BEL']) oneWayMarkings(k, road(id));
+  for (const id of ['HOL', 'COL', 'BEL', 'SCH']) oneWayMarkings(k, road(id));
   const r0 = rng(42),
     post: Style = { mat: 'prop', c: hex('#5d6a66'), a: [0.55, 0.6, 0, 0] };
   for (const r of ROADS) {
     const hw = r.hw,
       W = hw + r.walk;
     const clear = Array.from({ length: r.n }, (_, i) => {
-      if (r.hill || r.oneWay || r.lanes === 1) return 0; // No centre line on Hatton Road or one-way access lanes.
+      if (r.hill || oneWayAt(r, i) || r.lanes === 1) return 0; // No centre line on Hatton Road or one-way access lanes.
       if (r.id === 'CEN' && r.z[i] > CENTRE_MARKET) return 0;
       let c = 1;
       if (!r.elevated)
@@ -807,7 +808,8 @@ export function buildRoads(k: GeometryBuilder) {
     // Lay SLOW in the frame of the approaching lane. Extending the
     // zebra's tangent up a bend can send a letter over the centre line.
     const end = c + dir * 4;
-    if (r0.chance(0.5) && !r.oneWay && r.lanes > 1 && r.tx[c] * r.tx[end] + r.tz[c] * r.tz[end] > 0.95) {
+    const oneWay = oneWayAt(r, c);
+    if (r0.chance(0.5) && !oneWay && r.lanes > 1 && r.tx[c] * r.tx[end] + r.tz[c] * r.tz[end] > 0.95) {
       const j = c + dir * Math.round(6.4 / STEP);
       const lane = -dir * r.hw * (r.lanes === 4 ? 0.75 : 0.5);
       const z = dir * 6.4 + r.s[c] - r.s[j];
@@ -824,8 +826,8 @@ export function buildRoads(k: GeometryBuilder) {
     const a = Math.atan2(r.tx[c], r.tz[c]),
       { height: rise, lay } = painter(k, r, c);
     k.at(r.x[c], r.y[c], r.z[c], a, () => {
-      const margin = r.oneWay ? 1.42 : 0.6;
-      for (let x = -r.hw + 0.5; x < r.hw - margin - (r.oneWay ? 0.6 : 0); x += 1.15)
+      const margin = oneWay ? 1.42 : 0.6;
+      for (let x = -r.hw + 0.5; x < r.hw - margin - (oneWay ? 0.6 : 0); x += 1.15)
         lay({ mat: 'decal', c: hex('#e0a315'), a: [0, 0, 0, 0] }, [x, x + 0.6], [1.4, -1.4], 0.03);
       const paint: Style = { mat: 'decal', a: [1, 0, 0, 0] };
       // painted at the kerb, read by whoever is stepping off it. Traffic keeps left, so the near lane of a two-way
@@ -835,7 +837,7 @@ export function buildRoads(k: GeometryBuilder) {
           const [x, , z] = at(r, c, -s * (r.hw + 0.62));
           if (!other(r, x, z, 0.5, false, true)) tactile(k, s * (r.hw + 0.62));
         }
-        if (r.oneWay && s < 0) continue;
+        if (oneWay && s < 0) continue;
         const x0 = s * (r.hw - 0.25);
         const x1 = s * (r.hw - 1.35);
         const z = s * 1.05;
