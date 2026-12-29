@@ -17,7 +17,7 @@ import { useStore } from '../state/settings';
 import { MAIN, MAIN_PLAN } from '../world/buildings/main-levels';
 import { fronts } from '../world/buildings/shopfronts';
 import { boxes as solid } from '../world/colliders';
-import { BOUNDS, PLACES, ROADS, SIZE } from '../world/layout';
+import { BOUNDS, coastZ, inBelcherBayPark, PLACES, roadName, ROADS, SIZE, toeZ } from '../world/layout';
 import { plan } from '../world/plan';
 import { useGame } from './context';
 import { isTouch } from './fullscreen';
@@ -37,9 +37,29 @@ function mapSheet(): HTMLCanvasElement {
   g.fillRect(0, 0, c.width, c.height);
   g.setTransform(S, 0, 0, S, -BOUNDS.minX * S, -BOUNDS.minZ * S + 60);
   g.fillStyle = '#1c2b29';
-  g.fillRect(BOUNDS.minX, BOUNDS.minZ, SIZE.x, SIZE.z);
+  g.beginPath();
+  for (let x = BOUNDS.minX; x <= BOUNDS.maxX; x += 8) {
+    if (x === BOUNDS.minX) g.moveTo(x, coastZ(x));
+    else g.lineTo(x, coastZ(x));
+  }
+  g.lineTo(BOUNDS.maxX, BOUNDS.maxZ);
+  g.lineTo(BOUNDS.minX, BOUNDS.maxZ);
+  g.closePath();
+  g.fill();
+  // Contoured hillside green below the coastal basin toe line.
   g.fillStyle = '#1b3a2c';
-  g.fillRect(BOUNDS.minX, 140, SIZE.x, 400);
+  g.beginPath();
+  g.moveTo(BOUNDS.minX, toeZ(BOUNDS.minX));
+  for (let x = BOUNDS.minX; x <= -295; x += 12) g.lineTo(x, Math.max(toeZ(x), -10));
+  g.lineTo(-260, 140);
+  g.lineTo(BOUNDS.maxX, 140);
+  g.lineTo(BOUNDS.maxX, BOUNDS.maxZ);
+  g.lineTo(BOUNDS.minX, BOUNDS.maxZ);
+  g.closePath();
+  g.fill();
+  // Belcher Bay Park green lawn between Shing Sai Road and Praya Kennedy Town.
+  for (let x = -512; x <= -396; x += 4)
+    for (let z = -156; z <= -24; z += 4) if (inBelcherBayPark(x, z)) g.fillRect(x - 2, z - 2, 4.5, 4.5);
   const { buildings, paving } = plan(solid);
   for (const [colour, solids] of [
     ['#5c3a2c', paving],
@@ -243,16 +263,27 @@ function letter(
     );
   g.fillStyle = '#f3f3ee';
   for (const r of ROADS) {
-    if (!dense || r.len < 240) continue;
-    write(
-      nameOf(r),
-      11,
-      [0.3, 0.65, 0.85].map((along) => {
-        const i = Math.floor(r.n * along);
-        const a = Math.atan2(r.tz[i] ?? 0, r.tx[i] ?? 1);
-        return { x: r.x[i] ?? 0, z: r.z[i] ?? 0, turn: Math.abs(a) > Math.PI / 2 ? a + Math.PI : a };
-      }),
-    );
+    if (!dense || r.len < 200) continue;
+    // Label each distinct name segment along multi-name arterials (e.g. Shing Sai / Praya / Catchick).
+    const runs: { name: string; zh: string; start: number; end: number }[] = [];
+    for (let i = 0; i < r.n - 1; i++) {
+      const seg = roadName(r, i);
+      const prev = runs.at(-1);
+      if (prev && prev.name === seg.name) prev.end = i + 1;
+      else runs.push({ name: seg.name, zh: seg.zh, start: i, end: i + 1 });
+    }
+    for (const run of runs) {
+      if (run.end - run.start < 30) continue;
+      write(
+        nameOf(run),
+        11,
+        [0.45, 0.25, 0.72].map((t) => {
+          const i = Math.floor(run.start + (run.end - run.start) * t);
+          const a = Math.atan2(r.tz[i] ?? 0, r.tx[i] ?? 1);
+          return { x: r.x[i] ?? 0, z: r.z[i] ?? 0, turn: Math.abs(a) > Math.PI / 2 ? a + Math.PI : a };
+        }),
+      );
+    }
   }
   // shops come last, so that they only take room that nothing else wants
   g.fillStyle = '#b9c4bf';

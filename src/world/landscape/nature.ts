@@ -35,7 +35,7 @@ import { rng } from '../../core/rng';
 import { FOOTPRINTS, isFree } from '../buildings/city';
 import { GALLERY, MAIN, MAIN_PLAN } from '../buildings/main-levels';
 import { posts } from '../colliders';
-import { BOUNDS, groundY, PADS, road, roadsNear, terrainY, verge } from '../layout';
+import { BOUNDS, coastZ, groundY, inBelcherBayPark, PADS, road, roadsNear, terrainY, verge } from '../layout';
 import { bonhamFig, roadsideBanks } from '../streets/roads';
 
 type Part = (typeof trees)['banyan']['wood'];
@@ -244,10 +244,23 @@ function plant(density: number) {
       const o = -(q.hw + 1.4);
       const x = q.x[i] - q.tz[i] * o;
       const z = q.z[i] + q.tx[i] * o;
-      if (id === 'CRW' && roadsNear(x, z, 20).every((n) => n.road === q || n.d > verge(n.road) + 4))
+      if (
+        id === 'CRW' &&
+        z > coastZ(x) + 3 &&
+        roadsNear(x, z, 20).every((n) => n.road === q || n.d > verge(n.road) + 4)
+      )
         put('street', x, z, 0.78);
     }
   }
+  // Mature banyans, street trees and shrubs across Belcher Bay Park.
+  for (let x = -504; x <= -404; x += 14)
+    for (let z = -152; z <= -28; z += 14) {
+      if (!inBelcherBayPark(x, z) || (Math.abs(x + 454) < 5 && Math.abs(z + 90) < 5)) continue;
+      if (roadsNear(x, z, 18).some((n) => n.d < verge(n.road) + 2.5)) continue;
+      const kind: Species = (x + z) % 28 === 0 ? 'banyan' : (x - z) % 28 === 0 ? 'palm' : 'street';
+      put(kind, x + r.range(-2, 2), z + r.range(-2, 2), kind === 'banyan' ? 0.78 : 0.86);
+      if (r.chance(0.5)) put('shrub', x + r.range(-3, 3), z + r.range(-3, 3), r.range(0.65, 1.05));
+    }
   put('street', 223.3, -264.9, 0.72, 5.76);
   put('street', 230.7, -246.9, 0.64, 5.76);
   put('street', 139, -244, 0.77);
@@ -265,6 +278,7 @@ function plant(density: number) {
   for (let z = -120; z < BOUNDS.maxZ - 4; z += gap)
     for (let x = BOUNDS.minX + 6; x < BOUNDS.maxX - 6; x += gap) {
       const [px, pz] = [x + r.range(-0.45, 0.45) * gap, z + r.range(-0.45, 0.45) * gap];
+      if (pz < coastZ(px) + 3 || inBelcherBayPark(px, pz)) continue;
       if (!isFree(px, pz) || PADS.some((p) => px > p.x0 - 3 && px < p.x1 + 3 && pz > p.z0 - 3 && pz < p.z1 + 3))
         continue;
       if (

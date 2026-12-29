@@ -3,6 +3,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { GeometryBuilder } from '../../src/core/geometry/geometry-builder';
 import { boxes, posts, roundPost } from '../../src/world/colliders';
 import { KERB, roadsNear, verge } from '../../src/world/layout';
+import { inDepotMouth } from '../../src/world/streets/beside';
 import { buildFurniture } from '../../src/world/streets/furniture';
 
 vi.mock('../../src/world/atmosphere/lightmap', () => ({ addLight: () => undefined }));
@@ -26,7 +27,7 @@ it('keeps poles, bins and hydrants on the pavement, clear of crossings and the d
     expect(n.d + p.radius).toBeLessThan(verge(n.road));
     expect(p.y - p.hy).toBeCloseTo(n.y + KERB);
     expect(others.every((q) => q.d > verge(q.road) + 3)).toBe(true);
-    expect(n.road.id === 'DVR' && n.side < 0 && p.x > -344 && p.x < -312).toBe(false);
+    expect(n.road.id === 'DVR' && n.side < 0 && inDepotMouth(p.x)).toBe(false);
   }
 });
 

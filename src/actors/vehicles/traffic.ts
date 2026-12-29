@@ -93,9 +93,15 @@ const LIMIT: Record<string, number> = {
   SEC: 6,
   HIG: 7,
   WHI: 6,
+  BEL: 9,
+  ROK: 8,
+  SAN: 7,
+  SCH: 7,
+  HOL: 6,
+  COL: 6,
 };
 /** Streets wide enough to leave a scooter at the kerb without holding anybody up, and how many stand around you. */
-const KERBS = new Set(['QRW', 'DVR', 'PFL', 'WAT', 'WES', 'CEN', 'SMI', 'PKF']);
+const KERBS = new Set(['QRW', 'DVR', 'PFL', 'WAT', 'WES', 'CEN', 'SMI', 'PKF', 'BEL', 'ROK']);
 const PARKED = 2;
 /** How far apart they stand, in metres, and the steepest street that anybody leaves one on, as metres up for each along. */
 const APART = 60;
@@ -105,7 +111,7 @@ const TRAM_BRAKE = 2;
 /** Seconds a tram rests at the end of the line in plain view. */
 const TRAM_REST = 20;
 // The restaurant faces the bend on Des Voeux Road West, just short of Western Street.
-const STAR = 342;
+const STAR = road('DVR').x.findIndex((x) => x >= 182);
 const kerb = onRoad('DVR', STAR, -road('DVR').hw);
 /** The pavement and near lane in front of the window, at street level below the flyover. */
 export function outsideStarSeafood(cloud: SmokeCloud) {
@@ -155,10 +161,10 @@ export class Traffic {
     private readonly max: number,
   ) {
     for (const [s, dir] of [
-      [60, 1],
-      [250, 1],
-      [400, -1],
-      [170, -1],
+      [80, 1],
+      [340, 1],
+      [530, -1],
+      [210, -1],
     ] as const)
       this.addTram(s, dir);
   }

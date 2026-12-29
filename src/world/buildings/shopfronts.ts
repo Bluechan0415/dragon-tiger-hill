@@ -301,16 +301,19 @@ export function dressShopfronts(k: GeometryBuilder) {
   const shops = new Map<Bay, Tenant | Neighbour>(fit(free));
   const views = new Map<Bay, number>();
   const available = [...NEIGHBOURS];
-  for (const row of Map.groupBy(free, (b) => b.road + b.side).values()) {
+  for (const row of Map.groupBy(bays, (b) => b.road + b.side).values()) {
     row.sort((a, b) => a.at - b.at);
     for (const [i, b] of row.entries()) {
+      if (b.invented !== undefined) continue;
       // a game centre stands where an invented shop was, so the shops after it stay the same
       if (shops.get(b)?.category === 'amusement') available.shift();
       if (shops.has(b)) continue;
       const next = shops.get(row[i + 1]),
         prev = shops.get(row[i - 1]);
-      const distinct = (s: Neighbour) =>
-        [prev, next].every((n) => !n || displayFor(n.category) !== displayFor(s.category));
+      const cardOf = (slot: Bay | undefined, tenant: Tenant | Neighbour | undefined) =>
+        slot?.invented !== undefined ? INVENTED.get(slot.invented) : tenant ? displayFor(tenant.category) : undefined;
+      const [prevCard, nextCard] = [cardOf(row[i - 1], prev), cardOf(row[i + 1], next)];
+      const distinct = (s: Neighbour) => prevCard !== displayFor(s.category) && nextCard !== displayFor(s.category);
       const trade = i % 2 === 0 ? 'seafood' : 'chinese-medicine';
       const market =
         b.road === 'DVR' && b.x > 0 && i % 3 === 0
@@ -323,6 +326,10 @@ export function dressShopfronts(k: GeometryBuilder) {
     }
     let previous = -1;
     for (const b of row) {
+      if (b.invented !== undefined) {
+        previous = INVENTED.get(b.invented) ?? SHUTTER;
+        continue;
+      }
       const tenant = shops.get(b);
       if (!tenant) continue;
       const name = tenant.en || tenant.zh;

@@ -52,7 +52,10 @@ export function onRoad(id: string, s: number, o: number) {
   const r = road(id);
   const i = Math.max(0, Math.min(r.n - 2, Math.floor(s)));
   const t = Math.max(0, Math.min(1, s - i));
-  const [tx, tz] = [lerp(r.tx[i], r.tx[i + 1], t), lerp(r.tz[i], r.tz[i + 1], t)];
+  const rx = lerp(r.tx[i], r.tx[i + 1], t);
+  const rz = lerp(r.tz[i], r.tz[i + 1], t);
+  const len = Math.hypot(rx, rz) || 1;
+  const [tx, tz] = [rx / len, rz / len];
   return {
     x: lerp(r.x[i], r.x[i + 1], t) - tz * o,
     z: lerp(r.z[i], r.z[i + 1], t) + tx * o,

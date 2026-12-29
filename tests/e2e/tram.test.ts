@@ -83,18 +83,25 @@ test('every platform has room to stand and a way through the railings to the tra
     return platforms.map(({ at, dir }) => {
       const { x, y, z } = streets.tramPlatform(at, dir);
       const { player } = game;
-      // eastbound trams stop on the north side, so the road is to the south
-      const toRoad = dir > 0 ? 0 : Math.PI;
+      const mid = streets.onRoad('DVR', at.s + (at.along ?? 2.2), 0);
+      const [dx, dz] = [mid.x - x, mid.z - z];
+      const len = Math.hypot(dx, dz);
+      const [ux, uz] = [dx / len, dz / len];
+      const toRoad = Math.atan2(ux, uz);
       player.teleport(x, y + 0.2, z, toRoad);
       game.rig.snap(player.position, toRoad);
       for (let i = 0; i < 30; i++) game.tick(1 / 30);
       const pushed = Math.hypot(player.position.x - x, player.position.z - z);
-      const from = player.position.z;
+      const [fx, fz] = [player.position.x, player.position.z];
       const read = game.input.read.bind(game.input);
       game.input.read = (ridden, dt) => ({ ...read(ridden, dt), y: -1 });
       for (let i = 0; i < 36; i++) game.tick(1 / 30);
       game.input.read = read;
-      return { name: `${at.name} ${dir}`, pushed, across: (player.position.z - from) * dir };
+      return {
+        name: `${at.name} ${dir}`,
+        pushed,
+        across: (player.position.x - fx) * ux + (player.position.z - fz) * uz,
+      };
     });
   });
   expect(walked).toHaveLength(10);

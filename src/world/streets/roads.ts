@@ -13,8 +13,10 @@ import { barrier, railing, roundPost, solid, triFan, triQuad } from '../collider
 import type { Road } from '../layout';
 import { CENTRE_MARKET } from '../layout';
 import {
+  coastZ,
   EDGE,
   groundY,
+  inBelcherBayPark,
   KERB,
   ROADS,
   STEP,
@@ -78,12 +80,26 @@ const street = room((n, r) => {
   // The tram bend at Western Street misses the cut edge by up to 65.1 mm between samples.
   if (n.id === 'DVR' && r.id === 'WES') return n.hw - 0.066;
   // On Water Street the carriageway also meets a bend. Lap the seam like the footway below.
-  return n.id === 'PFL' && r.id === 'WAT' ? n.hw - 0.028 : n.hw;
+  if (n.id === 'PFL' && r.id === 'WAT') return n.hw - 0.028;
+  // Lap diagonal T-junction seams where curved main lines meet side streets.
+  if (n.id === 'DVR' && r.id === 'QRW') return n.hw - 0.06;
+  if (n.id === 'BEL' && r.id === 'COL') return n.hw - 0.06;
+  return n.hw;
 }, false);
 /** A pavement gives way to every carriageway and to the pavements of busier roads. */
 // Carry the kerb and the adjoining paving 28 mm past the sampled edge.
 // Tangents on a bend otherwise miss the chords of the through pavement.
-const path = room((n, r) => (outranks(n, r) ? n.hw + n.walk : n.hw) - 0.028);
+const path = room(
+  (n, r) =>
+    (outranks(n, r) ? n.hw + n.walk : n.hw) -
+    (n.id === 'BEL' && r.id === 'COL'
+      ? 0.1
+      : n.id === 'PKF' && r.id === 'SMI'
+        ? 0.1
+        : n.id === 'DVR' && r.id === 'WES'
+          ? 0.12
+          : 0.028),
+);
 /**
  * The strip in front of buildings gives way to every road. Whatever it meets has been eased towards its own neighbours,
  * so it takes the height that is really there.
@@ -267,7 +283,8 @@ const needsAccess = ([x, , z]: V3) =>
   (x > 235 && x < 249 && z > -181 && z < -177) || // B2 station lifts and steps on Second Street
   (x > 278 && x < 294 && z > -169 && z < -165) || // Sai Ying Pun Market frontage on Second Street
   (x > 233 && x < 244 && z > -136 && z < -132) || // path behind Third Street
-  (x > -222 && x < -201 && z > -176 && z < -169) || // shops on Queen's Road West, by Whitty Street
+  (x > -305 && x < -156 && z > -210 && z < -158) || // shops on Queen's Road West between Belcher's St and Hill Road
+  (x > -156 && x < -62 && z > -159 && z < -133) || // shops on Queen's Road West east of Hill Road
   (x > -153 && x < -112 && z > -159 && z < -146) || // and by Hill Road
   (x > 128 && x < 168 && z > -62 && z < -49) || // King's College
   (x > 142 && x < 192 && z > -46 && z < -27); // Western Barracks and Chinese Rhenish Church
@@ -556,8 +573,77 @@ function streetBlade(k: GeometryBuilder, r: Road, plate: number) {
   }
 }
 
+/** Seawall, promenade coping and harbour railing along the curving Belcher Bay shoreline. */
+function belcherBayWaterfront(k: GeometryBuilder) {
+  const seawall: Style = { mat: 'concrete', c: hex('#a9a99f') };
+  const coping: Style = { mat: 'walk' };
+  const rail: Style = { mat: 'prop', c: hex('#5a6d68'), a: [0.45, 0.65, 0, 0] };
+  const xMin = EDGE.minX;
+  const xMax = -200;
+  const steps = Math.ceil((xMax - xMin) / 4);
+  for (let i = 0; i < steps; i++) {
+    const x0 = xMin + ((xMax - xMin) * i) / steps;
+    const x1 = xMin + ((xMax - xMin) * (i + 1)) / steps;
+    const z0 = coastZ(x0);
+    const z1 = coastZ(x1);
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    // Vertical seawall rising from seabed (-1.5 m) to promenade level (3.2 m)
+    k.quad(seawall, [x0, -1.5, z0], [x1, -1.5, z1], [x1, 3.2, z1], [x0, 3.2, z0], [0, 0, len, 4.7]);
+    k.quad(seawall, [x1, -1.5, z1], [x0, -1.5, z0], [x0, 3.2, z0], [x1, 3.2, z1], [0, 0, len, 4.7]);
+    // Concrete promenade deck strip (inland 4 m behind the seawall lip)
+    const [dx, dz] = [-(z1 - z0) / len, (x1 - x0) / len];
+    const [bx0, bz0] = [x0 + dx * 4, z0 + dz * 4];
+    const [bx1, bz1] = [x1 + dx * 4, z1 + dz * 4];
+    k.quad(coping, [x0, 3.22, z0], [x1, 3.22, z1], [bx1, 3.22, bz1], [bx0, 3.22, bz0], [0, 0, len, 4]);
+    triQuad([x0, 3.22, z0], [x1, 3.22, z1], [bx1, 3.22, bz1], [bx0, 3.22, bz0]);
+    // Harbourfront railing along the seawall edge
+    const a: V3 = [x0, 3.22, z0];
+    const b: V3 = [x1, 3.22, z1];
+    k.box(rail, x0, 3.22, z0, 0.08, 1.12, 0.08);
+    for (const y of [0.28, 0.68, 1.08]) k.sheet(rail, lift(a, y - 0.04), lift(b, y - 0.04), lift(b, y), lift(a, y));
+    barrier(a, b, -1.5, 4.3, 0.35);
+    railing(a, b, 0.6);
+  }
+}
+
+const parkPath = (x: number, z: number) =>
+  inBelcherBayPark(x, z) && (Math.abs(x + 454) < 3.5 || Math.abs(z + 90) < 3.5);
+const parkY = (x: number, z: number) => terrainY(x, z) + 0.08;
+
+/** Paved walkways inside Belcher Bay Park between Shing Sai Road and Praya Kennedy Town. */
+function belcherBayParkPaving(k: GeometryBuilder) {
+  const walk: Style = { mat: 'walk' };
+  const kerb: Style = { mat: 'concrete', c: hex('#cfc9bc') };
+  const wood: Style = { mat: 'prop', c: hex('#7a593d'), a: [0.85, 0, 0, 0] };
+  // Build paved walkways flush with the park lawn, closing every outer edge with a low kerb skirt.
+  for (let x = -504; x <= -404; x += 4)
+    for (let z = -152; z <= -28; z += 4) {
+      if (!inBelcherBayPark(x, z)) continue;
+      if (parkPath(x, z)) {
+        const sw: V3 = [x - 2, parkY(x - 2, z + 2), z + 2];
+        const se: V3 = [x + 2, parkY(x + 2, z + 2), z + 2];
+        const ne: V3 = [x + 2, parkY(x + 2, z - 2), z - 2];
+        const nw: V3 = [x - 2, parkY(x - 2, z - 2), z - 2];
+        k.quad(walk, sw, se, ne, nw, [0, 0, 4, 4]);
+        triQuad(sw, se, ne, nw);
+        if (!parkPath(x, z + 4)) skirt(k, sw, se, 0.5, false);
+        if (!parkPath(x + 4, z)) skirt(k, se, ne, 0.5, false);
+        if (!parkPath(x, z - 4)) skirt(k, ne, nw, 0.5, false);
+        if (!parkPath(x - 4, z)) skirt(k, nw, sw, 0.5, false);
+      }
+      if ((x === -460 || x === -448) && z === -88) {
+        const by = parkY(x, z);
+        k.box(kerb, x, by, z, 2.2, 0.35, 0.6);
+        k.box(wood, x, by + 0.35, z, 2.2, 0.08, 0.6);
+        solid(k, x, by, z, 2.2, 0.43, 0.6);
+      }
+    }
+}
+
 export function buildRoads(k: GeometryBuilder) {
   buildStations(k);
+  belcherBayWaterfront(k);
+  belcherBayParkPaving(k);
   addLight(-60, -26, 11, '#d8fff0', 0.9);
   addLight(-60, -64, 11, '#d8fff0', 0.9);
   addLight(405, -230, 11, '#d8fff0', 0.9);
@@ -670,7 +756,7 @@ export function buildRoads(k: GeometryBuilder) {
       const s = f % 2 ? 1 : -1,
         off = s * (hw + (r.walk ? 0.55 : 0.15)),
         p = at(r, i, off);
-      if (needsAccess(p) || (r.id === 'DVR' && s < 0 && p[0] > -344 && p[0] < -312)) continue;
+      if (needsAccess(p) || (r.id === 'DVR' && s < 0 && p[0] > -292 && p[0] < -262)) continue;
       if (!r.elevated && (other(r, p[0], p[2], 0.8) || underFlyover(p))) continue;
       const h = r.lanes === 4 ? 9 : 7.2; // arm points at the road
       const l = at(r, i, s * (hw - 1.4));
@@ -800,8 +886,9 @@ export function fence(k: GeometryBuilder, a: V3, b: V3) {
 export function buildEdge(k: GeometryBuilder) {
   const GAP = 3;
   const { minX, maxX, maxZ } = EDGE;
+  const westCoast = coastZ(minX);
   for (const [x0, z0, x1, z1] of [
-    [minX, -342, minX, maxZ],
+    [minX, westCoast, minX, maxZ],
     [minX, maxZ, maxX, maxZ],
     [maxX, maxZ, maxX, -342],
   ]) {

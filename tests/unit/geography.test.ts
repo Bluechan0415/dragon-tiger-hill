@@ -52,7 +52,10 @@ function crossings(id: string, other: string[]) {
   }
 }
 it('reaches the junctions in order across town and uphill', () => {
-  for (const id of ['DVR', 'QRW']) crossings(id, ['HIL', 'WHI', 'WAT', 'WES', 'CEN']);
+  crossings('DVR', ['SMI', 'SAN', 'HOL', 'SCH', 'COL', 'QRW', 'HIL', 'WHI', 'WAT', 'WES', 'CEN']);
+  crossings('QRW', ['DVR', 'BEL', 'HIL', 'WHI', 'WAT', 'WES', 'CEN']);
+  crossings('BEL', ['QRW', 'COL', 'SCH', 'HOL', 'SAN', 'SMI']);
+  crossings('SMI', ['CRW', 'DVR', 'BEL', 'ROK', 'PKF', 'PFL']);
   for (const id of ['WAT', 'WES', 'CEN']) crossings(id, ['CRW', 'DVR', 'QRW', 'THI', 'PFL']);
   crossings('THI', ['WAT', 'WES', 'CEN']);
   crossings('HIG', ['WAT', 'WES', 'CEN', 'EAS']);
@@ -119,7 +122,7 @@ it('leaves Centre Street open below Queen’s Road and routes through traffic ar
 });
 it('joins Pokfield and Smithfield at grade and connects both ends of Water Street', () => {
   crossings('PKF', ['SMI', 'PFL']);
-  crossings('SMI', ['DVR', 'QRW', 'PKF']);
+  crossings('SMI', ['CRW', 'DVR', 'BEL', 'ROK', 'PKF', 'PFL']);
   const streets = road('WAT');
   // The surveyed x=45 is halfway between samples on Connaught Road.
   // Follow the same snapped junctions used by the driving graph.

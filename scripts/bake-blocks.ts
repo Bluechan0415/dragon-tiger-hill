@@ -11,7 +11,8 @@ import { clearance } from '../src/logic/footprint';
 import { clearOfStory } from '../src/logic/shops';
 import { type Block, type Claim, reserveBlock } from '../src/world/buildings/blocks';
 import type { Footprint } from '../src/world/buildings/city';
-import { EDGE, terrainY, roadsNear, verge } from '../src/world/layout';
+import { inPoolSite } from '../src/world/buildings/kennedy-town-pool';
+import { coastZ, EDGE, inBelcherBayPark, terrainY, roadsNear, verge } from '../src/world/layout';
 import { lots, probes } from './lib/block-fit';
 import { type Outline, readOutlines } from './lib/outlines';
 
@@ -41,6 +42,18 @@ function fit(site: Outline, claim: Claim, houses: Footprint[]): Block | string {
     for (const p of probes(plan)) {
       if (p.x < EDGE.minX + 4 || p.x > EDGE.maxX - 4) {
         reason = 'Intersects the road closures at the edge of play';
+        continue sites;
+      }
+      if (p.z < coastZ(p.x) + 4) {
+        reason = 'Harbour, freight yard or Belcher Bay shoreline';
+        continue sites;
+      }
+      if (inBelcherBayPark(p.x, p.z)) {
+        reason = 'Inside Belcher Bay Park';
+        continue sites;
+      }
+      if (inPoolSite(p.x, p.z)) {
+        reason = 'Reserved for Kennedy Town Swimming Pool';
         continue sites;
       }
       if (p.z < -300) {
@@ -76,9 +89,25 @@ function fit(site: Outline, claim: Claim, houses: Footprint[]): Block | string {
         continue sites;
       }
       const y = terrainY(p.x, p.z);
+      if (Math.hypot(terrainY(p.x + 1, p.z) - y, terrainY(p.x, p.z + 1) - y) > 1.3) {
+        reason = 'Ground beside site is too steep to climb';
+        continue sites;
+      }
       high = Math.max(high, y);
       low = Math.min(low, y);
     }
+    // Check an 8 m perimeter matching city.ts besideBank so no block creates an unwalkable pit.
+    const [c, s] = [Math.cos(plan.ry), Math.sin(plan.ry)];
+    for (let a = -plan.w / 2 - 8; a <= plan.w / 2 + 8; a += 4)
+      for (let b = -plan.d / 2 - 8; b <= plan.d / 2 + 8; b += 4) {
+        const [px, pz] = [plan.x + a * c + b * s, plan.z - a * s + b * c];
+        if (roadsNear(px, pz, 12).some((q) => q.d < verge(q.road))) continue;
+        const py = terrainY(px, pz);
+        if (Math.hypot(terrainY(px + 1, pz) - py, terrainY(px, pz + 1) - py) > 1.3) {
+          reason = 'Ground beside site is too steep to climb';
+          continue sites;
+        }
+      }
 
     if (high - low > Math.min(7, h * 0.5)) {
       reason = 'Steep site needs a stepped foundation';
