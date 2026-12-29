@@ -949,8 +949,8 @@ function carvedHeight(x: number, z: number) {
   }
   if (ws > 0) h = lerp(h, ys / ws, wm);
   // Carve enclosed sunken site strictly behind King's College's retaining walls (all roads stay fixed).
-  if (x >= 133.0 && x <= 156.2 && z >= -94.0 && z <= -65.5) h = Math.min(h, 37.35);
-  if (x >= 136.0 && x <= 153.5 && z >= -65.5 && z <= -59.0) h = Math.min(h, 37.35);
+  if (x >= 133.0 && x <= 160.0 && z >= -94.0 && z <= -65.5) h = Math.min(h, 37.35);
+  if (x >= 133.0 && x <= 153.5 && z >= -65.5 && z <= -59.0) h = Math.min(h, 37.35);
   if (x >= 141.0 && x <= 153.5 && z >= -59.0 && z <= -55.9) h = Math.min(h, 37.35);
   if (x >= 156.0 && x <= 165.0 && z >= -65.0 && z <= -58.2) h = Math.min(h, 40.3);
   // three more points of the grid lie under the curved steps

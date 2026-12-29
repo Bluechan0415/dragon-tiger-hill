@@ -131,7 +131,7 @@ it("keeps the King's College place label anchored at (148, -73)", () => {
 it('keeps solid colliders strictly below the sunken garden staircase and gateway bridge ramp', () => {
   const zBot = OZ + 11.5;
   const zTop = OZ + 16.5;
-  const zLanding = OZ + 19.6;
+  const zLanding = OZ + 19.45;
   const zOut = OZ + 22.4;
   const yBot = OY + G_Y;
   const yTop = OY + 0.22;
@@ -152,4 +152,31 @@ it('keeps solid colliders strictly below the sunken garden staircase and gateway
       `box at (${b.x.toFixed(2)}, ${b.z.toFixed(2)}) top ${(b.y + b.hy).toFixed(2)} exceeds ramp ${rampY(northZ).toFixed(2)} at z=${northZ.toFixed(2)}`,
     ).toBeLessThanOrEqual(rampY(northZ) + 0.05);
   }
+});
+
+it('keeps the ground below the floors of the walks, the court and the entrance', () => {
+  const above: string[] = [];
+  const look = (x: number, z: number, floor: number) => {
+    const over = terrainY(OX + x, OZ + z) - OY - floor;
+    if (over > 0) above.push(`${x.toFixed(1)}, ${z.toFixed(1)} by ${over.toFixed(2)}`);
+  };
+  for (const [x0, x1, z0, z1] of [
+    [-13.6, 10.1, -21.2, 6.4],
+    [-12, 5, 8.7, 11.2],
+    // east of the stepped planters
+    [-4.9, 5, 11.2, 16.5],
+  ])
+    for (let x = x0; x <= x1; x += 0.5) for (let z = z0; z <= z1; z += 0.5) look(x, z, G_Y);
+  // the curved floor behind the columns, and the steps down to it
+  for (let a = 0.27; a < 1.4; a += 0.05)
+    for (const [r, floor] of [
+      [7.4, -0.55],
+      [8.5, -0.55],
+      [9.6, -0.55],
+      [9.9, -0.36],
+      [10.2, -0.19],
+      [10.6, -0.02],
+    ])
+      look(8.1 + r * Math.sin(a), 6.4 + r * Math.cos(a), floor);
+  expect(above).toEqual([]);
 });
