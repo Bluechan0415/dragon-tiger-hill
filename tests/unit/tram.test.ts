@@ -26,19 +26,19 @@ beforeAll(prepareFleet);
 
 it('finds the next stop strictly ahead in each direction', () => {
   expect(nextTramStop(0, 1)?.id).toBe('kennedy-town');
-  expect(nextTramStop(17, 1)?.id).toBe('whitty-street-depot');
-  expect(nextTramStop(16.64, 1)?.id).toBe('kennedy-town');
-  expect(nextTramStop(16.7, 1)?.id).toBe('whitty-street-depot');
+  expect(nextTramStop(40, 1)?.id).toBe('whitty-street-depot');
+  expect(nextTramStop(39.64, 1)?.id).toBe('kennedy-town');
+  expect(nextTramStop(39.7, 1)?.id).toBe('whitty-street-depot');
   const market = TRAM_STOPS.find((s) => s.id === 'western-market');
   if (!market) throw new Error('Missing Western Market');
   expect(nextTramStop(market.s, 1)).toBeNull();
   expect(nextTramStop(market.s - 0.4, 1)?.id).toBe('western-market');
 
-  expect(nextTramStop(100, -1)?.id).toBe('whitty-street-depot');
-  expect(nextTramStop(79, -1)?.id).toBe('kennedy-town');
-  expect(nextTramStop(79.36, -1)?.id).toBe('whitty-street-depot');
-  expect(nextTramStop(79.3, -1)?.id).toBe('kennedy-town');
-  expect(nextTramStop(17, -1)).toBeNull();
+  expect(nextTramStop(300, -1)?.id).toBe('whitty-street-depot');
+  expect(nextTramStop(256, -1)?.id).toBe('kennedy-town');
+  expect(nextTramStop(256.36, -1)?.id).toBe('whitty-street-depot');
+  expect(nextTramStop(256.3, -1)?.id).toBe('kennedy-town');
+  expect(nextTramStop(40, -1)).toBeNull();
   const water = TRAM_STOPS.find((s) => s.id === 'water-street');
   if (!water) throw new Error('Missing Water Street');
   expect(tramStopAt(water.s, 0.35)?.id).toBe('water-street');
@@ -78,13 +78,13 @@ it('brakes at a berth, holds its doors for someone there, but not for ever', () 
   const camera = new PerspectiveCamera();
   camera.position.set(0, 80, 0);
   const traffic = new Traffic(registry, camera, 0);
-  const tram = traffic.drivers.find((d) => d.tram && d.dir === -1 && d.s === 170);
+  const tram = traffic.drivers.find((d) => d.tram && d.dir === -1 && d.s === 210);
   if (!tram) throw new Error('Missing westbound tram');
   const stop = TRAM_STOPS.find((s) => s.id === 'water-street');
   if (!stop) throw new Error('Missing Water Street stop');
 
   // Bring this tram up to its approach to Water Street, travelling west at its full line speed.
-  tram.s = 270;
+  tram.s = stop.s + 9;
   tram.v = tram.want = 7.5;
   tram.dwell = null;
   tram.pass = null;
@@ -190,7 +190,7 @@ it('reports a tram resting at the end of the line as a terminus', () => {
   const camera = new PerspectiveCamera();
   camera.position.set(0, 80, 0);
   const traffic = new Traffic(registry, camera, 0);
-  const tram = traffic.drivers.find((d) => d.tram && d.dir === 1 && d.s === 250);
+  const tram = traffic.drivers.find((d) => d.tram && d.dir === 1 && d.s === 340);
   if (!tram) throw new Error('Missing eastbound tram');
   tram.s = tramTerminalS(1);
   tram.v = 0;
@@ -215,9 +215,9 @@ it('lets a person board a stopped tram away from a berth and restores a saved tr
   const camera = new PerspectiveCamera();
   camera.position.set(0, 80, 0);
   const traffic = new Traffic(registry, camera, 0);
-  const tram = traffic.drivers.find((d) => d.tram && d.dir === -1 && d.s === 170);
+  const tram = traffic.drivers.find((d) => d.tram && d.dir === -1 && d.s === 210);
   if (!tram) throw new Error('Missing westbound tram');
-  tram.s = 320;
+  tram.s = 445;
   tram.v = 0;
   tram.dwell = null;
   tram.bell = 999;
@@ -257,7 +257,7 @@ it('lets a person board a stopped tram away from a berth and restores a saved tr
   expect(restored).not.toBe(tram.car);
   expect(rider.dir).toBe(1);
   expect(rider.lane).toBe(-1.5);
-  expect(rider.s).toBe(320);
+  expect(rider.s).toBe(445);
   expect(rider.v).toBe(0);
   expect(rider.car.speed).toBe(0);
   expect(rider.dwell).toBeNull();
@@ -268,7 +268,7 @@ it('lets a person board a stopped tram away from a berth and restores a saved tr
   // and the westbound tram whose track point was saved is left alone, still going west.
   expect(tram.dir).toBe(-1);
   expect(tram.lane).toBe(1.5);
-  expect(tram.s).toBe(320);
+  expect(tram.s).toBe(445);
   world.free();
 });
 
@@ -361,7 +361,7 @@ it('drives a taken tram up to the one in front, on to the end of the line, and b
   const camera = new PerspectiveCamera();
   camera.position.set(0, 80, 5000);
   const traffic = new Traffic(registry, camera, 0);
-  const [mine, front] = [60, 250].map((s) => {
+  const [mine, front] = [80, 340].map((s) => {
     const d = traffic.drivers.find((o) => o.s === s);
     if (!d) throw new Error(`No tram at ${s}`);
     return d;
@@ -407,7 +407,7 @@ it('shoves a car off the rails, and stops at one that cannot give way', () => {
   const registry = new VehicleRegistry(world, new MeshBasicNodeMaterial(), true);
   const camera = new PerspectiveCamera();
   const traffic = new Traffic(registry, camera, 0);
-  const tram = traffic.drivers.find((d) => d.s === 60);
+  const tram = traffic.drivers.find((d) => d.s === 80);
   if (!tram) throw new Error('No tram');
   traffic.take(tram.car);
   const lever = new Map([[tram.car, { throttle: 1, steer: 0, handbrake: false }]]);
@@ -421,13 +421,13 @@ it('shoves a car off the rails, and stops at one that cannot give way', () => {
       felt = Math.max(felt, tram.car.impact);
     }
   };
-  const p = onRoad('DVR', 90, tram.lane);
+  const p = onRoad('DVR', 110, tram.lane);
   const car = registry.spawn('sedan', p.x, p.y, p.z, tram.heading, true);
   const from = car.position.clone();
   go(12);
   expect(felt).toBeGreaterThan(2.4);
   expect(car.position.distanceTo(from)).toBeGreaterThan(5);
-  expect(tram.s).toBeGreaterThan(90);
+  expect(tram.s).toBeGreaterThan(110);
   // as if walls held this one
   const q = onRoad('DVR', tram.s + 25, tram.lane);
   registry.remove(car);

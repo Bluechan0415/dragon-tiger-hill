@@ -71,7 +71,18 @@ test('an officer who is after you shoots, and the bullet hurts', async ({ page, 
       const officer = police.guards.find((g) => g.dead < 0);
       if (officer && i % 90 === 0) {
         const { x, y, z } = officer.person.root.position;
-        player.teleport(x + 8, y, z, 0);
+        // An officer can arrive next to a wall. Keep the full eight metres on open ground.
+        const steps = [1, 2, 3, 4, 5, 6, 7, 8];
+        for (const [dx, dz] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ]) {
+          if (!steps.every((d) => game.navigation.open({ x: x + d * dx, y, z: z + d * dz }))) continue;
+          player.teleport(x + 8 * dx, y, z + 8 * dz, 0);
+          break;
+        }
       }
     }
     return { hits: shots.hit, health: game.stats().health };

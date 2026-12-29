@@ -83,10 +83,10 @@ function entrance(k: GeometryBuilder) {
     signUV('h', plate),
   );
   // The lift shaft comes down beside the entrance from the roof garden.
-  k.box(shell, 13.5, -4, -1.1, 3, 58, 3);
-  solid(k, 13.5, -4, -1.1, 3, 58, 3);
-  k.box(glass, 13.5, -2, 0.46, 1.42, 55.9, 0.14);
-  for (let j = 0; j < 17; j++) k.box(white, 13.5, j * 3.2, 0.57, 1.42, 0.06, 0.1);
+  k.box(shell, 13.5, -4, -1.1, 3, 68, 3);
+  solid(k, 13.5, -4, -1.1, 3, 68, 3);
+  k.box(glass, 13.5, -2, 0.46, 1.42, 65.9, 0.14);
+  for (let j = 0; j < 20; j++) k.box(white, 13.5, j * 3.2, 0.57, 1.42, 0.06, 0.1);
 }
 
 export function westwood(k: GeometryBuilder, plots: Footprint[]) {
@@ -106,24 +106,45 @@ export function westwood(k: GeometryBuilder, plots: Footprint[]) {
       plots.push({ x, z, ry, w, d, h: height });
     });
   }
-  terrace(-274, -78, 98, 36, 23);
-  terrace(-269, -108, 69, 24, 20);
-  terrace(-271, -131, 42, 22, 14);
-  terrace(-278, -153, 29, 22, 10);
-  const ry = -1.95;
-  k.at(-307.25, 15, -147.65, ry, () => {
+  terrace(-274, -78, 98, 36, 2);
+  terrace(-269, -108, 69, 24, 2);
+  terrace(-271, -131, 42, 22, 2);
+  terrace(-278, -153, 29, 22, 2);
+  const ry = -1.88;
+  const lobby = 4.76;
+  k.at(-310.45, lobby, -149.1, ry, () => {
     const [x, , z] = k.world(0, 0, -15);
     // Body behind the recessed glazed facade.
-    k.box(cream, 0, -6, -15.06, 24, 60.9, 30, 'b');
-    solid(k, 0, -6, -15.06, 24, 60.9, 30);
-    plots.push({ x, z, ry, w: 24, d: 30, h: 54.9, surveyId: '3173716341T20080229' });
-    for (let y = 16.5; y < 54; y += 3.8) {
+    k.box(cream, 0, -6, -15.06, 24, deck - lobby + 6, 30, 'b');
+    solid(k, 0, -6, -15.06, 24, deck - lobby + 6, 30);
+    plots.push({ x, z, ry, w: 24, d: 30, h: deck - lobby, surveyId: '3173716341T20080229' });
+    for (let y = 16.5; y < deck - lobby - 2.6; y += 3.8) {
       k.box(glass, 0, y, 0, 24, 2.1, 0.19);
       k.box(cream, 0, y + 2.1, 0, 24, 0.35, 0.65);
     }
     entrance(k);
+    // Recessed bays between the lift and the lower Belcher's Street frontage.
+    // The garden deck is uphill of this part of the podium.
+    k.at(20.1, 0, -0.62, 0, () => {
+      k.box(cream, 0, -1.5, -10.06, 10.2, 18.1, 20, 'b');
+      solid(k, 0, -1.5, -10.06, 10.2, 18.1, 20);
+      for (const y of [0, 4.6, 8.6, 12.6]) {
+        k.box(glass, 0, y, 0, 9.8, 3.1, 0.18);
+        for (let j = -4; j <= 4; j++) k.box(steel, 1.22 * j, y, 0.14, 0.08, 3.12, 0.13);
+        k.box(shell, 0, y + 3.12, 0.16, 10.2, 0.72, 0.46);
+        solid(k, 0, y + 3.12, 0.16, 10.2, 0.72, 0.46);
+      }
+      k.box(white, 0, 4.04, 0.42, 10.2, 0.48, 1.16);
+      solid(k, 0, 4.04, 0.42, 10.2, 0.48, 1.16);
+      for (const post of [-4.96, 0, 4.96]) {
+        k.box(cream, post, -0.4, 0.29, 0.3, 4.44, 0.76);
+        solid(k, post, -0.4, 0.29, 0.3, 4.44, 0.76);
+      }
+      k.box(jade, 0, 0.05, 0.19, 9.8, 0.9, 0.12);
+      k.box(white, 0, 2.42, 0.15, 9.8, 0.12, 0.16);
+    });
   });
-  plots.push({ x: -271.82, z: -98.41, w: 102, d: 104, h: deck - 15, ry: 0, surveyId: '3177916240P20060312' });
+  plots.push({ x: -271.82, z: -98.41, w: 102, d: 104, h: deck - lobby, ry: 0, surveyId: '3177916240P20060312' });
   for (const [surveyId, x, z, roof, floors, w] of towers) {
     const height = roof - deck,
       h = height - 3.7;

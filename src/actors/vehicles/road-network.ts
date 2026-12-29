@@ -1,7 +1,7 @@
 /** The drivable graph of the map, built once from the survey. */
 import { clamp, lerp } from '../../logic/math';
 import { buildNetwork, type OnStreet, route, type Stretch } from '../../logic/network';
-import { openEnds, road, ROADS, roadsNear, STEP } from '../../world/layout';
+import { oneWayAt, openEnds, road, ROADS, roadsNear, STEP } from '../../world/layout';
 import { CENTRE_MARKET } from '../../world/layout';
 import { JUNCTIONS } from '../../world/streets/junctions';
 
@@ -20,7 +20,7 @@ export const NET = buildNetwork(
     id: r.id,
     n: r.n,
     step: STEP,
-    oneWay: r.elevated || r.lanes === 1,
+    oneWay: r.elevated || r.lanes === 1 || ((i: number) => oneWayAt(r, i)),
     ends: r.id === 'CEN' ? ([0, centreEnd] as const) : r.id === 'WHI' ? ([whittyStart, r.n - 1] as const) : openEnds(r),
   })),
   JUNCTIONS.map((j, i) => ({
@@ -52,7 +52,10 @@ export function onRoad(id: string, s: number, o: number) {
   const r = road(id);
   const i = Math.max(0, Math.min(r.n - 2, Math.floor(s)));
   const t = Math.max(0, Math.min(1, s - i));
-  const [tx, tz] = [lerp(r.tx[i], r.tx[i + 1], t), lerp(r.tz[i], r.tz[i + 1], t)];
+  const rx = lerp(r.tx[i], r.tx[i + 1], t);
+  const rz = lerp(r.tz[i], r.tz[i + 1], t);
+  const len = Math.hypot(rx, rz) || 1;
+  const [tx, tz] = [rx / len, rz / len];
   return {
     x: lerp(r.x[i], r.x[i + 1], t) - tz * o,
     z: lerp(r.z[i], r.z[i + 1], t) + tx * o,

@@ -35,7 +35,8 @@ import { rng } from '../../core/rng';
 import { FOOTPRINTS, isFree } from '../buildings/city';
 import { GALLERY, MAIN, MAIN_PLAN } from '../buildings/main-levels';
 import { posts } from '../colliders';
-import { BOUNDS, groundY, PADS, road, roadsNear, terrainY, verge } from '../layout';
+import { BOUNDS, coastZ, groundY, inBelcherBayPark, PADS, road, roadsNear, terrainY, verge } from '../layout';
+import { onPraya } from '../praya';
 import { bonhamFig, roadsideBanks } from '../streets/roads';
 
 type Part = (typeof trees)['banyan']['wood'];
@@ -215,6 +216,7 @@ function plant(density: number) {
   // Clear the paved approaches after planting, preserving the random sequence for the rest of the grove.
   plants.shrub = plants.shrub.filter(
     ({ x, z }) =>
+      !(x > -315 && x < -294 && z > -163 && z < -133) &&
       !(x > 220 && x < 234 && z > -271 && z < -242) &&
       !(x > 126 && x < 172 && z > -101 && z < -53) &&
       !(x > 141 && x < 169 && z > -30 && z < -3) &&
@@ -244,15 +246,67 @@ function plant(density: number) {
       const o = -(q.hw + 1.4);
       const x = q.x[i] - q.tz[i] * o;
       const z = q.z[i] + q.tx[i] * o;
-      if (id === 'CRW' && roadsNear(x, z, 20).every((n) => n.road === q || n.d > verge(n.road) + 4))
+      if (
+        id === 'CRW' &&
+        z > coastZ(x) + 3 &&
+        roadsNear(x, z, 20).every((n) => n.road === q || n.d > verge(n.road) + 4)
+      )
         put('street', x, z, 0.78);
     }
+  }
+  // Palms frame the central lawn. Shade trees stand beyond the jogging loop.
+  const plantAt = (kind: Species, u: number, v: number, size: number) => {
+    const { x, z } = onPraya(u, v - 29);
+    if (inBelcherBayPark(x, z)) put(kind, x, z, size);
+  };
+  for (const s of [-1, 1]) {
+    for (const x of [-14, -10.5, -5, 0, 8.5, 12]) plantAt('palm', x, 8.1 * s, 0.89);
+    for (const x of [-57, -42, -33, -24, -6, 2, 10, 24, 31, 44]) {
+      // Keep low branches clear of the illuminated name board beside the main gate.
+      if (s > 0 && x === -6) plantAt('street', -4, 12.9, 0.71);
+      else plantAt(x % 3 === 0 ? 'banyan' : 'street', x, s * (s > 0 ? 12.9 : 14.5), 0.83);
+      for (let j = -2; j <= 2; j++) {
+        const u = x + j * 1.28;
+        if (s < 0 || ([-50, -18, 15, 38].every((a) => Math.abs(a - u) > 4) && Math.abs(u + 11) > 5.2))
+          plantAt('shrub', u, 13.25 * s, 0.88);
+      }
+    }
+    for (const x of [-63, -48, 44, 51]) plantAt('street', x, s * 5.5, 0.83);
   }
   put('street', 223.3, -264.9, 0.72, 5.76);
   put('street', 230.7, -246.9, 0.64, 5.76);
   put('street', 139, -244, 0.77);
-  put('street', -306.95, -156.55, 0.65);
-  put('street', -313.9, -139.6, 0.79);
+  // Flank the two shop windows on the extended footway outside The Westwood.
+  put('street', -310, -160.6, 0.65, 4.76);
+  put('street', -316.35, -139.85, 0.79, 4.76);
+  const bel = road('BEL');
+  // Keep the wooded cutting continuous from the welfare hall to the sitting-out area.
+  for (let i = 63; i <= 95; i++) {
+    const plantBank = (kind: Species, offset: number, size: number) => {
+      const x = bel.x[i] + bel.tz[i] * offset,
+        z = bel.z[i] - bel.tx[i] * offset;
+      put(kind, x, z, size, terrainY(x, z));
+    };
+    plantBank('shrub', 9.2, 1.19);
+    plantBank('shrub', 10.55, 1.84);
+    if (i % 3 === 1) plantBank('banyan', 12.4, i === 94 ? 0.75 : 1.14);
+    if (i % 3 === 2) plantBank('street', 16.54, 1.27);
+    if (i % 2 === 0) plantBank('forest', 21.6, 1.54);
+    if (i >= 69 && i % 2 === 1) plantBank('forest', 27.4, 1.41);
+  }
+  for (const side of [-1, 1]) {
+    const x = -335.89 - 0.5885 * side * 6.83 + 0.8085 * 2.32;
+    const z = -92.68 + 0.8085 * side * 6.83 + 0.5885 * 2.32;
+    put('street', x, z, 0.78, 5.67);
+    for (const t of [-1.32, 1.32]) put('shrub', x + 0.8085 * t, z + 0.5885 * t, 0.73, 5.67);
+  }
+  // Trees behind the upper seats screen the estate podium at the bend.
+  for (let u = -7; u <= 7; u += 2) {
+    const x = -335.89 - 0.5885 * u + 0.8085 * 9.7;
+    const z = -92.68 + 0.8085 * u + 0.5885 * 9.7;
+    put('shrub', x, z, 1.31);
+    if ((u + 7) % 4 === 0) put('street', x + 1, z + 0.7, 1.12);
+  }
   // Every trunk is solid. The later forest depends on quality and cannot enter the shared navigation map.
   for (const kind of ['palm', 'banyan', 'street'] as const) {
     const radius = { palm: 0.25, banyan: 0.55, street: 0.2 }[kind];
@@ -265,6 +319,7 @@ function plant(density: number) {
   for (let z = -120; z < BOUNDS.maxZ - 4; z += gap)
     for (let x = BOUNDS.minX + 6; x < BOUNDS.maxX - 6; x += gap) {
       const [px, pz] = [x + r.range(-0.45, 0.45) * gap, z + r.range(-0.45, 0.45) * gap];
+      if (pz < coastZ(px) + 3 || inBelcherBayPark(px, pz)) continue;
       if (!isFree(px, pz) || PADS.some((p) => px > p.x0 - 3 && px < p.x1 + 3 && pz > p.z0 - 3 && pz < p.z1 + 3))
         continue;
       if (

@@ -36,8 +36,8 @@ interface Bay extends Front {
   paint: string;
   awning?: string;
   blade?: Blade;
-  /** The sign of an invented shop, which keeps its place whatever the survey says. */
-  invented?: number;
+  /** A sign tied to this building, excluded from automatic address matching. */
+  fixed?: number;
 }
 export const bays: Bay[] = [];
 /** Where each branch ended up, for the map and pavement interactions. */
@@ -104,13 +104,13 @@ export function shopfront(k: GeometryBuilder, r: Rng, w: number, d: number, firs
       continue;
     }
     const id = shopDistrict(street.road, street.i);
-    const invented = i === 0 ? first : undefined;
-    bays.push({ road: id, side: street.side, at: along(id, x, z), x, y, z, ry, width, paint, awning, invented });
+    const fixed = i === 0 ? first : undefined;
+    bays.push({ road: id, side: street.side, at: along(id, x, z), x, y, z, ry, width, paint, awning, fixed });
   }
 }
 
 /** Hangs a sign on the nearest bay of the building that has just been recorded. */
-export function verticalSign(k: GeometryBuilder, r: Rng, x: number, low: number, z: number, invented?: number) {
+export function verticalSign(k: GeometryBuilder, r: Rng, x: number, low: number, z: number, fixed?: number) {
   const h = r.range(4.2, 6.6);
   const out = r.range(1, 1.5);
   const flick = r.chance(0.12) ? 0.3 : 0;
@@ -119,7 +119,7 @@ export function verticalSign(k: GeometryBuilder, r: Rng, x: number, low: number,
   const away = (b: Bay) => Math.hypot(b.x - px, b.z - pz);
   const [bay] = bays
     .slice(-4)
-    .filter((b) => b.invented === invented)
+    .filter((b) => b.fixed === fixed)
     .toSorted((a, b) => away(a) - away(b));
   if (!bay || away(bay) > 7) return;
   const depth = Math.max(0.9, (px - bay.x) * Math.sin(bay.ry) + (pz - bay.z) * Math.cos(bay.ry));
@@ -154,7 +154,7 @@ function hang(k: GeometryBuilder, ry: number, id: number, { opens, duration }: H
   addLight(p[0], p[2], 10, box ? bg : c, 0.44, { dx: Math.sin(ry), dz: Math.cos(ry), w: w / 2 });
 }
 
-const INVENTED = new Map([
+const FIXED_DISPLAYS = new Map([
   [CAFE_SIGN, displayIndex('teahouse')],
   [COPY_SHOP_SIGN, displayIndex('convenience')],
 ]);
@@ -219,7 +219,7 @@ function poster(k: GeometryBuilder, b: Bay, { en }: Tenant, { opens, duration }:
 }
 /** Draws one bay in its own frame, with the glass at z = 0. */
 function dress(k: GeometryBuilder, b: Bay, display: number, shop?: Tenant | Neighbour) {
-  const id = b.invented ?? shop?.id;
+  const id = b.fixed ?? shop?.id;
   const { width: w, ry } = b;
   const real = shop && 'osm' in shop;
   const [opens, duration] = real ? [shop.opens / 255, shop.duration / 255] : [0, 96 / 255];
@@ -276,14 +276,49 @@ function dress(k: GeometryBuilder, b: Bay, display: number, shop?: Tenant | Neig
   addLight(b.x, b.z, 4, HORIZONTAL[id].bg, 0.33, { dx: Math.cos(ry), dz: -Math.sin(ry), w: edge - 0.15 });
 }
 
+/** A shop tied to a particular building, outside the automatic address matching pass. */
+export interface FixedShop {
+  name: string;
+  category: string;
+  brand?: string;
+  variant?: number;
+  awning?: string;
+  road?: 'HOL' | 'BEL' | 'PKT' | 'SCH';
+  side?: number;
+}
+export function fixedShop(
+  k: GeometryBuilder,
+  width: number,
+  { name, category, brand, variant, awning, road = 'PKT', side = 1 }: FixedShop,
+) {
+  const id = HORIZONTAL.findIndex((s) => s.zh === name);
+  if (id < 0) throw new Error('Missing fascia for ' + name);
+  const [x, y, z] = k.world(0, 0, 0);
+  const ry = Math.atan2(k.m.elements[8], k.m.elements[10]);
+  bays.push({
+    x,
+    y,
+    z,
+    ry,
+    width,
+    awning,
+    paint: '#d9d5c7',
+    fixed: id,
+    road,
+    side,
+    at: road === 'HOL' ? -z : road === 'SCH' ? z : x,
+  });
+  FIXED_DISPLAYS.set(id, displayFor(category, brand ?? name, variant));
+}
+
 /** The copy shop of the story takes the first bay on Pok Fu Lam Road near the campus. */
 export function placeCopyShop() {
   const bay = bays.find((b) => b.road === 'PFL' && b.at > -120);
-  if (bay) bay.invented = COPY_SHOP_SIGN;
+  if (bay) bay.fixed = COPY_SHOP_SIGN;
 }
 const fit = (free: readonly Bay[], tenants = TENANTS) =>
   matchFronts(
-    free.filter((b) => clearOfStory(b.x, b.z)),
+    free.filter((b) => b.fixed === undefined && clearOfStory(b.x, b.z)),
     tenants,
   );
 /** The shops of the survey that no bay is left for. */
@@ -297,20 +332,22 @@ export function homeless() {
 export function dressShopfronts(k: GeometryBuilder) {
   bays.push(...corners);
   corners.length = 0;
-  const free = bays.filter((b) => b.invented === undefined);
-  const shops = new Map<Bay, Tenant | Neighbour>(fit(free));
+  const shops = new Map<Bay, Tenant | Neighbour>(fit(bays));
   const views = new Map<Bay, number>();
   const available = [...NEIGHBOURS];
-  for (const row of Map.groupBy(free, (b) => b.road + b.side).values()) {
+  for (const row of Map.groupBy(bays, (b) => b.road + b.side).values()) {
     row.sort((a, b) => a.at - b.at);
     for (const [i, b] of row.entries()) {
+      if (b.fixed !== undefined) continue;
       // a game centre stands where an invented shop was, so the shops after it stay the same
       if (shops.get(b)?.category === 'amusement') available.shift();
       if (shops.has(b)) continue;
       const next = shops.get(row[i + 1]),
         prev = shops.get(row[i - 1]);
-      const distinct = (s: Neighbour) =>
-        [prev, next].every((n) => !n || displayFor(n.category) !== displayFor(s.category));
+      const cardOf = (slot: Bay | undefined, tenant: Tenant | Neighbour | undefined) =>
+        slot?.fixed !== undefined ? FIXED_DISPLAYS.get(slot.fixed) : tenant ? displayFor(tenant.category) : undefined;
+      const [prevCard, nextCard] = [cardOf(row[i - 1], prev), cardOf(row[i + 1], next)];
+      const distinct = (s: Neighbour) => prevCard !== displayFor(s.category) && nextCard !== displayFor(s.category);
       const trade = i % 2 === 0 ? 'seafood' : 'chinese-medicine';
       const market =
         b.road === 'DVR' && b.x > 0 && i % 3 === 0
@@ -323,6 +360,10 @@ export function dressShopfronts(k: GeometryBuilder) {
     }
     let previous = -1;
     for (const b of row) {
+      if (b.fixed !== undefined) {
+        previous = FIXED_DISPLAYS.get(b.fixed) ?? SHUTTER;
+        continue;
+      }
       const tenant = shops.get(b);
       if (!tenant) continue;
       const name = tenant.en || tenant.zh;
@@ -341,7 +382,7 @@ export function dressShopfronts(k: GeometryBuilder) {
       const { x, y, z, ry } = b;
       fronts.push({ osm, x, y, z, ry, name: en || zh, zh: zh || en, opens, duration });
     }
-    k.at(b.x, b.y, b.z, b.ry, () => dress(k, b, views.get(b) ?? INVENTED.get(b.invented ?? -1) ?? SHUTTER, shop));
+    k.at(b.x, b.y, b.z, b.ry, () => dress(k, b, views.get(b) ?? FIXED_DISPLAYS.get(b.fixed ?? -1) ?? SHUTTER, shop));
   }
   bays.length = 0;
 }

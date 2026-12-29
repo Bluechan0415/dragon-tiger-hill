@@ -18,7 +18,7 @@ import {
   type V3,
   type V4,
 } from '../../core/geometry/geometry-builder';
-import { railing, ramp, roundPost, solid, triQuad } from '../colliders';
+import { railing, ramp, roundPost, solid, triQuad, triShape } from '../colliders';
 import { fac } from './facade';
 
 export const STONE: Style = { mat: 'stone' };
@@ -73,7 +73,11 @@ export function arcade(
     shape.holes.push(hole);
     k.box(PLASTER, cx, y + spring + r - 0.12, z + 0.03, 0.34, 0.5, 0.52);
   }
-  k.add(s, new ExtrudeGeometry(shape, { depth: 0.45, bevelEnabled: false, curveSegments: 9 }), move(0, y, z - 0.225));
+  const wall = new ExtrudeGeometry(shape, { depth: 0.45, bevelEnabled: false, curveSegments: 9 });
+  const offset = move(0, y, z - 0.225);
+  k.add(s, wall, offset);
+  // The pier boxes alone leave a gap above each curved opening.
+  if (collide) triShape(k, wall, offset);
   for (let i = 0; i <= bays; i++) {
     const px = x0 + bay * i;
     k.box(PLASTER, px, y + spring - 0.12, z, pier + 0.14, 0.2, 0.6);
