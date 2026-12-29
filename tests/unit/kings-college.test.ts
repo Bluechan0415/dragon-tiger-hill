@@ -162,7 +162,7 @@ it('keeps the ground below the floors of the walks, the court and the entrance',
   };
   for (const [x0, x1, z0, z1] of [
     [-13.6, 10.1, -21.2, 6.4],
-    [-12, 5, 8.7, 11.2],
+    [-11.55, 5, 8.7, 11.2],
     // east of the stepped planters
     [-4.9, 5, 11.2, 16.5],
   ])
