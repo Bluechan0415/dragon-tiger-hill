@@ -139,7 +139,7 @@ export class Player {
     this.canopy.visible = false;
   }
   /** Steps out on the side with room, or is thrown out there at speed. Returns the vehicle left behind. */
-  leave(blocked: (x: number, z: number) => boolean): Vehicle | null {
+  leave(blocked: (x: number, z: number) => boolean, crowded?: (x: number, z: number) => boolean): Vehicle | null {
     const v = this.vehicle;
     if (!v) return null;
     v.occupied = this.passenger;
@@ -151,7 +151,10 @@ export class Player {
       (s) =>
         new Vector3(v.position.x + v.forward.z * side * s, v.position.y + 0.3, v.position.z - v.forward.x * side * s),
     );
-    const p = spot.find((q) => !blocked(q.x, q.z)) ?? v.position.clone().setY(v.position.y + v.model.half[1] * 2 + 1);
+    const p =
+      (crowded && spot.find((q) => !blocked(q.x, q.z) && !crowded(q.x, q.z))) ??
+      spot.find((q) => !blocked(q.x, q.z)) ??
+      v.position.clone().setY(v.position.y + v.model.half[1] * 2 + 1);
     this.teleport(p.x, p.y, p.z, v.heading);
     this.grounded = false;
     this.thrown = Math.abs(v.speed) >= THROWN;

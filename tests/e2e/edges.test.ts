@@ -34,12 +34,13 @@ const charge = (page: Page, way: Way, from: [x: number, y: number, z: number, he
         game.rig.snap(player.position, heading);
       } else player.board(vehicleRegistry.spawn(how, x, y + 0.3, z, heading, true));
       if (player.vehicle) player.position.set(x, y, z);
-      const far = { x: 0, south: -Infinity, north: Infinity, jumps: 0 };
+      const far = { west: Infinity, east: -Infinity, south: -Infinity, north: Infinity, jumps: 0 };
       const last = player.position.clone();
       for (let t = 0; t < time * 30; t++) {
         game.tick(1 / 30);
         const p = player.position;
-        far.x = Math.max(far.x, Math.abs(p.x));
+        far.west = Math.min(far.west, p.x);
+        far.east = Math.max(far.east, p.x);
         far.south = Math.max(far.south, p.z);
         far.north = Math.min(far.north, p.z);
         if (p.distanceTo(last) > 6) far.jumps += 1;
@@ -56,7 +57,7 @@ const EAST = Math.PI / 2;
 for (const [name, way, from] of [
   ['on foot over the hill', 'run', [40, 182, 425, 0]],
   ['on foot to the east', 'run', [430, 101, 250, EAST]],
-  ['on foot to the west', 'run', [-420, 62, 300, WEST]],
+  ['on foot to the west', 'run', [-580, 29, 200, WEST]],
   ['by umbrella over a road closure', 'glide', [440, 36.5, -98, EAST]],
   ['by umbrella over Pok Fu Lam Road', 'glide', [-377, 67, 425, 0]],
   ['by umbrella over the harbour', 'glide', [445, 60, -330, EAST]],
@@ -68,7 +69,8 @@ for (const [name, way, from] of [
     await begin(play);
     const far = await charge(page, way, [...from], 9);
     expect(far.phase).toBe('playing');
-    expect(far.x).toBeLessThan(464.5);
+    expect(far.west).toBeGreaterThan(-620.5);
+    expect(far.east).toBeLessThan(464.5);
     expect(far.south).toBeLessThan(444.5);
     expect(far.north).toBeGreaterThan(-380.5);
     expect(far.jumps).toBeLessThanOrEqual(1);
@@ -88,11 +90,11 @@ test('whoever is outside or under the city is put back on a street once', async 
         last.copy(player.position);
       }
       const { x, z } = player.position;
-      return { jumps, inside: Math.abs(x) < 464 && z < 444 };
+      return { jumps, inside: x > -620 && x < 464 && z < 444 };
     };
     const out = [];
     for (const [x, y, z] of [
-      [-600, 40, 300],
+      [-700, 40, 300],
       [0, 150, 700],
       [1.5, 20, -33],
     ]) {
@@ -125,7 +127,7 @@ test('the world stops only where something can be seen to stop it', async ({ pag
     const { player, traffic, input } = game;
     // the sides on land, each with the way out of it
     const sides = [
-      { axis: 0, at: EDGE.minX, out: -1, from: -342, to: EDGE.maxZ },
+      { axis: 0, at: EDGE.minX, out: -1, from: -27, to: EDGE.maxZ },
       { axis: 0, at: EDGE.maxX, out: 1, from: -342, to: EDGE.maxZ },
       { axis: 2, at: EDGE.maxZ, out: 1, from: EDGE.minX, to: EDGE.maxX },
     ];
@@ -235,7 +237,7 @@ const BARS: Record<
     breaks?: boolean;
   }
 > = {
-  'pavement railing': { at: [-350, 4.6, -240.7], way: 0, back: 7, cars: true, vault: true, breaks: true },
+  'pavement railing': { at: [-270.8, 4.56, -240.8], way: 0, back: 7, cars: true, vault: true, breaks: true },
   'flyover parapet': { at: [0, 0, 0], way: 0, back: 5, cars: true },
   'hillside railing': { at: [0, 0, 0], way: 0, back: 5, cars: true, vault: true },
   'forecourt wall': { at: [-23, 55.1, -68.2], way: Math.PI, back: 6, cars: true },
@@ -428,9 +430,9 @@ test('Space takes you over a pavement railing, however you come at it', async ({
       hold('Space', false);
     };
     const out: string[] = [];
-    for (const [road, edgeAt] of [
-      ['QRW', 5.8],
-      ['CRW', 8.3],
+    for (const [road, sample, edgeAt] of [
+      ['QRW', 69, 5.8],
+      ['CRW', 354, 8.3],
     ] as const)
       for (const side of [1, -1])
         for (const [how, back, keys, presses] of [
@@ -442,7 +444,7 @@ test('Space takes you over a pavement railing, however you come at it', async ({
           ['after a hop from too far off', 2, ['KeyW'], 2],
         ] as const) {
           // from the carriageway towards the pavement, or the other way about
-          const [mid, edge] = [streets.onRoad(road, 70, 0), streets.onRoad(road, 70, side * edgeAt)];
+          const [mid, edge] = [streets.onRoad(road, sample, 0), streets.onRoad(road, sample, side * edgeAt)];
           const heading = Math.atan2(edge.x - mid.x, edge.z - mid.z) + (side > 0 ? 0 : Math.PI);
           const [dx, dz] = [Math.sin(heading), Math.cos(heading)];
           player.teleport(edge.x - dx * back, edge.y + 0.4, edge.z - dz * back, heading);

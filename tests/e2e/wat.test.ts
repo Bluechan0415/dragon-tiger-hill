@@ -140,7 +140,7 @@ test('once the story is over he also comes without a storm, a reload keeps him, 
   const left = await page.evaluate(() => {
     const { game } = window;
     // the far end of the district from all three places
-    game.player.teleport(-430, 8.3, -222);
+    game.player.teleport(-582, 5.8, 64);
     game.wat.clock = { ...game.wat.clock, alone: 299 };
     for (let i = 0; i < 400 && game.wat.here; i++) {
       game.rig.snap(game.player.position, i / 20);

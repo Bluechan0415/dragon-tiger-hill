@@ -10,9 +10,12 @@ import { addLight } from '../atmosphere/lightmap';
 import { FOOTPRINTS, type Footprint } from '../buildings/city';
 import { signUV } from '../buildings/signs';
 import { barrier, railing, roundPost, solid, triFan, triQuad } from '../colliders';
+import { belcherBayPark } from '../landscape/belcher-bay-park';
+import { sittingOutArea } from '../landscape/belcher-street';
 import type { Road } from '../layout';
 import { CENTRE_MARKET } from '../layout';
 import {
+  coastZ,
   EDGE,
   groundY,
   KERB,
@@ -20,6 +23,7 @@ import {
   STEP,
   naturalHeight,
   CLOSURES,
+  oneWayAt,
   outranks,
   road,
   roadsNear,
@@ -27,6 +31,7 @@ import {
   bankEdge,
   verge,
 } from '../layout';
+import { fromPraya } from '../praya';
 import { beside as at } from './beside';
 import { buildFurniture, tactile } from './furniture';
 import { CROSSINGS } from './junctions';
@@ -78,12 +83,26 @@ const street = room((n, r) => {
   // The tram bend at Western Street misses the cut edge by up to 65.1 mm between samples.
   if (n.id === 'DVR' && r.id === 'WES') return n.hw - 0.066;
   // On Water Street the carriageway also meets a bend. Lap the seam like the footway below.
-  return n.id === 'PFL' && r.id === 'WAT' ? n.hw - 0.028 : n.hw;
+  if (n.id === 'PFL' && r.id === 'WAT') return n.hw - 0.028;
+  // Lap diagonal T-junction seams where curved main lines meet side streets.
+  if (n.id === 'DVR' && r.id === 'QRW') return n.hw - 0.06;
+  if (n.id === 'BEL' && r.id === 'COL') return n.hw - 0.06;
+  return n.hw;
 }, false);
 /** A pavement gives way to every carriageway and to the pavements of busier roads. */
 // Carry the kerb and the adjoining paving 28 mm past the sampled edge.
 // Tangents on a bend otherwise miss the chords of the through pavement.
-const path = room((n, r) => (outranks(n, r) ? n.hw + n.walk : n.hw) - 0.028);
+const path = room(
+  (n, r) =>
+    (outranks(n, r) ? n.hw + n.walk : n.hw) -
+    (n.id === 'BEL' && r.id === 'COL'
+      ? 0.1
+      : n.id === 'PKF' && r.id === 'SMI'
+        ? 0.1
+        : n.id === 'DVR' && r.id === 'WES'
+          ? 0.12
+          : 0.028),
+);
 /**
  * The strip in front of buildings gives way to every road. Whatever it meets has been eased towards its own neighbours,
  * so it takes the height that is really there.
@@ -267,7 +286,8 @@ const needsAccess = ([x, , z]: V3) =>
   (x > 235 && x < 249 && z > -181 && z < -177) || // B2 station lifts and steps on Second Street
   (x > 278 && x < 294 && z > -169 && z < -165) || // Sai Ying Pun Market frontage on Second Street
   (x > 233 && x < 244 && z > -136 && z < -132) || // path behind Third Street
-  (x > -222 && x < -201 && z > -176 && z < -169) || // shops on Queen's Road West, by Whitty Street
+  (x > -305 && x < -156 && z > -210 && z < -158) || // shops on Queen's Road West between Belcher's St and Hill Road
+  (x > -156 && x < -62 && z > -159 && z < -133) || // shops on Queen's Road West east of Hill Road
   (x > -153 && x < -112 && z > -159 && z < -146) || // and by Hill Road
   (x > 128 && x < 168 && z > -62 && z < -49) || // King's College
   (x > 142 && x < 192 && z > -46 && z < -27); // Western Barracks and Chinese Rhenish Church
@@ -278,7 +298,12 @@ export function roadsideBanks(r: Road, s: number) {
     const p = at(r, i, s * e);
     // on the inside of a tight bend this line would double back over the road itself
     const folded = r.x.some((x, q) => Math.abs(q - i) > 1 && Math.hypot(x - p[0], r.z[q] - p[2]) < e - 0.04);
+    if (r.id === 'BEL' && s < 0 && i >= 35 && i <= 61) return null;
     if (needsAccess(p)) return null;
+    if (r.id === 'DVR' && s > 0 && p[0] < -320) {
+      const { u } = fromPraya(p[0], p[2]);
+      if (u >= 70 && u <= 106) return null;
+    }
     if (r.z[i] <= -186 || folded || other(r, p[0], p[2], 1.1, false, true) || underFlyover(p)) return null;
     const probe = (o: number) => {
       const q = at(r, i, s * o);
@@ -287,6 +312,13 @@ export function roadsideBanks(r: Road, s: number) {
     return Math.max(probe(e + 6), probe(e + 3));
   });
   const result = banks(rise);
+  if (r.id === 'BEL' && s < 0) {
+    // Continuous retaining wall from the sitting-out area to the welfare hall.
+    for (let i = 62; i <= 96; i++) {
+      const h = Math.min(1, (i - 61) / 6, (97 - i) / 5);
+      result[i] = { kind: 'wall', height: 0.62 + 3.42 * h };
+    }
+  }
   if (r.id === 'PFL' && s < 0) {
     // Keep the Tang Chi Ngong terrace wall full height up to Western Barracks' west cheek wall,
     // instead of tapering across the closed gate recess.
@@ -526,11 +558,13 @@ function streetBlade(k: GeometryBuilder, r: Road, plate: number) {
   const steel: Style = { mat: 'prop', c: hex('#546560'), a: [0.5, 0.66, 0, 0] };
   const foot = (i: number) => at(r, i, r.hw + 0.35, KERB);
   const first = zebra.c + 2;
+  // Keep the blade at the crossing end of the rail beside Pearl Court’s B entrance.
+  const post = r.id === 'HOL' ? first : first + 1;
   for (let i = first; i <= first + 3; i++) {
     const p = foot(i);
-    const high = i === first + 1 ? 2.42 : 1.05;
+    const high = i === post ? 2.42 : 1.05;
     k.box(steel, p[0], p[1] - 0.05, p[2], 0.075, high + 0.05, 0.075);
-    if (i === first + 1) {
+    if (i === post) {
       k.at(...p, Math.atan2(-r.tz[i], r.tx[i]), () => {
         roundPost(k, 0, 0, 0, 0.06, high);
         k.box(steel, 0, 2.38, 0, 2.32, 0.6, 0.07, 'ns');
@@ -556,8 +590,70 @@ function streetBlade(k: GeometryBuilder, r: Road, plate: number) {
   }
 }
 
+/** Seawall, promenade coping and harbour railing along the curving Belcher Bay shoreline. */
+function belcherBayWaterfront(k: GeometryBuilder) {
+  const seawall: Style = { mat: 'concrete', c: hex('#a9a99f') };
+  const coping: Style = { mat: 'walk' };
+  const rail: Style = { mat: 'prop', c: hex('#5a6d68'), a: [0.45, 0.65, 0, 0] };
+  const xMin = EDGE.minX;
+  const xMax = -200;
+  const steps = Math.ceil((xMax - xMin) / 4);
+  for (let i = 0; i < steps; i++) {
+    const x0 = xMin + ((xMax - xMin) * i) / steps;
+    const x1 = xMin + ((xMax - xMin) * (i + 1)) / steps;
+    const z0 = coastZ(x0);
+    const z1 = coastZ(x1);
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    // Vertical seawall rising from seabed (-1.5 m) to promenade level (3.2 m)
+    k.quad(seawall, [x0, -1.5, z0], [x1, -1.5, z1], [x1, 3.2, z1], [x0, 3.2, z0], [0, 0, len, 4.7]);
+    k.quad(seawall, [x1, -1.5, z1], [x0, -1.5, z0], [x0, 3.2, z0], [x1, 3.2, z1], [0, 0, len, 4.7]);
+    // Concrete promenade deck strip (inland 4 m behind the seawall lip)
+    const [dx, dz] = [-(z1 - z0) / len, (x1 - x0) / len];
+    const [bx0, bz0] = [x0 + dx * 4, z0 + dz * 4];
+    const [bx1, bz1] = [x1 + dx * 4, z1 + dz * 4];
+    k.quad(coping, [x0, 3.22, z0], [x1, 3.22, z1], [bx1, 3.22, bz1], [bx0, 3.22, bz0], [0, 0, len, 4]);
+    triQuad([x0, 3.22, z0], [x1, 3.22, z1], [bx1, 3.22, bz1], [bx0, 3.22, bz0]);
+    // Harbourfront railing along the seawall edge
+    const a: V3 = [x0, 3.22, z0];
+    const b: V3 = [x1, 3.22, z1];
+    k.box(rail, x0, 3.22, z0, 0.08, 1.12, 0.08);
+    for (const y of [0.28, 0.68, 1.08]) k.sheet(rail, lift(a, y - 0.04), lift(b, y - 0.04), lift(b, y), lift(a, y));
+    barrier(a, b, -1.5, 4.3, 0.35);
+    railing(a, b, 0.6);
+  }
+}
+
+// The broken line and arrows follow the bend, stopping short of each crossing.
+function oneWayMarkings(k: GeometryBuilder, r: Road) {
+  const white: Style = { mat: 'decal', c: hex('#f3f0dc'), a: [0, 0, 0, 0] };
+  const centres = r.lanes === 1 ? [0] : [-r.hw * 0.5, r.hw * 0.5];
+  let last = -20;
+  for (let i = 3; i < r.n - 3; i++) {
+    if (!oneWayAt(r, i) || roadsNear(r.x[i], r.z[i], 21).some((n) => n.road !== r && n.d < verge(n.road) + 6)) continue;
+    k.at(r.x[i], r.y[i], r.z[i], Math.atan2(r.tx[i], r.tz[i]), () => {
+      const { height, lay } = painter(k, r, i);
+      if (r.lanes > 1 && i % 2 === 0) lay(white, [-0.07, 0.07], [0.94, -0.94], 0.029);
+      if (
+        i - last < 16 ||
+        roadsNear(r.x[i], r.z[i], 23).some((n) => n.road !== r && n.d < verge(n.road) + (r.lanes === 1 ? 6 : 9))
+      )
+        return;
+      last = i;
+      for (const x of centres) {
+        lay(white, [x - 0.105, x + 0.105], [0.8, -2.4], 0.029);
+        const y = height(0.8) + 0.029,
+          high = height(2.28) + 0.029;
+        k.quad(white, [x - 0.015, high, 2.28], [x + 0.015, high, 2.28], [x + 0.72, y, 0.8], [x - 0.72, y, 0.8]);
+      }
+    });
+  }
+}
+
 export function buildRoads(k: GeometryBuilder) {
   buildStations(k);
+  belcherBayWaterfront(k);
+  belcherBayPark(k);
+  sittingOutArea(k);
   addLight(-60, -26, 11, '#d8fff0', 0.9);
   addLight(-60, -64, 11, '#d8fff0', 0.9);
   addLight(405, -230, 11, '#d8fff0', 0.9);
@@ -567,13 +663,16 @@ export function buildRoads(k: GeometryBuilder) {
   tramway(k);
   streetBlade(k, road('HIL'), 4);
   streetBlade(k, road('WHI'), 12);
+  streetBlade(k, road('HOL'), 14);
+  streetBlade(k, road('COL'), 13);
+  for (const id of ['HOL', 'COL', 'BEL', 'SCH']) oneWayMarkings(k, road(id));
   const r0 = rng(42),
     post: Style = { mat: 'prop', c: hex('#5d6a66'), a: [0.55, 0.6, 0, 0] };
   for (const r of ROADS) {
     const hw = r.hw,
       W = hw + r.walk;
     const clear = Array.from({ length: r.n }, (_, i) => {
-      if (r.hill || r.lanes === 1) return 0; // No centre line on Hatton Road or one-way access lanes.
+      if (r.hill || oneWayAt(r, i) || r.lanes === 1) return 0; // No centre line on Hatton Road or one-way access lanes.
       if (r.id === 'CEN' && r.z[i] > CENTRE_MARKET) return 0;
       let c = 1;
       if (!r.elevated)
@@ -667,13 +766,15 @@ export function buildRoads(k: GeometryBuilder) {
     const gap = r.elevated ? 12 : r.hill ? 17 : r.lanes === 4 ? 14 : 13,
       warm = r.hill || ['PFL', 'UD', 'FLY', 'EGD', 'WES', 'CEN'].includes(r.id);
     for (let i = 6, f = 0; i < r.n - 4; i += gap, f++) {
+      // The post by the sitting-out area stands beyond its name board.
+      const pole = r.id === 'BEL' && i === 58 ? i + 2 : i;
       const s = f % 2 ? 1 : -1,
         off = s * (hw + (r.walk ? 0.55 : 0.15)),
-        p = at(r, i, off);
-      if (needsAccess(p) || (r.id === 'DVR' && s < 0 && p[0] > -344 && p[0] < -312)) continue;
+        p = at(r, pole, off);
+      if (needsAccess(p) || (r.id === 'DVR' && s < 0 && p[0] > -292 && p[0] < -262)) continue;
       if (!r.elevated && (other(r, p[0], p[2], 0.8) || underFlyover(p))) continue;
       const h = r.lanes === 4 ? 9 : 7.2; // arm points at the road
-      const l = at(r, i, s * (hw - 1.4));
+      const l = at(r, pole, s * (hw - 1.4));
       const douse = addLight(
         l[0],
         l[2],
@@ -683,7 +784,7 @@ export function buildRoads(k: GeometryBuilder) {
         undefined,
         l[1] + h,
       );
-      const yaw = Math.atan2(r.tx[i], r.tz[i]) + (s > 0 ? 0 : Math.PI);
+      const yaw = Math.atan2(r.tx[pole], r.tz[pole]) + (s > 0 ? 0 : Math.PI);
       const standard = (t: GeometryBuilder) => {
         t.add(post, new CylinderGeometry(0.06, 0.1, h, 8), new Matrix4().makeTranslation(0, h / 2, 0));
         t.add(post, new CylinderGeometry(0.14, 0.16, 0.9, 8), new Matrix4().makeTranslation(0, 0.45, 0));
@@ -707,7 +808,8 @@ export function buildRoads(k: GeometryBuilder) {
     // Lay SLOW in the frame of the approaching lane. Extending the
     // zebra's tangent up a bend can send a letter over the centre line.
     const end = c + dir * 4;
-    if (r0.chance(0.5) && r.lanes > 1 && r.tx[c] * r.tx[end] + r.tz[c] * r.tz[end] > 0.95) {
+    const oneWay = oneWayAt(r, c);
+    if (r0.chance(0.5) && !oneWay && r.lanes > 1 && r.tx[c] * r.tx[end] + r.tz[c] * r.tz[end] > 0.95) {
       const j = c + dir * Math.round(6.4 / STEP);
       const lane = -dir * r.hw * (r.lanes === 4 ? 0.75 : 0.5);
       const z = dir * 6.4 + r.s[c] - r.s[j];
@@ -724,7 +826,8 @@ export function buildRoads(k: GeometryBuilder) {
     const a = Math.atan2(r.tx[c], r.tz[c]),
       { height: rise, lay } = painter(k, r, c);
     k.at(r.x[c], r.y[c], r.z[c], a, () => {
-      for (let x = -r.hw + 0.5; x < r.hw - 0.6; x += 1.15)
+      const margin = oneWay ? 1.42 : 0.6;
+      for (let x = -r.hw + 0.5; x < r.hw - margin - (oneWay ? 0.6 : 0); x += 1.15)
         lay({ mat: 'decal', c: hex('#e0a315'), a: [0, 0, 0, 0] }, [x, x + 0.6], [1.4, -1.4], 0.03);
       const paint: Style = { mat: 'decal', a: [1, 0, 0, 0] };
       // painted at the kerb, read by whoever is stepping off it. Traffic keeps left, so the near lane of a two-way
@@ -734,6 +837,7 @@ export function buildRoads(k: GeometryBuilder) {
           const [x, , z] = at(r, c, -s * (r.hw + 0.62));
           if (!other(r, x, z, 0.5, false, true)) tactile(k, s * (r.hw + 0.62));
         }
+        if (oneWay && s < 0) continue;
         const x0 = s * (r.hw - 0.25);
         const x1 = s * (r.hw - 1.35);
         const z = s * 1.05;
@@ -800,8 +904,9 @@ export function fence(k: GeometryBuilder, a: V3, b: V3) {
 export function buildEdge(k: GeometryBuilder) {
   const GAP = 3;
   const { minX, maxX, maxZ } = EDGE;
+  const westCoast = coastZ(minX);
   for (const [x0, z0, x1, z1] of [
-    [minX, -342, minX, maxZ],
+    [minX, westCoast, minX, maxZ],
     [minX, maxZ, maxX, maxZ],
     [maxX, maxZ, maxX, -342],
   ]) {

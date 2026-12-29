@@ -38,6 +38,7 @@ An open-world crime story on and around the University of Hong Kong. Kit Mak is 
   </tr>
   <tr>
     <td width="50%" valign="top"><img src="docs/media/sai-ying-pun-station.webp" alt="Sai Ying Pun Station"><br>Sai Ying Pun Station</td>
+    <td width="50%" valign="top"><img src="docs/media/kennedy-town-pool.webp" alt="The curved roof and outdoor pools at Kennedy Town Swimming Pool"><br>Kennedy Town Swimming Pool</td>
   </tr>
 </table>
 
@@ -54,6 +55,7 @@ An open-world crime story on and around the University of Hong Kong. Kit Mak is 
   </tr>
   <tr>
     <td width="50%" valign="top"><img src="docs/media/tram-depot.webp" alt="Tram depot approach"><br>Tram depot approach</td>
+    <td width="50%" valign="top"><img src="docs/media/sai-cheung-street.webp" alt="The noodle shop opposite Belcher Court on Sai Cheung Street at night"><br>Sai Cheung Street at night</td>
   </tr>
 </table>
 

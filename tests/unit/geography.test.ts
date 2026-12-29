@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import places from '../../references/places.json';
 import { toGame } from '../../scripts/lib/references';
 import { NET, directions } from '../../src/actors/vehicles/road-network';
-import { PLACES, placeAt, road, roadName, roadsNear } from '../../src/world/layout';
+import { PLACES, placeAt, road, roadName, roadsNear, terrainY } from '../../src/world/layout';
 import { JUNCTIONS } from '../../src/world/streets/junctions';
 
 vi.mock('../../src/world/atmosphere/lightmap', () => ({ addLight: () => undefined }));
@@ -12,6 +12,14 @@ function place(id: string) {
   if (!p) throw new Error(id);
   return p;
 }
+it('leaves the open bank above Third Street shallow enough to climb towards Bonham Road', () => {
+  const x = -8.8,
+    z = -100.6;
+  const here = terrainY(x, z);
+  const slope = Math.hypot(terrainY(x + 0.1, z) - here, terrainY(x, z + 0.1) - here) / 0.1;
+  expect(slope).toBeLessThan(Math.tan(0.95));
+});
+
 it('keeps the campus and battery on the surveyed sides of Main Building', () => {
   const main = place('main');
   expect.soft(place('hhy').z, 'Hung Hing Ying to north').toBeLessThan(main.z - 20);
@@ -52,7 +60,10 @@ function crossings(id: string, other: string[]) {
   }
 }
 it('reaches the junctions in order across town and uphill', () => {
-  for (const id of ['DVR', 'QRW']) crossings(id, ['HIL', 'WHI', 'WAT', 'WES', 'CEN']);
+  crossings('DVR', ['SMI', 'SAN', 'HOL', 'SCH', 'COL', 'QRW', 'HIL', 'WHI', 'WAT', 'WES', 'CEN']);
+  crossings('QRW', ['DVR', 'BEL', 'HIL', 'WHI', 'WAT', 'WES', 'CEN']);
+  crossings('BEL', ['QRW', 'COL', 'SCH', 'HOL', 'SAN', 'SMI']);
+  crossings('SMI', ['CRW', 'DVR', 'BEL', 'ROK', 'PKF', 'PFL']);
   for (const id of ['WAT', 'WES', 'CEN']) crossings(id, ['CRW', 'DVR', 'QRW', 'THI', 'PFL']);
   crossings('THI', ['WAT', 'WES', 'CEN']);
   crossings('HIG', ['WAT', 'WES', 'CEN', 'EAS']);
@@ -119,7 +130,7 @@ it('leaves Centre Street open below Queen’s Road and routes through traffic ar
 });
 it('joins Pokfield and Smithfield at grade and connects both ends of Water Street', () => {
   crossings('PKF', ['SMI', 'PFL']);
-  crossings('SMI', ['DVR', 'QRW', 'PKF']);
+  crossings('SMI', ['CRW', 'DVR', 'BEL', 'ROK', 'PKF', 'PFL']);
   const streets = road('WAT');
   // The surveyed x=45 is halfway between samples on Connaught Road.
   // Follow the same snapped junctions used by the driving graph.

@@ -37,9 +37,9 @@ test('the objective star stays on its target on the large map, zoomed in too', a
         return g.getImageData(0, 0, el.width, el.height).data;
       };
       const [bare, starred] = [await paint(null), await paint({ x: 87.26, y: 55, z: -40.68 })];
-      // where it belongs: north up, the whole district (1040 m, centred on z 59) or a fifth of it round you
-      const k = (el.width / 1040) * (near ? 5 : 1);
-      const centre = near ? game.player.position : { x: 0, z: 59 };
+      // where it belongs: north up, the whole district (1180 m, centred on x -70, z 59) or a fifth of it round you
+      const k = (el.width / 1180) * (near ? 5 : 1);
+      const centre = near ? game.player.position : { x: -70, z: 59 };
       const [ex, ey] = [el.width / 2 + (87.26 - centre.x) * k, el.height / 2 + (-40.68 - centre.z) * k];
       const xs: number[] = [];
       const ys: number[] = [];

@@ -131,6 +131,60 @@ export const HORIZONTAL: SignDef[] = [
   { zh: '西區軍營', en: 'WESTERN BARRACKS', c: '#fff6e0', bg: '#263830' },
   { zh: '禮賢會堂', c: '#f2d272', bg: '#182538' },
   { zh: '禮賢會香港堂', en: 'CHINESE RHENISH CHURCH', c: '#f2d272', bg: '#5a2120' },
+  { zh: '卑路乍灣公園', en: 'BELCHER BAY PARK', bg: '#137447', c: '#ffffff' },
+  { zh: '堅尼地城游泳池', en: 'KENNEDY TOWN SWIMMING POOL', bg: '#13566a', c: '#f7faf6' },
+  { zh: '順安大廈', en: 'SHUN ON BUILDING', bg: '#815b4c', c: '#fff4d4' },
+  { zh: '海傍大廈', en: 'SEA VIEW MANSION', bg: '#e3d3b1', c: '#463426' },
+  { zh: '翡翠閣', en: 'JADE COURT', bg: '#255f55', c: '#f9de9d' },
+  { zh: '南海商場', en: 'NAN HAI PLAZA', bg: '#972e28', c: '#ffe395' },
+  { zh: '堅城中心', en: 'KENNEDY TOWN CENTRE', bg: '#36454a', c: '#e8cd92' },
+  { zh: '建益大樓', en: 'KIN YICK MANSION', bg: '#9f655d', c: '#fff9e4' },
+  { zh: "ALVY'S", en: 'PIZZA & BEER', bg: '#ad322c', c: '#fff8df' },
+  { zh: '串燒堂', en: 'BBQ KITCHEN', bg: '#292021', c: '#ffd886', accent: '#a42122' },
+  { zh: 'CHICKEES', bg: '#f8ba42', c: '#36291a', accent: '#bf3528' },
+  { zh: '十二味', en: 'TWELVE FLAVORS', bg: '#a92f26', c: '#fff3dd' },
+  { zh: '西環街坊福利會', en: 'KENNEDY TOWN KAI-FONG WELFARE ASSOCIATION', bg: '#ede4cb', c: '#942f2c' },
+  { zh: '益豐花園', en: 'YICK FUNG GARDEN', bg: '#934733', c: '#fff3d6' },
+  { zh: '大新閣', en: 'SUN COURT', bg: '#325954', c: '#ffdaa4' },
+  { zh: '曉暉大廈', en: 'SUNGLOW BUILDING', bg: '#ebe1c5', c: '#8e3a24' },
+  { zh: '澤安閣', en: 'CHESTER COURT', bg: '#4b5974', c: '#fff1c4' },
+  { zh: '三匯大廈', en: 'SUM WAY MANSION', bg: '#7b3039', c: '#ffe1ba' },
+  { zh: '新城大樓', en: 'SUN SHING BUILDING', bg: '#505d52', c: '#ffebbf' },
+  { zh: '中原地產 西寶城分行', en: 'CENTALINE PROPERTY', bg: '#ba2226', c: '#ffffff', accent: '#ecc74d' },
+  { zh: '英藝幼稚園', en: 'ZENITH KINDERGARTEN', bg: '#376590', c: '#fff4bb', accent: '#d28d26' },
+  { zh: '太康大廈', en: 'TAI HONG BUILDING', bg: '#225474', c: '#fff1ca' },
+  { zh: '珍珠閣', en: 'PEARL COURT', bg: '#dbd1ba', c: '#9e302e' },
+  { zh: '明珠閣', en: 'BRILLIANT COURT', bg: '#6c3c2e', c: '#ffeac3' },
+  { zh: '城暉大廈', en: 'KENNEDY TOWN BUILDING', bg: '#ecdfcc', c: '#573528' },
+  { zh: '龍翔花園', en: 'LUNG CHEUNG GARDEN', bg: '#3b5155', c: '#ffdb90' },
+  { zh: '文偉電單車中心', en: 'MAN WAI MOTORCYCLE CENTRE', bg: '#b41e1f', c: '#fffafa', accent: '#242528' },
+  { zh: 'CHAMPION', en: 'AUTOMOBILE SERVICES', bg: '#193860', c: '#ffffff', accent: '#e4932b' },
+  { zh: 'WHEAT AND WOOD', bg: '#163e3c', c: '#fce3bd' },
+  { zh: 'KUMON', bg: '#74ceef', c: '#172933' },
+  { zh: '百佳超級市場', en: 'PARKnSHOP', bg: '#0d509f', c: '#fff', accent: '#e84922' },
+  { zh: '翡翠商場', en: 'JADE COURT', bg: '#245457', c: '#fff1d5' },
+  { zh: '寶翠閣', en: 'BELCHER COURT', bg: '#205a60', c: '#f3dfbc' },
+  { zh: '南雄大廈', en: 'NAM HUNG MANSION', bg: '#774536', c: '#fff6da' },
+  { zh: 'LIFESTYLE', en: 'AUTO DETAILING', bg: '#27282a', c: '#f7f3e8' },
+  { zh: 'TRYBE', bg: '#172229', c: '#f0efe5', accent: '#91be6c' },
+  { zh: '珍珠閣 B座', en: 'PEARL COURT BLOCK B', bg: '#183932', c: '#ffe2a0' },
+  { zh: '海都樓', en: 'HOI TAO BUILDING', bg: '#bca17b', c: '#422b23' },
+  { zh: 'M. CAKE', en: 'TAIWAN BAKERY', bg: '#fbce70', c: '#66291f' },
+  { zh: 'TIN FAT', en: 'MARINATED FOOD', bg: '#8a2525', c: '#fff1b3' },
+  { zh: '錢大媽 卑路乍街', en: 'QIAN DAMA', bg: '#bf3027', c: '#fff6e1' },
+  { zh: '茶星人', en: 'E.TEA', bg: '#294e50', c: '#ffebaf' },
+  { zh: '保良局陳區碧茵頤養院', en: 'PO LEUNG KUK CHAN AU BIG YAN HOME FOR THE ELDERLY', bg: '#eee5c4', c: '#7a2b23' },
+  { zh: '卑路乍街休憩處', en: "BELCHER'S STREET SITTING-OUT AREA", bg: '#125b45', c: '#f5f5d7' },
+  { zh: 'A ONE', en: 'PORK CHOP NOODLES • SINCE 1989', bg: '#ffecbc', c: '#a52017', accent: '#bb2917' },
+  { zh: '阿一豬扒酸辣米線', en: 'A ONE PORK CHOP SPICY RICE NOODLE', bg: '#ffecbc', c: '#a52017', accent: '#bb2917' },
+  { zh: '智高物業', en: 'WISDOM BRIGHT REALTY', bg: '#b42921', c: '#fff7de', accent: '#f4b234' },
+  { zh: '利豐行洗衣專門店', en: 'LAUNDRY', bg: '#e3f5ff', c: '#18698a', accent: '#00a3a4' },
+  { zh: '順豐站', en: 'SF EXPRESS', bg: '#202632', c: '#ffffff', accent: '#db3522' },
+  { zh: '黃文雄醫生', en: 'DR WONG MAN HUNG', bg: '#e4f6e7', c: '#185747', accent: '#1d867a' },
+  { zh: '龍翔花園停車場', en: 'LUNG CHEUNG GARDEN CAR PARK', bg: '#145954', c: '#fff7db' },
+  { zh: '仁濟醫院方江輝幼稚園', en: 'YCH FONG KONG FAI KINDERGARTEN', bg: '#ffeaab', c: '#174a6c' },
+  { zh: 'TAI YUEN', en: 'ELECTRICAL', bg: '#233e67', c: '#fdfae4', accent: '#e5482b' },
+  { zh: '西祥街', en: 'Sai Cheung Street', bg: '#f3f3ee', c: '#131817' },
   { zh: '英皇書院', c: '#d8ceb6', bg: '#612720' },
 ];
 const HAN = /[\u3400-\u9fff]/u;
@@ -153,7 +207,14 @@ export const VERTICAL: SignDef[] = HANGING.map((id, i) => {
 /** The place of a shop in `VERTICAL`, or -1 if it only has a fascia. */
 export const verticalIndex = (id: number) => HANGING.indexOf(id);
 /** Cells kept for each kind of sign. */
-const ROOM = { fascias: 640, hanging: 144 };
+// Eight landmarks have their own larger boards. Their original cells are free for local shop signs.
+const FASCIAS = 640;
+const LANDMARKS = 8;
+const STRIP = 8;
+// The last sixteen hanging positions form a 1024 by 256 sheet of local fascias.
+const LOCAL_COLS = 5;
+const LOCAL = LOCAL_COLS * 4;
+const ROOM = { fascias: FASCIAS + LANDMARKS + STRIP + LOCAL, hanging: 144 - 16 };
 if (HORIZONTAL.length > ROOM.fascias || VERTICAL.length > ROOM.hanging) throw new Error('Sign atlas full');
 
 export const PRICES = ['魷魚 $180', '瑤柱 $220', '杞子 $60', '花旗參 $280'];
@@ -172,6 +233,8 @@ export const PLATES: SignDef[] = [
   { zh: '圖書館', en: 'MAIN LIBRARY', c: '#242626', bg: '#f5f1eb' },
   { zh: 'THINK TANK', c: '#172437', bg: '#fcfaf4' },
   { zh: '屈地街', en: 'Whitty Street', c: '#111', bg: '#f3f3ee' },
+  { zh: '歌連臣街', en: 'Collinson Street', c: '#111', bg: '#f3f3ee' },
+  { zh: '荷蘭街', en: 'Holland Street', c: '#111', bg: '#f3f3ee' },
   { zh: '西邊街', en: 'Western Street', c: '#111', bg: '#f3f3ee' },
 ];
 const WIDTH = 2048;
@@ -191,12 +254,25 @@ export function signUV(
   // Eight larger boards fit beside the poster below the price cards. The
   // Westwood's two scripts share one board almost eight metres across.
   const landmark = i - (2 + TENANTS.length + NEIGHBOURS.length);
-  if (kind === 'h' && landmark >= 0 && landmark < 8) {
+  if (kind === 'h' && landmark >= 0 && landmark < LANDMARKS) {
     w = 384;
     h = 96;
     x = 384 + (landmark % 4) * w;
     y = 3904 + Math.floor(landmark / 4) * h;
+  } else if (kind === 'h' && i >= HORIZONTAL.length - LOCAL) {
+    const j = i - HORIZONTAL.length + LOCAL;
+    w = Math.floor(1024 / LOCAL_COLS);
+    h = 64;
+    x = 1024 + (j % LOCAL_COLS) * w;
+    y = 3584 + Math.floor(j / LOCAL_COLS) * h;
+  } else if (kind === 'h' && i >= FASCIAS + LANDMARKS) {
+    // Last 128 pixels to the right of the large signs and street plates.
+    w = 128;
+    h = 32;
+    x = WIDTH - w;
+    y = 3840 + (i - FASCIAS - LANDMARKS) * h;
   } else if (kind === 'h') {
+    if (i >= FASCIAS) i = 2 + TENANTS.length + NEIGHBOURS.length + (i - FASCIAS);
     w = i < 128 ? 256 : 128;
     h = w / 4;
     x = i < 128 ? (i % 8) * w : ((i - 128) % 16) * w;
@@ -210,7 +286,7 @@ export function signUV(
   }
   if (kind === 'p' && i >= 12) {
     // Short street names fit beside the four price cards without enlarging the atlas.
-    w = 256;
+    w = 192;
     h = 64;
     x = 1152 + (i - 12) * w;
     y = 3840;
@@ -350,8 +426,9 @@ export async function signAtlas() {
       board(s, r, true);
       if (s.bg === '#f3f3ee') {
         g.strokeStyle = '#111';
-        g.lineWidth = 8;
-        g.strokeRect(r[0] + 6, r[1] + 6, r[2] - 12, r[3] - 12);
+        const edge = r[2] / 100;
+        g.lineWidth = edge;
+        g.strokeRect(r[0] + edge, r[1] + edge, r[2] - edge * 2, r[3] - edge * 2);
       }
     });
     // road legends — the pavement still tells you which way to look

@@ -574,7 +574,7 @@ export class Game {
       [43, -20, 0, 'sedan'],
       [43, -27, 0, 'sedan'],
       [30, -330, 0.3, 'van'],
-      [-107, 367, 1.4, 'sedan'],
+      [-103, 367, 1.4, 'sedan'],
     ] as const) {
       const v = this.vehicleRegistry.spawn(kind, x, groundY(x, z) + 0.2, z, a, true);
       v.pinned = true;
@@ -1573,6 +1573,11 @@ export class Game {
             this.fenced(v.position, x, z) ||
             this.vehicleRegistry.all.some(
               (c) => c !== v && Math.abs(c.position.y - p.y) < 3 && beside(c, { x, z }) < 0.3,
+            ),
+          (x, z) =>
+            this.vehicleRegistry.all.some(
+              (c) =>
+                c !== v && Math.abs(c.position.y - p.y) < 3 && beside(c, { x, z }) < (v.kind === 'tram' ? 1.3 : 0.8),
             ),
         );
         if (tram?.at) {

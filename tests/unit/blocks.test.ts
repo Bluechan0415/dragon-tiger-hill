@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest';
 
 import { lots, probes } from '../../scripts/lib/block-fit';
 import { measure, type Point } from '../../scripts/lib/outlines';
+import { NET } from '../../src/actors/vehicles/road-network';
 import blocks from '../../src/assets/blocks.json';
 import { GeometryBuilder } from '../../src/core/geometry/geometry-builder';
 import { COURSES } from '../../src/game/story';
@@ -9,9 +10,11 @@ import { clearance } from '../../src/logic/footprint';
 import { clearOfStory } from '../../src/logic/shops';
 import { fillBlocks } from '../../src/world/buildings/blocks';
 import { buildCity, FOOTPRINTS, type Footprint } from '../../src/world/buildings/city';
+import { kennedyTownPool } from '../../src/world/buildings/kennedy-town-pool';
 import { yipCheong } from '../../src/world/buildings/yip-cheong';
-import { boxes } from '../../src/world/colliders';
-import { roadsNear, terrainY, verge } from '../../src/world/layout';
+import { boxes, tri } from '../../src/world/colliders';
+import { inBelcherBayPark, road, roadsNear, safeStreet, terrainY, verge } from '../../src/world/layout';
+import { fromPraya, onPraya } from '../../src/world/praya';
 
 vi.mock('../../src/world/atmosphere/lightmap', () => ({ addLight: () => undefined }));
 vi.mock('../../src/i18n', () => ({ m: {} }));
@@ -81,6 +84,185 @@ it('keeps Yip Cheong Building on the uphill side of the tram corner, off all thr
 
 buildCity(new GeometryBuilder(), 1);
 
+it('keeps the whole park between Sands Street and Sai Cheung Street North free of housing', () => {
+  for (const [x, z] of [
+    [-487, -61],
+    [-454, -90],
+    [-445, -105],
+    [-421, -121],
+  ]) {
+    expect(inBelcherBayPark(x, z), `park at ${x}, ${z}`).toBe(true);
+    expect(FOOTPRINTS.some((f) => clearance(f, x, z) < 2)).toBe(false);
+  }
+  for (const [x, z] of [
+    [-414, -146],
+    [-381, -165],
+    [-434, -70],
+    [-511, -35],
+  ]) {
+    expect(inBelcherBayPark(x, z)).toBe(false);
+  }
+});
+
+it('takes traffic down Holland Street from Belcher’s Street to Praya between the surveyed blocks', () => {
+  const street = road('HOL');
+  const edges = NET.edges()
+    .map((id) => NET.getEdgeAttributes(id))
+    .filter((e) => e.road === street.id);
+  expect(edges.length).toBeGreaterThan(0);
+  expect(edges.every((e) => e.to > e.from && street.z[e.to] < street.z[e.from])).toBe(true);
+  const side = (id: string) => {
+    const building = FOOTPRINTS.find((p) => p.surveyId === id);
+    if (!building) throw new Error('Missing Holland Street building ' + id);
+    for (const p of probes(building))
+      expect(
+        roadsNear(p.x, p.z, 16).every((n) => n.d > verge(n.road) && (n.road !== street || n.d > 6)),
+        id,
+      ).toBe(true);
+    return fromPraya(building.x, building.z);
+  };
+  const tai = side('3151216174T20050430'),
+    kin = side('3153216151T20050430');
+  const a = side('3153716191T20050430'),
+    b = side('3155716171T20050430');
+  expect(tai.u).toBeLessThan(0);
+  expect(kin.u).toBeLessThan(0);
+  expect(a.u).toBeGreaterThan(3);
+  expect(b.u).toBeGreaterThan(3);
+  expect(tai.v).toBeLessThan(kin.v);
+  expect(a.v).toBeLessThan(b.v);
+});
+
+it('leaves the four light wells and clipped corners open above both Pearl Court podium fronts', () => {
+  for (const id of ['3153716191T20050430', '3155716171T20050430']) {
+    const tower = FOOTPRINTS.find((p) => p.surveyId === id);
+    if (!tower) throw new Error('Missing Pearl Court ' + id);
+    const filled = (u: number, v: number) => {
+      const c = Math.cos(tower.ry),
+        s = Math.sin(tower.ry);
+      const x = tower.x + u * c + v * s,
+        z = tower.z - u * s + v * c;
+      return boxes.some((b) => {
+        if (Math.abs(b.y - 32) > b.hy) return false;
+        const dx = x - b.x,
+          dz = z - b.z;
+        return (
+          Math.abs(dx * Math.cos(b.ry) - dz * Math.sin(b.ry)) < b.hx &&
+          Math.abs(dx * Math.sin(b.ry) + dz * Math.cos(b.ry)) < b.hz
+        );
+      });
+    };
+    expect(filled(0, 0)).toBe(true);
+    for (const side of [-1, 1]) {
+      expect(filled(side * 5.6, 0)).toBe(false);
+      expect(filled(side * 5.6, 1.7)).toBe(true);
+      expect(filled(0, side * 5.2)).toBe(false);
+      expect(filled(1.36, side * 5.2)).toBe(true);
+      expect(filled(side * 5, side * 4.5)).toBe(false);
+    }
+  }
+});
+
+function wall(u: number, v: number, eye = 6.35) {
+  const { x, z } = onPraya(u, v);
+  return boxes.some((b) => {
+    const c = Math.cos(b.ry),
+      s = Math.sin(b.ry),
+      dx = x - b.x,
+      dz = z - b.z;
+    return Math.abs(b.y - eye) < b.hy && Math.abs(dx * c - dz * s) < b.hx && Math.abs(dx * s + dz * c) < b.hz;
+  });
+}
+
+it('has a walk-up recess for Block B between Alvy’s and Twelve Flavors on Holland Street', () => {
+  // The two shopfronts stay at the building line. Beyond the threshold
+  // the paired doors close off the private lobby.
+  expect(wall(10.1, 31.62)).toBe(true);
+  expect(wall(10.1, 41)).toBe(true);
+  for (const v of [35.67, 36.31, 36.95]) {
+    expect(wall(10.1, v)).toBe(false);
+    expect(wall(11.1, v)).toBe(true);
+  }
+});
+
+it('faces Hoi Tao with the open hillside, sitting-out area and former Western Fire Station', () => {
+  const hoi = FOOTPRINTS.find((f) => f.surveyId === '3160316189T20050430');
+  const fire = FOOTPRINTS.find((f) => f.surveyId === '3168716266T20050430');
+  if (!hoi || !fire) throw new Error('Missing Belcher’s Street frontage');
+  expect(hoi.h).toBeCloseTo(50.9);
+  expect(fire.h).toBeCloseTo(16.2);
+  for (const site of [hoi, fire]) {
+    for (const p of probes(site))
+      expect(
+        roadsNear(p.x, p.z, 16).every((n) => n.d > verge(n.road)),
+        site.surveyId,
+      ).toBe(true);
+  }
+  for (const f of FOOTPRINTS) {
+    const { u, v } = fromPraya(f.x, f.z);
+    if (u > 8 && u < 92 && v > 46 && v < 79) throw new Error('The wooded slope is occupied at ' + f.x + ', ' + f.z);
+  }
+});
+
+it('keeps Sai Cheung Street North two-way but only takes cars inland from Praya to Belcher’s Street', () => {
+  const street = road('SCH');
+  const legs = NET.edges()
+    .map((id) => NET.getEdgeAttributes(id))
+    .filter((e) => e.road === street.id);
+  const south = legs.find((e) => e.to === street.n - 1);
+  if (!south) throw new Error('Missing turn into Belcher’s Street');
+  expect(legs.some((e) => e.to < e.from && e.from > south.from)).toBe(false);
+  expect(legs.some((e) => e.to < e.from && e.from === south.from)).toBe(true);
+  const j = Math.round((south.from + south.to) / 2);
+  const car = safeStreet(street.x[j] - 2 * street.tz[j], street.z[j] + 2 * street.tx[j], true);
+  expect(car.heading).toBeCloseTo(Math.atan2(street.tx[j], street.tz[j]));
+});
+
+it('recesses the Lung Cheung Garden parking barrier between solid piers on Sai Cheung Street', () => {
+  expect(wall(56.8, 22, 5.6)).toBe(false);
+  expect(wall(56.8, 18, 5.6)).toBe(true);
+  expect(wall(56.8, 26, 5.6)).toBe(true);
+  expect(wall(54, 22, 5.6)).toBe(true);
+});
+
+it('keeps the tram crossing, Collinson Street and the Westwood frontage on the same coastal plain', () => {
+  const col = road('COL'),
+    bel = road('BEL');
+  expect(Math.max(...col.y) - Math.min(...col.y)).toBeLessThan(1);
+  expect(Math.max(...bel.y)).toBeLessThan(6);
+  const i = Math.floor(col.n / 2);
+  const recovered = safeStreet(col.x[i], col.z[i]);
+  expect(Math.hypot(recovered.x - col.x[i], recovered.z - col.z[i])).toBeLessThan(0.1);
+  expect(recovered.heading).toBeCloseTo(Math.atan2(col.tx[i], col.tz[i]));
+  for (const [x, z] of [
+    [-316, -96],
+    [-307, -112],
+    [-310, -132],
+  ])
+    expect(terrainY(x, z)).toBeLessThan(6);
+  const edges = NET.edges()
+    .map((id) => NET.getEdgeAttributes(id))
+    .filter((e) => e.road === 'COL' || e.road === 'BEL');
+  expect(edges.some((e) => e.road === 'COL')).toBe(true);
+  expect(edges.every((e) => e.from < e.to)).toBe(true);
+  for (const id of [
+    '3164316308T20050430',
+    '3167116307T20050430',
+    '3166816335T20050430',
+    '3167416359T20050430',
+    '3168516378T20050430',
+    '3168416404T20050430',
+  ]) {
+    const tower = FOOTPRINTS.find((p) => p.surveyId === id);
+    if (!tower) throw new Error('Missing survey tower ' + id);
+    for (const p of probes(tower))
+      expect(
+        roadsNear(p.x, p.z, 16).every((n) => n.d > verge(n.road)),
+        id,
+      ).toBe(true);
+  }
+});
+
 it('keeps Phase I clear of the tram pavement and the full umbrella route between rings', () => {
   const estate = FOOTPRINTS.filter((f) => f.surveyId === '3189416428P20060312' || f.surveyId === '3189816436T20050430');
   expect(estate).toHaveLength(2);
@@ -126,4 +308,20 @@ it('builds each baked plot once, clear of streets and missions and solid to the 
         throw new Error(`Re-bake ${id}: site changed at ${x}, ${z}`);
     }
   }
+});
+it('closes the pool shell, including the underside, deck cutout and both end caps', () => {
+  const offset = tri.i.length;
+  kennedyTownPool(new GeometryBuilder(), []);
+  const edges = new Map<string, number>();
+  const vertices = tri.i.slice(offset).map((i) => tri.v.slice(i * 3, i * 3 + 3).join(','));
+  for (let i = 0; i < vertices.length; i += 3) {
+    for (let j = 0; j < 3; j++) {
+      const a = vertices[i + j],
+        b = vertices[i + ((j + 1) % 3)];
+      const key = a < b ? a + '|' + b : b + '|' + a;
+      edges.set(key, (edges.get(key) ?? 0) + (a < b ? 1 : -1));
+    }
+  }
+  expect(edges.size).toBeGreaterThan(0);
+  expect([...edges].filter(([, balance]) => balance !== 0)).toEqual([]);
 });

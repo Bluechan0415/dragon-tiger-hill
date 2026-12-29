@@ -149,8 +149,8 @@ it('leaves scooters at the kerb for anyone to take, never on a steep street, and
   // Western Street, Smithfield, Pokfield Road
   for (const [x, z] of [
     [180, -130],
-    [-440, -100],
-    [-430, 80],
+    [-582, 64],
+    [-455, 113],
   ])
     for (const { position: p, heading } of wait(x, z)) {
       const [ahead, behind] = [1, -1].map((d) => groundY(p.x + Math.sin(heading) * d, p.z + Math.cos(heading) * d));

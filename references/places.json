@@ -3356,9 +3356,7 @@
         "from": [334, -59]
       },
       "source": "src/world/streets/stations.ts#bonhamExit"
-    }
-  ],
-  "missing": [
+    },
     {
       "id": "belcher-bay",
       "name": "Belcher Bay and its park",
@@ -3375,8 +3373,9 @@
           "date": "2014-12-29",
           "side": "Central lawn",
           "use": "Palms, lawn and pavilion",
-          "used": false,
-          "checked": true
+          "used": true,
+          "checked": true,
+          "evidence": "Rows of palms flank the lawn with a pale circular pavilion at its east end."
         },
         {
           "page": "https://commons.wikimedia.org/wiki/File:Belcher_Bay_1.jpg",
@@ -3389,6 +3388,212 @@
           "use": "View over the water",
           "used": false,
           "checked": true
+        },
+        {
+          "page": "https://www.districtcouncils.gov.hk/central/doc/2020_2023/en/committee_meetings_doc/dwfmc/17664/20201105_DWFMC_Paper_74_2020.pdf#page=9",
+          "download": null,
+          "kind": "plan",
+          "author": "Central and Western District Council",
+          "licence": "Reference only",
+          "use": "Order of the playground, lawn, stands, pavilion and perimeter trail",
+          "used": true,
+          "checked": true,
+          "evidence": "src/world/landscape/belcher-bay-park.ts#belcherBayPark"
+        }
+      ],
+      "game": {
+        "x": -454,
+        "z": -91,
+        "from": [-464, -84]
+      },
+      "source": "src/world/landscape/belcher-bay-park.ts#belcherBayPark"
+    },
+    {
+      "id": "kennedy-town-pool",
+      "name": "Kennedy Town Swimming Pool",
+      "zh": "堅尼地城游泳池",
+      "lat": 22.28613,
+      "lon": 114.13168,
+      "game": {
+        "x": -382,
+        "z": -167,
+        "from": [-414, -126]
+      },
+      "source": "src/world/buildings/kennedy-town-pool.ts#kennedyTownPool",
+      "references": [
+        {
+          "page": "https://farrells.com/project-details/kennedy-town-swimming-pool",
+          "download": null,
+          "kind": "photo",
+          "author": "Farrells, Carsten Schael, John Huang and Marcel Lam",
+          "licence": "Reference only",
+          "use": "Outdoor pool terrace, zinc cladding and the profile of the indoor hall",
+          "used": true,
+          "checked": true,
+          "evidence": "The hall tapers towards the northeast and opens onto the outdoor pools at the park end."
+        }
+      ]
+    },
+    {
+      "id": "kennedy-town-praya",
+      "name": "Praya, Kennedy Town",
+      "zh": "堅彌地城海旁",
+      "lat": 22.28443,
+      "lon": 114.13035,
+      "game": {
+        "x": -433,
+        "z": -48,
+        "from": [-452, -73]
+      },
+      "source": "src/world/buildings/praya-buildings.ts#prayaBuildings",
+      "references": [
+        {
+          "page": "https://www.openstreetmap.org/way/26201751",
+          "download": null,
+          "kind": "map",
+          "author": "OpenStreetMap contributors",
+          "licence": "ODbL 1.0",
+          "use": "Position of Praya relative to the park and tram stops",
+          "used": true,
+          "checked": true,
+          "evidence": "The straight section of Praya faces the inland edge of Belcher Bay Park."
+        }
+      ]
+    },
+    {
+      "id": "holland-street",
+      "name": "Holland Street",
+      "zh": "荷蘭街",
+      "lat": 22.2844,
+      "lon": 114.13092,
+      "game": {
+        "x": -414,
+        "z": -52,
+        "from": [-400, -36]
+      },
+      "source": "src/world/buildings/praya-buildings.ts#hollandFront",
+      "references": [
+        {
+          "page": "https://www.openstreetmap.org/way/26409320",
+          "download": null,
+          "kind": "map",
+          "author": "OpenStreetMap contributors",
+          "licence": "ODbL 1.0",
+          "use": "Junctions, direction of traffic and number of lanes",
+          "used": true,
+          "checked": true,
+          "evidence": "Two lanes lead from Belcher’s Street to Praya. The southern junction moved inland to give both rows of shops enough room."
+        },
+        {
+          "page": "https://alvys.hk/",
+          "download": null,
+          "kind": "text",
+          "author": "Alvy’s",
+          "licence": "Reference only",
+          "use": "Shop name and address",
+          "used": true,
+          "checked": true,
+          "evidence": "Number 8 is on the Pearl Court side of Holland Street."
+        }
+      ]
+    },
+    {
+      "id": "pearl-court",
+      "name": "Pearl Court",
+      "zh": "珍珠閣",
+      "lat": 22.28448,
+      "lon": 114.13116,
+      "game": {
+        "x": -403,
+        "z": -61,
+        "from": [-429, -78]
+      },
+      "source": "src/world/buildings/pearl-court.ts#pearlCourt",
+      "references": [
+        {
+          "page": "https://www.squarefoot.com.hk/en/estate/detail/pearl-court-762",
+          "download": null,
+          "kind": "text",
+          "author": "Squarefoot",
+          "licence": "Reference only",
+          "use": "Address and number of blocks",
+          "used": true,
+          "checked": true,
+          "evidence": "Two blocks share the address 13 Belcher’s Street."
+        },
+        {
+          "page": "https://www.house730.com/estate-29503/%E5%A0%85%E5%B0%BC%E5%9C%B0%E5%9F%8E-%E7%8F%8D%E7%8F%A0%E9%96%A3/",
+          "download": null,
+          "kind": "text",
+          "author": "House730",
+          "licence": "Reference only",
+          "use": "Residential floor count",
+          "used": true,
+          "checked": true,
+          "evidence": "Each block has 23 residential levels above the shops."
+        }
+      ]
+    },
+    {
+      "id": "collinson-street",
+      "name": "Collinson Street",
+      "zh": "歌連臣街",
+      "lat": 22.28579,
+      "lon": 114.13219,
+      "game": {
+        "x": -341,
+        "z": -147,
+        "from": [-362, -158]
+      },
+      "source": "src/world/buildings/collinson-street.ts#collinsonStreet",
+      "references": [
+        {
+          "page": "https://www.openstreetmap.org/way/26409285",
+          "download": null,
+          "kind": "map",
+          "author": "OpenStreetMap contributors",
+          "licence": "ODbL 1.0",
+          "use": "Junctions, direction of traffic and number of lanes",
+          "used": true,
+          "checked": true,
+          "evidence": "A short one-way road connects Praya with Belcher’s Street."
+        },
+        {
+          "page": "https://hk.centanet.com/info/en/branch/Mid-Level-West/23-WS005",
+          "download": null,
+          "kind": "text",
+          "author": "Centaline Property",
+          "licence": "Reference only",
+          "use": "Shop name and address",
+          "used": true,
+          "checked": true,
+          "evidence": "The Westwood branch occupies a ground floor shop in Sun Court."
+        }
+      ]
+    },
+    {
+      "id": "western-fire-station",
+      "name": "Former Western Fire Station",
+      "zh": "前西區消防局",
+      "lat": 22.28527,
+      "lon": 114.13246,
+      "game": {
+        "x": -321,
+        "z": -113,
+        "from": [-340, -120]
+      },
+      "source": "src/world/buildings/western-fire-station.ts#westernFireStation",
+      "references": [
+        {
+          "page": "https://www.aab.gov.hk/filemanager/aab/common/historicbuilding/en/561_Appraisal_En.pdf",
+          "download": null,
+          "kind": "text",
+          "author": "Antiquities Advisory Board",
+          "licence": "Reference only",
+          "use": "Station facade and engine openings",
+          "used": true,
+          "checked": true,
+          "evidence": "Six ground-floor bays with a pair of round windows at each end. The upper windows have shutters."
         }
       ]
     },
@@ -3866,39 +4071,6 @@
     }
   ],
   "missing": [
-    {
-      "id": "belcher-bay",
-      "name": "Belcher Bay and its park",
-      "zh": "卑路乍灣公園",
-      "lat": 22.28461,
-      "lon": 114.1298,
-      "references": [
-        {
-          "page": "https://commons.wikimedia.org/wiki/File:Belcher_Bay_Park_Central_Lawn_201412.jpg",
-          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Belcher_Bay_Park_Central_Lawn_201412.jpg/1920px-Belcher_Bay_Park_Central_Lawn_201412.jpg",
-          "kind": "photo",
-          "author": "Wing1990hk",
-          "licence": "CC BY 3.0",
-          "date": "2014-12-29",
-          "side": "Central lawn",
-          "use": "Palms, lawn and pavilion",
-          "used": false,
-          "checked": true
-        },
-        {
-          "page": "https://commons.wikimedia.org/wiki/File:Belcher_Bay_1.jpg",
-          "download": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Belcher_Bay_1.jpg/1920px-Belcher_Bay_1.jpg",
-          "kind": "photo",
-          "author": "Minghong",
-          "licence": "CC BY-SA 4.0",
-          "date": "2008-01-20",
-          "side": "Panorama from the shore",
-          "use": "View over the water",
-          "used": false,
-          "checked": true
-        }
-      ]
-    },
     {
       "id": "west-point-filters",
       "name": "West Point Filters bungalow (Lung Fu Shan Environmental Education Centre)",

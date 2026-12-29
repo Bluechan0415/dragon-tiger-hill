@@ -20,20 +20,21 @@ const rubber: Style = { mat: 'prop', c: hex('#282927') };
 /** The elevated road above Connaught Road West. Piers stay clear of side streets and the Hill Road ramp. */
 export function routeFour(k: GeometryBuilder) {
   const r = road('CRW');
-  const [base, z] = [r.y[0], r.z[0]];
+  const [base, z] = [r.y[0], -312];
+  const width = 646;
+  const midX = 179;
   const soffit = base + 9.8;
-  const width = r.len + 60;
-  k.box(concrete, 0, soffit, z, width, 1.4, 12.8);
-  k.box(concrete, 0, soffit + 1.4, z, width, 0.45, 15.2);
-  k.box(steel, 0, soffit + 1.85, z, width, 0.1, 14.4);
-  solid(k, 0, soffit, z, width, 1.95, 15.2);
+  k.box(concrete, midX, soffit, z, width, 1.4, 12.8);
+  k.box(concrete, midX, soffit + 1.4, z, width, 0.45, 15.2);
+  k.box(steel, midX, soffit + 1.85, z, width, 0.1, 14.4);
+  solid(k, midX, soffit, z, width, 1.95, 15.2);
   for (const s of [-1, 1]) {
-    k.box(concrete, 0, soffit + 1.85, z + s * 7.4, width, 1.1, 0.4);
-    k.box(steel, 0, soffit + 2.95, z + s * 7.4, width, 0.14, 0.3);
+    k.box(concrete, midX, soffit + 1.85, z + s * 7.4, width, 1.1, 0.4);
+    k.box(steel, midX, soffit + 2.95, z + s * 7.4, width, 0.14, 0.3);
   }
   const shaft = new CylinderGeometry(0.75, 0.75, 8.2, 10);
   const capital = new CylinderGeometry(1.8, 0.75, 1.4, 10);
-  for (let x = -448; x <= 448; x += 32) {
+  for (let x = -128; x <= 448; x += 32) {
     if (roadsNear(x, z, 20).some((n) => n.road !== r && n.d < n.road.hw + 12) || roadsNear(x, z, 17, true).length)
       continue;
     k.at(x, base, z, 0, () => {
@@ -96,35 +97,37 @@ export function tramway(k: GeometryBuilder) {
 }
 
 function depot(k: GeometryBuilder) {
-  k.box(concrete, -299, 3, -278.7, 108, 1.56, 28.6);
-  solid(k, -299, 3, -278.7, 108, 1.56, 28.6);
-  k.box(turquoise, -266, 10.7, -280, 40, 0.55, 24);
-  solid(k, -266, 10.7, -280, 40, 0.55, 24);
-  for (const x of [-285, -266, -247])
-    for (const z of [-291, -269]) {
+  k.box(concrete, -247, 3, -270.5, 82, 1.56, 14);
+  solid(k, -247, 3, -270.5, 82, 1.56, 14);
+  k.box(concrete, -229, 3, -280, 46, 1.56, 12);
+  solid(k, -229, 3, -280, 46, 1.56, 12);
+  k.box(turquoise, -229, 10.7, -276, 36, 0.55, 18);
+  solid(k, -229, 10.7, -276, 36, 0.55, 18);
+  for (const x of [-246, -229, -212])
+    for (const z of [-284, -268]) {
       k.box(steel, x, 4.56, z, 0.35, 6.14, 0.35);
       solid(k, x, 4.56, z, 0.35, 6.14, 0.35);
     }
   // a short ramp from the road up to the yard
-  k.quad(concrete, [-343, 4.435, -255], [-318, 4.435, -255], [-318, 4.595, -258], [-343, 4.595, -258]);
-  triQuad([-343, 4.435, -255], [-318, 4.435, -255], [-318, 4.595, -258], [-343, 4.595, -258]);
-  k.box(concrete, -330.5, 4.4, -258.5, 25, 0.195, 1);
-  solid(k, -330.5, 4.4, -258.5, 25, 0.195, 1);
+  k.quad(concrete, [-290, 4.435, -262.2], [-264, 4.435, -262.2], [-264, 4.595, -263.5], [-290, 4.595, -263.5]);
+  triQuad([-290, 4.435, -262.2], [-264, 4.435, -262.2], [-264, 4.595, -263.5], [-290, 4.595, -263.5]);
+  k.box(concrete, -277, 4.4, -264, 26, 0.195, 1);
+  solid(k, -277, 4.4, -264, 26, 0.195, 1);
   siding(k, [
-    [-302, -251.5],
-    [-318, -253],
-    [-329, -264],
-    [-319, -275],
-    [-294, -276],
-    [-248, -276],
+    [-258, -251.5],
+    [-272, -254],
+    [-280, -263],
+    [-270, -270],
+    [-255, -271],
+    [-248, -271],
   ]);
   siding(k, [
-    [-311, -248.5],
-    [-328, -251],
-    [-337, -264],
-    [-325, -283],
-    [-294, -284],
-    [-248, -284],
+    [-268, -249.5],
+    [-282, -253],
+    [-286, -264],
+    [-276, -274],
+    [-255, -275],
+    [-248, -275],
   ]);
 }
 

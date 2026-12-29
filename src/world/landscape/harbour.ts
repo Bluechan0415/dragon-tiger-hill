@@ -187,16 +187,17 @@ function boat(k: GeometryBuilder, long: number, color: string, decks: number) {
 /** Hills behind Lung Fu Shan and suburbs either side, so no view ever runs out of world. */
 function horizonLand(k: GeometryBuilder) {
   const n = createNoise2D(rng(552));
+  const midX = (BOUNDS.minX + BOUNDS.maxX) / 2;
   const height = (x: number, z: number) => {
     const edge = terrainY(
       Math.max(BOUNDS.minX, Math.min(BOUNDS.maxX, x)),
       Math.max(BOUNDS.minZ, Math.min(BOUNDS.maxZ, z)),
     );
-    const out = Math.max(Math.abs(x) - BOUNDS.maxX, z - BOUNDS.maxZ, 0);
+    const out = Math.max(BOUNDS.minX - x, x - BOUNDS.maxX, z - BOUNDS.maxZ, 0);
     const rise = Math.min(1, out / 420);
     const south = Math.max(0, Math.min(1, (z - 80) / 500));
     // coarse cells overlap the playable ground, so they dive under it the further in they reach
-    const within = Math.max(0, Math.min(BOUNDS.maxX - Math.abs(x), BOUNDS.maxZ - z));
+    const within = Math.max(0, Math.min(x - BOUNDS.minX, BOUNDS.maxX - x, BOUNDS.maxZ - z));
     return (
       edge -
       0.6 -
@@ -205,15 +206,15 @@ function horizonLand(k: GeometryBuilder) {
     );
   };
   const g = new Geo();
-  const [nx, nz, S] = [58, 40, 52];
+  const [nx, nz, S] = [62, 40, 52];
   for (let j = 0; j <= nz; j++)
     for (let i = 0; i <= nx; i++) {
-      const [x, z] = [(i - nx / 2) * S, -342 + j * S * 0.82];
+      const [x, z] = [midX + (i - nx / 2) * S, -342 + j * S * 0.82];
       const y = height(x, z);
       const [dx, dz] = [height(x + 8, z) - y, height(x, z + 8) - y];
       const l = Math.hypot(dx, 8, dz);
       g.vert(x, y, z, -dx / l, 8 / l, -dz / l, 0, 0, [1, 1, 1], [0, 0, 0, 0], [0, 0, 0, 0]);
-      const inside = Math.abs(x + S / 2) < BOUNDS.maxX - S && z + S < BOUNDS.maxZ - S;
+      const inside = x + S / 2 > BOUNDS.minX + S && x + S / 2 < BOUNDS.maxX - S && z + S < BOUNDS.maxZ - S;
       if (i < nx && j < nz && !inside) {
         const o = j * (nx + 1) + i;
         g.idx.push(o, o + nx + 1, o + 1, o + 1, o + nx + 1, o + nx + 2);
@@ -223,7 +224,10 @@ function horizonLand(k: GeometryBuilder) {
   const walls = ['#cdbfa8', '#bcc7bd', '#d3b29c', '#d9d4c6', '#a8b6b3'].map((c) => hex(c));
   for (let i = 0; i < 210; i++) {
     const side = r.pick([-1, 1]);
-    const [x, z] = [side * r.range(535, 1250), r.range(-330, 60)];
+    const [x, z] = [
+      side < 0 ? BOUNDS.minX - r.range(15, 730) : BOUNDS.maxX + r.range(15, 730),
+      r.range(side < 0 ? 10 : -330, side < 0 ? 220 : 60),
+    ];
     const tall = r.range(35, 120);
     k.box(
       fac(r.pick(walls), r(), 0.5, 0, 3.2, 3.1, 1.8, 1.5),
@@ -250,11 +254,11 @@ export class Harbour {
   ) {
     const sky = skylineTexture();
     const water = new Mesh(
-      new PlaneGeometry(5200, 2600, 1, 1).rotateX(-Math.PI / 2),
+      new PlaneGeometry(5400, 2900, 1, 1).rotateX(-Math.PI / 2),
       lite ? lite.water(sky, PLANE) : waterMaterial(noise, sky),
     );
     const how = { cast: () => false, ...(lite ? { packingStrategy: lite.packingStrategy } : {}) };
-    water.position.set(0, SEA_Y, -342 - 1300);
+    water.position.set(0, SEA_Y, -342 - 1300 + 200);
     water.receiveShadow = false;
     const far = new Mesh(new PlaneGeometry(SPAN, TALL), farSkyline(sky));
     far.position.set(0, TALL / 2 - 2, FAR_Z);

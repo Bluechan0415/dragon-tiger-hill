@@ -10,6 +10,7 @@ const EMERGENCY = 6;
 
 /** The next speed. `lever` goes from -1, full brake, to 1, and `room` is how far it can go at all. */
 export function tramSpeed(v: number, lever: number, top: number, room: number, dt: number): number {
+  if (room <= 1e-6) return 0;
   const change = lever > 0 ? lever * PULL * (1 - (v / top) ** 2) : lever < 0 ? lever * BRAKE : -COAST;
-  return Math.min(clamp(v + change * dt, 0, top), Math.sqrt(2 * EMERGENCY * Math.max(0, room)), Math.max(0, room) / dt);
+  return Math.min(clamp(v + change * dt, 0, top), Math.sqrt(2 * EMERGENCY * room), room / dt);
 }

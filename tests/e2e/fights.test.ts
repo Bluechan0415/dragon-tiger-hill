@@ -357,12 +357,12 @@ test('another patrol car takes over a while after you have raced away from the o
       player.teleport(x, y + 0.3, z, 0);
       game.rig.snap(player.position, 0);
     };
-    at(300);
+    at(436);
     wait(18);
     const before = near();
     // they have only just lost sight of you
     police['lost'] = 0;
-    at(620);
+    at(595);
     wait(3);
     const soon = near();
     police['lost'] = 0;
