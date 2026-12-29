@@ -129,3 +129,77 @@ test('throwing takeaway clay pot rice shatters into a 10s storm-proof fire deali
   expect(result.bossHpOutOfPool).toBeGreaterThanOrEqual(result.bossMost * 0.34);
   expect(result.bossHpOutOfPool).toBeLessThanOrEqual(result.bossMost * 0.46);
 });
+
+test('clay pot rice bursts on a person or a wall without waiting for a fuse, and starting again puts it out', async ({
+  page,
+  play,
+}) => {
+  await play.open();
+  await play.start();
+  await play.skipScenes();
+  const got = await page.evaluate(() => {
+    const { game } = window;
+    const { fire } = game.combat;
+    game.player.teleport(1.5, 55.3, -61, 0);
+    for (let i = 0; i < 10; i++) game.tick(1 / 30);
+    const from = game.player.position.clone();
+    from.y += 1.4;
+    const fly = (x: number, z: number) => {
+      fire.clear();
+      const start = from.clone();
+      const dir = start.clone().set(x, -0.25, z).normalize();
+      fire.throw(start, dir, 'claypot');
+      let ticks = 0;
+      while (!fire.patches.length && ticks < 150) {
+        game.tick(1 / 30);
+        ticks += 1;
+      }
+      const [patch] = fire.patches;
+      return patch ? { ticks, gone: Math.hypot(patch.p.x - from.x, patch.p.z - from.z) } : null;
+    };
+    const open = fly(1, 0);
+    game.gunmen.clear();
+    game.gunmen.post(from.clone().set(from.x + 3, from.y - 1.4, from.z), 1, 0.2, ['pistol'], false);
+    const [target] = game.gunmen.list;
+    target.agent.teleport({ x: from.x + 3, y: from.y - 1.4, z: from.z });
+    target.person.root.position.set(from.x + 3, from.y - 1.4, from.z);
+    const person = fly(1, 0);
+    game.gunmen.clear();
+    // up against the nearest wall
+    const ballistics = game.police['ballistics'];
+    const ways = Array.from({ length: 16 }, (_, i) => {
+      const dir = from.clone().set(Math.cos((i * Math.PI) / 8), 0, Math.sin((i * Math.PI) / 8));
+      return { dir, far: ballistics.obstacle(from, dir, 60, null)?.distance ?? 60 };
+    }).toSorted((a, b) => a.far - b.far);
+    const [{ dir, far }] = ways;
+    from.addScaledVector(dir, far - 2);
+    const wall = fly(dir.x, dir.z);
+    fire.throw(from.clone(), from.clone().set(1, 0, 0), 'claypot');
+    fire.clear();
+    return { open, person, wall, left: [fire.patches.length, fire.bombs.length] };
+  });
+  expect(got.open?.gone).toBeGreaterThan(5);
+  expect(got.person?.gone).toBeLessThan(4);
+  expect(got.wall?.gone).toBeGreaterThan(1);
+  expect(got.wall?.gone).toBeLessThan(2.5);
+  expect(got.left).toEqual([0, 0]);
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  test('the clay pot rice key throws one pot', async ({ page, play }) => {
+    await play.speak('en-HK', 500);
+    await play.open();
+    await play.start();
+    await play.skipScenes();
+    await page.evaluate(() => window.game.combat.give('claypot', 1));
+    await play.run(0.4);
+    const key = page.getByRole('button', { name: 'Throw clay pot rice' });
+    await key.dispatchEvent('pointerdown');
+    await play.run(0.1);
+    await key.dispatchEvent('pointerup');
+    await play.run(3);
+    await expect(key).toHaveCount(0);
+    expect(await page.evaluate(() => window.game.combat.arms.loaded.claypot)).toBe(0);
+  });
+});
