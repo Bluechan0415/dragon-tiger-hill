@@ -292,6 +292,13 @@ function coatOfArms(k: GeometryBuilder, y: number, z: number) {
   k.box(granite, 0, y + 0.1, z + 0.16, 0.86, 0.08, 0.08, 'n');
 }
 
+/** A piece of lawn over ground that a neighbouring cut has pulled down. */
+function lawn(k: GeometryBuilder, ...corners: [V3, V3, V3, V3]) {
+  k.quad({ mat: 'terrain' }, ...corners);
+  const [a, b, c, d] = corners.map((p) => k.world(...p));
+  triQuad(a, b, c, d);
+}
+
 /** Sunken SE curved corner granite Ionic portico (`PORTICO_Y = -0.55`, 3 curved steps descending from Bonham Rd). */
 function portico(k: GeometryBuilder) {
   k.at(8.1, 0, 6.4, 0, () => {
@@ -315,7 +322,7 @@ function portico(k: GeometryBuilder) {
         const e = point(i + 1, inner, y + h);
         const f = point(i, inner, y + h);
         k.quad(s, a, b, c, d, [i * r * da, 0, (i + 1) * r * da, h]);
-        k.quad(s, d, c, e, f);
+        k.quad(s, d, c, e, f, [i * r * da, 0, (i + 1) * r * da, r - inner]);
         if (inner) triQuad(k.world(...d), k.world(...c), k.world(...e), k.world(...f));
         else triFan([k.world(...d), k.world(...c), k.world(...f)]);
         if (soffit) k.quad(s, b, a, point(i, inner, y), point(i + 1, inner, y));
@@ -326,14 +333,22 @@ function portico(k: GeometryBuilder) {
         if (r0 >= r) continue;
         const l = i ? r : r0;
         const t = i ? r0 : r;
-        k.quad(s, point(i, l, y), point(i, t, y), point(i, t, y + h), point(i, l, y + h));
+        k.quad(s, point(i, l, y), point(i, t, y), point(i, t, y + h), point(i, l, y + h), [0, 0, r - r0, h]);
         if (h > 1) barrier(k.world(...point(i, l, y)), k.world(...point(i, t, y)), 0, h, 0.16);
       }
     };
 
     // Foundation slab + 3 sunken curved granite steps + outer street-level granite apron (keeps portico open at -0.55!)
-    stoneCourse(STONE, 10.65, BASE_Y, 11.45, 0); // solid base up to PORTICO_Y = -0.55
-    stoneCourse(granite, 11.95, -2.4, 2.38, 10.65); // street-level curved apron meeting Bonham Rd/Western St pavement (-0.02)
+    stoneCourse(STONE, 10.65, BASE_Y, 11.45, rWall - 0.3); // solid base up to PORTICO_Y = -0.55
+    stoneCourse(granite, 11.2, -2.4, 2.38, 10.65); // street-level curved apron, clear of the pavement (-0.02)
+    // The ground is lowered under the steps, and a coarse grid takes the lawn in front of them down with it
+    const outside = (i: number): V3 => {
+      const [x, , z] = point(i, 14.6, 0);
+      return [x, groundY(OX + 8.1 + x, OZ + 6.4 + z) - OY + 0.02, z];
+    };
+    for (let i = 0; i < 5; i++) lawn(k, point(i, 11.15, -0.04), outside(i), outside(i + 1), point(i + 1, 11.15, -0.04));
+    lawn(k, [0.2, 0, 10.72], [0.2, 0.33, 14.5], outside(0), point(0, 11.15, -0.04));
+    lawn(k, [-3.1, 0, 7.4], [-3.1, 0, 10.72], point(0, 11.15, -0.04), point(0, 7.7, -0.04));
     stoneCourse(granite, 10.65, -0.55, 0.53, 10.32); // outer street-level rim (-0.02)
     stoneCourse(granite, 10.32, -0.55, 0.36, 9.98); // step 1 down (-0.19)
     stoneCourse(granite, 9.98, -0.55, 0.19, 9.64); // step 2 down (-0.36)
@@ -546,6 +561,8 @@ function cornerPavilions(k: GeometryBuilder) {
 
 /** South Wing: G/F sunken Roman arched arcade (-3.40..0.10), UG/F & 1/F coupled-column loggias, 2/F brick attic. */
 function gardenWing(k: GeometryBuilder) {
+  // The end of the walk. Ground that holds up the pavement of Bonham Road rises behind it
+  block(k, STONE, -12, -11.55, 8.7, 11.74, G_Y, UG_Y);
   const bay = 17 / 8;
   const center = -12 + 4.5 * bay;
 
@@ -630,12 +647,20 @@ function gardenWing(k: GeometryBuilder) {
     for (let i = 0; i < 8; i++) {
       if (i === 3) continue;
       const x = bay * (i - 3.5);
-      k.box(rail, x, G_Y + 2.75, 0.56, bay, 0.14, 1.12, 'tb');
+      k.box(rail, x, G_Y + 2.75, 0.56, bay, 0.14, 1.12, 'n');
       k.box(rail, x, G_Y + 0.05, 1.08, 0.09, 2.75, 0.09, 'tb');
       k.box(rail, x, G_Y + 0.95, 1.08, bay, 0.06, 0.06, 'tb');
       k.box(rail, x, G_Y + 1.85, 1.08, bay, 0.06, 0.06, 'tb');
       railing(k.world(x - bay / 2, G_Y, 1.08), k.world(x + bay / 2, G_Y, 1.08));
     }
+    // a post where each run of bars ends
+    for (const [edge, side] of [
+      [0, 1],
+      [3, -1],
+      [4, 1],
+      [8, -1],
+    ])
+      k.box(rail, bay * (edge - 4) + side * 0.045, G_Y + 0.05, 1.08, 0.09, 2.75, 0.09, 'tb');
   });
 }
 
@@ -687,19 +712,16 @@ function garden(k: GeometryBuilder) {
   block(k, STONE, -12, 5, 16.5, 17.12, BASE_Y, 0.15);
   // The ground is a coarse grid, so the cut for the garden also pulls it down between this wall and the pavement.
   // A lawn on either side of the steps covers that ditch.
-  for (const [l, r, inner, outerL, outerR] of [
-    [-12, 2.42, 0.22, 1.35, 0.95],
-    [4.73, 8.3, 0, 0.55, 0.33],
+  lawn(k, [-12, 0.22, 17.12], [-12, 1.35, 20.9], [0.4, 1.0, 20.9], [0.4, 0.22, 17.12]);
+  // level with the ramp on both sides of it, so that only a thin edge of stone shows, and across the end of it
+  for (const [z0, y0, w0, e0, z1, y1, w1, e1] of [
+    [17.12, 0.31, 0.22, 0, 19.45, 0.89, 0.71, 0.22],
+    [19.45, 0.89, 0.71, 0.22, 20.9, 0.89, 1.0, 0.36],
+    [20.9, 0.89, 1.0, 0.36, 23.6, 0.86, 1.02, 0.64],
   ]) {
-    const lawn: [V3, V3, V3, V3] = [
-      [l, inner, 17.12],
-      [l, outerL, 20.9],
-      [r, outerR, 20.9],
-      [r, inner, 17.12],
-    ];
-    k.quad({ mat: 'terrain' }, ...lawn);
-    const [a, b, c, d] = lawn.map((p) => k.world(...p));
-    triQuad(a, b, c, d);
+    lawn(k, [0.4, w0, z0], [0.4, w1, z1], [2.46, y1, z1], [2.46, y0, z0]);
+    lawn(k, [4.69, y0, z0], [4.69, y1, z1], [8.3, e1, z1], [8.3, e0, z0]);
+    if (z0 > 19) lawn(k, [2.46, y0, z0], [2.46, y1, z1], [4.69, y1, z1], [4.69, y0, z0]);
   }
   // Low red-brick boundary parapet wall on top of retaining wall, leaving open gateway x ∈ [2.43, 4.69] flush with east return wall
   for (const [l, r] of [
@@ -772,10 +794,9 @@ function garden(k: GeometryBuilder) {
   );
   railing(k.world(hx, G_Y, zBot), k.world(hx, yTop, zTop));
 
-  // Sloped granite bridge ramp from zTop = 16.5 (y = 0.22) up to level rectangular top landing at zLanding = 19.6 (y = 1.00)
-  const zLanding = 19.6;
-  const yLanding = 1.0;
-  const zOut = 22.4;
+  // Sloped granite bridge ramp from zTop = 16.5 (y = 0.22) up to the lawn at zLanding = 19.45 (y = 0.92)
+  const zLanding = 19.45;
+  const yLanding = 0.92;
   k.quad(
     granite,
     [bx0, yLanding + 0.01, zLanding],
@@ -789,6 +810,7 @@ function garden(k: GeometryBuilder) {
     [bx0, BASE_Y, zLanding],
     [bx0, yLanding + 0.01, zLanding],
     [bx0, yTop + 0.01, zTop],
+    [0, 0, zLanding - zTop, yTop - BASE_Y],
   );
   k.quad(
     STONE,
@@ -796,6 +818,7 @@ function garden(k: GeometryBuilder) {
     [bx1, BASE_Y, zTop],
     [bx1, yTop + 0.01, zTop],
     [bx1, yLanding + 0.01, zLanding],
+    [0, 0, zLanding - zTop, yTop - BASE_Y],
   );
   triFan([
     k.world(bx0, BASE_Y, zTop),
@@ -811,31 +834,25 @@ function garden(k: GeometryBuilder) {
   ]);
   solid(k, sx, BASE_Y, (zTop + zLanding) / 2, sw - 0.04, yTop - 0.08 - BASE_Y, zLanding - zTop);
   ramp(...k.world(sx, yTop, zTop), ...k.world(sx, yLanding, zLanding), sw / 2);
-  // Crisp, level rectangular granite top landing raised above the grass verge (z = 19.6..22.4, y = 1.00)
-  block(k, granite, bx0, bx1, zLanding, zOut, BASE_Y, yLanding);
-  // Flanking iron railings along the bridge drop-off (17.12 -> 19.6 sloped, 19.6 -> 20.8 level; front landing open)
+  // Flanking iron railings along the ramp, open towards the lawn
   for (const side of [-1, 1]) {
     const ex = side < 0 ? bx0 : bx1;
     const rx = ex + side * 0.04;
     const bStart = 17.12;
-    const bMid = zLanding;
-    const bEnd = 20.8;
     const yStart = yTop + ((bStart - zTop) / (zLanding - zTop)) * (yLanding - yTop);
-    for (const [zA, yA, zB, yB] of [
-      [bStart, yStart, bMid, yLanding],
-      [bMid, yLanding, bEnd, yLanding],
-    ] as const) {
-      k.box(IRON, rx, yA, zA, 0.05, 0.94, 0.05, 'tb');
-      k.box(IRON, rx, yB, zB, 0.05, 0.94, 0.05, 'tb');
-      k.sheet(
-        IRON,
-        [rx - 0.03, yA + 0.92, zA],
-        [rx + 0.03, yA + 0.92, zA],
-        [rx + 0.03, yB + 0.92, zB],
-        [rx - 0.03, yB + 0.92, zB],
-      );
-      railing(k.world(rx, yA, zA), k.world(rx, yB, zB));
-    }
+    for (const [z, y] of [
+      [bStart, yStart],
+      [zLanding, yLanding],
+    ])
+      k.box(IRON, rx, y, z, 0.05, 0.94, 0.05, 'tb');
+    k.sheet(
+      IRON,
+      [rx - 0.03, yStart + 0.92, bStart],
+      [rx + 0.03, yStart + 0.92, bStart],
+      [rx + 0.03, yLanding + 0.92, zLanding],
+      [rx - 0.03, yLanding + 0.92, zLanding],
+    );
+    railing(k.world(rx, yStart, bStart), k.world(rx, yLanding, zLanding));
   }
 
   // Wooden-slat park benches with iron frames on sunken lawn edge
@@ -944,7 +961,7 @@ function eastWingAndHall(k: GeometryBuilder) {
   // Shaded G/F, 1/F & 2/F gallery slabs spanning x = 8.1 to 10.1
   block(k, STONE, 8.1, 10.1, -19.5, 6.4, BASE_Y, G_Y);
   block(k, PLASTER, 8.1, 10.1, -19.5, 6.4, 1.25, 1.55);
-  block(k, CONCRETE, 8.1, 10.1, -8.8, 6.4, 5.05, 5.35);
+  block(k, CONCRETE, 8.1, 10.1, -19.5, 6.4, 5.05, 5.35);
   // the two storeys over the galleries, or the court wall would stand on its own
   block(k, BRICK, 8.1, 10.1, -8.8, 6.4, 5.35, 11.75);
   block(k, CONCRETE, 8.1, 10.1, -8.8, 6.4, 11.75, 12.0);
@@ -1048,7 +1065,7 @@ function eastWingAndHall(k: GeometryBuilder) {
     for (let i = 0; i <= Math.floor(len / 0.45); i++) {
       k.box(rail, -len / 2 + i * 0.45, 1.68, 0.18, 0.032, 0.88, 0.035, 'tb');
     }
-    k.box(shadedCream, 0, 1.55, -1.94, len, 3.45, 0.08, 'n');
+    k.box(shadedCream, 0, 1.55, -1.94, len, 3.52, 0.08, 'n');
     for (let i = 0; i < 10; i++) {
       const bx = -len / 2 + (i + 0.5) * bay;
       if (i % 3 === 2) k.box(wood, bx, 1.55, -1.88, 1.04, 2.35, 0.06, 'n');
@@ -1072,7 +1089,7 @@ function eastWingAndHall(k: GeometryBuilder) {
     for (let i = 0; i < 4; i++) {
       const wx = southCx - southW / 2 + (i + 0.5) * (southW / 4);
       windowBay(k, wx, 6.6, 0.22, 1.32, 1.85, PLASTER);
-      k.box(IRON, wx, 8.6, 0.44, 1.56, 0.06, 0.52, 'tb');
+      k.box(IRON, wx, 8.6, 0.44, 1.56, 0.06, 0.52, 'n');
       windowBay(k, wx, 9.75, 0.22, 1.32, 1.85, PLASTER);
     }
     k.box(lintel, southCx, 12.54, 0.22, southW + 0.1, 0.48, 0.46, 'n');
@@ -1084,7 +1101,7 @@ function eastWingAndHall(k: GeometryBuilder) {
     for (let i = 0; i < 5; i++) {
       const cx = northCx - northW / 2 + (i + 0.5) * (northW / 5);
       k.box(creamStucco, cx - 1.07, 6.04, 0.2, 0.22, 2.06, 0.18, 'n');
-      k.box(recess, cx, 6.55, 0.18, 1.65, 0.9, 0.08, 'n');
+      k.box(recess, cx, 6.55, 0.2, 1.65, 0.9, 0.08, 'n');
     }
   });
 
@@ -1191,7 +1208,7 @@ function westWing2000(k: GeometryBuilder) {
         k.box(PLASTER, bx, fy + 2.12, 0.18, 3.6, 0.06, 0.04, 'n');
       }
       k.box(modernTile, startX + mainLen, fy, 0.28, 0.86, 3.5, 0.48, 'n');
-      k.box(modernConcrete, startX + mainLen / 2, fy + 3.18, 0.28, mainLen + 0.1, 0.32, 0.48, 'n');
+      k.box(modernConcrete, startX + mainLen / 2, fy + 3.18, 0.28, mainLen + 0.96, 0.32, 0.56, 'n');
     }
     // South stair/service bay with narrow vertical slotted windows
     const stairCx = 10.0;
