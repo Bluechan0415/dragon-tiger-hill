@@ -60,6 +60,7 @@ import {
   wetness,
 } from '../atmosphere/lightmap';
 import { signAtlas } from '../buildings/signs';
+import { parkLawn } from './park-lawn';
 import { bodyGlow, puddleMask, roadMarkings, signGlow, openSky, soakFactor, streetlight, swayed } from './shared';
 import { trading, nameVisible } from './trading';
 
@@ -453,7 +454,7 @@ export async function createStandardMaterials(o: MatOptions) {
     const woods = texture(S.forest.map, woodsAt).rgb.mul(mix(0.55, 1.1, b.r));
     const soil = texture(S.forest.map, woodsAt).rgb.mul(vec3(1.5, 1.05, 0.8));
     const paved = texture(S.concrete.map, wp.xz.div(S.concrete.metres)).rgb.mul(mix(0.36, 0.52, b.b));
-    const low = oneMinus(smoothstep(11, 16, wp.y)),
+    const low = oneMinus(max(parkLawn(), smoothstep(11, 16, wp.y))),
       mixG = smoothstep(0.42, 0.7, up.add(b.b.sub(0.5).mul(0.25)));
     const col = mix(mix(soil, mix(lawn, woods, wild), mixG), paved, low);
     wetten(slots, col, float(0.95));

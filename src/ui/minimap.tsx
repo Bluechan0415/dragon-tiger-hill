@@ -19,6 +19,7 @@ import { fronts } from '../world/buildings/shopfronts';
 import { boxes as solid } from '../world/colliders';
 import { BOUNDS, coastZ, inBelcherBayPark, PLACES, roadName, ROADS, SIZE, toeZ } from '../world/layout';
 import { plan } from '../world/plan';
+import { PRAYA } from '../world/praya';
 import { useGame } from './context';
 import { isTouch } from './fullscreen';
 import { Key } from './key';
@@ -60,6 +61,25 @@ function mapSheet(): HTMLCanvasElement {
   // Belcher Bay Park green lawn between Shing Sai Road and Praya Kennedy Town.
   for (let x = -512; x <= -396; x += 4)
     for (let z = -156; z <= -24; z += 4) if (inBelcherBayPark(x, z)) g.fillRect(x - 2, z - 2, 4.5, 4.5);
+  // The pool shell and trail are curved surfaces, so the box survey below misses them.
+  g.save();
+  g.translate(PRAYA.x, PRAYA.z);
+  g.rotate(-PRAYA.ry);
+  g.strokeStyle = '#476554';
+  g.lineWidth = 2.7;
+  g.beginPath();
+  g.roundRect(-64.75, -39.75, 115.5, 21.5, 10.75);
+  g.stroke();
+  g.fillStyle = '#3f514d';
+  g.beginPath();
+  g.moveTo(72, -45);
+  g.lineTo(150, -53);
+  g.lineTo(150, -45);
+  g.lineTo(72, -16);
+  g.fill();
+  g.fillStyle = '#347684';
+  g.fillRect(77.6, -41.8, 22.8, 10.6);
+  g.restore();
   const { buildings, paving } = plan(solid);
   for (const [colour, solids] of [
     ['#5c3a2c', paving],

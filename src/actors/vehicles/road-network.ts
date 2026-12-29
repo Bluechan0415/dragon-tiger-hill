@@ -20,7 +20,7 @@ export const NET = buildNetwork(
     id: r.id,
     n: r.n,
     step: STEP,
-    oneWay: r.elevated || r.lanes === 1,
+    oneWay: r.oneWay || r.elevated || r.lanes === 1,
     ends: r.id === 'CEN' ? ([0, centreEnd] as const) : r.id === 'WHI' ? ([whittyStart, r.n - 1] as const) : openEnds(r),
   })),
   JUNCTIONS.map((j, i) => ({

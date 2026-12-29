@@ -776,7 +776,11 @@ export class Traffic {
     const own = d.pass?.lane ?? d.over ?? d.lane;
     const [aside, slant] = [d.aside ?? 0, d.slant ?? 0];
     const wanted = clamp(((d.dir * (d.lane - own) - aside) * 1.2) / tightest, -LOCK, LOCK);
-    d.slant = slant + clamp(wanted - slant, -far / tightest, far / tightest);
+    // A driver pulling round a parked vehicle mid-turn only has the lock
+    // left over from following the curve. Reserve room for the rear axle.
+    const bend = Math.abs(wrapPi(heading + Math.atan(slant) - d.heading));
+    const steering = Math.max(0, (far / tightest) * 0.95 - bend);
+    d.slant = slant + clamp(wanted - slant, -steering, steering);
     d.aside = aside + d.slant * far;
     const turned = wrapPi(heading + Math.atan(d.slant) - d.heading);
     d.heading += turned;

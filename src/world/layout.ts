@@ -12,6 +12,7 @@ import { createNoise2D } from 'simplex-noise';
 import { CatmullRomCurve3, Vector3 } from 'three/webgpu';
 
 import { clamp, lerp, rng, smooth } from '../core/rng';
+import { fromPraya } from './praya';
 
 export const BOUNDS = { minX: -660, maxX: 520, minZ: -342, maxZ: 460 };
 export const SIZE = { x: BOUNDS.maxX - BOUNDS.minX, z: BOUNDS.maxZ - BOUNDS.minZ };
@@ -67,16 +68,12 @@ export function toeZ(x: number) {
 }
 /** Belcher Bay Park sits between Shing Sai Road, Praya Kennedy Town, Sai Cheung Street North and Sands Street. */
 export function inBelcherBayPark(x: number, z: number) {
-  if (x < -512 || x > -395) return false;
-  // South of Shing Sai Road (CRW) verge and north of Praya Kennedy Town (DVR) verge.
-  const crw = roadsNear(x, z, 80).find((n) => n.road.id === 'CRW');
-  const dvr = roadsNear(x, z, 80).find((n) => n.road.id === 'DVR');
-  const sch = roadsNear(x, z, 80).find((n) => n.road.id === 'SCH');
-  if (!crw || !dvr) return false;
-  if (crw.side <= 0 || crw.d < verge(crw.road) + 1) return false;
-  if (dvr.side >= 0 || dvr.d < verge(dvr.road) + 1) return false;
-  if (sch && sch.side > 0 && sch.d < 120) return false;
-  return true;
+  const { u, v } = fromPraya(x, z);
+  if (u < -79 || u > 63 || v < -49 || v > -11) return false;
+  // Both side streets run inland. The park is east of Sands and west of Sai Cheung.
+  return roadsNear(x, z, 18).every(
+    ({ road: r, d, side }) => d > verge(r) && (r.id !== 'SAN' || side < 0) && (r.id !== 'SCH' || side > 0),
+  );
 }
 
 type P = [x: number, z: number, y: number];
@@ -89,6 +86,7 @@ interface RoadDef {
   lanes: 1 | 2 | 4;
   pts: P[];
   elevated?: boolean;
+  oneWay?: boolean;
   tram?: boolean;
   hill?: boolean;
 }
@@ -495,22 +493,25 @@ const DEFS: RoadDef[] = [
     id: 'BEL',
     name: "Belcher's Street",
     zh: '卑路乍街',
+    oneWay: true,
     hw: 4,
     walk: 2.6,
     lanes: 2,
     pts: [
       [-302, -201, 5.2],
-      [-308, -180, 11],
-      [-310, -165, 15],
-      [-316, -150, 15],
-      [-322, -135, 15],
-      [-326, -127, 15],
-      [-337, -106, 9.5],
-      [-349, -89, 5.1],
+      [-307.5, -194, 4.85],
+      [-314, -174, 4.6],
+      [-320, -155, 4.6],
+      [-325.5, -139, 4.6],
+      [-335, -111, 4.75],
+      [-337, -106, 4.85],
+      [-349, -89, 5.0],
       [-355, -80, 5.0],
-      [-385, -51, 5.0],
-      [-401, -37, 5.0],
-      [-432, -9, 5.0],
+      [-366.92, -66.32, 5.0],
+      [-379.41, -48.71, 5.0],
+      [-396.14, -31.38, 5.0],
+      [-419.26, -13.76, 5.0],
+      [-443.7, 2.35, 5.0],
       [-465, 21, 5.0],
       [-507, 48, 5.0],
       [-545, 57, 5.2],
@@ -545,13 +546,14 @@ const DEFS: RoadDef[] = [
     id: 'COL',
     name: 'Collinson Street',
     zh: '歌連臣街',
-    hw: 3.2,
-    walk: 1.8,
-    lanes: 2,
+    hw: 2.45,
+    walk: 1.85,
+    lanes: 1,
+    oneWay: true,
     pts: [
       [-358, -156, 4.4],
-      [-340, -145, 9.5],
-      [-322, -135, 14.74],
+      [-341.75, -147.5, 4.5],
+      [-325.5, -139, 4.6],
     ],
   },
   {
@@ -573,13 +575,14 @@ const DEFS: RoadDef[] = [
     id: 'HOL',
     name: 'Holland Street',
     zh: '荷蘭街',
-    hw: 3.2,
-    walk: 1.8,
+    hw: 3.45,
+    walk: 2.25,
     lanes: 2,
+    oneWay: true,
     pts: [
-      [-434, -70, 4.4],
-      [-418, -54, 4.7],
-      [-401, -37, 5.0],
+      [-396.14, -31.38, 5.0],
+      [-413.94, -51.68, 4.7],
+      [-431.74, -71.98, 4.4],
     ],
   },
   {
@@ -836,11 +839,11 @@ export function safeStreet(x: number, z: number, preferNearSide = false) {
   const j = clamp(i, ...openEnds(r));
   // A two-metre offset puts a recovered car on the kerb of Whitty Street.
   // Centre it in the single lane and face away from the tram crossing.
-  if (r.id === 'WHI') {
-    const dir = r.z[j] < WHITTY_TRAM_Z ? -1 : 1;
+  if (r.id === 'WHI' || (r.oneWay && r.lanes === 1)) {
+    const dir = !r.oneWay && r.z[j] < WHITTY_TRAM_Z ? -1 : 1;
     return { x: r.x[j], y: r.y[j], z: r.z[j], heading: Math.atan2(dir * r.tx[j], dir * r.tz[j]) };
   }
-  const way = preferNearSide && j === i ? -side : j < i ? -1 : 1;
+  const way = r.oneWay ? 1 : preferNearSide && j === i ? -side : j < i ? -1 : 1;
   const [tx, tz] = [r.tx[j] * way, r.tz[j] * way];
   return { x: r.x[j] + tz * 2, y: r.y[j], z: r.z[j] - tx * 2, heading: Math.atan2(tx, tz) };
 }
@@ -950,7 +953,7 @@ export interface Pad {
 export const PADS: Pad[] = [
   { name: 'kings', x0: 128, x1: 167, z0: -64, z1: -54, y: 41.25 },
   { name: 'ki-ling', x0: 220, x1: 234, z0: -267, z1: -242, y: 5.64 },
-  { name: 'westwood', x0: -314, x1: -295, z0: -162, z1: -134, y: 15 },
+  { name: 'westwood', x0: -314, x1: -295, z0: -162, z1: -134, y: 4.65 },
   { name: 'street', x0: -130, x1: 47, z0: -33, z1: 66, y: 56 },
   { name: 'east', x0: 50, x1: 141, z0: -32, z1: 50, y: 55 },
   { name: 'east-south', x0: 130, x1: 194, z0: 10, z1: 50, y: 55 },
@@ -1032,7 +1035,7 @@ function baseHeight(x: number, z: number) {
   h -= up * 26 * smooth(200, 480, Math.abs(x - 40)); // the spur falls away east and west
   h -= smooth(-280, -480, x) * smooth(-150, 40, z) * 9;
   // Kennedy Town coastal basin west of -245: flat floor from Belcher Bay to the foot of the hillside,
-  // with a smooth saddle up to 15 m around The Westwood on Belcher's Street.
+  // continuing beneath The Westwood. Its roof garden is elevated above the street.
   if (x < -245) {
     const cz = coastZ(x);
     const tz = toeZ(x);
@@ -1042,8 +1045,17 @@ function baseHeight(x: number, z: number) {
       const south = 1 - smooth(tz, tz + 125, z);
       h = lerp(h, basin, west * south);
     }
-    const saddleDist = Math.hypot((x + 314) / 36, (z + 148) / 50);
-    if (saddleDist < 1.8) h = lerp(h, 15, (1 - smooth(0.4, 1.8, saddleDist)) * smooth(-285, -305, x));
+    // Shop floors continue across Collinson Street. The hillside starts behind the mall.
+    const across = (x + 358) * 0.889 + (z + 156) * 0.458;
+    const along = (x + 358) * 0.458 - (z + 156) * 0.889;
+    const inland = Math.max(across - 67, -along - 46, along - 55, 4 - across);
+    if (inland < 44) h = lerp(4.65, h, smooth(0, 44, inland));
+    // The tree-lined rock cutting faces the lower side of Belcher’s Street.
+    if (x < -320 && z > -100) {
+      const { u, v } = fromPraya(x, z);
+      const bank = smooth(5, 18, u) * smooth(85, 71, u) * smooth(0, 10, v - 60 + u * 0.17);
+      if (bank > 0) h = lerp(h, Math.max(h, 10.6), bank);
+    }
   }
   // Behind the downhill kerb below Hung Hing Ying, spread Bonham's drop
   // over the whole bank rather than a single steep triangle beside the houses.
@@ -1155,6 +1167,12 @@ function carvedHeight(x: number, z: number) {
     wm = Math.max(wm, w);
   }
   if (ws > 0) h = lerp(h, ys / ws, wm);
+  // Grade the lawn and the play surfaces level, easing back down to the surrounding footways.
+  if (x < -395 && x > -530 && z > -155 && z < -20) {
+    const { u, v } = fromPraya(x, z);
+    const apron = Math.max(Math.abs(u + 7) - 47, Math.abs(v + 29) - 11);
+    if (apron < 4) h = lerp(4.14, h, smooth(0, 4, apron));
+  }
   // Submerge Belcher Bay just outside the seawall gently enough to avoid sheer banks near shoreline buildings.
   const cz = coastZ(x);
   if (x < -200 && z < cz - 1.5) h = lerp(h, -2.0, smooth(cz - 1.5, cz - 8.5, z));
@@ -1239,12 +1257,12 @@ export const PLACES: Place[] = [
   { id: 'barracks', name: 'Western Barracks', zh: '西區軍營', x: 155, z: -18, r: 16 },
   { id: 'rhenish', name: 'Chinese Rhenish Church', zh: '禮賢會香港堂', x: 179, z: -24, r: 15 },
   { id: 'kwan-yick-iii', name: 'Kwan Yick Building Phase III', zh: '均益大廈第三期', x: 145, z: -286.65, r: 34 },
-  { id: 'westwood', name: 'The Westwood', zh: '西寶城', x: -307, z: -148, r: 32 },
+  { id: 'westwood', name: 'The Westwood', zh: '西寶城', x: -310, z: -149, r: 32 },
   { id: 'ki-ling', name: "Ki Ling Lane Children's Playground", zh: '奇靈里兒童遊樂場', x: 227, z: -256, r: 13 },
   { id: 'syp', name: 'Sai Ying Pun', zh: '西營盤', x: 240, z: -200, r: 130 },
   { id: 'stt', name: 'Shek Tong Tsui', zh: '石塘咀', x: -230, z: -200, r: 120 },
   { id: 'kennedy-town', name: 'Kennedy Town', zh: '堅尼地城', x: -535, z: 30, r: 125 },
-  { id: 'belcher-bay-park', name: 'Belcher Bay Park', zh: '卑路乍灣公園', x: -445, z: -105, r: 34 },
+  { id: 'belcher-bay-park', name: 'Belcher Bay Park', zh: '卑路乍灣公園', x: -454, z: -91, r: 34 },
   { id: 'kennedy-town-pool', name: 'Kennedy Town Swimming Pool', zh: '堅尼地城游泳池', x: -382, z: -167, r: 24 },
 ];
 export function placeAt(x: number, z: number) {
