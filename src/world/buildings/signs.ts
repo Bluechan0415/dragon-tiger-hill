@@ -82,7 +82,7 @@ export const HORIZONTAL: SignDef[] = [
   { zh: '均益大廈第一期', c: '#f7ece8', bg: '#95655e' },
   { zh: '均益大廈第二期', c: '#f7ece8', bg: '#95655e' },
   { zh: '均益大廈第三期', en: 'KWAN YICK BUILDING PHASE III', c: '#ffeab3', bg: '#374e60' },
-  { zh: "KING'S COLLEGE", c: '#252427', bg: '#efe8d7' },
+  { zh: "KING'S COLLEGE", c: '#252427', bg: '#d8d1c2' },
   { zh: '西寶城', en: 'THE WESTWOOD', c: '#fff9df', bg: '#cc906b' },
   ...[
     'THE SHAW BUILDINGS',
@@ -185,6 +185,7 @@ export const HORIZONTAL: SignDef[] = [
   { zh: '仁濟醫院方江輝幼稚園', en: 'YCH FONG KONG FAI KINDERGARTEN', bg: '#ffeaab', c: '#174a6c' },
   { zh: 'TAI YUEN', en: 'ELECTRICAL', bg: '#233e67', c: '#fdfae4', accent: '#e5482b' },
   { zh: '西祥街', en: 'Sai Cheung Street', bg: '#f3f3ee', c: '#131817' },
+  { zh: '英皇書院', c: '#d8ceb6', bg: '#612720' },
 ];
 const HAN = /[\u3400-\u9fff]/u;
 /** A name that reads well from top to bottom: Chinese throughout, and neither one character nor a whole sentence. */
@@ -211,8 +212,9 @@ const FASCIAS = 640;
 const LANDMARKS = 8;
 const STRIP = 8;
 // The last sixteen hanging positions form a 1024 by 256 sheet of local fascias.
-const LOCAL = 16;
-const ROOM = { fascias: FASCIAS + LANDMARKS + STRIP + LOCAL, hanging: 144 - LOCAL };
+const LOCAL_COLS = 5;
+const LOCAL = LOCAL_COLS * 4;
+const ROOM = { fascias: FASCIAS + LANDMARKS + STRIP + LOCAL, hanging: 144 - 16 };
 if (HORIZONTAL.length > ROOM.fascias || VERTICAL.length > ROOM.hanging) throw new Error('Sign atlas full');
 
 export const PRICES = ['魷魚 $180', '瑤柱 $220', '杞子 $60', '花旗參 $280'];
@@ -233,6 +235,7 @@ export const PLATES: SignDef[] = [
   { zh: '屈地街', en: 'Whitty Street', c: '#111', bg: '#f3f3ee' },
   { zh: '歌連臣街', en: 'Collinson Street', c: '#111', bg: '#f3f3ee' },
   { zh: '荷蘭街', en: 'Holland Street', c: '#111', bg: '#f3f3ee' },
+  { zh: '西邊街', en: 'Western Street', c: '#111', bg: '#f3f3ee' },
 ];
 const WIDTH = 2048;
 const HEIGHT = 4096;
@@ -258,10 +261,10 @@ export function signUV(
     y = 3904 + Math.floor(landmark / 4) * h;
   } else if (kind === 'h' && i >= HORIZONTAL.length - LOCAL) {
     const j = i - HORIZONTAL.length + LOCAL;
-    w = 256;
+    w = Math.floor(1024 / LOCAL_COLS);
     h = 64;
-    x = 1024 + (j % 4) * w;
-    y = 3584 + Math.floor(j / 4) * h;
+    x = 1024 + (j % LOCAL_COLS) * w;
+    y = 3584 + Math.floor(j / LOCAL_COLS) * h;
   } else if (kind === 'h' && i >= FASCIAS + LANDMARKS) {
     // Last 128 pixels to the right of the large signs and street plates.
     w = 128;
@@ -283,7 +286,7 @@ export function signUV(
   }
   if (kind === 'p' && i >= 12) {
     // Short street names fit beside the four price cards without enlarging the atlas.
-    w = 256;
+    w = 192;
     h = 64;
     x = 1152 + (i - 12) * w;
     y = 3840;

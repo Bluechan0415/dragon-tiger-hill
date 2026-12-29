@@ -956,7 +956,7 @@ export interface Pad {
   name: string;
 }
 export const PADS: Pad[] = [
-  { name: 'kings', x0: 128, x1: 167, z0: -64, z1: -54, y: 41.25 },
+  { name: 'kings', x0: 156, x1: 168, z0: -60, z1: -53, y: 40.95 },
   { name: 'ki-ling', x0: 220, x1: 234, z0: -267, z1: -242, y: 5.64 },
   { name: 'westwood', x0: -314, x1: -295, z0: -162, z1: -134, y: 4.65 },
   { name: 'street', x0: -130, x1: 47, z0: -33, z1: 66, y: 56 },
@@ -1172,6 +1172,13 @@ function carvedHeight(x: number, z: number) {
     wm = Math.max(wm, w);
   }
   if (ws > 0) h = lerp(h, ys / ws, wm);
+  // Grade the exposed bank diagonally between the Third Street bend and
+  // Bonham Road. The two road cuts otherwise meet in a six-metre drop.
+  const bank = Math.max(Math.abs(x + 9.8) - 3.4, Math.abs(z + 102) - 3.45);
+  if (bank < 4.5) {
+    const grade = 42.1 + (x + 9.8) * 0.48 + (z + 101.7) * 0.96;
+    h = lerp(clamp(grade, 35, 45.35), h, smooth(0, 4.5, bank));
+  }
   // Grade the lawn and the play surfaces level, easing back down to the surrounding footways.
   if (x < -395 && x > -530 && z > -155 && z < -20) {
     const { u, v } = fromPraya(x, z);
@@ -1181,6 +1188,11 @@ function carvedHeight(x: number, z: number) {
   // Submerge Belcher Bay just outside the seawall gently enough to avoid sheer banks near shoreline buildings.
   const cz = coastZ(x);
   if (x < -200 && z < cz - 1.5) h = lerp(h, -2.0, smooth(cz - 1.5, cz - 8.5, z));
+  // Carve enclosed sunken site strictly behind King's College's retaining walls (all roads stay fixed).
+  if (x >= 133.0 && x <= 156.2 && z >= -94.0 && z <= -65.5) h = Math.min(h, 37.35);
+  if (x >= 136.0 && x <= 153.5 && z >= -65.5 && z <= -59.0) h = Math.min(h, 37.35);
+  if (x >= 141.0 && x <= 153.5 && z >= -59.0 && z <= -55.9) h = Math.min(h, 37.35);
+  if (x >= 156.0 && x <= 165.0 && z >= -65.0 && z <= -58.2) h = Math.min(h, 40.3);
   return h;
 }
 

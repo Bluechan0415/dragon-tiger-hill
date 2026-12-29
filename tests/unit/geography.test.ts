@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import places from '../../references/places.json';
 import { toGame } from '../../scripts/lib/references';
 import { NET, directions } from '../../src/actors/vehicles/road-network';
-import { PLACES, placeAt, road, roadName, roadsNear } from '../../src/world/layout';
+import { PLACES, placeAt, road, roadName, roadsNear, terrainY } from '../../src/world/layout';
 import { JUNCTIONS } from '../../src/world/streets/junctions';
 
 vi.mock('../../src/world/atmosphere/lightmap', () => ({ addLight: () => undefined }));
@@ -12,6 +12,14 @@ function place(id: string) {
   if (!p) throw new Error(id);
   return p;
 }
+it('leaves the open bank above Third Street shallow enough to climb towards Bonham Road', () => {
+  const x = -8.8,
+    z = -100.6;
+  const here = terrainY(x, z);
+  const slope = Math.hypot(terrainY(x + 0.1, z) - here, terrainY(x, z + 0.1) - here) / 0.1;
+  expect(slope).toBeLessThan(Math.tan(0.95));
+});
+
 it('keeps the campus and battery on the surveyed sides of Main Building', () => {
   const main = place('main');
   expect.soft(place('hhy').z, 'Hung Hing Ying to north').toBeLessThan(main.z - 20);
