@@ -38,7 +38,7 @@ test('Siuwoo Clay Pot Rice stands outside Fairwood at Whitty Street and sells ta
   await play.press('kick');
 });
 
-test('throwing takeaway clay pot rice shatters into a 10s storm-proof fire dealing 20% max HP per second', async ({
+test('throwing takeaway clay pot rice shatters into a 10s storm-proof fire that no boss dies of alone', async ({
   page,
   play,
 }) => {
@@ -94,7 +94,7 @@ test('throwing takeaway clay pot rice shatters into a 10s storm-proof fire deali
         bossHp: boss.health,
         bossMost: boss.most,
       };
-      // Move the boss 15m away out of the fire pool; he should keep burning at 20% max HP/s.
+      // Move the boss 15m away out of the fire pool; he should keep burning just as fast.
       const away = patch.p.clone().setX(patch.p.x + 15);
       boss.agent.teleport(away);
       boss.person.root.position.copy(away);
@@ -124,13 +124,12 @@ test('throwing takeaway clay pot rice shatters into a 10s storm-proof fire deali
   // 2 seconds at 20% max HP/s = 40% lost -> 60% remaining (allow +/- 1 beat = 5%).
   expect(result.crewHp).toBeGreaterThanOrEqual(result.crewMost * 0.54);
   expect(result.crewHp).toBeLessThanOrEqual(result.crewMost * 0.66);
-  expect(result.bossHp).toBeGreaterThanOrEqual(result.bossMost * 0.54);
-  expect(result.bossHp).toBeLessThanOrEqual(result.bossMost * 0.66);
-  // 3 seconds total at 20% max HP/s = 60% lost -> 40% remaining (even after leaving the pool).
+  // a boss burns at most as fast as somebody with 150 health: 30 a second, give or take a beat
+  expect(Math.abs(result.bossMost - result.bossHp - 60)).toBeLessThan(9);
+  // and goes on burning after leaving the pool
   // an ordinary fire lets go of you after 2.5 seconds
   expect(result.burnsFor).toBeGreaterThan(8);
-  expect(result.bossHpOutOfPool).toBeGreaterThanOrEqual(result.bossMost * 0.34);
-  expect(result.bossHpOutOfPool).toBeLessThanOrEqual(result.bossMost * 0.46);
+  expect(Math.abs(result.bossMost - result.bossHpOutOfPool - 90)).toBeLessThan(9);
 });
 
 test('clay pot rice bursts on a person or a wall without waiting for a fuse, and being taken away puts it out', async ({
