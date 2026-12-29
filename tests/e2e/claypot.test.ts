@@ -103,6 +103,7 @@ test('throwing takeaway clay pot rice shatters into a 10s storm-proof fire deali
       }
       return {
         ...inPool,
+        burnsFor: fire['alight'].get(boss.person)?.left ?? 0,
         bossHpOutOfPool: boss.health,
       };
     })();
@@ -126,11 +127,13 @@ test('throwing takeaway clay pot rice shatters into a 10s storm-proof fire deali
   expect(result.bossHp).toBeGreaterThanOrEqual(result.bossMost * 0.54);
   expect(result.bossHp).toBeLessThanOrEqual(result.bossMost * 0.66);
   // 3 seconds total at 20% max HP/s = 60% lost -> 40% remaining (even after leaving the pool).
+  // an ordinary fire lets go of you after 2.5 seconds
+  expect(result.burnsFor).toBeGreaterThan(8);
   expect(result.bossHpOutOfPool).toBeGreaterThanOrEqual(result.bossMost * 0.34);
   expect(result.bossHpOutOfPool).toBeLessThanOrEqual(result.bossMost * 0.46);
 });
 
-test('clay pot rice bursts on a person or a wall without waiting for a fuse, and starting again puts it out', async ({
+test('clay pot rice bursts on a person or a wall without waiting for a fuse, and being taken away puts it out', async ({
   page,
   play,
 }) => {
@@ -175,11 +178,15 @@ test('clay pot rice bursts on a person or a wall without waiting for a fuse, and
     from.addScaledVector(dir, far - 2);
     const wall = fly(dir.x, dir.z);
     fire.throw(from.clone(), from.clone().set(1, 0, 0), 'claypot');
-    fire.clear();
+    game['harm'](1000);
+    game.tick(1 / 30);
+    game.respawn();
+    for (let i = 0; i < 60; i++) game.tick(1 / 30);
     return { open, person, wall, left: [fire.patches.length, fire.bombs.length] };
   });
   expect(got.open?.gone).toBeGreaterThan(5);
   expect(got.person?.gone).toBeLessThan(4);
+  expect(got.wall?.ticks).toBeLessThan(10);
   expect(got.wall?.gone).toBeGreaterThan(1);
   expect(got.wall?.gone).toBeLessThan(2.5);
   expect(got.left).toEqual([0, 0]);
