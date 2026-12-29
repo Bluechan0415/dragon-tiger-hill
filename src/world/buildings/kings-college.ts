@@ -292,6 +292,13 @@ function coatOfArms(k: GeometryBuilder, y: number, z: number) {
   k.box(granite, 0, y + 0.1, z + 0.16, 0.86, 0.08, 0.08, 'n');
 }
 
+/** A piece of lawn over ground that a neighbouring cut has pulled down. */
+function lawn(k: GeometryBuilder, ...corners: [V3, V3, V3, V3]) {
+  k.quad({ mat: 'terrain' }, ...corners);
+  const [a, b, c, d] = corners.map((p) => k.world(...p));
+  triQuad(a, b, c, d);
+}
+
 /** Sunken SE curved corner granite Ionic portico (`PORTICO_Y = -0.55`, 3 curved steps descending from Bonham Rd). */
 function portico(k: GeometryBuilder) {
   k.at(8.1, 0, 6.4, 0, () => {
@@ -315,7 +322,7 @@ function portico(k: GeometryBuilder) {
         const e = point(i + 1, inner, y + h);
         const f = point(i, inner, y + h);
         k.quad(s, a, b, c, d, [i * r * da, 0, (i + 1) * r * da, h]);
-        k.quad(s, d, c, e, f);
+        k.quad(s, d, c, e, f, [i * r * da, 0, (i + 1) * r * da, r - inner]);
         if (inner) triQuad(k.world(...d), k.world(...c), k.world(...e), k.world(...f));
         else triFan([k.world(...d), k.world(...c), k.world(...f)]);
         if (soffit) k.quad(s, b, a, point(i, inner, y), point(i + 1, inner, y));
@@ -326,14 +333,22 @@ function portico(k: GeometryBuilder) {
         if (r0 >= r) continue;
         const l = i ? r : r0;
         const t = i ? r0 : r;
-        k.quad(s, point(i, l, y), point(i, t, y), point(i, t, y + h), point(i, l, y + h));
+        k.quad(s, point(i, l, y), point(i, t, y), point(i, t, y + h), point(i, l, y + h), [0, 0, r - r0, h]);
         if (h > 1) barrier(k.world(...point(i, l, y)), k.world(...point(i, t, y)), 0, h, 0.16);
       }
     };
 
     // Foundation slab + 3 sunken curved granite steps + outer street-level granite apron (keeps portico open at -0.55!)
-    stoneCourse(STONE, 10.65, BASE_Y, 11.45, 0); // solid base up to PORTICO_Y = -0.55
-    stoneCourse(granite, 11.95, -2.4, 2.38, 10.65); // street-level curved apron meeting Bonham Rd/Western St pavement (-0.02)
+    stoneCourse(STONE, 10.65, BASE_Y, 11.45, rWall - 0.3); // solid base up to PORTICO_Y = -0.55
+    stoneCourse(granite, 11.2, -2.4, 2.38, 10.65); // street-level curved apron, clear of the pavement (-0.02)
+    // The ground is lowered under the steps, and a coarse grid takes the lawn in front of them down with it
+    const outside = (i: number): V3 => {
+      const [x, , z] = point(i, 14.6, 0);
+      return [x, groundY(OX + 8.1 + x, OZ + 6.4 + z) - OY + 0.02, z];
+    };
+    for (let i = 0; i < 5; i++) lawn(k, point(i, 11.15, -0.04), outside(i), outside(i + 1), point(i + 1, 11.15, -0.04));
+    lawn(k, [0.2, 0, 10.72], [0.2, 0.33, 14.5], outside(0), point(0, 11.15, -0.04));
+    lawn(k, [-3.1, 0, 7.4], [-3.1, 0, 10.72], point(0, 11.15, -0.04), point(0, 7.7, -0.04));
     stoneCourse(granite, 10.65, -0.55, 0.53, 10.32); // outer street-level rim (-0.02)
     stoneCourse(granite, 10.32, -0.55, 0.36, 9.98); // step 1 down (-0.19)
     stoneCourse(granite, 9.98, -0.55, 0.19, 9.64); // step 2 down (-0.36)
@@ -687,19 +702,15 @@ function garden(k: GeometryBuilder) {
   block(k, STONE, -12, 5, 16.5, 17.12, BASE_Y, 0.15);
   // The ground is a coarse grid, so the cut for the garden also pulls it down between this wall and the pavement.
   // A lawn on either side of the steps covers that ditch.
-  for (const [l, r, inner, outerL, outerR] of [
-    [-12, 2.42, 0.22, 1.35, 0.95],
-    [4.73, 8.3, 0, 0.55, 0.33],
+  lawn(k, [-12, 0.22, 17.12], [-12, 1.35, 20.9], [0.4, 1.0, 20.9], [0.4, 0.22, 17.12]);
+  // level with the ramp on both sides of it, so that only a thin edge of stone shows
+  for (const [z0, y0, w0, e0, z1, y1, w1, e1] of [
+    [17.12, 0.31, 0.22, 0, 19.6, 0.87, 0.74, 0.24],
+    [19.6, 0.87, 0.74, 0.24, 20.9, 0.87, 1.0, 0.36],
+    [20.9, 0.87, 1.0, 0.36, 22.4, 0.87, 1.06, 0.55],
   ]) {
-    const lawn: [V3, V3, V3, V3] = [
-      [l, inner, 17.12],
-      [l, outerL, 20.9],
-      [r, outerR, 20.9],
-      [r, inner, 17.12],
-    ];
-    k.quad({ mat: 'terrain' }, ...lawn);
-    const [a, b, c, d] = lawn.map((p) => k.world(...p));
-    triQuad(a, b, c, d);
+    lawn(k, [0.4, w0, z0], [0.4, w1, z1], [2.46, y1, z1], [2.46, y0, z0]);
+    lawn(k, [4.69, y0, z0], [4.69, y1, z1], [8.3, e1, z1], [8.3, e0, z0]);
   }
   // Low red-brick boundary parapet wall on top of retaining wall, leaving open gateway x ∈ [2.43, 4.69] flush with east return wall
   for (const [l, r] of [
@@ -772,9 +783,9 @@ function garden(k: GeometryBuilder) {
   );
   railing(k.world(hx, G_Y, zBot), k.world(hx, yTop, zTop));
 
-  // Sloped granite bridge ramp from zTop = 16.5 (y = 0.22) up to level rectangular top landing at zLanding = 19.6 (y = 1.00)
+  // Sloped granite bridge ramp from zTop = 16.5 (y = 0.22) up to level rectangular top landing at zLanding = 19.6 (y = 0.92)
   const zLanding = 19.6;
-  const yLanding = 1.0;
+  const yLanding = 0.92;
   const zOut = 22.4;
   k.quad(
     granite,
@@ -789,6 +800,7 @@ function garden(k: GeometryBuilder) {
     [bx0, BASE_Y, zLanding],
     [bx0, yLanding + 0.01, zLanding],
     [bx0, yTop + 0.01, zTop],
+    [0, 0, zLanding - zTop, yTop - BASE_Y],
   );
   k.quad(
     STONE,
@@ -796,6 +808,7 @@ function garden(k: GeometryBuilder) {
     [bx1, BASE_Y, zTop],
     [bx1, yTop + 0.01, zTop],
     [bx1, yLanding + 0.01, zLanding],
+    [0, 0, zLanding - zTop, yTop - BASE_Y],
   );
   triFan([
     k.world(bx0, BASE_Y, zTop),
@@ -811,7 +824,7 @@ function garden(k: GeometryBuilder) {
   ]);
   solid(k, sx, BASE_Y, (zTop + zLanding) / 2, sw - 0.04, yTop - 0.08 - BASE_Y, zLanding - zTop);
   ramp(...k.world(sx, yTop, zTop), ...k.world(sx, yLanding, zLanding), sw / 2);
-  // Crisp, level rectangular granite top landing raised above the grass verge (z = 19.6..22.4, y = 1.00)
+  // Crisp, level rectangular granite top landing raised above the grass verge (z = 19.6..22.4, y = 0.92)
   block(k, granite, bx0, bx1, zLanding, zOut, BASE_Y, yLanding);
   // Flanking iron railings along the bridge drop-off (17.12 -> 19.6 sloped, 19.6 -> 20.8 level; front landing open)
   for (const side of [-1, 1]) {

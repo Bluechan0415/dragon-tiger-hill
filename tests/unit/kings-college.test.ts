@@ -135,7 +135,7 @@ it('keeps solid colliders strictly below the sunken garden staircase and gateway
   const zOut = OZ + 22.4;
   const yBot = OY + G_Y;
   const yTop = OY + 0.22;
-  const yLanding = OY + 1.0;
+  const yLanding = OY + 0.92;
   const rampY = (z: number) =>
     z <= zTop
       ? yBot + ((z - zBot) / (zTop - zBot)) * (yTop - yBot)
