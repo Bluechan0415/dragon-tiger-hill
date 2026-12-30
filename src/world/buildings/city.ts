@@ -23,6 +23,7 @@ import {
   verge,
 } from '../layout';
 import { fromPraya } from '../praya';
+import { inKennedyTown } from '../smithfield';
 import { inDepotMouth } from '../streets/beside';
 import { standFence } from '../streets/fences';
 import { TRAM_PLATFORM_AHEAD, TRAM_STOPS } from '../streets/tram-stops';
@@ -30,6 +31,8 @@ import { draw, fillBlocks } from './blocks';
 import { centreMarkets } from './centre-markets';
 import { collinsonStreet } from './collinson-street';
 import { con, fac, metal, roofHut } from './facade';
+import { kennedyStation } from './kennedy-station';
+import { kennedyTown } from './kennedy-town';
 import { inPoolSite, kennedyTownPool } from './kennedy-town-pool';
 import { kiLingLane } from './ki-ling-lane';
 import { kingsCollege } from './kings-college';
@@ -38,10 +41,13 @@ import { kwanYickOne, kwanYickTwo } from './kwan-yick-west';
 import { prayaBuildings } from './praya-buildings';
 import { rhenishChurch } from './rhenish-church';
 import { marketStation } from './sai-ying-pun';
+import { sheungWan } from './sheung-wan';
 import { bays, dressShopfronts, homeless, placeCopyShop, shopDistrict, shopfront, verticalSign } from './shopfronts';
 import { CAFE_SIGN } from './signs';
 import { westernBarracks } from './western-barracks';
+import { westernDistrict } from './western-district';
 import { westernFireStation } from './western-fire-station';
+import { westernMarket } from './western-market';
 import { westernPoliceStation } from './western-police-station';
 import { westwood } from './westwood';
 import { yipCheong } from './yip-cheong';
@@ -78,7 +84,12 @@ for (const r of ROADS) {
 }
 for (const p of PADS) reserve(p.x0 - 3, p.x1 + 3, p.z0 - 3, p.z1 + 3);
 reserve(BOUNDS.minX, BOUNDS.maxX, -342, -322);
-reserve(-72, -49, -80, -64);
+reserve(-110, -49, -70, -29);
+// Reserve the whole station district, including its courts and narrow gaps.
+for (let x = BOUNDS.minX; x < -413; x += C)
+  for (let z = -80; z <= 192; z += C) {
+    if (inKennedyTown(x, z)) occupied[cell(x, z)] = 1;
+  }
 // Reserve Belcher Bay water, Belcher Bay Park, and Kennedy Town Swimming Pool.
 for (let x = BOUNDS.minX; x < -200; x += C)
   for (let z = BOUNDS.minZ; z < coastZ(x) + 4; z += C) {
@@ -535,6 +546,15 @@ export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlock
       });
     Object.assign(CAFE, { x: X, z: Z + 8.6 });
   }
+  // Keep the story cafe in place. From the tram depot to Water Street
+  // the real lots, lanes and school grounds replace random infill.
+  reserve(-330, 66, -306, -50);
+  reserve(-490, -348, -4, 141);
+  // The new lots come from the individual Sheung Wan building outlines.
+  reserve(362, BOUNDS.maxX, -342, 58);
+  westernDistrict(k, FOOTPRINTS);
+  westernMarket(k, FOOTPRINTS);
+  sheungWan(k, FOOTPRINTS);
   const front = (rd: Road, sides: number[], zone: (x: number, z: number) => string | null, start = 4) => {
     for (const side of sides)
       for (let i = start; i < rd.n - 4;) {
@@ -649,6 +669,9 @@ export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlock
   });
   westwood(k, FOOTPRINTS);
   kennedyTownPool(k, FOOTPRINTS);
+  kennedyStation(k, FOOTPRINTS);
+  reserve(-583, -559, 177, 199); // Smithfield Terrace, Block D and the podium.
+  kennedyTown(k, FOOTPRINTS);
   prayaBuildings(k, FOOTPRINTS);
   collinsonStreet(k, FOOTPRINTS);
   westernFireStation(k, FOOTPRINTS);
@@ -663,7 +686,9 @@ export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlock
   reserve(235.4, 248.4, -193.1, -180.5);
   marketStation(k, FOOTPRINTS);
   expand(k, FOOTPRINTS, claim);
-  for (const id of ['HIL', 'WAT', 'WES', 'CEN', 'SMI', 'PKF', 'BEL', 'ROK', 'SAN', 'SCH', 'HOL'])
+  for (const id of ['HIL', 'WAT', 'WES', 'CEN', 'SMI', 'PKF', 'BEL', 'ROK', 'SAN', 'SCH', 'HOL']) {
+    if (id === 'PKF') r = citySequence(9025);
+    if (id === 'SCH') r = citySequence(10229);
     front(road(id), [-1, 1], (x, z) =>
       z < coastZ(x) + 6 || inBelcherBayPark(x, z)
         ? null
@@ -673,6 +698,7 @@ export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlock
             ? 'low'
             : 'slope',
     );
+  }
   // Third Street follows the three cross streets of Praya.
   r = citySequence(10350);
   front(road('THI'), [-1, 1], () => 'slope');

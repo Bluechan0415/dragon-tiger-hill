@@ -47,6 +47,8 @@ export function sittingOutArea(k: GeometryBuilder) {
       [-5.8, 0.026, -4.35],
     ];
     k.quad(slab, ...ramp);
+    k.quad(slab, ramp[3], ramp[2], ramp[1], ramp[0]);
+    box(slab, -0.175, 0, -3.565, 0.064, 0.66, 1.57);
     const [a, b, c, d] = ramp.map(([x, y, z]) => k.world(x, y, z));
     triQuad(a, b, c, d);
     k.quad(green, [-5.8, 0.01, -2.78], [-0.2, 0.01, -2.78], [-0.2, 0.66, -2.78], [-5.8, 0.026, -2.78]);

@@ -71,7 +71,7 @@ it.each([
   ['Western Cargo Pier', 40, -318],
   ['Centennial Campus', -205, 20],
   ['Main Building', 1.5, -61],
-  ['Sai Ying Pun station', 405, -230],
+  ['Sai Ying Pun station', 405, -237],
 ] as const)('stops on the address side at %s and picks the passenger up from the pavement', (_, x, z) => {
   const [address] = roadsNear(x, z, 100);
   const stop = safeStreet(x, z, true);

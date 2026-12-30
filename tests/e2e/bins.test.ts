@@ -26,8 +26,16 @@ test('a litter bin flies when kicked, run over or shot, and stands again once yo
       });
       return out;
     };
+    // Opposite pavements on a new block can be consecutive in the collider
+    // list. Keep each impact clear of the previous bin's 80 m reset radius.
+    const targets: typeof bins = [];
+    for (const bin of bins) {
+      if (targets.every((p) => Math.hypot(p.x - bin.x, p.z - bin.z) > 110)) targets.push(bin);
+      if (targets.length === 3) break;
+    }
+    if (targets.length !== 3) throw new Error('Need three widely separated bins');
     const beside = (i: number, back: number) => {
-      const { x, y, z } = bins[i];
+      const { x, y, z } = targets[i];
       player.teleport(x - back, y - 0.45, z, Math.PI / 2);
       game.rig.snap(player.position, Math.PI / 2);
       ticks(20);
@@ -40,7 +48,7 @@ test('a litter bin flies when kicked, run over or shot, and stands again once yo
     const kicked = loose();
 
     beside(1, 12);
-    const { x, y, z } = bins[1];
+    const { x, y, z } = targets[1];
     const car = vehicleRegistry.spawn('coupe', x - 3.5, y, z, Math.PI / 2, true);
     car.body.setLinvel({ x: 14, y: 0, z: 0 }, true);
     player.board(car);
@@ -51,7 +59,7 @@ test('a litter bin flies when kicked, run over or shot, and stands again once yo
     if (old) vehicleRegistry.remove(old);
 
     beside(2, 4);
-    const at = player.position.clone().set(bins[2].x, bins[2].y, bins[2].z);
+    const at = player.position.clone().set(targets[2].x, targets[2].y, targets[2].z);
     effects.shot(at.clone().setX(at.x - 3), at.clone().setX(at.x + 3));
     ticks(20);
     const shot = loose().length;

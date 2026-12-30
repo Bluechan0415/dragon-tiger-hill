@@ -2,7 +2,7 @@
  * Narrower bays keep the addresses in order on the game's shorter tram alignment. */
 import { hex, type GeometryBuilder } from '../../core/geometry/geometry-builder';
 import { solid } from '../colliders';
-import { KERB } from '../layout';
+import { groundY, KERB } from '../layout';
 import { PRAYA } from '../praya';
 import { paint } from './arch';
 import type { Footprint } from './city';
@@ -315,6 +315,7 @@ function frontage(k: GeometryBuilder, lot: Lot, w: number, d: number) {
       } else if (shop) {
         fixedShop(k, span, shop);
       } else if (i === n - 1) {
+        solid(k, 0, 0, 0, span - 0.45, 3.3, 0.12);
         k.box(glass, 0, 0, 0, span - 0.45, 3.3, 0.12, 'n');
         for (const a of [-1, 0, 1]) k.box(steel, a * (span / 2 - 0.21), 0, 0.08, 0.095, 3.25, 0.16, 'n');
         for (const a of [-1, 1]) k.box(concrete, a * 0.19, 0.83, 0.17, 0.042, 0.66, 0.06);
@@ -473,10 +474,68 @@ function welfareHall(k: GeometryBuilder, plots: Footprint[]) {
   });
 }
 
+// Landward entrances from 39 Belcher’s Street east to Kin Yick Mansion.
+function sandsBlock(k: GeometryBuilder, lot: Lot, w: number, front: number, rear: number) {
+  const name = lot.name;
+  const trim = paint(lot.trim);
+  const cream = paint('#f0e4c9');
+  const board: Record<string, string> = {
+    順安大廈: '山市樓',
+    海傍大廈: '海傍大廈 37A',
+    翡翠閣: '清深洗衣專門店',
+    南海商場: '南海大廈',
+    堅城中心: '堅城商業大廈',
+  };
+  const u = (lot.west + lot.east) / 2;
+  const entrance = (width: number, sign?: string) => {
+    k.box(glass, 0, -0.43, 0.05, width - 0.14, 3.88, 0.16);
+    for (const j of [-0.48, -0.17, 0.17, 0.48]) k.box(steel, width * j, -0.27, 0.18, 0.086, 3.63, 0.11);
+    for (const s of [-1, 1]) k.box(cream, s * 0.24, 0.71, 0.24, 0.064, 0.75, 0.11);
+    if (sign) nameBoard(k, sign, 0, 3.24, 0.28, width - 0.32, 1.07);
+    else for (let i = 0; i < 6; i++) k.box(trim, 0, 3.35 + i * 0.16, 0.19, width - 0.2, 0.097, 0.24);
+  };
+  for (const side of [0, 1]) {
+    if (side && name !== '順安大廈') continue;
+    const a = side ? -Math.PI / 2 : 0;
+    const [x, y, z] = k.world(side ? lot.west : u, 0, side ? (rear + front) / 2 : rear);
+    const span = side ? rear - front : w;
+    k.at(side ? lot.west : u, groundY(x, z) - y, side ? (rear + front) / 2 : rear, a, () => {
+      const n = side ? 4 : name === '堅城中心' ? 3 : 2,
+        bay = span / n;
+      for (let i = 0; i < n; i++)
+        k.at(bay * (i + 0.5) - span / 2, 0, 0.13, 0, () => {
+          if (side && i === 3)
+            fixedShop(k, bay, {
+              name: 'OK便利店 山市樓',
+              brand: 'Circle K',
+              category: 'convenience',
+              road: 'SAN',
+              side: -1,
+            });
+          else if (name === '翡翠閣' && i === 0)
+            fixedShop(k, bay, { name: '清深洗衣專門店', category: 'clothes', road: 'BEL', side: 1, awning: '#356f97' });
+          else if (name === '堅城中心' && i === 2)
+            fixedShop(k, bay, { name: '言語及聽覺診所', category: 'clinic', road: 'BEL', side: 1 });
+          else entrance(bay, !side && i === 0 ? board[name] : undefined);
+          if (name === '堅城中心')
+            for (let j = 0; j < 3; j++) {
+              k.box(glass, 0, 4.86 + j * 3.1, 0.04, bay - 0.1, 2.53, 0.16);
+              for (let s = -2; s <= 2; s++) k.box(steel, s * bay * 0.22, 4.83 + j * 3.1, 0.18, 0.1, 2.6, 0.12);
+            }
+        });
+      solid(k, 0, -0.15, 0.16, span, 3.58, 0.36);
+      k.box(trim, 0, 4.43, 0.51, span, 0.25, 1.16);
+      solid(k, 0, 4.43, 0.51, span, 0.25, 1.16);
+      for (let j = 0; j < n; j++)
+        k.box(paint('#ffdd98', 0.5, 0, 1.5), bay * (j + 0.5) - span / 2, 4.39, 0.94, bay - 0.6, 0.053, 0.074);
+    });
+  }
+}
 function development(k: GeometryBuilder, plots: Footprint[], lot: Lot, front: number, rear: number, ry: number) {
   const u = (lot.east + lot.west) / 2;
   const w = lot.east - lot.west - 0.12;
   const d = rear - front;
+  if (lot.west < 0 && lot.name !== '南雄大廈') sandsBlock(k, lot, w, front, rear);
   k.at(u, 0, (front + rear) / 2, Math.PI, () => frontage(k, lot, w, d));
   if (lot.name === '寶翠閣')
     k.at(u - w / 2, 0, (front + rear) / 2, -Math.PI / 2, () => belcherCourt(k, d, lot.height, lot.podium));

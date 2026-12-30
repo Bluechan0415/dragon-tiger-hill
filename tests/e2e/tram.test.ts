@@ -309,7 +309,7 @@ test('Q kicks the driver out: the tram is yours, until the end of the line', asy
   // behind another tram
   const behind = await page.evaluate(() => {
     const { game } = window;
-    // patrol cars would ram them both
+    // Keep the braking and alighting checks free of both ramming and gunfire.
     game.police.clear();
     game.police['addUnit'] = () => undefined;
     const tram = game.player.vehicle;
@@ -324,6 +324,7 @@ test('Q kicks the driver out: the tram is yours, until the end of the line', asy
     const read = game.input.read.bind(game.input);
     game.input.read = (ridden, dt) => ({ ...read(ridden, dt), y: -1 });
     for (let i = 0; i < 30 * 16; i++) {
+      game.police.clear();
       game.tick(1 / 30);
       other.dwell = null;
     }

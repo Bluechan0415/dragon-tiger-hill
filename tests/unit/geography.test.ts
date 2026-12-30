@@ -60,10 +60,12 @@ function crossings(id: string, other: string[]) {
   }
 }
 it('reaches the junctions in order across town and uphill', () => {
-  crossings('DVR', ['SMI', 'SAN', 'HOL', 'SCH', 'COL', 'QRW', 'HIL', 'WHI', 'WAT', 'WES', 'CEN']);
+  crossings('DVR', ['SMI', 'NTH', 'SAN', 'HOL', 'SCH', 'COL', 'QRW', 'HIL', 'WHI', 'WAT', 'WES', 'CEN']);
   crossings('QRW', ['DVR', 'BEL', 'HIL', 'WHI', 'WAT', 'WES', 'CEN']);
-  crossings('BEL', ['QRW', 'COL', 'SCH', 'HOL', 'SAN', 'SMI']);
-  crossings('SMI', ['CRW', 'DVR', 'BEL', 'ROK', 'PKF', 'PFL']);
+  crossings('BEL', ['QRW', 'COL', 'SCH', 'HOL', 'SAN', 'NTH', 'SMI']);
+  crossings('NTH', ['BEL', 'DVR', 'CRW']);
+  crossings('NTS', ['BEL', 'ROK']);
+  crossings('SMI', ['CRW', 'DVR', 'BEL', 'ROK', 'FOR', 'PKF', 'PFL']);
   for (const id of ['WAT', 'WES', 'CEN']) crossings(id, ['CRW', 'DVR', 'QRW', 'THI', 'PFL']);
   crossings('THI', ['WAT', 'WES', 'CEN']);
   crossings('HIG', ['WAT', 'WES', 'CEN', 'EAS']);
@@ -146,4 +148,48 @@ it('joins Pokfield and Smithfield at grade and connects both ends of Water Stree
   expect(path).toHaveLength(5);
   expect(path.every((s) => s.road === streets.id)).toBe(true);
   expect(path.map((s) => [s.from, s.to])).toEqual(points.slice(1).map((p, i) => [points[i].i, p.i]));
+});
+
+it('puts Western Market east of the dried seafood district and carries the tram past Queen Street', () => {
+  const market = place('western-market');
+  expect(Math.hypot(market.x - 762.7, market.z + 251.2)).toBeLessThan(9);
+  for (const [x, z] of [
+    [428, -285],
+    [488, -281],
+    [571, -274],
+    [615, -302],
+    [681, -296],
+    [774, -246],
+  ]) {
+    expect(
+      roadsNear(x, z, 9).some((n) => n.road.id === 'DVR'),
+      String(x),
+    ).toBe(true);
+  }
+  for (const [street, way] of [
+    ['KOS', 1],
+    ['SUT', 1],
+    ['QST', 1],
+    ['MOR', 1],
+    ['CLE', 1],
+    ['QRW', -1],
+  ] as const) {
+    const spans = NET.edges()
+      .map((e) => NET.getEdgeAttributes(e))
+      .filter((e) => e.road === street);
+    expect(spans.length, street).toBeGreaterThan(0);
+    expect(
+      spans.every((e) => (e.to - e.from) * way > 0),
+      street,
+    ).toBe(true);
+  }
+});
+it('keeps the Bonham ramp separate from the lower Hill Road bend and connects the tram to Connaught Road', () => {
+  const fly = road('BOF');
+  expect(Math.abs(fly.x[0] + 68)).toBeLessThan(10);
+  expect(roadsNear(-70, -64, 6).some((n) => n.road.id === 'HUP')).toBe(true);
+  for (const id of ['KON', 'HIN']) {
+    for (const to of ['DVR', 'CRW'])
+      expect(JUNCTIONS.some((j) => [id, to].every((code) => j.links.some((l) => l.road.id === code)))).toBe(true);
+  }
 });

@@ -25,20 +25,21 @@ vi.mock('../../src/world/atmosphere/lightmap', () => ({ addLight: () => undefine
 beforeAll(prepareFleet);
 
 it('finds the next stop strictly ahead in each direction', () => {
+  const [terminal, depot] = TRAM_STOPS;
   expect(nextTramStop(0, 1)?.id).toBe('kennedy-town');
-  expect(nextTramStop(40, 1)?.id).toBe('whitty-street-depot');
-  expect(nextTramStop(39.64, 1)?.id).toBe('kennedy-town');
-  expect(nextTramStop(39.7, 1)?.id).toBe('whitty-street-depot');
+  expect(nextTramStop(terminal.s, 1)?.id).toBe('whitty-street-depot');
+  expect(nextTramStop(terminal.s - 0.36, 1)?.id).toBe('kennedy-town');
+  expect(nextTramStop(terminal.s - 0.3, 1)?.id).toBe('whitty-street-depot');
   const market = TRAM_STOPS.find((s) => s.id === 'western-market');
   if (!market) throw new Error('Missing Western Market');
   expect(nextTramStop(market.s, 1)).toBeNull();
   expect(nextTramStop(market.s - 0.4, 1)?.id).toBe('western-market');
 
   expect(nextTramStop(300, -1)?.id).toBe('whitty-street-depot');
-  expect(nextTramStop(256, -1)?.id).toBe('kennedy-town');
-  expect(nextTramStop(256.36, -1)?.id).toBe('whitty-street-depot');
-  expect(nextTramStop(256.3, -1)?.id).toBe('kennedy-town');
-  expect(nextTramStop(40, -1)).toBeNull();
+  expect(nextTramStop(depot.s, -1)?.id).toBe('kennedy-town');
+  expect(nextTramStop(depot.s + 0.36, -1)?.id).toBe('whitty-street-depot');
+  expect(nextTramStop(depot.s + 0.3, -1)?.id).toBe('kennedy-town');
+  expect(nextTramStop(terminal.s, -1)).toBeNull();
   const water = TRAM_STOPS.find((s) => s.id === 'water-street');
   if (!water) throw new Error('Missing Water Street');
   expect(tramStopAt(water.s, 0.35)?.id).toBe('water-street');

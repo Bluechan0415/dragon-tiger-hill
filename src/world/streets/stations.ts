@@ -1,7 +1,7 @@
 /** The station lift entrances and the open-sided shelter at the waterfront. */
 import { hex, type GeometryBuilder, type Style } from '../../core/geometry/geometry-builder';
 import { signUV } from '../buildings/signs';
-import { railing, solid } from '../colliders';
+import { railing, ramp, solid } from '../colliders';
 
 const terracotta: Style = { mat: 'concrete', c: hex('#d58660') };
 const grey: Style = { mat: 'concrete', c: hex('#949e9e') };
@@ -42,54 +42,116 @@ function doors(k: GeometryBuilder) {
   }
 }
 
-/** The lifts of HKU station, from the street in its cutting up to the footbridge. */
+// HKU A1 opens toward Pok Fu Lam Road. A2 faces the engineering
+// approach, above it on the campus side. HF81 crosses on the diagonal.
+export const HKU_EXITS = {
+  A1: { x: -59, y: 46.68, z: -42.39 },
+  A2: { x: -59, y: 56.05, z: -33.28 },
+};
 function liftTower(k: GeometryBuilder) {
-  k.at(-60, 46.6, -72, 0, () => {
-    k.box(grey, 0, -10, 0, 13, 14, 11);
-    k.box(terracotta, 0, 4, 0, 12.8, 4.4, 10.8);
-    solid(k, 0, -10, 0, 13, 18.4, 11);
-    for (const side of [-1, 1]) {
-      k.box(trim, side * 6.4, 4, 0, 0.1, 4.4, 1.8);
-      for (let i = -2; i <= 2; i++) k.box(trim, i * 2.1, 4, side * 5.4, 0.04, 4.4, 0.04);
+  k.at(-59, 46.68, -38.74, 0, () => {
+    k.box(grey, 0, -5, 0, 10.18, 8.92, 4.68);
+    k.box(terracotta, 0, 3.92, 0, 10.18, 4.4, 4.68);
+    solid(k, 0, -5, 0, 10.18, 13.32, 4.68);
+    for (const s of [-1, 1]) {
+      for (let i = -3; i <= 3; i++) k.box(trim, i * 1.631, 3.92, s * 2.344, 0.044, 4.4, 0.047);
+      for (let i = 1; i < 8; i++) k.box(trim, 0, 3.92 + i * 0.55, s * 2.344, 10.18, 0.027, 0.029);
+      k.box(trim, s * 5.05, 3.92, 0, 0.12, 4.46, 2.58);
     }
-    for (let i = 1; i < 8; i++) k.box(trim, 0, 4 + i * 0.55, 5.4, 12.8, 0.025, 0.035);
-    k.box(grey, 0, -2, 6.4, 10, 2, 1.8);
-    solid(k, 0, -2, 6.4, 10, 2, 1.8);
-    k.at(0, 0, 5.5, 0, () => doors(k));
-    k.at(0, 4, 5.5, 0, () => canopy(k, HKU, 12, 2.7));
-    // the lobby at the level of the bridge juts out over the shaft
-    k.box(terracotta, 0, 8.4, 0, 14, 1.05, 12);
-    k.box(trim, 0, 9.45, 0, 11, 4, 10);
-    k.box(glazing, 0, 9.45, 0, 13, 4, 11.5);
-    k.box(grey, 0, 13.45, 0, 14.1, 0.55, 12.1);
-    k.box(grey, 0, 14, 0, 10, 2.5, 7);
-    k.at(0, 9.45, 5, 0, () => doors(k));
-    solid(k, 0, 8.4, 0, 14, 1.05, 12);
-    solid(k, 0, 9.45, 0, 13, 4.55, 11.5);
-    solid(k, 0, 14, 0, 10, 2.5, 7);
+    k.at(0, 0, -2.35, Math.PI, () => {
+      doors(k);
+      k.at(0, 3.84, 0, 0, () => canopy(k, HKU, 10.26, 2.6));
+      k.box(grey, 0, -1, 0.81, 10.16, 1, 1.66);
+      solid(k, 0, -1, 0.81, 10.16, 1, 1.66);
+      for (let s = 1; s <= 2; s++) {
+        k.box(grey, -2.4, -1 - s * 0.16, 1.63 + (s - 0.5) * 0.26, 5.36, 1, 0.26);
+        solid(k, -2.4, -1 - s * 0.16, 1.63 + (s - 0.5) * 0.26, 5.36, 1, 0.26);
+      }
+    });
+    for (const [y, h, w, d, style] of [
+      [8.32, 1.05, 10.9, 5.6, terracotta],
+      [9.37, 4, 10.58, 5.42, glazing],
+      [13.37, 0.59, 11.1, 5.8, grey],
+      [13.96, 2.6, 8.96, 4.3, grey],
+    ] as const) {
+      k.box(style, 0, y, 0, w, h, d);
+      solid(k, 0, y, 0, w, h, d);
+    }
+    k.box(trim, 0, 9.37, 0, 9.1, 3.98, 4.44);
+    k.at(0, 9.37, 2.71, 0, () => doors(k));
+    k.at(0, 13.06, 2.71, 0, () => canopy(k, HKU, 8.83, 1.59));
   });
 }
-/** The covered footbridge from the lifts to the university terrace. */
+
+/** HF81 turns at the upper landing. Stairs reach the opposite footway,
+ * leaving the cross-campus walk on the south side of the road. */
 function footbridge(k: GeometryBuilder) {
-  k.at(-60, 56.05, -46, 0, () => {
-    k.box(terracotta, 0, -1.05, 0, 5.6, 0.95, 40);
-    k.box(grey, 0, -0.1, 0, 5.7, 0.1, 40);
-    solid(k, 0, -1.05, 0, 5.6, 1.05, 40);
-    k.box(glazing, 0, 3.7, 0, 5.8, 0.14, 40);
-    solid(k, 0, 3.7, 0, 5.8, 0.14, 40);
-    for (const x of [-2.68, 2.68]) {
-      k.box(grey, x, 0, 0, 0.2, 0.92, 40);
-      k.box(trim, x, 1.05, 0, 0.13, 0.1, 40);
-      k.box(trim, x, 3.6, 0, 0.18, 0.25, 40);
-      railing(k.world(x, 0, -20), k.world(x, 0, 20), 0.4);
-      for (let i = -19; i <= 19; i += 4.75) k.box(trim, x, 0.92, i, 0.18, 2.8, 0.18);
+  const deck = 56.05;
+  const span = Math.hypot(28, 30);
+  k.at(-79, deck, -44.3, Math.atan2(28, 30), () => {
+    k.box(terracotta, 0, -1.05, 0, 3.81, 0.95, span);
+    k.box(grey, 0, -0.1, 0, 3.86, 0.1, span);
+    solid(k, 0, -1.05, 0, 3.81, 1.05, span);
+    k.box(glazing, 0, 3.7, 0, 4.1, 0.14, span);
+    solid(k, 0, 3.7, 0, 4.1, 0.14, span);
+    for (const x of [-1.81, 1.81]) {
+      const end = span / 2 - 2.24;
+      k.box(grey, x, 0, 0, 0.17, 0.92, 2 * end);
+      k.box(trim, x, 1.05, 0, 0.12, 0.11, 2 * end);
+      k.box(trim, x, 3.59, 0, 0.16, 0.19, span);
+      railing(k.world(x, 0, -end), k.world(x, 0, end), 0.4);
+      for (let i = -4; i <= 4; i++) k.box(trim, x, 0.92, i * 4.42, 0.14, 2.8, 0.14);
     }
-    k.at(0, 3.7, 19.8, 0, () => canopy(k, HKU, 5.8, 1.3));
+  });
+  // Landings and the stair on the school side.
+  for (const [x, z, w, d] of [
+    [-62.95, -31, 14, 10],
+    [-93.16, -59.3, 4.71, 3.37],
+  ]) {
+    k.at(x, deck, z, 0, () => {
+      k.box(terracotta, 0, -1.04, 0, w, 1.016, d);
+      solid(k, 0, -1.04, 0, w, 1.04, d);
+      k.box(glazing, 0, 3.58, 0, w, 0.11, d);
+      solid(k, 0, 3.58, 0, w, 0.11, d);
+      if (x === -62.95) {
+        const rail = (x0: number, z0: number, x1: number, z1: number) => {
+          const cx = (x0 + x1) / 2;
+          const cz = (z0 + z1) / 2;
+          const lenX = Math.max(0.17, Math.abs(x1 - x0));
+          const lenZ = Math.max(0.17, Math.abs(z1 - z0));
+          k.box(grey, cx, 0, cz, lenX, 0.92, lenZ);
+          k.box(trim, cx, 1.05, cz, lenX === 0.17 ? 0.12 : lenX, 0.11, lenZ === 0.17 ? 0.12 : lenZ);
+          k.box(trim, x0, 0.92, z0, 0.14, 2.66, 0.14);
+          k.box(trim, x1, 0.92, z1, 0.14, 2.66, 0.14);
+          railing(k.world(x0, 0, z0), k.world(x1, 0, z1), 0.4);
+        };
+        rail(6.91, -4.9, 6.91, 4.9);
+        rail(-6.91, -0.2, -6.91, 4.9);
+        rail(-3.6, -4.91, -1.5, -4.91);
+      }
+    });
+  }
+  const run = 15.5,
+    steps = 52;
+  k.at(-95.5, deck, -59.3, 0, () => {
+    ramp(...k.world(0, 0, 0), ...k.world(-run, -9.06, 0), 1.455);
+    for (let i = 0; i < steps; i++) {
+      const h = (9.06 * (i + 0.5)) / steps;
+      k.box(grey, (-run * (i + 0.5)) / steps, -h - 0.7, 0, run / steps, 0.7, 2.91);
+    }
+    for (const s of [-1, 1]) {
+      const z = s * 1.45;
+      k.sheet(trim, [0, 1.08, z], [-run, -7.98, z], [-run, -7.9, z], [0, 1.16, z]);
+      railing(k.world(0, 0, z), k.world(-run, -9.06, z));
+      for (let i = 0; i <= 10; i++) k.box(trim, (-run * i) / 10, (-9.06 * i) / 10 - 0.24, z, 0.08, 1.31, 0.08);
+    }
+    k.box(grey, 2.12, -12, 0, 1.04, 11, 1.06);
+    solid(k, 2.12, -12, 0, 1.04, 11, 1.06);
   });
 }
 
 function saiYingPun(k: GeometryBuilder) {
-  k.at(405, 8.46, -238, 0, () => {
+  k.at(404, 8.46, -243, 0.36, () => {
     k.box(grey, 0, -2.5, 0, 13, 6.5, 9);
     k.box(terracotta, 0, 4, 0, 13, 2.4, 9);
     k.box(trim, 0, 6.4, 0, 13.15, 0.22, 9.15);
@@ -106,7 +168,7 @@ function saiYingPun(k: GeometryBuilder) {
 /** Bonham Road exit C, on the downhill pavement. Based on MTR's
  * street map and OSM node 7617293457. The lift bank faces the hill. */
 function bonhamExit(k: GeometryBuilder) {
-  k.at(334, 38.16, -80, 0.095, () => {
+  k.at(334, 38.16, -80.9, 0.095, () => {
     k.box(grey, 0, -3.2, 0, 11.4, 9.4, 8);
     solid(k, 0, -3.2, 0, 11.4, 9.4, 8);
     k.box(glazing, 0, 4.08, 0, 11.65, 2.04, 8.12);

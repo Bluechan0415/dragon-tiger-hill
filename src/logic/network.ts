@@ -18,7 +18,7 @@ export interface RoadSpec {
   id: string;
   n: number;
   step: number;
-  oneWay?: boolean | ((midpoint: number) => boolean);
+  oneWay?: boolean | ((midpoint: number) => boolean | 'reverse');
   /** First and last sample that can be driven, where that is not the whole road. */
   ends?: readonly [number, number];
 }
@@ -47,10 +47,11 @@ export function buildNetwork(
     for (let q = 0; q + 1 < stops.length; q++) {
       const [a, b] = [stops[q], stops[q + 1]];
       const length = (b.i - a.i) * r.step;
-      if (a.node === b.node || g.hasDirectedEdge(a.node, b.node)) continue;
-      g.addDirectedEdge(a.node, b.node, { road: r.id, from: a.i, to: b.i, length });
-      const forwardOnly = typeof r.oneWay === 'function' ? r.oneWay(Math.floor((a.i + b.i) / 2)) : r.oneWay;
-      if (!forwardOnly && !g.hasDirectedEdge(b.node, a.node))
+      if (a.node === b.node) continue;
+      const flow = typeof r.oneWay === 'function' ? r.oneWay(Math.floor((a.i + b.i) / 2)) : r.oneWay;
+      if (flow !== 'reverse' && !g.hasDirectedEdge(a.node, b.node))
+        g.addDirectedEdge(a.node, b.node, { road: r.id, from: a.i, to: b.i, length });
+      if (flow !== true && !g.hasDirectedEdge(b.node, a.node))
         g.addDirectedEdge(b.node, a.node, { road: r.id, from: b.i, to: a.i, length });
     }
   }

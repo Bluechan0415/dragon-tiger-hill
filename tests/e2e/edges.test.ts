@@ -1,6 +1,7 @@
 /** Where the city ends and what stands in the way: the edge of the map, railings, and trams at the end of the line. */
 import type { Page } from '@playwright/test';
 
+import { EDGE as bounds } from '../../src/world/layout';
 import { TRAM_STOPS } from '../../src/world/streets/tram-stops';
 import { expect, type Play, test } from './play';
 
@@ -56,12 +57,12 @@ const WEST = -Math.PI / 2;
 const EAST = Math.PI / 2;
 for (const [name, way, from] of [
   ['on foot over the hill', 'run', [40, 182, 425, 0]],
-  ['on foot to the east', 'run', [430, 101, 250, EAST]],
-  ['on foot to the west', 'run', [-580, 29, 200, WEST]],
-  ['by umbrella over a road closure', 'glide', [440, 36.5, -98, EAST]],
+  ['on foot to the east', 'run', [bounds.maxX - 34, 89, 250, EAST]],
+  ['on foot to the west', 'run', [bounds.minX + 40, 29, 200, WEST]],
+  ['by umbrella over a road closure', 'glide', [bounds.maxX - 24, 14, -90, EAST]],
   ['by umbrella over Pok Fu Lam Road', 'glide', [-377, 67, 425, 0]],
-  ['by umbrella over the harbour', 'glide', [445, 60, -330, EAST]],
-  ['by scooter down the hill', 'scooter', [430, 101, 250, EAST]],
+  ['by umbrella over the harbour', 'glide', [bounds.maxX - 19, 60, -330, EAST]],
+  ['by scooter down the hill', 'scooter', [bounds.maxX - 34, 89, 250, EAST]],
   ['by car around a road closure', 'coupe', [-377, 67, 425, -0.5]],
   ['by bus through a road closure', 'bus', [420, 3.7, -308, EAST]],
 ] as const)
@@ -69,8 +70,8 @@ for (const [name, way, from] of [
     await begin(play);
     const far = await charge(page, way, [...from], 9);
     expect(far.phase).toBe('playing');
-    expect(far.west).toBeGreaterThan(-620.5);
-    expect(far.east).toBeLessThan(464.5);
+    expect(far.west).toBeGreaterThan(bounds.minX - 0.5);
+    expect(far.east).toBeLessThan(bounds.maxX + 0.5);
     expect(far.south).toBeLessThan(444.5);
     expect(far.north).toBeGreaterThan(-380.5);
     expect(far.jumps).toBeLessThanOrEqual(1);
@@ -78,7 +79,7 @@ for (const [name, way, from] of [
 
 test('whoever is outside or under the city is put back on a street once', async ({ page, play }) => {
   await begin(play);
-  const trips = await page.evaluate(() => {
+  const trips = await page.evaluate(({ minX: west, maxX: east }) => {
     const { game } = window;
     const { player, vehicleRegistry } = game;
     const settle = () => {
@@ -90,11 +91,11 @@ test('whoever is outside or under the city is put back on a street once', async 
         last.copy(player.position);
       }
       const { x, z } = player.position;
-      return { jumps, inside: x > -620 && x < 464 && z < 444 };
+      return { jumps, inside: x > west && x < east && z < 444 };
     };
     const out = [];
     for (const [x, y, z] of [
-      [-700, 40, 300],
+      [west - 80, 40, 300],
       [0, 150, 700],
       [1.5, 20, -33],
     ]) {
@@ -108,7 +109,7 @@ test('whoever is outside or under the city is put back on a street once', async 
       vehicleRegistry.remove(v);
     }
     return out;
-  });
+  }, bounds);
   for (const t of trips) {
     expect(t.jumps).toBe(1);
     expect(t.inside).toBe(true);
@@ -237,15 +238,15 @@ const BARS: Record<
     breaks?: boolean;
   }
 > = {
-  'pavement railing': { at: [-270.8, 4.56, -240.8], way: 0, back: 7, cars: true, vault: true, breaks: true },
+  'pavement railing': { at: [0, 0, 0], way: 0, back: 7, cars: true, vault: true, breaks: true },
   'flyover parapet': { at: [0, 0, 0], way: 0, back: 5, cars: true },
   'hillside railing': { at: [0, 0, 0], way: 0, back: 5, cars: true, vault: true },
   'forecourt wall': { at: [-23, 55.1, -68.2], way: Math.PI, back: 6, cars: true },
   // Halfway up the 14 m flight to Sun Yat-sen Place. The west rail faces open ground, the east rail faces James Lee.
   'stair railing': { at: [-46.06, 58.1, 70.9], way: -Math.PI / 2, back: 4, vault: true },
   'roof balustrade': { at: [8.9, 60.1, -68.5], way: 0, back: 3, low: true },
-  'pavement beside a road closure': { at: [464, 3.8, -302.4], way: Math.PI / 2, back: 8, cars: true },
-  'fence on the hill': { at: [464, 91, 250], way: Math.PI / 2, back: 8, cars: true },
+  'pavement beside a road closure': { at: [bounds.maxX, 3.8, -250.4], way: Math.PI / 2, back: 8, cars: true },
+  'fence on the hill': { at: [bounds.maxX, 91, 250], way: Math.PI / 2, back: 8, cars: true },
 };
 for (const [name, bar] of Object.entries(BARS))
   test(`nobody gets through the ${name}`, async ({ page, play }) => {
@@ -257,6 +258,8 @@ for (const [name, bar] of Object.entries(BARS))
         traffic.update = () => undefined;
         let [spot, heading] = [{ x: at[0], y: at[1], z: at[2] }, way];
         for (const [on, road, i, off] of [
+          // Kerb segment just west of the Whitty Street Depot stop.
+          ['pavement railing', 'DVR', 283, 9.3],
           ['flyover parapet', 'FLY', 60, 4.35],
           ['hillside railing', 'HAT', 74, -4.95],
         ] as const)
@@ -332,22 +335,30 @@ test('a tram waits at the end of the line and never turns round in front of anyo
     game.rig.snap(player.position, Math.PI / 2);
     tram.s = stop - 14;
     const start = streets.onRoad('DVR', tram.s, tram.lane);
-    [tram.x, tram.z, tram.heading] = [start.x, start.z, Math.PI / 2];
+    const startHeading = Math.atan2(start.tx, start.tz);
+    [tram.x, tram.z, tram.heading] = [start.x, start.z, startHeading];
     let most = 0;
     for (let i = 0; i < 600; i++) {
       game.tick(1 / 30);
-      most = Math.max(most, Math.abs(streets.wrapPi(tram.car.heading - Math.PI / 2)));
+      const rail = streets.onRoad('DVR', tram.s, tram.lane);
+      most = Math.max(most, Math.abs(streets.wrapPi(tram.car.heading - Math.atan2(rail.tx, rail.tz))));
     }
     const speed = tram.v;
     player.teleport(1.5, 55.3, -61, 0);
     game.rig.snap(player.position, 0);
     for (let i = 0; i < 600; i++) game.tick(1 / 30);
-    return { turned: most, waited: speed, back: { dir: tram.dir, heading: tram.car.heading } };
+    const tangent = streets.onRoad('DVR', tram.s, tram.lane);
+    return {
+      turned: most,
+      waited: speed,
+      back: { dir: tram.dir, heading: tram.car.heading, westbound: Math.atan2(-tangent.tx, -tangent.tz) },
+    };
   }, terminus.s);
   expect(turned).toBeLessThan(0.3);
   expect(waited).toBeLessThan(0.5);
   expect(back.dir).toBe(-1);
-  expect(back.heading).toBeCloseTo(-Math.PI / 2, 1);
+  expect(Math.sin(back.heading)).toBeLessThan(0);
+  expect(back.heading).toBeCloseTo(back.westbound, 1);
 });
 
 test('the trees on Lung Fu Shan are solid', async ({ play }) => {
@@ -432,7 +443,7 @@ test('Space takes you over a pavement railing, however you come at it', async ({
     const out: string[] = [];
     for (const [road, sample, edgeAt] of [
       ['QRW', 69, 5.8],
-      ['CRW', 354, 8.3],
+      ['CRW', 470, 8.3],
     ] as const)
       for (const side of [1, -1])
         for (const [how, back, keys, presses] of [

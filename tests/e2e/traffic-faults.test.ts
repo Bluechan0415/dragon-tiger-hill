@@ -352,11 +352,12 @@ test('a patrol car waits beside a railing that somebody stands behind', async ({
     const { game, streets } = window;
     const { player, police, traffic, vehicleRegistry } = game;
     traffic.update = () => undefined;
-    const [road, pavement] = [streets.onRoad('QRW', 60, 2.6), streets.onRoad('QRW', 70, 8)];
+    // Approach the same railing from 20 m east on the westbound one-way section.
+    const [road, pavement] = [streets.onRoad('QRW', 80, 2.6), streets.onRoad('QRW', 70, 8)];
     const at = () => player.teleport(pavement.x, pavement.y + 0.3, pavement.z);
     at();
     game.tick(1 / 30);
-    const car = vehicleRegistry.spawn('patrol', road.x, road.y, road.z, Math.atan2(road.tx, road.tz), true);
+    const car = vehicleRegistry.spawn('patrol', road.x, road.y, road.z, Math.atan2(-road.tx, -road.tz), true);
     police.enlist(car);
     let [hits, nearest] = [0, Infinity];
     for (let i = 0; i < 300; i++) {

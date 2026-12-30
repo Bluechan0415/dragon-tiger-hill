@@ -44,6 +44,7 @@ import { mainBuilding } from './main-building';
 import { COURT, GALLERY, HHY, MAIN, MAIN_PLAN, MUSEUM } from './main-levels';
 import { mainLibrary } from './main-library';
 import { signUV } from './signs';
+import { westernHarbour } from './western-harbour';
 
 /** World positions other systems need: spawn points, objectives, lifts. */
 export const SPOTS = {
@@ -56,7 +57,7 @@ export const SPOTS = {
   liftRoof: shawPoint(0, 105.14, -14),
   farm: shawPoint(0, 105.02, 7),
   mtr: { x: -58, y: 56, z: -22 },
-  mtrSaiYingPun: { x: 405, y: 7.6, z: -230 },
+  mtrSaiYingPun: { x: 405, y: 7.6, z: -237 },
   mtrPier: { x: 12, y: 3.8, z: -324 },
   stone: { x: -79, y: 162, z: 399 },
   pier: { x: 62, y: 3.2, z: -332 },
@@ -685,9 +686,10 @@ function battery(k: GeometryBuilder) {
 }
 
 function pier(k: GeometryBuilder) {
+  westernHarbour(k);
   const r = rng(330);
-  k.box({ mat: 'concrete', c: [0.4, 0.39, 0.37] }, 0, SEA_Y - 4, -333, 1040, 3.24 - SEA_Y + 4, 19, 'b');
-  solid(k, 0, SEA_Y - 4, -333, 1040, 3.24 - SEA_Y + 4, 19);
+  k.box({ mat: 'concrete', c: [0.4, 0.39, 0.37] }, 160, SEA_Y - 4, -333, 720, 3.24 - SEA_Y + 4, 19, 'b');
+  solid(k, 160, SEA_Y - 4, -333, 720, 3.24 - SEA_Y + 4, 19);
   const colors = ['#b5432c', '#2f6a8c', '#3b7a57', '#c98a2b', '#7a7f80', '#8c2f3a'];
   for (const [cx, n] of [
     [-60, 5],
@@ -707,7 +709,7 @@ function pier(k: GeometryBuilder) {
         });
       solid(k, x, 3.24, z, 6.1, h * 2.6, 2.44);
     }
-  for (let x = -500; x <= 500; x += 12) {
+  for (let x = -188; x <= 164; x += 12) {
     k.add(paint('#2b2e2c', 0.6, 0.6), new CylinderGeometry(0.28, 0.34, 0.6, 10), move(x, 3.5, -341.4));
     roundPost(k, x, 3.2, -341.4, 0.31, 0.6);
   }
@@ -740,7 +742,7 @@ function pier(k: GeometryBuilder) {
       k.box(paint('#4d5a58', 0.6, 0.5), 0, 0, 0, 4.4, 2.6, 3.4);
       solid(k, 0, 0, 0, 4.4, 2.6, 3.4);
     });
-  for (let x = -210; x <= 260; x += 26) {
+  for (let x = -184; x <= 166; x += 26) {
     k.box(IRON, x, 3.24, -325, 0.16, 8, 0.16);
     roundPost(k, x, 3.24, -325, 0.09, 8, true);
     k.box({ mat: 'neon', c: hex('#ffa64d'), a: [0, 0, 9, 0] }, x, 11.2, -326, 0.6, 0.14, 1.2);

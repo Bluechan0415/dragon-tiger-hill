@@ -143,6 +143,7 @@ export function sash(
     shape.lineTo(w / 2 + 0.24, 0);
     k.add(frame, new ExtrudeGeometry(shape, { depth: 0.18, bevelEnabled: false, curveSegments: 8 }), move(x, y + h, z));
     k.box(frame, x, y + h + w / 2 - 0.02, z + 0.14, 0.34, 0.5, 0.26);
+    solid(k, x, y + h + w / 2 - 0.02, z + 0.14, 0.34, 0.5, 0.26);
   } else {
     k.box(frame, x, y + h, z + 0.1, w + 0.5, 0.3, 0.26);
     k.box(frame, x, y + h + 0.3, z + 0.16, w + 0.8, 0.13, 0.4);

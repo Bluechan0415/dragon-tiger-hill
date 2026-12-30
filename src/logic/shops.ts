@@ -8,7 +8,7 @@ export interface Front {
   at: number;
 }
 
-const LADDER_STREETS = new Set(['CEN', 'WAT', 'WES', 'HIL']);
+const LADDER_STREETS = new Set(['CEN', 'WAT', 'WES', 'HIL', 'SAN']);
 /** Whether a street climbs the hill from the harbour, instead of following the shore. */
 export const isLadder = (road: string) => LADDER_STREETS.has(road);
 export const along = (road: string, x: number, z: number) => (isLadder(road) ? z : x);

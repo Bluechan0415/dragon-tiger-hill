@@ -116,8 +116,8 @@ const JUNCTIONS: Partial<Record<string, readonly (readonly [real: number, game: 
     [114.1455, 472],
   ],
   THI: [
-    [114.13739, -100],
-    [114.13897, -20],
+    [114.13739, -21],
+    [114.13897, 73],
     [114.14074, 178],
     [114.14223, 270],
   ],
@@ -222,7 +222,7 @@ const shops = addressed.flatMap((s) => {
   return [{ osm, road: roadOf(s), side, at, zh, en: en === '759' ? '759 Store' : en, category, opens, duration }];
 });
 // Ground-floor FEHD licences, 24 December 2026. The survey's sides take precedence over number parity.
-// Two are game centre licences. Their streets are not in the game, so they stand on its west end of Queen's Road West.
+// Licence 22261 now occupies its own bay at the Sands Street end of Tai Sang Building.
 for (const { licence, road, side, at, zh, en, category } of licences) {
   const osm = 'licence/' + licence;
   const [opens, duration] = hours({ osm, category });

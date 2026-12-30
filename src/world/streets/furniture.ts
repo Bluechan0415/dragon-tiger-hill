@@ -137,7 +137,13 @@ function site(k: GeometryBuilder, r: Road, i: number, side: number, { draw, spot
   if (r.tram && side < 0 && inDepotMouth(x, 3)) return false;
   // the forecourt of the cafe
   if (r.id === 'QRW' && Math.abs(x - 60) < 14) return false;
-  if (roadsNear(x, z, 22).some((n) => n.road !== r && n.d < verge(n.road) + 8)) return false;
+  // A narrow lane parallel to a dual carriageway can be nearer than the
+  // centre line we measured the footway from. Check the entire shelter.
+  for (const a of spots) {
+    const [near, ...others] = roadsNear(x + a * r.tx[i], z + a * r.tz[i], 22);
+    if (near?.road !== r || Math.abs(near.y + KERB - y) > 0.004 || others.some((n) => n.d < verge(n.road) + 8))
+      return false;
+  }
   if (roadsNear(x, z, 16, true).some((n) => n.d < n.road.hw + 4 && n.y < y + 4)) return false;
   if (!spots.every((a) => vacant(x + a * r.tx[i], y, z + a * r.tz[i], reach))) return false;
   k.at(x, y, z, Math.atan2(r.tz[i] * side, -r.tx[i] * side), () => {

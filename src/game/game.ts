@@ -121,11 +121,13 @@ import { SPOTS } from '../world/buildings/campus';
 import { SHAW } from '../world/buildings/campus-centennial';
 import { FOOTPRINTS } from '../world/buildings/city';
 import { beyond, closed, groundY, placeAt, roadName, roadsNear, safeStreet, terrainY } from '../world/layout';
+import { KET_EXITS } from '../world/smithfield';
 import { blastBins, kickBin, shootBins, stepBins } from '../world/streets/bins';
 import { blastFences, shootFences, stepFences } from '../world/streets/fences';
 import { JUNCTIONS } from '../world/streets/junctions';
 import { stepLamps } from '../world/streets/lamps';
 import { lanes } from '../world/streets/roads';
+import { HKU_EXITS } from '../world/streets/stations';
 import { breathe, buildWorld, type World } from '../world/world';
 import { Accidents } from './accidents';
 import { Director } from './director';
@@ -155,9 +157,16 @@ const LIFTS = [
   { at: SPOTS.liftRoof, to: SPOTS.liftApproach, text: m.lift_down },
 ];
 const STOPS = [
-  { at: SPOTS.mtr, name: 'HKU', zh: '香港大學' },
-  { at: SPOTS.mtrSaiYingPun, name: 'Sai Ying Pun', zh: '西營盤' },
-  { at: SPOTS.mtrPier, name: 'Harbourfront', zh: '西環海旁' },
+  {
+    at: SPOTS.mtr,
+    name: 'HKU',
+    zh: '香港大學',
+    train: true,
+    entrances: [HKU_EXITS.A1, HKU_EXITS.A2],
+  },
+  { at: SPOTS.mtrSaiYingPun, name: 'Sai Ying Pun', zh: '西營盤', train: false },
+  { at: SPOTS.mtrPier, name: 'Harbourfront', zh: '西環海旁', train: false },
+  { at: KET_EXITS.A, name: 'Kennedy Town', zh: '堅尼地城', train: true, entrances: [KET_EXITS.B, KET_EXITS.C] },
 ];
 export type Progress = (label: Label, amount: number) => void;
 
@@ -1633,10 +1642,7 @@ export class Game {
     const door = LIFTS.find((l) => Math.hypot(p.x - l.at.x, p.z - l.at.z) < 4 && Math.abs(p.y - l.at.y) < 3);
     const atExit = (at: { x: number; y: number; z: number }) =>
       Math.hypot(p.x - at.x, p.z - at.z) < 4.5 && Math.abs(p.y - at.y) < 4;
-    const stop =
-      atExit({ x: -60, y: 46.7, z: -64 }) || atExit({ x: -60, y: 56, z: -63 })
-        ? 0
-        : STOPS.findIndex((s) => atExit(s.at));
+    const stop = STOPS.findIndex((s) => atExit(s.at) || s.entrances?.some(atExit));
     if (tram && player.mode === 'foot') {
       const destination = tram.next;
       const price = money(FARE);
@@ -1664,7 +1670,7 @@ export class Game {
         });
     } else if (stop >= 0) {
       const next = STOPS[(stop + 1) % STOPS.length];
-      prompt = () => (stop === 0 ? m.train_to : m.shuttle_to)({ station: nameOf(next) });
+      prompt = () => (STOPS[stop].train ? m.train_to : m.shuttle_to)({ station: nameOf(next) });
       if (intent.pressed.enter)
         this.fade(() => {
           player.teleport(next.at.x, next.at.y + 0.3, next.at.z);

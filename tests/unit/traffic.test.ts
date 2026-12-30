@@ -8,7 +8,7 @@ import { type Driver, outsideStarSeafood, Traffic } from '../../src/actors/vehic
 import { VehicleRegistry } from '../../src/actors/vehicles/vehicle-registry';
 import { wrapPi } from '../../src/logic/math';
 import { cloudAt } from '../../src/logic/smoke';
-import { groundY, road, STEP } from '../../src/world/layout';
+import { groundY, openEnds, road, STEP } from '../../src/world/layout';
 import { prepareFleet } from './traffic-fleet';
 
 vi.mock('../../src/world/atmosphere/lightmap', () => ({ addLight: () => undefined }));
@@ -23,17 +23,17 @@ it('only calls from the Star Seafood pavement and near lane, below the flyover',
   expect(outsideStarSeafood(cloudAt(185, 4.4, -277))).toBe(false);
 });
 
-it('stops a car at the western end of Third Street and only recycles it out of sight', () => {
+it('stops a car at the eastern closure of Hollywood Road and only recycles it out of sight', () => {
   const world = new World({ x: 0, y: 0, z: 0 });
   const registry = new VehicleRegistry(world, new MeshBasicNodeMaterial(), true);
   const camera = new PerspectiveCamera();
   const traffic = new Traffic(registry, camera, 0);
-  const last = 0;
+  const [, last] = openEnds(road('HOLLY'));
   const edge = NET.edges().find((e) => {
     const a = NET.getEdgeAttributes(e);
-    return a.road === 'THI' && a.to === last;
+    return a.road === 'HOLLY' && a.to === last;
   });
-  if (!edge) throw new Error('Missing westbound Third Street');
+  if (!edge) throw new Error('Missing eastbound Hollywood Road');
   const { car, x, z } = drive(traffic, registry, 'taxi', edge, 6 * STEP);
   camera.position.set(x + 115, car.position.y + 3, z - 44);
   camera.lookAt(car.position);
@@ -43,9 +43,9 @@ it('stops a car at the western end of Third Street and only recycles it out of s
     registry.sync(1 / 60, camera.position);
   }
   expect(registry.has(car)).toBe(true);
-  // The west end curves uphill. Measure along the final lane up to the closure.
-  const end = onRoad('THI', last, laneOf(edge));
-  const beforeEnd = (p: { x: number; z: number }) => (p.x - end.x) * end.tx + (p.z - end.z) * end.tz;
+  // Measure along the final lane up to the closure.
+  const end = onRoad('HOLLY', last, laneOf(edge));
+  const beforeEnd = (p: { x: number; z: number }) => (end.x - p.x) * end.tx + (end.z - p.z) * end.tz;
   expect(beforeEnd(car.position)).toBeLessThan(beforeEnd({ x, z }) - 5);
   expect(beforeEnd(car.position)).toBeGreaterThanOrEqual(0);
   expect(car.speed).toBeLessThan(0.1);
@@ -79,20 +79,20 @@ it('goes round a minibus left standing in its lane', () => {
   for (const tram of registry.all.slice()) registry.remove(tram);
   const edge = NET.edges().find((e) => {
     const a = NET.getEdgeAttributes(e);
-    return a.road === 'QRW' && a.to - a.from > 40;
+    return a.road === 'QRW' && a.from - a.to > 40;
   });
   if (!edge) throw new Error('Missing a long stretch of Queen’s Road West');
   const { from } = NET.getEdgeAttributes(edge);
-  const [s, lane] = [from + 2, -road('QRW').hw * 0.48];
+  const [s, lane] = [from - 2, road('QRW').hw * 0.48];
   const { x, y, z, tx, tz } = onRoad('QRW', s, lane);
-  const heading = Math.atan2(tx, tz);
+  const heading = Math.atan2(-tx, -tz);
   const car = registry.spawn('taxi', x, y, z, heading, false);
-  traffic.drivers.push({ car, edge, s, dir: 1, lane, x, z, heading, v: 8, want: 9, tram: false, bell: 0 });
-  const there = onRoad('QRW', s + 12, lane);
+  traffic.drivers.push({ car, edge, s, dir: -1, lane, x, z, heading, v: 8, want: 9, tram: false, bell: 0 });
+  const there = onRoad('QRW', s - 12, lane);
   const bus = registry.spawn('minibus', there.x, there.y, there.z, heading, false);
   camera.position.set(x, y + 3, z);
   camera.lookAt(bus.position);
-  const along = () => (car.position.x - bus.position.x) * tx + (car.position.z - bus.position.z) * tz;
+  const along = () => (bus.position.x - car.position.x) * tx + (bus.position.z - car.position.z) * tz;
   let nearest = Infinity;
   for (let i = 0; i < 900 && along() < 8; i++) {
     traffic.update(1 / 60, camera.position, null, 0);
@@ -216,7 +216,7 @@ it.each([
   const traffic = new Traffic(registry, new PerspectiveCamera(), 0);
   const d = drive(traffic, registry, kind, street('WAT', 'QRW', 'DVR'), 50);
   // left into Des Voeux Road West
-  d.turn = street('DVR', 'WAT', 'WHI');
+  d.turn = street('DVR', 'WAT', 'KON');
   d.way = wayOver(d.car, d.edge, d.turn, d.lane);
   d.gone = (d.s - d.way.from) * d.dir * STEP;
   const start = d.heading;
@@ -265,12 +265,12 @@ it('lets one after the other over a junction, and the tram first', () => {
   traffic.drivers.splice(0, traffic.drivers.length, tram);
   // Approach from the east so that the Water Street stop is beyond the junction.
   // Let the tram approach the same junction as the three cars, from 40 metres back.
-  const crossing = NET.getEdgeAttribute(street('DVR', 'WHI', 'WAT'), 'to');
+  const crossing = NET.getEdgeAttribute(street('DVR', 'KON', 'WAT'), 'to');
   Object.assign(tram, { s: crossing + 40 / STEP, v: 7.5 });
   const cars = [
     drive(traffic, registry, 'taxi', street('WAT', 'QRW', 'DVR'), 50),
     drive(traffic, registry, 'bus', street('WAT', 'CRW', 'DVR'), 50),
-    drive(traffic, registry, 'taxi', street('DVR', 'WHI', 'WAT'), 60),
+    drive(traffic, registry, 'taxi', street('DVR', 'KON', 'WAT'), 60),
   ];
   // up in the air, or they would brake for whoever is there
   const focus = cars[0].car.position.clone().setY(60);
@@ -300,7 +300,7 @@ it('goes on over a junction once a tram that somebody left standing there is gon
   world.timestep = 1 / 20;
   const registry = new VehicleRegistry(world, new MeshBasicNodeMaterial(), true);
   // just short of the middle of the junction with Water Street
-  const spot = NET.getEdgeAttribute(street('DVR', 'WHI', 'WAT'), 'to') + 2;
+  const spot = NET.getEdgeAttribute(street('DVR', 'KON', 'WAT'), 'to') + 2;
   const p = onRoad('DVR', spot, -1.5);
   // from above, where every queue is in sight and nobody is cleared away
   const camera = new PerspectiveCamera();

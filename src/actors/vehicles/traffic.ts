@@ -531,11 +531,20 @@ export class Traffic {
     const [hx, , hz] = d.car.model.half;
     const p = onRoad(id, d.s, 0);
     const along = (o: Vehicle) => ((o.position.x - p.x) * p.tx + (o.position.z - p.z) * p.tz) * d.dir;
-    const aside = (o: Vehicle) => (o.position.z - p.z) * p.tx - (o.position.x - p.x) * p.tz;
-    // half the width it takes up across the street, however it is parked
-    const wide = (o: Vehicle) =>
-      Math.abs(o.forward.x * p.tx + o.forward.z * p.tz) * o.model.half[0] +
-      Math.abs(o.forward.x * p.tz - o.forward.z * p.tx) * o.model.half[2];
+    // On a bend measure the parked vehicle against the tangent where
+    // it stands, rather than extending our own heading across the bend.
+    const laneAt = (o: Vehicle) => onRoad(id, d.s + (d.dir * along(o)) / STEP, 0);
+    const aside = (o: Vehicle) => {
+      const at = laneAt(o);
+      return (o.position.z - at.z) * at.tx - (o.position.x - at.x) * at.tz;
+    };
+    const wide = (o: Vehicle) => {
+      const at = laneAt(o);
+      return (
+        Math.abs(o.forward.x * at.tx + o.forward.z * at.tz) * o.model.half[0] +
+        Math.abs(o.forward.x * at.tz - o.forward.z * at.tx) * o.model.half[2]
+      );
+    };
     const empty = (lane: number, far: number, but?: Vehicle) =>
       this.vehicleRegistry.all.every(
         (o) =>
@@ -704,12 +713,17 @@ export class Traffic {
     if (d.tram) {
       const on = (e: string) => {
         const { from, to } = NET.getEdgeAttributes(e);
-        return (to - from) * d.dir > 0 && (d.s - from) * d.dir >= 0 && (to - d.s) * d.dir > 0;
+        // Both tram tracks remain in service on the eastbound carriageway.
+        return from < to && (d.dir > 0 ? d.s >= from && d.s < to : d.s > from && d.s <= to);
       };
       const edge = d.way ? undefined : TRAMWAY.find((e) => on(e));
       const next =
-        edge && TRAMWAY.find((e) => NET.source(e) === NET.target(edge) && NET.target(e) !== NET.source(edge));
-      if (edge && next) d.way = wayOver(d.car, edge, next, d.lane);
+        edge &&
+        TRAMWAY.find((e) => {
+          const { from, to } = NET.getEdgeAttributes(e);
+          return from < to && (d.dir > 0 ? NET.source(e) === NET.target(edge) : NET.target(e) === NET.source(edge));
+        });
+      if (edge && next) d.way = wayOver(d.car, edge, next, d.lane, d.dir < 0);
       if (d.way) d.gone = (d.s - d.way.from) * d.dir * STEP;
       if (d.way && (d.gone ?? 0) > d.way.length) {
         d.way = null;

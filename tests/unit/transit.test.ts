@@ -96,3 +96,14 @@ it('branches north of Des Voeux Road West to the depot, west of the Hill Road fl
   const rails = new Set(g.p.filter((_, i) => i % 3 === 2 && Math.abs(g.p[i - 2] + 248) < 0.001 && g.p[i - 1] < 5));
   expect(rails.size).toBeGreaterThanOrEqual(8);
 });
+
+it('puts the HKU A lift bank on the campus side of Pok Fu Lam Road with a road-level entrance', () => {
+  buildStations(new GeometryBuilder());
+  const shaft = boxes.find((b) => b.x < -48 && b.x > -74 && b.hy > 6 && b.hx > 3);
+  if (!shaft) throw new Error('Missing HKU lift bank');
+  const pfl = roadsNear(shaft.x, shaft.z, 21).find((n) => n.road.id === 'PFL');
+  expect(pfl).toBeDefined();
+  expect(shaft.z - shaft.hz).toBeGreaterThan(-45);
+  expect(shaft.z).toBeLessThan(-32);
+  expect((pfl?.d ?? 0) - shaft.hz).toBeGreaterThan(9.5);
+});

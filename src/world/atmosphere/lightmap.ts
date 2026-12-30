@@ -204,7 +204,7 @@ export const openness = (normal: Nd) => {
 };
 
 /** Everything that keeps the rain off, half a metre to a cell. */
-export const ROOFS = cover(BOUNDS.minX, BOUNDS.minZ, SIZE.x, SIZE.z, SIZE.x / 2048);
+export const ROOFS = cover(BOUNDS.minX, BOUNDS.minZ, SIZE.x, SIZE.z, SIZE.x / 3200);
 const tops = new Uint16Array(ROOFS.top.length);
 const roofTex = new DataTexture(tops, ROOFS.wide, ROOFS.deep, RedFormat, HalfFloatType);
 roofTex.minFilter = roofTex.magFilter = NearestFilter;

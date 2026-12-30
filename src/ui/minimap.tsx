@@ -17,15 +17,29 @@ import { useStore } from '../state/settings';
 import { MAIN, MAIN_PLAN } from '../world/buildings/main-levels';
 import { fronts } from '../world/buildings/shopfronts';
 import { boxes as solid } from '../world/colliders';
-import { BOUNDS, coastZ, inBelcherBayPark, PLACES, roadName, ROADS, SIZE, toeZ } from '../world/layout';
+import {
+  BOUNDS as TERRAIN,
+  EDGE,
+  coastZ,
+  inBelcherBayPark,
+  MARKET_PIERS,
+  PLACES,
+  roadName,
+  ROADS,
+  toeZ,
+} from '../world/layout';
 import { plan } from '../world/plan';
 import { PRAYA } from '../world/praya';
+import { SMITHFIELD } from '../world/smithfield';
 import { useGame } from './context';
 import { isTouch } from './fullscreen';
 import { Key } from './key';
 import { type Box, freeSpot } from './labels';
 import { type Kind, KINDS, type Mark, MARKS } from './map-marks';
 
+// The four public piers extend beyond the northern edge of the terrain mesh.
+const BOUNDS = { ...TERRAIN, minZ: Math.min(EDGE.minZ, TERRAIN.minZ) };
+const SIZE = { x: BOUNDS.maxX - BOUNDS.minX, z: BOUNDS.maxZ - BOUNDS.minZ };
 const S = 1.6;
 let sheet: HTMLCanvasElement | null = null;
 function mapSheet(): HTMLCanvasElement {
@@ -61,6 +75,14 @@ function mapSheet(): HTMLCanvasElement {
   // Belcher Bay Park green lawn between Shing Sai Road and Praya Kennedy Town.
   for (let x = -512; x <= -396; x += 4)
     for (let z = -156; z <= -24; z += 4) if (inBelcherBayPark(x, z)) g.fillRect(x - 2, z - 2, 4.5, 4.5);
+  // Sheung Wan parks: King George V Memorial Park, Hollywood Road Park, and Queen Street Rest Garden.
+  g.fillRect(374, -156, 50, 36);
+  g.fillRect(588, -186, 32, 24);
+  g.fillRect(567.5, -228.5, 9, 9);
+  g.fillStyle = '#27573f';
+  g.fillRect(376, -155, 46, 17);
+  g.fillStyle = '#2b6572';
+  g.fillRect(594, -179, 16, 10);
   // The pool shell and trail are curved surfaces, so the box survey below misses them.
   g.save();
   g.translate(PRAYA.x, PRAYA.z);
@@ -94,7 +116,24 @@ function mapSheet(): HTMLCanvasElement {
       g.restore();
     }
   }
+  // Mark the four pier decks beyond the coastline and the public gardens.
+  for (const [number, x, w, d] of MARKET_PIERS) {
+    g.fillStyle = number === 3 ? '#326046' : '#576861';
+    g.fillRect(x - w / 2, -342.5 - d, w, d + 0.6);
+  }
+  g.save();
+  g.translate(SMITHFIELD.x, SMITHFIELD.z);
+  g.rotate(-SMITHFIELD.ry);
+  g.fillStyle = '#315d41';
+  g.fillRect(-133, 2, 14, 31);
+  g.fillRect(36, 26.9, 13.6, 6.9);
+  g.restore();
   g.fillStyle = '#a9573f';
+  g.save();
+  g.translate(757.1, -246.05);
+  g.rotate(0.258);
+  g.fillRect(-10.11, -11.24, 20.22, 22.48);
+  g.restore();
   g.fillRect(MAIN.x - 39 * MAIN_PLAN, MAIN.z - 35 * MAIN_PLAN, 78 * MAIN_PLAN, 70 * MAIN_PLAN);
   g.lineCap = 'round';
   g.lineJoin = 'round';

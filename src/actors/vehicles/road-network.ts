@@ -1,7 +1,7 @@
 /** The drivable graph of the map, built once from the survey. */
 import { clamp, lerp } from '../../logic/math';
 import { buildNetwork, type OnStreet, route, type Stretch } from '../../logic/network';
-import { oneWayAt, openEnds, road, ROADS, roadsNear, STEP } from '../../world/layout';
+import { oneWayAt, reverseFlow, openEnds, road, ROADS, roadsNear, STEP } from '../../world/layout';
 import { CENTRE_MARKET } from '../../world/layout';
 import { JUNCTIONS } from '../../world/streets/junctions';
 
@@ -20,7 +20,7 @@ export const NET = buildNetwork(
     id: r.id,
     n: r.n,
     step: STEP,
-    oneWay: r.elevated || r.lanes === 1 || ((i: number) => oneWayAt(r, i)),
+    oneWay: r.elevated || r.lanes === 1 || ((i: number) => (reverseFlow(r, i) ? 'reverse' : oneWayAt(r, i))),
     ends: r.id === 'CEN' ? ([0, centreEnd] as const) : r.id === 'WHI' ? ([whittyStart, r.n - 1] as const) : openEnds(r),
   })),
   JUNCTIONS.map((j, i) => ({

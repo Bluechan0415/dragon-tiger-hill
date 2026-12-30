@@ -474,7 +474,7 @@ test('a minibus stops at the upper floors that hang over a steep street, without
   const seen = await page.evaluate(() => {
     const { game, lab } = window;
     const { bus } = lab;
-    // Smithfield climbs to the first-floor bay of this tong lau. Measure both faces from the road.
+    // Smithfield climbs to the projecting parking deck of Smithfield Terrace. Measure both faces from the road.
     const [bx, bz, ry] = [-565.42, 180.02, 2.407];
     const [axX, axZ] = [Math.cos(ry), -Math.sin(ry)];
     const [azX, azZ] = [Math.sin(ry), Math.cos(ry)];
@@ -485,7 +485,7 @@ test('a minibus stops at the upper floors that hang over a steep street, without
     const y = window.streets.groundY(x, z) + 0.4;
     const face = (height: number) => {
       const hit = window.cast(game.physics, { x, y: height, z }, { x: dirX, y: 0, z: dirZ }, 12);
-      if (hit === null) throw new Error('Missing tong lau frontage');
+      if (hit === null) throw new Error('Missing Smithfield Terrace frontage');
       return hit;
     };
     const wall = face(19.3);
@@ -534,7 +534,7 @@ test('a street lamp stops a slow minibus and is knocked flat by a fast one', asy
       lab.run(120);
       return { before, after: stands(x), past: bus.position.z + 303.45 };
     };
-    return { fast: ram(80.19, 16), slow: ram(24.21, 5) };
+    return { fast: ram(125.888, 16), slow: ram(237.914, 5) };
   });
   expect(seen.slow).toMatchObject({ before: true, after: true });
   expect(seen.slow.past).toBeLessThan(-3);

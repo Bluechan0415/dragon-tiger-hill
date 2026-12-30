@@ -10,6 +10,7 @@ import { solid, triQuad } from '../colliders';
 import { groundY, type Road, roadsNear } from '../layout';
 import { driedGoods } from './dried-goods';
 import { con, fac, metal } from './facade';
+import { gameZone } from './sands-arcade';
 import { CAFE_SIGN, COPY_SHOP_SIGN, HORIZONTAL, signUV, NEIGHBOURS, TENANTS, VERTICAL, verticalIndex } from './signs';
 
 type Tenant = (typeof TENANTS)[number];
@@ -38,6 +39,8 @@ interface Bay extends Front {
   blade?: Blade;
   /** A sign tied to this building, excluded from automatic address matching. */
   fixed?: number;
+  /** Leave an unmatched surveyed frontage shuttered. */
+  surveyOnly?: boolean;
 }
 export const bays: Bay[] = [];
 /** Where each branch ended up, for the map and pavement interactions. */
@@ -233,7 +236,12 @@ function dress(k: GeometryBuilder, b: Bay, display: number, shop?: Tenant | Neig
     ...fac(hex(b.paint), opens, duration, 2, w, height, width, 3.12 - base),
     a: [opens, duration, 2, display],
   };
-  k.quad(wall, [-w / 2, base, 0], [w / 2, base, 0], [w / 2, STOREY, 0], [-w / 2, STOREY, 0], [0, 0, w, height]);
+  const arcade = real && shop.osm === 'licence/22261';
+  if (arcade) gameZone(k, w);
+  else {
+    k.quad(wall, [-w / 2, base, 0], [w / 2, base, 0], [w / 2, STOREY, 0], [-w / 2, STOREY, 0], [0, 0, w, height]);
+    k.quad(con, [w / 2, base, -0.002], [-w / 2, base, -0.002], [-w / 2, STOREY, -0.002], [w / 2, STOREY, -0.002]);
+  }
   k.box(metal('#555b59'), 0, 3.21, 0.088, w - 0.24, 0.13, 0.18, 'n');
   if (id === undefined) return;
 
@@ -267,7 +275,7 @@ function dress(k: GeometryBuilder, b: Bay, display: number, shop?: Tenant | Neig
     );
   }
   if (shop) stock(k, b, shop);
-  if (real && shop.category === 'amusement') poster(k, b, shop, hours);
+  if (!arcade && real && shop.category === 'amusement') poster(k, b, shop, hours);
   const blade =
     b.blade ?? (!branded && (!real || id % 2) ? undefined : { h: 4.4, out: 0.8, flick: 0, low: 5, depth: 1.4 });
   if (blade) hang(k, ry, id, hours, blade);
@@ -283,7 +291,29 @@ export interface FixedShop {
   brand?: string;
   variant?: number;
   awning?: string;
-  road?: 'HOL' | 'BEL' | 'PKT' | 'SCH';
+  road?:
+    | 'HOL'
+    | 'BEL'
+    | 'PKT'
+    | 'SCH'
+    | 'SMI'
+    | 'CAT'
+    | 'NTH'
+    | 'NTS'
+    | 'ROK'
+    | 'FOR'
+    | 'SAN'
+    | 'NPK'
+    | 'PFN'
+    | 'HUP'
+    | 'DVS'
+    | 'DVN'
+    | 'DVT'
+    | 'CAD'
+    | 'DVR'
+    | 'QRW'
+    | 'QRC'
+    | 'QST';
   side?: number;
 }
 export function fixedShop(
@@ -291,7 +321,8 @@ export function fixedShop(
   width: number,
   { name, category, brand, variant, awning, road = 'PKT', side = 1 }: FixedShop,
 ) {
-  const id = HORIZONTAL.findIndex((s) => s.zh === name);
+  // A chain may have a surveyed branch elsewhere with its own hours.
+  const id = HORIZONTAL.findIndex((s, i) => i >= 2 + TENANTS.length && s.zh === name);
   if (id < 0) throw new Error('Missing fascia for ' + name);
   const [x, y, z] = k.world(0, 0, 0);
   const ry = Math.atan2(k.m.elements[8], k.m.elements[10]);
@@ -306,7 +337,14 @@ export function fixedShop(
     fixed: id,
     road,
     side,
-    at: road === 'HOL' ? -z : road === 'SCH' ? z : x,
+    at:
+      road === 'HOL'
+        ? -z
+        : ['SCH', 'SMI', 'NTH', 'NTS', 'SAN', 'DVS', 'DVN', 'DVT', 'CAD', 'HUP'].includes(road)
+          ? z
+          : ['DVR', 'QRW', 'QRC', 'QST'].includes(road)
+            ? along(road, x, z)
+            : x,
   });
   FIXED_DISPLAYS.set(id, displayFor(category, brand ?? name, variant));
 }
@@ -341,7 +379,7 @@ export function dressShopfronts(k: GeometryBuilder) {
       if (b.fixed !== undefined) continue;
       // a game centre stands where an invented shop was, so the shops after it stay the same
       if (shops.get(b)?.category === 'amusement') available.shift();
-      if (shops.has(b)) continue;
+      if (shops.has(b) || b.surveyOnly) continue;
       const next = shops.get(row[i + 1]),
         prev = shops.get(row[i - 1]);
       const cardOf = (slot: Bay | undefined, tenant: Tenant | Neighbour | undefined) =>
@@ -382,7 +420,14 @@ export function dressShopfronts(k: GeometryBuilder) {
       const { x, y, z, ry } = b;
       fronts.push({ osm, x, y, z, ry, name: en || zh, zh: zh || en, opens, duration });
     }
-    k.at(b.x, b.y, b.z, b.ry, () => dress(k, b, views.get(b) ?? FIXED_DISPLAYS.get(b.fixed ?? -1) ?? SHUTTER, shop));
+    if (b.surveyOnly && b.fixed === undefined && !shop) {
+      k.at(b.x, b.y, b.z, b.ry, () => {
+        solid(k, 0, -0.41, 0, b.width - 0.14, 4.95, 0.15);
+        k.box(metal('#66736e'), 0, -0.41, 0, b.width - 0.14, 4.95, 0.15);
+        for (let j = 0; j < 16; j++) k.box(metal('#8c928f'), 0, 0.21 * j, 0.09, b.width - 0.19, 0.064, 0.045, 'n');
+      });
+    } else
+      k.at(b.x, b.y, b.z, b.ry, () => dress(k, b, views.get(b) ?? FIXED_DISPLAYS.get(b.fixed ?? -1) ?? SHUTTER, shop));
   }
   bays.length = 0;
 }

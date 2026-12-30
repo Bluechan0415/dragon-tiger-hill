@@ -276,7 +276,8 @@ test('a kick on the flyover does not reach the people in the street below', asyn
     const act = player.act.bind(player);
     const read = game.input.read.bind(game.input);
     const kickedAt = (below: number) => {
-      player.teleport(-170, 33.2, -140, 0);
+      const deck = window.streets.onRoad('FLY', 64, 0);
+      player.teleport(deck.x, deck.y + 0.2, deck.z, 0);
       for (let i = 0; i < 60; i++) game.tick(1 / 60);
       const [walk] = crowd.walks;
       const perform = walk.person.play.bind(walk.person);

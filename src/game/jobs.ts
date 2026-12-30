@@ -37,7 +37,7 @@ interface Place {
 }
 /** Public places to deliver to and to be driven to. Nobody's shop. */
 const ADDRESSES: readonly Place[] = [
-  { name: 'Sai Ying Pun station', zh: '西營盤站', x: 405, z: -230 },
+  { name: 'Sai Ying Pun station', zh: '西營盤站', x: 405, z: -237 },
   { name: 'Western Cargo Pier', zh: '西環貨運碼頭', x: 40, z: -318 },
   { name: 'Shek Tong Tsui', zh: '石塘咀', x: -230, z: -220 },
   { name: 'the University Museum', zh: '美術博物館', x: MUSEUM.x, z: MUSEUM.z - 13 },

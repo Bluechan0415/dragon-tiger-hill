@@ -20,24 +20,46 @@ const rubber: Style = { mat: 'prop', c: hex('#282927') };
 /** The elevated road above Connaught Road West. Piers stay clear of side streets and the Hill Road ramp. */
 export function routeFour(k: GeometryBuilder) {
   const r = road('CRW');
-  const [base, z] = [r.y[0], -312];
-  const width = 646;
-  const midX = 179;
-  const soffit = base + 9.8;
-  k.box(concrete, midX, soffit, z, width, 1.4, 12.8);
-  k.box(concrete, midX, soffit + 1.4, z, width, 0.45, 15.2);
-  k.box(steel, midX, soffit + 1.85, z, width, 0.1, 14.4);
-  solid(k, midX, soffit, z, width, 1.95, 15.2);
-  for (const s of [-1, 1]) {
-    k.box(concrete, midX, soffit + 1.85, z + s * 7.4, width, 1.1, 0.4);
-    k.box(steel, midX, soffit + 2.95, z + s * 7.4, width, 0.14, 0.3);
+  // Sweep the section round the reclamation instead of spanning across the bends.
+  const start = r.x.findIndex((x) => x > -144);
+  for (let i = start; i < r.n - 1; i++) {
+    const strip = (style: Style, a: number, y: number, b: number, h: number) => {
+      k.sheet(style, beside(r, i, a, y), beside(r, i + 1, a, y), beside(r, i + 1, b, h), beside(r, i, b, h));
+    };
+    strip(concrete, -6.4, 9.8, 6.4, 9.8);
+    strip(steel, -7.2, 11.75, 7.2, 11.75);
+    for (const s of [-1, 1]) {
+      strip(concrete, s * 6.4, 9.8, s * 6.4, 11.2);
+      strip(concrete, s * 6.4, 11.2, s * 7.6, 11.2);
+      strip(concrete, s * 7.6, 11.2, s * 7.6, 12.75);
+      strip(concrete, s * 7.2, 11.75, s * 7.2, 12.75);
+      strip(steel, s * 7.6, 12.75, s * 7.2, 12.75);
+    }
+    // The driveable top follows exactly the same mitred joints as the concrete.
+    triQuad(
+      beside(r, i, -7.2, 11.75),
+      beside(r, i, 7.2, 11.75),
+      beside(r, i + 1, 7.2, 11.75),
+      beside(r, i + 1, -7.2, 11.75),
+    );
+    for (const s of [-1, 1]) {
+      const cap = (a: number, ya: number, b: number, yb: number) =>
+        triQuad(beside(r, i, a, ya), beside(r, i + 1, a, ya), beside(r, i + 1, b, yb), beside(r, i, b, yb));
+      cap(s * 7.2, 12.75, s * 7.6, 12.75);
+      cap(s * 7.2, 11.75, s * 7.2, 12.75);
+      cap(s * 7.6, 11.2, s * 7.6, 12.75);
+      cap(s * 6.4, 11.2, s * 7.6, 11.2);
+    }
+    triQuad(beside(r, i, -6.4, 9.8), beside(r, i + 1, -6.4, 9.8), beside(r, i + 1, 6.4, 9.8), beside(r, i, 6.4, 9.8));
   }
   const shaft = new CylinderGeometry(0.75, 0.75, 8.2, 10);
   const capital = new CylinderGeometry(1.8, 0.75, 1.4, 10);
-  for (let x = -128; x <= 448; x += 32) {
+  for (let i = start + 8; i < r.n - 3; i += 15) {
+    const x = r.x[i],
+      z = r.z[i];
     if (roadsNear(x, z, 20).some((n) => n.road !== r && n.d < n.road.hw + 12) || roadsNear(x, z, 17, true).length)
       continue;
-    k.at(x, base, z, 0, () => {
+    k.at(x, r.y[i], z, Math.atan2(-r.tz[i], r.tx[i]), () => {
       k.box(concrete, 0, -0.3, 0, 5, 0.55, 1.8);
       solid(k, 0, -0.3, 0, 5, 0.55, 1.8);
       k.add(concrete, shaft, new Matrix4().makeTranslation(0, 4.35, 0));

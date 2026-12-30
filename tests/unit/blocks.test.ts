@@ -10,11 +10,14 @@ import { clearance } from '../../src/logic/footprint';
 import { clearOfStory } from '../../src/logic/shops';
 import { fillBlocks } from '../../src/world/buildings/blocks';
 import { buildCity, FOOTPRINTS, type Footprint } from '../../src/world/buildings/city';
+import { SITES } from '../../src/world/buildings/kennedy-sites';
 import { kennedyTownPool } from '../../src/world/buildings/kennedy-town-pool';
 import { yipCheong } from '../../src/world/buildings/yip-cheong';
 import { boxes, tri } from '../../src/world/colliders';
 import { inBelcherBayPark, road, roadsNear, safeStreet, terrainY, verge } from '../../src/world/layout';
 import { fromPraya, onPraya } from '../../src/world/praya';
+import { KET_EXITS } from '../../src/world/smithfield';
+import { JUNCTIONS } from '../../src/world/streets/junctions';
 
 vi.mock('../../src/world/atmosphere/lightmap', () => ({ addLight: () => undefined }));
 vi.mock('../../src/i18n', () => ({ m: {} }));
@@ -101,6 +104,29 @@ it('keeps the whole park between Sands Street and Sai Cheung Street North free o
     [-511, -35],
   ]) {
     expect(inBelcherBayPark(x, z)).toBe(false);
+  }
+});
+
+it('keeps the surveyed Kennedy Town lots off the footways and the three station approaches open', () => {
+  for (const [name, id, height] of SITES) {
+    const plots = FOOTPRINTS.filter((p) => p.surveyId === id);
+    expect(plots, name).toHaveLength(1);
+    expect(plots[0].h, name).toBe(height);
+    for (const p of probes(plots[0])) {
+      expect(
+        roadsNear(p.x, p.z, 16).every((n) => n.d > verge(n.road)),
+        name,
+      ).toBe(true);
+    }
+  }
+  for (const [exit, p] of Object.entries(KET_EXITS)) {
+    const y = terrainY(p.x, p.z);
+    expect(Math.abs(p.y - y), exit).toBeLessThan(0.4);
+    const obstacles = boxes.filter((b) => b.y + b.hy > y + 0.3 && b.y - b.hy < y + 2);
+    expect(
+      obstacles.some((b) => clearance({ ...b, w: 2 * b.hx, d: 2 * b.hz }, p.x, p.z) < 0.8),
+      exit,
+    ).toBe(false);
   }
 });
 
@@ -324,4 +350,80 @@ it('closes the pool shell, including the underside, deck cutout and both end cap
   }
   expect(edges.size).toBeGreaterThan(0);
   expect([...edges].filter(([, balance]) => balance !== 0)).toEqual([]);
+});
+
+it('joins the eastbound Bonham flyover only at its ends and clears the Hill Road intersection', () => {
+  const ramp = road('BOF');
+  const joins = JUNCTIONS.filter((j) => j.links.some((l) => l.road === ramp));
+  expect(joins.map((j) => j.links.find((l) => l.road !== ramp)?.road.id)).toEqual(['PFL', 'PFL']);
+  const spans = NET.edges()
+    .map((id) => NET.getEdgeAttributes(id))
+    .filter((e) => e.road === ramp.id);
+  expect(spans).toHaveLength(1);
+  expect(ramp.x[spans[0].to]).toBeGreaterThan(ramp.x[spans[0].from]);
+  const fork = JUNCTIONS.find((q) => ['PFL', 'HUP', 'PFN'].every((id) => q.links.some((l) => l.road.id === id)));
+  if (!fork) throw new Error('Missing St Anthony intersection under Bonham Road');
+  const deck = roadsNear(fork.x, fork.z, 5, true).find((n) => n.road === ramp);
+  expect((deck?.y ?? -Infinity) - fork.y).toBeGreaterThan(6);
+});
+
+it('connects the west end of Third Street to the two-way Pok Fu Lam Road below Bonham', () => {
+  for (const other of ['THI', 'WAT']) {
+    const links = JUNCTIONS.filter((j) => ['PFN', other].every((id) => j.links.some((l) => l.road.id === id)));
+    expect(links, other).toHaveLength(1);
+  }
+  const route = NET.edges().map((e) => NET.getEdgeAttributes(e));
+  const lower = route.filter((e) => e.road === 'PFN');
+  expect(lower.some((e) => e.to < e.from)).toBe(true);
+  expect(lower.some((e) => e.to > e.from)).toBe(true);
+  for (const name of ['HUP', 'THI']) {
+    const run = route.filter((e) => e.road === name);
+    expect(run.length).toBeGreaterThan(0);
+    expect(run.every((e) => e.from < e.to)).toBe(true);
+  }
+});
+
+it('keeps Sands Street one-way inland and Rock Hill Street one-way westbound', () => {
+  const san = road('SAN');
+  const sanEdges = NET.edges()
+    .map((id) => NET.getEdgeAttributes(id))
+    .filter((e) => e.road === san.id);
+  expect(sanEdges.length).toBeGreaterThan(0);
+  expect(sanEdges.every((e) => e.to > e.from && san.z[e.to] > san.z[e.from])).toBe(true);
+  const rok = road('ROK');
+  const rokEdges = NET.edges()
+    .map((id) => NET.getEdgeAttributes(id))
+    .filter((e) => e.road === rok.id);
+  expect(rokEdges.length).toBeGreaterThan(0);
+  expect(rokEdges.every((e) => e.to > e.from && rok.x[e.to] < rok.x[e.from])).toBe(true);
+  for (const r of [san, rok]) {
+    const j = Math.floor(r.n / 2);
+    const car = safeStreet(r.x[j] - 2 * r.tz[j], r.z[j] + 2 * r.tx[j], true);
+    expect(car.heading).toBeCloseTo(Math.atan2(r.tx[j], r.tz[j]));
+  }
+});
+
+it('connects the one-way Kennedy Town loop through Davis and Cadogan streets', () => {
+  const streets = NET.edges().map((e) => NET.getEdgeAttributes(e));
+  for (const id of ['CAD', 'DVN', 'DVS', 'DVT', 'FOR']) {
+    const parts = streets.filter((e) => e.road === id);
+    expect(parts.length, id).toBeGreaterThan(0);
+    expect(
+      parts.every((e) => e.to > e.from),
+      id,
+    ).toBe(true);
+    const r = road(id);
+    expect(id === 'FOR' ? Math.sign(r.x[r.n - 1] - r.x[0]) : Math.sign(r.z[r.n - 1] - r.z[0]), id).toBe(
+      id === 'DVS' ? 1 : -1,
+    );
+  }
+  const catchick = streets.filter((e) => e.road === 'DVR' && road(e.road).x[e.from] < -535);
+  expect(catchick.length).toBeGreaterThan(1);
+  expect(catchick.every((e) => e.to > e.from)).toBe(true);
+  expect(road('CAD').x[0]).toBeLessThan(-660);
+  for (const id of ['BEL', 'FOR', 'DVR'])
+    expect(
+      JUNCTIONS.some((j) => j.links.some((l) => l.road.id === 'CAD') && j.links.some((l) => l.road.id === id)),
+      id,
+    ).toBe(true);
 });
