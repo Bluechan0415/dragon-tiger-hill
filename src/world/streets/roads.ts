@@ -882,6 +882,8 @@ export function buildRoads(k: GeometryBuilder) {
             skirt(k, inP[0], inP[1], 1.3, false);
             continue;
           }
+          // Open left parapet on Hill Road Flyover for the Y-fork diverge onto Route 3 / Route 4 EB.
+          if (r.id === 'FLY' && s < 0 && i >= 89 && i < 99) continue;
           const c: Style = { mat: 'concrete' };
           const steel: Style = { mat: 'prop', c: hex('#bdc4c1'), a: [0.52, 0.5, 0, 0] };
           const kerb = 0.62;

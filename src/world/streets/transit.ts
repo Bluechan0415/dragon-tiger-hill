@@ -40,6 +40,10 @@ export interface BridgeOpts {
   skipOnRoad?: boolean;
   /** Optional predicate to skip a pier at world (x, z) (e.g. crossing another ramp or ground carriageway). */
   skipPier?: (x: number, z: number) => boolean;
+  /** Skip parapet/rail on the left (-s) side for normalized curve parameter t in [0,1]. */
+  openLeft?: (t: number) => boolean;
+  /** Skip parapet/rail on the right (+s) side for normalized curve parameter t in [0,1]. */
+  openRight?: (t: number) => boolean;
   /** Draw sloped solid concrete abutment walls when deck-to-ground < this height. */
   abutmentH?: number;
   /** Close both end caps with concrete bulkheads. */
@@ -62,6 +66,8 @@ export function sweptBridge(k: GeometryBuilder, pts: V3[], opts: BridgeOpts) {
     baseY = 3.6,
     skipOnRoad = true,
     skipPier,
+    openLeft,
+    openRight,
     abutmentH = 4.6,
     capEnds = false,
     centreDash = true,
@@ -107,27 +113,36 @@ export function sweptBridge(k: GeometryBuilder, pts: V3[], opts: BridgeOpts) {
     }
     // Sloped box-girder webs + New Jersey parapets + silver top rail.
     for (const s of [-1, 1]) {
+      const skipWall = (s < 0 && (openLeft?.(i / steps) ?? false)) || (s > 0 && (openRight?.(i / steps) ?? false));
       const side = (st: Style, o0: number, y0a: number, y0b: number, o1: number, y1a: number, y1b: number) => {
         k.sheet(st, pt(a, s * o0, y0a), pt(b, s * o0, y0b), pt(b, s * o1, y1b), pt(a, s * o1, y1a));
         k.sheet(st, pt(b, s * o0, y0b), pt(a, s * o0, y0a), pt(a, s * o1, y1a), pt(b, s * o1, y1b));
       };
       // Sloped soffit cheek.
       side(concreteDark, soffitW, -dropA, -dropB, outerW, -0.35, -0.35);
-      // Outer fascia.
-      side(concreteLight, outerW, -0.35, -0.35, outerW, parapetH, parapetH);
-      // Inner parapet wall.
-      side(concrete, halfW, 0, 0, halfW, parapetH, parapetH);
-      // Parapet top cap.
-      side(concreteLight, halfW, parapetH, parapetH, outerW, parapetH, parapetH);
-      triQuad(
-        pt(a, s * halfW, parapetH),
-        pt(b, s * halfW, parapetH),
-        pt(b, s * outerW, parapetH),
-        pt(a, s * outerW, parapetH),
-      );
-      // Single galvanized tubular rail above NJ parapet.
-      const railO = halfW + 0.21;
-      side(silverRail, railO, parapetH + 0.28, parapetH + 0.28, railO, parapetH + 0.37, parapetH + 0.37);
+      if (!skipWall) {
+        // Outer fascia.
+        side(concreteLight, outerW, -0.35, -0.35, outerW, parapetH, parapetH);
+        // Inner parapet wall.
+        side(concrete, halfW, 0, 0, halfW, parapetH, parapetH);
+        // Parapet top cap.
+        side(concreteLight, halfW, parapetH, parapetH, outerW, parapetH, parapetH);
+        triQuad(
+          pt(a, s * halfW, parapetH),
+          pt(b, s * halfW, parapetH),
+          pt(b, s * outerW, parapetH),
+          pt(a, s * outerW, parapetH),
+        );
+        // Single galvanized tubular rail above NJ parapet.
+        const railO = halfW + 0.21;
+        side(silverRail, railO, parapetH + 0.28, parapetH + 0.28, railO, parapetH + 0.37, parapetH + 0.37);
+        // Parapet & top rail colliders.
+        const [p0, p1] = [pt(a, s * railO, 0), pt(b, s * railO, 0)];
+        railing(p0, p1, 0.42);
+        if (i % 2 === 0) {
+          k.box(silverRail, p0[0], p0[1] + parapetH, p0[2], 0.08, 0.34, 0.08);
+        }
+      }
       // Solid abutment retaining wall when close to ground so ramp sits solidly on terrain.
       const hA = a.p.y - baseY;
       const hB = b.p.y - baseY;
@@ -154,12 +169,6 @@ export function sweptBridge(k: GeometryBuilder, pts: V3[], opts: BridgeOpts) {
           pt(b, s * outerW, -0.35),
           pt(a, s * outerW, -0.35),
         );
-      }
-      // Parapet & top rail colliders.
-      const [p0, p1] = [pt(a, s * railO, 0), pt(b, s * railO, 0)];
-      railing(p0, p1, 0.42);
-      if (i % 2 === 0) {
-        k.box(silverRail, p0[0], p0[1] + parapetH, p0[2], 0.08, 0.34, 0.08);
       }
     }
     if (centreDash && i % 2 === 0) {
@@ -208,6 +217,186 @@ export function sweptBridge(k: GeometryBuilder, pts: V3[], opts: BridgeOpts) {
   }
 }
 
+export interface GoreOpts {
+  tip: V3;
+  noseSouth: V3;
+  noseNorth: V3;
+  depth?: number;
+  steps?: number;
+}
+
+const lerpV = (a: V3, b: V3, t: number): V3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+const shiftY = (p: V3, dy: number): V3 => [p[0], p[1] + dy, p[2]];
+/** Collision quad guaranteed to wind with a +Y upward normal regardless of gore side. */
+const upTriQuad = (a: V3, b: V3, c: V3, d: V3) => {
+  const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+  if (ny >= 0) triQuad(a, b, c, d);
+  else triQuad(d, c, b, a);
+};
+/** Collision quad guaranteed to wind with a -Y downward normal for soffits. */
+const downTriQuad = (a: V3, b: V3, c: V3, d: V3) => {
+  const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+  if (ny <= 0) triQuad(a, b, c, d);
+  else triQuad(d, c, b, a);
+};
+
+/** Flush tapered elevated gore apron joining a sweptBridge bifurcation nose seamlessly
+ * to Route 4's north or south carriageway edge with zero parapet intrusion, zero overlap,
+ * and a solid concrete V-bullnose cap where the main and ramp parapets split. */
+export function goreApron(k: GeometryBuilder, opts: GoreOpts) {
+  const { tip, noseSouth, noseNorth, depth = 1.15, steps = 8 } = opts;
+  const parapetH = 1.02;
+  const whiteDash: Style = { mat: 'prop', c: hex('#eceae0'), a: [0.8, 0, 0, 0] };
+  // Outward unit vector from noseSouth (main edge) toward noseNorth (ramp outer edge) for parapet thickness.
+  const ndx = noseNorth[0] - noseSouth[0];
+  const ndz = noseNorth[2] - noseSouth[2];
+  const nLen = Math.hypot(ndx, ndz) || 1;
+  const ox = (ndx / nLen) * 0.42;
+  const oz = (ndz / nLen) * 0.42;
+  const out = (p: V3, dy = 0): V3 => [p[0] + ox, p[1] + dy, p[2] + oz];
+  const tipN: V3 = [tip[0] + (ndx / nLen) * 0.08, tip[1], tip[2] + (ndz / nLen) * 0.08];
+
+  for (let i = 0; i < steps; i++) {
+    const t0 = i / steps;
+    const t1 = (i + 1) / steps;
+    const s0 = lerpV(tip, noseSouth, t0);
+    const s1 = lerpV(tip, noseSouth, t1);
+    const n0 = lerpV(tipN, noseNorth, t0);
+    const n1 = lerpV(tipN, noseNorth, t1);
+
+    // Asphalt top deck + upward-wound physics mesh.
+    k.sheet(asphalt, s0, n0, n1, s1);
+    upTriQuad(s0, n0, n1, s1);
+    // Soffit underside slab.
+    k.sheet(concrete, shiftY(s1, -depth), shiftY(n1, -depth), shiftY(n0, -depth), shiftY(s0, -depth));
+    downTriQuad(shiftY(s1, -depth), shiftY(n1, -depth), shiftY(n0, -depth), shiftY(s0, -depth));
+    // Dashed white merge/diverge line along flush inner seam (y + 0.014, strictly < 3 cm).
+    if (i % 2 === 0) {
+      const m0a = lerpV(s0, n0, 0.05);
+      const m0b = lerpV(s0, n0, 0.14);
+      const m1a = lerpV(s1, n1, 0.05);
+      const m1b = lerpV(s1, n1, 0.14);
+      k.sheet(whiteDash, shiftY(m0a, 0.014), shiftY(m0b, 0.014), shiftY(m1b, 0.014), shiftY(m1a, 0.014));
+    }
+    // Sloped outer soffit cheek + NJ parapet + silver top rail strictly OUTSIDE n0..n1.
+    k.sheet(concreteDark, shiftY(n0, -depth), shiftY(n1, -depth), out(n1, -0.35), out(n0, -0.35));
+    triQuad(shiftY(n0, -depth), shiftY(n1, -depth), out(n1, -0.35), out(n0, -0.35));
+    k.sheet(concreteLight, out(n0, -0.35), out(n1, -0.35), out(n1, parapetH), out(n0, parapetH));
+    k.sheet(concrete, n0, n1, shiftY(n1, parapetH), shiftY(n0, parapetH));
+    k.sheet(concreteLight, shiftY(n0, parapetH), shiftY(n1, parapetH), out(n1, parapetH), out(n0, parapetH));
+    upTriQuad(shiftY(n0, parapetH), shiftY(n1, parapetH), out(n1, parapetH), out(n0, parapetH));
+    const rail0: V3 = [n0[0] + ox * 0.5, n0[1], n0[2] + oz * 0.5];
+    const rail1: V3 = [n1[0] + ox * 0.5, n1[1], n1[2] + oz * 0.5];
+    k.sheet(
+      silverRail,
+      shiftY(rail0, parapetH + 0.28),
+      shiftY(rail1, parapetH + 0.28),
+      shiftY(rail1, parapetH + 0.37),
+      shiftY(rail0, parapetH + 0.37),
+    );
+    railing(rail0, rail1, 0.42);
+  }
+  // Solid concrete V-bullnose cap placed cleanly at noseSouth (shifted outward by half parapet thickness).
+  const yaw = Math.atan2(ndx, ndz);
+  k.at(noseSouth[0] + ox * 0.5, noseSouth[1], noseSouth[2] + oz * 0.5, yaw, () => {
+    k.box(concreteLight, 0, -0.35, 0, 0.56, parapetH + 0.35, 0.42);
+    solid(k, 0, -0.35, 0, 0.56, parapetH + 0.35, 0.42);
+    k.box(yellow, 0, 0.2, 0.23, 0.48, 0.56, 0.05);
+    k.box(yellow, 0, 0.2, -0.23, 0.48, 0.56, 0.05);
+  });
+}
+
+/** Hill Road Flyover (FLY) -> Route 4 EB / Route 3 elevated branch, peeling seamlessly
+ * off FLY's opened left parapet (i=89..99) via a curved sloped gore apron, staying west of
+ * FLY's lower deck, clearing both Route 4 touchdown ramps by >= 5.2 m with zero V-dip. */
+function hillRoadToRoute3(k: GeometryBuilder) {
+  const fly = road('FLY');
+  const iStart = 89;
+  const iEnd = 99;
+  const depth = 1.1;
+  const parapetH = 1.02;
+  const whiteDash: Style = { mat: 'prop', c: hex('#eceae0'), a: [0.8, 0, 0, 0] };
+
+  for (let i = iStart; i < iEnd; i++) {
+    const t0 = (i - iStart) / (iEnd - iStart);
+    const t1 = (i + 1 - iStart) / (iEnd - iStart);
+    const w0 = lerp(0.05, 4.1, t0);
+    const w1 = lerp(0.05, 4.1, t1);
+    const s0 = beside(fly, i, -fly.hw, 0);
+    const s1 = beside(fly, i + 1, -fly.hw, 0);
+    const n0 = beside(fly, i, -fly.hw - w0, 0);
+    const n1 = beside(fly, i + 1, -fly.hw - w1, 0);
+    const o0 = beside(fly, i, -fly.hw - w0 - 0.42, 0);
+    const o1 = beside(fly, i + 1, -fly.hw - w1 - 0.42, 0);
+
+    k.sheet(asphalt, s0, n0, n1, s1);
+    upTriQuad(s0, n0, n1, s1);
+    k.sheet(concrete, shiftY(s1, -depth), shiftY(n1, -depth), shiftY(n0, -depth), shiftY(s0, -depth));
+    downTriQuad(shiftY(s1, -depth), shiftY(n1, -depth), shiftY(n0, -depth), shiftY(s0, -depth));
+    if (i % 2 === 0) {
+      const m0a = beside(fly, i, -fly.hw - 0.25, 0.014);
+      const m0b = beside(fly, i, -fly.hw - 0.42, 0.014);
+      const m1a = beside(fly, i + 1, -fly.hw - 0.25, 0.014);
+      const m1b = beside(fly, i + 1, -fly.hw - 0.42, 0.014);
+      k.sheet(whiteDash, m0a, m0b, m1b, m1a);
+    }
+    k.sheet(concreteDark, shiftY(n0, -depth), shiftY(n1, -depth), shiftY(o1, -0.35), shiftY(o0, -0.35));
+    triQuad(shiftY(n0, -depth), shiftY(n1, -depth), shiftY(o1, -0.35), shiftY(o0, -0.35));
+    k.sheet(concreteLight, shiftY(o0, -0.35), shiftY(o1, -0.35), shiftY(o1, parapetH), shiftY(o0, parapetH));
+    k.sheet(concrete, n0, n1, shiftY(n1, parapetH), shiftY(n0, parapetH));
+    k.sheet(concreteLight, shiftY(n0, parapetH), shiftY(n1, parapetH), shiftY(o1, parapetH), shiftY(o0, parapetH));
+    upTriQuad(shiftY(n0, parapetH), shiftY(n1, parapetH), shiftY(o1, parapetH), shiftY(o0, parapetH));
+    const rail0 = beside(fly, i, -fly.hw - w0 - 0.21, 0);
+    const rail1 = beside(fly, i + 1, -fly.hw - w1 - 0.21, 0);
+    k.sheet(
+      silverRail,
+      shiftY(rail0, parapetH + 0.28),
+      shiftY(rail1, parapetH + 0.28),
+      shiftY(rail1, parapetH + 0.37),
+      shiftY(rail0, parapetH + 0.37),
+    );
+    railing(rail0, rail1, 0.42);
+  }
+  const bull = beside(fly, iEnd, -fly.hw - 0.21, 0);
+  k.at(bull[0], bull[1], bull[2], Math.atan2(-fly.tx[iEnd], -fly.tz[iEnd]), () => {
+    k.box(concreteLight, 0, -0.35, 0, 0.56, parapetH + 0.35, 0.42);
+    solid(k, 0, -0.35, 0, 0.56, parapetH + 0.35, 0.42);
+    k.box(yellow, 0, 0.2, 0.23, 0.48, 0.56, 0.05);
+    k.box(yellow, 0, 0.2, -0.23, 0.48, 0.56, 0.05);
+  });
+
+  const branchStart = beside(fly, iEnd, -fly.hw - 2.05, 0);
+  sweptBridge(
+    k,
+    [
+      branchStart,
+      [-150.2, 19.6, -242.0],
+      [-148.5, 19.6, -272.0],
+      [-144.0, 19.6, -298.0],
+      [-134.0, 19.0, -316.0],
+      [-110.0, 17.6, -323.0],
+      [-64.0, 16.4, -323.0],
+      [-24.0, 15.7, -321.8],
+      [4.0, 15.35, -321.25],
+    ],
+    {
+      halfW: 2.05,
+      depth,
+      steps: 44,
+      pierEvery: 6,
+      accent: turquoise,
+      baseY: 3.6,
+      abutmentH: 0,
+      skipPier: (x, z) => x > -164 && x < -120 && z > -314,
+    },
+  );
+  goreApron(k, {
+    tip: [32, 15.35, -319.2],
+    noseSouth: [4, 15.35, -319.2],
+    noseNorth: [4, 15.35, -323.3],
+  });
+}
+
 /** Blue Hong Kong trunk-road overhead A-frame gantry spanning a carriageway along local x. */
 function trunkGantry(k: GeometryBuilder, x: number, y: number, z: number, yaw: number, span: number, board: string) {
   k.at(x, y, z, yaw, () => {
@@ -222,191 +411,259 @@ function trunkGantry(k: GeometryBuilder, x: number, y: number, z: number, yaw: n
 }
 
 const openNorth = (x: number) =>
-  (x >= 58 && x <= 122) || (x >= 322 && x <= 362) || (x >= 468 && x <= 498) || (x >= 546 && x <= 576);
+  (x >= 4 && x <= 32) || (x >= 104 && x <= 130) || (x >= 334 && x <= 362) || (x >= 548 && x <= 574);
+const openSouth = (x: number) => (x >= 12 && x <= 38) || (x >= 436 && x <= 464);
 
-/** The elevated road above Connaught Road West (Route 4), swept as ONE continuous
- * viaduct including its curved western touchdown ramp onto Shing Sai Road (zero stump
- * at x=-144), open north merge/diverge gores for WHC & Exit 8A, and square gantries. */
+/** The elevated road above Connaught Road West (Route 4), swept as a main 4-lane viaduct
+ * splitting into twin parallel western touchdown ramps inserted into their respective
+ * north (EB) and south (WB) sides of CRW, with open merge/diverge gores on both sides. */
 export function routeFour(k: GeometryBuilder) {
   const r = road('CRW');
-  const rampStart = r.x.findIndex((x) => x > -278);
-  const start = r.x.findIndex((x) => x > -144);
-  const profile = (i: number) => {
-    const u = clamp((i - rampStart) / Math.max(1, start - rampStart));
-    const deckY = 11.75 * smooth(0, 0.85, u);
-    const boxD = lerp(0.32, 1.95, smooth(0.15, 0.65, u));
-    const lat = -14.2 * (1 - smooth(0.42, 1.0, u));
-    const hw = lerp(4.6, 7.2, smooth(0.35, 1.0, u));
-    return { u, deckY, soffitY: deckY - boxD, lat, hw, sofW: hw - 0.8, outW: hw + 0.4 };
-  };
-  const pAt = (i: number, off: number, y: number) => beside(r, i, profile(i).lat + off, y);
+  const rampStart = r.x.findIndex((x) => x > -274);
+  const start = r.x.findIndex((x) => x > -68);
   const whiteLine: Style = { mat: 'prop', c: hex('#eceae0'), a: [0.8, 0, 0, 0] };
 
-  for (let i = rampStart; i < r.n - 1; i++) {
-    const pa = profile(i);
-    const pb = profile(i + 1);
+  // Twin parallel western touchdown ramps (side = -1 north EB, +1 south WB) inserted inside CRW.
+  const rampProfile = (i: number) => {
+    const u = clamp((i - rampStart) / Math.max(1, start - rampStart));
+    const deckY = 0.025 + 11.725 * smooth(0, 0.85, u);
+    const boxD = lerp(0.32, 1.95, smooth(0.15, 0.65, u));
+    const spread = smooth(0.28, 1.0, u);
+    const latMag = lerp(6.2, 3.74, spread);
+    const hw = lerp(1.55, 3.46, spread);
+    const sofW = Math.max(0.5, hw - 0.8 * smooth(0.15, 0.65, u));
+    const wallT = lerp(0.25, 0.4, smooth(0.2, 0.6, u));
+    const wallH = lerp(0, 1.0, clamp(u / 0.08));
+    const innerH = lerp(wallH, 0.85, smooth(0.8, 1.0, u));
+    return { u, deckY, soffitY: deckY - boxD, latMag, hw, sofW, wallT, wallH, innerH };
+  };
+
+  for (const side of [-1, 1] as const) {
+    const pAtR = (i: number, off: number, y: number) => beside(r, i, side * rampProfile(i).latMag + off, y);
+    for (let i = rampStart; i < start; i++) {
+      const pa = rampProfile(i);
+      const pb = rampProfile(i + 1);
+      const deckQuad = (style: Style, o0a: number, o1a: number, o0b: number, o1b: number, ya: number, yb: number) => {
+        k.sheet(style, pAtR(i, o0a, ya), pAtR(i + 1, o0b, yb), pAtR(i + 1, o1b, yb), pAtR(i, o1a, ya));
+      };
+      deckQuad(concrete, -pa.sofW, pa.sofW, -pb.sofW, pb.sofW, pa.soffitY, pb.soffitY);
+      deckQuad(asphalt, -pa.hw, pa.hw, -pb.hw, pb.hw, pa.deckY, pb.deckY);
+      upTriQuad(
+        pAtR(i, -pa.hw, pa.deckY),
+        pAtR(i, pa.hw, pa.deckY),
+        pAtR(i + 1, pb.hw, pb.deckY),
+        pAtR(i + 1, -pb.hw, pb.deckY),
+      );
+      downTriQuad(
+        pAtR(i, -pa.sofW, pa.soffitY),
+        pAtR(i + 1, -pb.sofW, pb.soffitY),
+        pAtR(i + 1, pb.sofW, pb.soffitY),
+        pAtR(i, pa.sofW, pa.soffitY),
+      );
+      for (const e of [-1, 1]) {
+        deckQuad(
+          whiteLine,
+          e * (pa.hw - 0.14),
+          e * (pa.hw - 0.28),
+          e * (pb.hw - 0.14),
+          e * (pb.hw - 0.28),
+          pa.deckY + 0.02,
+          pb.deckY + 0.02,
+        );
+        const isInner = e === -side;
+        const wTa = isInner ? Math.min(pa.wallT, 0.28) : pa.wallT;
+        const wTb = isInner ? Math.min(pb.wallT, 0.28) : pb.wallT;
+        const hA = isInner ? pa.innerH : pa.wallH;
+        const hB = isInner ? pb.innerH : pb.wallH;
+        const outA = pa.hw + wTa;
+        const outB = pb.hw + wTb;
+        // Sloped soffit cheek closing the box girder cleanly.
+        k.sheet(
+          concreteDark,
+          pAtR(i, e * pa.sofW, pa.soffitY),
+          pAtR(i + 1, e * pb.sofW, pb.soffitY),
+          pAtR(i + 1, e * outB, pb.deckY - 0.55),
+          pAtR(i, e * outA, pa.deckY - 0.55),
+        );
+        triQuad(
+          pAtR(i, e * pa.sofW, pa.soffitY),
+          pAtR(i + 1, e * pb.sofW, pb.soffitY),
+          pAtR(i + 1, e * outB, pb.deckY - 0.55),
+          pAtR(i, e * outA, pa.deckY - 0.55),
+        );
+        if (Math.max(pa.deckY, pb.deckY) >= 0.35) {
+          const cap = (
+            o0a: number,
+            o0b: number,
+            y0a: number,
+            y0b: number,
+            o1a: number,
+            o1b: number,
+            y1a: number,
+            y1b: number,
+          ) => {
+            k.sheet(
+              concreteLight,
+              pAtR(i, e * o0a, y0a),
+              pAtR(i + 1, e * o0b, y0b),
+              pAtR(i + 1, e * o1b, y1b),
+              pAtR(i, e * o1a, y1a),
+            );
+            triQuad(pAtR(i, e * o0a, y0a), pAtR(i + 1, e * o0b, y0b), pAtR(i + 1, e * o1b, y1b), pAtR(i, e * o1a, y1a));
+          };
+          cap(outA, outB, pa.deckY - 0.55, pb.deckY - 0.55, outA, outB, pa.deckY + hA, pb.deckY + hB);
+          cap(pa.hw, pb.hw, pa.deckY, pb.deckY, pa.hw, pb.hw, pa.deckY + hA, pb.deckY + hB);
+          cap(pa.hw, pb.hw, pa.deckY + hA, pb.deckY + hB, outA, outB, pa.deckY + hA, pb.deckY + hB);
+          if (!isInner) {
+            k.sheet(
+              silverRail,
+              pAtR(i, e * (pa.hw + wTa * 0.5), pa.deckY + hA + 0.31),
+              pAtR(i + 1, e * (pb.hw + wTb * 0.5), pb.deckY + hB + 0.31),
+              pAtR(i + 1, e * (pb.hw + wTb * 0.5), pb.deckY + hB + 0.39),
+              pAtR(i, e * (pa.hw + wTa * 0.5), pa.deckY + hA + 0.39),
+            );
+            railing(pAtR(i, e * (pa.hw + wTa * 0.5), pa.deckY), pAtR(i + 1, e * (pb.hw + wTb * 0.5), pb.deckY), 0.42);
+          } else {
+            railing(pAtR(i, e * (pa.hw + wTa * 0.5), pa.deckY), pAtR(i + 1, e * (pb.hw + wTb * 0.5), pb.deckY), 0.3);
+          }
+          // Solid abutment retaining walls under the low touchdown ramp (0.35 <= deckY < 5.0 m).
+          if (Math.max(pa.deckY, pb.deckY) < 5.0) {
+            cap(outA, outB, -0.6, -0.6, outA, outB, pa.deckY - 0.55, pb.deckY - 0.55);
+          }
+        }
+      }
+    }
+    // Flush ground-level asphalt transition apron blending each ramp seamlessly into CRW's carriageway.
+    const apronEnd = Math.max(4, rampStart - 8);
+    for (let i = apronEnd; i < rampStart; i++) {
+      const t0 = (i - apronEnd) / (rampStart - apronEnd);
+      const t1 = (i + 1 - apronEnd) / (rampStart - apronEnd);
+      const i0 = side * lerp(4.5, 4.65, t0);
+      const o0 = side * lerp(7.8, 7.75, t0);
+      const i1 = side * lerp(4.5, 4.65, t1);
+      const o1 = side * lerp(7.8, 7.75, t1);
+      k.sheet(
+        asphalt,
+        beside(r, i, Math.min(i0, o0), 0.025),
+        beside(r, i, Math.max(i0, o0), 0.025),
+        beside(r, i + 1, Math.max(i1, o1), 0.025),
+        beside(r, i + 1, Math.min(i1, o1), 0.025),
+      );
+    }
+  }
+
+  // Shared central hammerhead piers between CRW's traffic lanes supporting the twin western ramps.
+  for (let i = rampStart + 10; i < start - 4; i += 14) {
+    const pa = rampProfile(i);
+    if (pa.deckY < 5.0) continue;
+    const x = r.x[i];
+    const z = r.z[i];
+    if (roadsNear(x, z, 18).some((n) => n.road !== r && n.d < n.road.hw + 8) || roadsNear(x, z, 6.5, true).length)
+      continue;
+    const colH = Math.max(0.6, pa.soffitY + 0.3);
+    const beamW = Math.min(13.8, 2 * (pa.latMag + pa.hw * 0.35));
+    k.at(x, r.y[i] - 0.3, z, Math.atan2(-r.tz[i], r.tx[i]), () => {
+      k.box(concreteLight, 0, 0, 0, 1.35, colH, 1.35);
+      solid(k, 0, 0, 0, 1.35, colH, 1.35);
+      k.box(concreteLight, 0, colH - 0.65, 0, 1.75, 0.65, beamW);
+      solid(k, 0, colH - 0.65, 0, 1.75, 0.65, beamW);
+      for (const s of [-1, 1]) k.box(turquoise, s * 0.69, 0.4, 0, 0.09, Math.max(0.4, colH - 1.1), 0.28);
+    });
+  }
+
+  // Main elevated 4-lane viaduct east of the western split (i >= start).
+  const deckY = 11.75;
+  const soffitY = deckY - 1.95;
+  const hw = 7.2;
+  const sofW = hw - 0.8;
+  const outW = hw + 0.4;
+  const pAt = (i: number, off: number, y: number) => beside(r, i, off, y);
+
+  for (let i = start; i < r.n - 1; i++) {
     const strip = (style: Style, oa: number, ya: number, ob: number, yb: number) => {
       k.sheet(style, pAt(i, oa, ya), pAt(i + 1, oa, yb), pAt(i + 1, ob, yb), pAt(i, ob, ya));
     };
-    const deckQuad = (style: Style, o0a: number, o1a: number, o0b: number, o1b: number, ya: number, yb: number) => {
-      k.sheet(style, pAt(i, o0a, ya), pAt(i + 1, o0b, yb), pAt(i + 1, o1b, yb), pAt(i, o1a, ya));
+    const deckQuad = (style: Style, o0: number, o1: number, y: number) => {
+      k.sheet(style, pAt(i, o0, y), pAt(i + 1, o0, y), pAt(i + 1, o1, y), pAt(i, o1, y));
     };
     // Continuous bottom soffit + asphalt top deck.
-    deckQuad(concrete, -pa.sofW, pa.sofW, -pb.sofW, pb.sofW, pa.soffitY, pb.soffitY);
-    deckQuad(asphalt, -pa.hw, pa.hw, -pb.hw, pb.hw, pa.deckY, pb.deckY);
-    triQuad(
-      pAt(i, -pa.hw, pa.deckY),
-      pAt(i, pa.hw, pa.deckY),
-      pAt(i + 1, pb.hw, pb.deckY),
-      pAt(i + 1, -pb.hw, pb.deckY),
-    );
-    triQuad(
-      pAt(i, -pa.sofW, pa.soffitY),
-      pAt(i + 1, -pb.sofW, pb.soffitY),
-      pAt(i + 1, pb.sofW, pb.soffitY),
-      pAt(i, pa.sofW, pa.soffitY),
-    );
+    deckQuad(concrete, -sofW, sofW, soffitY);
+    deckQuad(asphalt, -hw, hw, deckY);
+    upTriQuad(pAt(i, -hw, deckY), pAt(i, hw, deckY), pAt(i + 1, hw, deckY), pAt(i + 1, -hw, deckY));
+    downTriQuad(pAt(i, -sofW, soffitY), pAt(i + 1, -sofW, soffitY), pAt(i + 1, sofW, soffitY), pAt(i, sofW, soffitY));
     // White edge lines + central concrete Jersey median divider on the main 4-lane viaduct.
+    for (const s of [-1, 1]) deckQuad(whiteLine, s * (hw - 0.16), s * (hw - 0.32), deckY + 0.02);
+    k.sheet(
+      concreteLight,
+      pAt(i, -0.28, deckY),
+      pAt(i + 1, -0.28, deckY),
+      pAt(i + 1, -0.28, deckY + 0.85),
+      pAt(i, -0.28, deckY + 0.85),
+    );
+    k.sheet(
+      concreteLight,
+      pAt(i, 0.28, deckY),
+      pAt(i + 1, 0.28, deckY),
+      pAt(i + 1, 0.28, deckY + 0.85),
+      pAt(i, 0.28, deckY + 0.85),
+    );
+    k.sheet(
+      concreteLight,
+      pAt(i, -0.28, deckY + 0.85),
+      pAt(i + 1, -0.28, deckY + 0.85),
+      pAt(i + 1, 0.28, deckY + 0.85),
+      pAt(i, 0.28, deckY + 0.85),
+    );
+    upTriQuad(
+      pAt(i, -0.28, deckY + 0.85),
+      pAt(i + 1, -0.28, deckY + 0.85),
+      pAt(i + 1, 0.28, deckY + 0.85),
+      pAt(i, 0.28, deckY + 0.85),
+    );
+    triQuad(
+      pAt(i, -0.28, deckY),
+      pAt(i + 1, -0.28, deckY),
+      pAt(i + 1, -0.28, deckY + 0.85),
+      pAt(i, -0.28, deckY + 0.85),
+    );
+    triQuad(pAt(i, 0.28, deckY), pAt(i + 1, 0.28, deckY), pAt(i + 1, 0.28, deckY + 0.85), pAt(i, 0.28, deckY + 0.85));
+    // Sloped box-girder webs + concrete NJ parapets + silver top rails (open at north & south gores).
     for (const s of [-1, 1]) {
-      deckQuad(
-        whiteLine,
-        s * (pa.hw - 0.16),
-        s * (pa.hw - 0.32),
-        s * (pb.hw - 0.16),
-        s * (pb.hw - 0.32),
-        pa.deckY + 0.02,
-        pb.deckY + 0.02,
-      );
-    }
-    if (pa.u > 0.6) {
-      k.sheet(
-        concreteLight,
-        pAt(i, -0.28, pa.deckY),
-        pAt(i + 1, -0.28, pb.deckY),
-        pAt(i + 1, -0.28, pb.deckY + 0.85),
-        pAt(i, -0.28, pa.deckY + 0.85),
-      );
-      k.sheet(
-        concreteLight,
-        pAt(i, 0.28, pa.deckY),
-        pAt(i + 1, 0.28, pb.deckY),
-        pAt(i + 1, 0.28, pb.deckY + 0.85),
-        pAt(i, 0.28, pa.deckY + 0.85),
-      );
-      k.sheet(
-        concreteLight,
-        pAt(i, -0.28, pa.deckY + 0.85),
-        pAt(i + 1, -0.28, pb.deckY + 0.85),
-        pAt(i + 1, 0.28, pb.deckY + 0.85),
-        pAt(i, 0.28, pa.deckY + 0.85),
-      );
-      triQuad(
-        pAt(i, -0.28, pa.deckY + 0.85),
-        pAt(i + 1, -0.28, pb.deckY + 0.85),
-        pAt(i + 1, 0.28, pb.deckY + 0.85),
-        pAt(i, 0.28, pa.deckY + 0.85),
-      );
-      triQuad(
-        pAt(i, -0.28, pa.deckY),
-        pAt(i + 1, -0.28, pb.deckY),
-        pAt(i + 1, -0.28, pb.deckY + 0.85),
-        pAt(i, -0.28, pa.deckY + 0.85),
-      );
-      triQuad(
-        pAt(i, 0.28, pa.deckY),
-        pAt(i + 1, 0.28, pb.deckY),
-        pAt(i + 1, 0.28, pb.deckY + 0.85),
-        pAt(i, 0.28, pa.deckY + 0.85),
-      );
-    }
-    // Sloped box-girder webs + concrete NJ parapets + silver top rails (open at north merge/diverge gores).
-    for (const s of [-1, 1]) {
-      const skipWall = s < 0 && openNorth(r.x[i]);
-      const cap = (
-        o0a: number,
-        o0b: number,
-        y0a: number,
-        y0b: number,
-        o1a: number,
-        o1b: number,
-        y1a: number,
-        y1b: number,
-      ) => {
-        k.sheet(
-          concreteLight,
-          pAt(i, s * o0a, y0a),
-          pAt(i + 1, s * o0b, y0b),
-          pAt(i + 1, s * o1b, y1b),
-          pAt(i, s * o1a, y1a),
-        );
-        triQuad(pAt(i, s * o0a, y0a), pAt(i + 1, s * o0b, y0b), pAt(i + 1, s * o1b, y1b), pAt(i, s * o1a, y1a));
+      const skipWall = (s < 0 && openNorth(r.x[i])) || (s > 0 && openSouth(r.x[i]));
+      const cap = (o0: number, y0: number, o1: number, y1: number) => {
+        k.sheet(concreteLight, pAt(i, s * o0, y0), pAt(i + 1, s * o0, y0), pAt(i + 1, s * o1, y1), pAt(i, s * o1, y1));
+        triQuad(pAt(i, s * o0, y0), pAt(i + 1, s * o0, y0), pAt(i + 1, s * o1, y1), pAt(i, s * o1, y1));
       };
-      // Sloped soffit cheek always closes the box girder cleanly.
       k.sheet(
         concreteDark,
-        pAt(i, s * pa.sofW, pa.soffitY),
-        pAt(i + 1, s * pb.sofW, pb.soffitY),
-        pAt(i + 1, s * pb.outW, pb.deckY - 0.55),
-        pAt(i, s * pa.outW, pa.deckY - 0.55),
+        pAt(i, s * sofW, soffitY),
+        pAt(i + 1, s * sofW, soffitY),
+        pAt(i + 1, s * outW, deckY - 0.55),
+        pAt(i, s * outW, deckY - 0.55),
       );
       triQuad(
-        pAt(i, s * pa.sofW, pa.soffitY),
-        pAt(i + 1, s * pb.sofW, pb.soffitY),
-        pAt(i + 1, s * pb.outW, pb.deckY - 0.55),
-        pAt(i, s * pa.outW, pa.deckY - 0.55),
+        pAt(i, s * sofW, soffitY),
+        pAt(i + 1, s * sofW, soffitY),
+        pAt(i + 1, s * outW, deckY - 0.55),
+        pAt(i, s * outW, deckY - 0.55),
       );
       if (!skipWall) {
-        cap(pa.outW, pb.outW, pa.deckY - 0.55, pb.deckY - 0.55, pa.outW, pb.outW, pa.deckY + 1.0, pb.deckY + 1.0);
-        cap(pa.hw, pb.hw, pa.deckY, pb.deckY, pa.hw, pb.hw, pa.deckY + 1.0, pb.deckY + 1.0);
-        cap(pa.hw, pb.hw, pa.deckY + 1.0, pb.deckY + 1.0, pa.outW, pb.outW, pa.deckY + 1.0, pb.deckY + 1.0);
-        strip(silverRail, s * (pa.hw + 0.2), pa.deckY + 1.31, s * (pb.hw + 0.2), pb.deckY + 1.39);
-        railing(pAt(i, s * (pa.hw + 0.2), pa.deckY), pAt(i + 1, s * (pb.hw + 0.2), pb.deckY), 0.42);
-      }
-      // Solid abutment retaining walls under the low western touchdown ramp (deckY < 5.0 m).
-      if (i < start && Math.max(pa.deckY, pb.deckY) < 5.0) {
-        cap(pa.outW, pb.outW, -0.6, -0.6, pa.outW, pb.outW, pa.deckY - 0.55, pb.deckY - 0.55);
+        cap(outW, deckY - 0.55, outW, deckY + 1.0);
+        cap(hw, deckY, hw, deckY + 1.0);
+        cap(hw, deckY + 1.0, outW, deckY + 1.0);
+        strip(silverRail, s * (hw + 0.2), deckY + 1.31, s * (hw + 0.2), deckY + 1.39);
+        railing(pAt(i, s * (hw + 0.2), deckY), pAt(i + 1, s * (hw + 0.2), deckY), 0.42);
       }
     }
-    // Flared solid piers under the elevated upper half of the western touchdown ramp (solid, not roundPost).
-    if (i < start && pa.deckY >= 5.0 && (i - rampStart) % 8 === 0) {
-      const mid = pAt(i, 0, 0);
-      if (!roadsNear(mid[0], mid[2], 10).some((n) => n.d < n.road.hw + 1.2)) {
-        const colH = Math.max(0.6, pa.soffitY + 0.6);
-        k.at(mid[0], r.y[i] - 0.6, mid[2], Math.atan2(-r.tz[i], r.tx[i]), () => {
-          k.box(concreteLight, 0, 0, 0, 1.5, colH, 1.5);
-          solid(k, 0, 0, 0, 1.5, colH, 1.5);
-          k.box(concreteLight, 0, colH - 0.65, 0, 1.85, 0.65, Math.min(pa.outW * 1.65, 7.6));
-          solid(k, 0, colH - 0.65, 0, 1.85, 0.65, Math.min(pa.outW * 1.65, 7.6));
-          for (const s of [-1, 1]) k.box(turquoise, 0, 0.4, s * 0.76, 0.34, Math.max(0.4, colH - 1.1), 0.08);
-        });
-      }
-    }
-    // Periodic twin-arm median streetlights on top deck.
-    if (pa.u > 0.7 && i % 14 === 4) {
-      const p = pAt(i, 0, pa.deckY + 0.85);
+    // Periodic twin-arm median streetlights on top deck (skip beneath Arc 2/3 overpasses).
+    if (i % 14 === 4 && Math.abs(r.x[i] - 116) > 10 && Math.abs(r.x[i] - 368) > 10) {
+      const p = pAt(i, 0, deckY + 0.85);
       k.at(p[0], p[1], p[2], Math.atan2(-r.tz[i], r.tx[i]), () => {
         k.box(silverRail, 0, 0, 0, 0.12, 5.4, 0.12);
         k.box(silverRail, 0, 5.34, 0, 0.1, 0.09, 3.6);
         for (const s of [-1, 1]) k.box(lampGlow, 0, 5.26, s * 1.75, 0.25, 0.09, 0.55);
       });
     }
-  }
-  // Flush ground-level asphalt transition apron at western touchdown (x=-296..-278) connecting to Shing Sai Rd.
-  const apronEnd = Math.max(4, rampStart - 8);
-  for (let i = apronEnd; i < rampStart; i++) {
-    const t0 = (i - apronEnd) / (rampStart - apronEnd);
-    const t1 = (i + 1 - apronEnd) / (rampStart - apronEnd);
-    const o0 = lerp(-8.0, -14.2, t0);
-    const o1 = lerp(-8.0, -14.2, t1);
-    const w0 = lerp(2.8, 4.6, t0);
-    const w1 = lerp(2.8, 4.6, t1);
-    k.sheet(
-      asphalt,
-      beside(r, i, o0 - w0, 0.025),
-      beside(r, i, o0 + w0, 0.025),
-      beside(r, i + 1, o1 + w1, 0.025),
-      beside(r, i + 1, o1 - w1, 0.025),
-    );
   }
   const shaft = new CylinderGeometry(0.75, 0.75, 8.2, 10);
   const capital = new CylinderGeometry(1.8, 0.75, 1.4, 10);
@@ -451,21 +708,27 @@ export function routeFour(k: GeometryBuilder) {
       solid(k, 0, 8.85, 0, 28.0, 1.05, 1.9);
     });
   }
-  // Route 4 Eastbound Exit 8A off-ramp east of Sun Yat Sen Park / Wui Tat Centre (x=548..664).
-  sweptBridge(
-    k,
-    [
-      [548, 15.35, -322.6],
-      [568, 14.8, -325.8],
-      [592, 11.4, -335.0],
-      [618, 6.4, -342.5],
-      [644, 3.64, -342.0],
-      [664, 3.64, -337.5],
-    ],
-    { halfW: 2.5, depth: 1.15, steps: 24, pierEvery: 6, accent: parkRed, baseY: 3.6, abutmentH: 4.2 },
-  );
+  // Hill Road Flyover -> Route 4 EB / Route 3 elevated branch merging at gore x=4..32.
+  hillRoadToRoute3(k);
+  // Route 4 Eastbound Exit 8A off-ramp snapped seamlessly to Route 4's curved north edge (x=548..664).
+  const iTip = r.x.findIndex((x) => x >= 548);
+  const iNose = r.x.findIndex((x) => x >= 574);
+  const eTip = beside(r, iTip, -7.2, 11.75);
+  const eNoseS = beside(r, iNose, -7.2, 11.75);
+  const eNoseN = beside(r, iNose, -12.2, 11.75);
+  const eMid: V3 = [(eNoseS[0] + eNoseN[0]) / 2, eNoseS[1], (eNoseS[2] + eNoseN[2]) / 2];
+  goreApron(k, { tip: eTip, noseSouth: eNoseS, noseNorth: eNoseN, depth: 1.15 });
+  sweptBridge(k, [eMid, [594, 11.6, -335.5], [618, 6.4, -342.5], [644, 3.64, -342.0], [664, 3.64, -337.5]], {
+    halfW: 2.5,
+    depth: 1.15,
+    steps: 24,
+    pierEvery: 6,
+    accent: parkRed,
+    baseY: 3.6,
+    abutmentH: 4.2,
+  });
   // Overhead blue HK trunk-road A-frame gantries snapped squarely at 90 degrees across Route 4.
-  for (const gx of [-42, 175, 520]) {
+  for (const gx of [-42, 180, 320, 490]) {
     let bi = start;
     for (let i = 0; i < r.n; i++) if (Math.abs(r.x[i] - gx) < Math.abs(r.x[bi] - gx)) bi = i;
     trunkGantry(k, r.x[bi], r.y[bi] + 11.75, r.z[bi], Math.atan2(r.tx[bi], r.tz[bi]), 14.8, '中區 [4] 九龍(西) [3]');

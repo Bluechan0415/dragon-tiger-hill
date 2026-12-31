@@ -204,8 +204,8 @@ function westCivic(k: GeometryBuilder) {
     nameBoard(k, '聖巴拿巴之家', 0, 4.15, 5.3, 8.8, 1.08);
   });
 
-  // WSD Sai Ying Pun Fresh Water Pumping Station east of Water St pier apron (x=104, z=-336).
-  k.at(104, floor, -336, 0, () => {
+  // WSD Sai Ying Pun Fresh Water Pumping Station positioned clear of Arc 3, Mission 5 & Fung Mat Rd.
+  k.at(92, floor, -346, 0, () => {
     const pale = paint('#dcdfd8');
     mass(k, pale, 0, -0.4, 0, 16, 8.6, 9.2);
     mass(k, grey, 0, 8.2, 0, 16.4, 0.52, 9.6);

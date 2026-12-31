@@ -186,62 +186,79 @@ function mapSheet(): HTMLCanvasElement {
   g.moveTo(588, -348);
   g.lineTo(588, -331);
   g.stroke();
-  // 4 concentric WHC interchange arcs + Exit 8A.
+  // 4 concentric WHC interchange arcs + Hill Rd -> Route 3 + Exit 8A.
   g.strokeStyle = '#ffd9a0';
   g.lineWidth = 4.5;
   for (const loop of [
     [
-      [108, -319],
-      [128, -325],
-      [148, -348],
-      [168, -392],
-      [190, -426],
+      [-150, -199],
+      [-152, -219],
+      [-149, -272],
+      [-144, -298],
+      [-134, -316],
+      [-110, -323],
+      [-64, -323],
+      [4, -321],
+      [32, -319],
+    ],
+    [
+      [104, -319],
+      [130, -321],
+      [142, -330],
+      [156, -356],
+      [166, -394],
+      [188, -426],
       [224, -439],
       [264, -425],
       [296, -398],
-      [328, -378],
+      [326, -378],
     ],
     [
-      [492, -319],
-      [450, -323],
-      [390, -330],
-      [316, -338],
-      [242, -348],
-      [194, -366],
-      [176, -392],
-      [194, -418],
+      [464, -305],
+      [436, -303],
+      [388, -304],
+      [368, -312],
+      [342, -326],
+      [302, -338],
+      [250, -349],
+      [200, -366],
+      [174, -394],
+      [194, -419],
       [224, -429],
       [260, -415],
       [292, -390],
-      [328, -373],
+      [326, -373],
     ],
     [
-      [328, -364],
-      [286, -383],
-      [254, -406],
-      [222, -417],
-      [192, -396],
-      [178, -368],
-      [150, -342],
-      [112, -328],
-      [60, -319],
+      [326, -364],
+      [284, -383],
+      [252, -406],
+      [220, -417],
+      [194, -398],
+      [182, -372],
+      [166, -352],
+      [144, -334],
+      [116, -312],
+      [92, -303],
+      [38, -303],
+      [12, -305],
     ],
     [
-      [328, -359],
+      [326, -359],
       [286, -374],
       [260, -391],
       [234, -399],
       [204, -382],
       [200, -356],
       [226, -338],
-      [268, -326],
-      [318, -320],
-      [358, -319],
+      [268, -327],
+      [334, -321],
+      [362, -319],
     ],
     [
       [548, -323],
-      [568, -326],
-      [592, -335],
+      [574, -326],
+      [594, -336],
       [618, -343],
       [644, -342],
       [664, -338],
@@ -252,7 +269,7 @@ function mapSheet(): HTMLCanvasElement {
     g.stroke();
   }
   g.fillStyle = '#d9461f';
-  g.fillRect(323.5, -381, 2.5, 26);
+  g.fillRect(324.5, -381, 2.5, 26);
   // Sun Yat Sen Memorial Park landmarks: Sports Centre, Swimming Pool, Lawn, Pool, Vent Bldg, Courts & Pitch.
   g.fillStyle = '#35784d';
   g.beginPath();
@@ -279,18 +296,22 @@ function mapSheet(): HTMLCanvasElement {
   g.fillRect(-248, -285.5, 40, 21);
   g.fillStyle = '#475452';
   g.fillRect(-286, -277, 38, 13);
-  // Route 4 curved western touchdown ramp onto Shing Sai Road.
+  // Route 4 twin parallel western touchdown ramps inserting into each side of Connaught Rd W.
   g.strokeStyle = '#ffd9a0';
-  g.lineWidth = 7;
-  g.beginPath();
-  for (const [rx, rz] of [
-    [-278, -310.5],
-    [-232, -318.2],
-    [-184, -307.5],
-    [-144, -288.9],
-  ])
-    g.lineTo(rx, rz);
-  g.stroke();
+  g.lineWidth = 3.2;
+  for (const off of [-6.2, 6.2]) {
+    const endOff = off < 0 ? -3.74 : 3.74;
+    g.beginPath();
+    for (const [rx, rz, k] of [
+      [-274, -296.3, off],
+      [-232, -302.2, off],
+      [-184, -295.3, (off + endOff) / 2],
+      [-128, -290.2, endOff],
+      [-68, -298.8, endOff],
+    ])
+      g.lineTo(rx, rz + k);
+    g.stroke();
+  }
   g.save();
   g.translate(SMITHFIELD.x, SMITHFIELD.z);
   g.rotate(-SMITHFIELD.ry);
