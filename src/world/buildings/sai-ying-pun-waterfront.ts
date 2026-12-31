@@ -1,0 +1,593 @@
+/** Real named Lands Department buildings and bespoke waterfront landmarks for
+ * Sai Ying Pun between Water Street (x=66) and Eastern Street (x=362), from
+ * Connaught Road West (z=-301) south to Queen's Road West (z=-224).
+ * Replaces every generic infill building in Zone 1 while preserving
+ * Kwan Yick Phase III, Western Police Station, and Ki Ling Lane playground. */
+import { Matrix4, SphereGeometry } from 'three/webgpu';
+
+import { type GeometryBuilder, hex } from '../../core/geometry/geometry-builder';
+import { along, clearOfStory } from '../../logic/shops';
+import { solid } from '../colliders';
+import { groundY, roadName, roadsNear, terrainY } from '../layout';
+import { paint } from './arch';
+import type { Footprint } from './city';
+import { fac, metal } from './facade';
+import { nameBoard } from './name-board';
+import { bays } from './shopfronts';
+import { mass } from './western-civic';
+import type { Plot } from './western-sites';
+
+const glass = paint('#1f3c4e', 0.2, 0.5);
+const blueGlass = paint('#2a5875', 0.16, 0.65);
+const rail = metal('#8e9792');
+const stoneCap = paint('#a99f8a');
+const light = paint('#ffe5b3', 0.45, 0, 1.4);
+
+const LANDMARK_SIGNS: Record<string, string> = {
+  中聯辦: '中聯辦',
+  香港萬怡酒店: '香港萬怡酒店',
+  干諾豪庭第二座: '干諾豪庭',
+  港島太平洋酒店: '港島太平洋酒店',
+  星光商業中心: '星光商業中心',
+  保柏中心: '保柏中心',
+  'THE CONNAUGHT': 'THE CONNAUGHT',
+  香港華大盛品酒店: '香港華大盛品酒店',
+  臻蓺: '臻蓺',
+  '藝里坊‧1號': '藝里坊‧1號',
+  '藝里坊‧2號': '藝里坊‧2號',
+  瑧蓺: '瑧蓺',
+  華美達海景酒店: '華美達海景酒店',
+};
+
+// Fitted strictly inside the CRW–DVR, DVR–QRW, WAT–WES, WES–CEN (clear of Ki Ling Lane), and CEN–EAS lots.
+// Format: [name, surveyId, h, levels, x, z, w, d, bearing, elevation, wall, trim, road?, side?]
+const WATERFRONT_SITES: Plot[] = [
+  // === WAT to WES (x=66..178) ===
+  // North block (CRW to DVR) — west of Kwan Yick III (x=124..166)
+  ['香港萬怡酒店', '3234916561T20050430', 92.5, 25, 72.5, -287, 13.0, 15.0, Math.PI, 'office', '#d7cbb8', '#3c4c52'],
+  ['偉景閣', '3237716559T20050430', 70.0, 22, 85.0, -287, 9.6, 15.0, Math.PI, 'bay', '#dbd0bc', '#7b6356'],
+  ['昌寧大廈', '3240516584T20050430', 71.8, 22, 95.8, -289, 9.6, 18.0, Math.PI, 'rib', '#cfc6b6', '#697978'],
+  ['天興大廈', '3242116543T20050430', 42.2, 14, 105.6, -287, 8.2, 15.0, 0, 'band', '#c8c1b4', '#7b5848', 'DVR', -1],
+  ['中聯辦', '3245016562T20050430', 138.2, 35, 117.0, -287, 13.0, 18.5, Math.PI, 'office', '#8fa8ba', '#2c485c'],
+
+  // South block (DVR to QRW) — WAT to Western Police Station (x=148..173)
+  [
+    '香港華大盛品酒店',
+    '3237216495T20050430',
+    114.1,
+    24,
+    84.5,
+    -233.2,
+    10.6,
+    7.4,
+    3.01,
+    'blade',
+    '#cfc7b7',
+    '#2f506e',
+    'DVR',
+    1,
+  ],
+  ['良基大廈', '3239216498T20050430', 75.1, 26, 97.5, -233.8, 11.8, 7.0, 3.01, 'bay', '#d9d0c0', '#81574c', 'DVR', 1],
+  ['美利閣', '3240716496T20050430', 60.5, 21, 109.5, -235.6, 8.8, 7.0, 3.01, 'rib', '#dcd6c9', '#536b6c', 'DVR', 1],
+  ['兆祥大廈', '3243716498T20050430', 62.2, 23, 121.0, -236.5, 11.0, 7.0, 3.01, 'band', '#cbbfa9', '#6e5245', 'DVR', 1],
+  ['朝光大廈', '3244116463T20050430', 22.3, 9, 133.5, -238.8, 10.4, 7.4, 3.01, 'walk', '#d5c7b4', '#725c53', 'DVR', 1],
+  ['麗安大廈', '3237116454T20050430', 70.3, 22, 110.5, -227.5, 9.6, 5.8, -0.32, 'rib', '#cfc7ba', '#5d6b6d'],
+  ['臻蓺', '3237916537T20170223', 83.2, 24, 145.5, -238.8, 9.6, 8.4, 3.01, 'blade', '#9f9688', '#3c342e', 'DVR', 1],
+  ['亞吉大廈', '3244016452T20181023', 98.1, 21, 123.5, -228.5, 10.6, 5.8, -0.32, 'blade', '#949899', '#383d40'],
+  ['永勝樓', '3245216448T20050430', 51.5, 14, 137.0, -230.2, 11.0, 5.6, -0.25, 'walk', '#d8ceba', '#6f5c51'],
+
+  // === WES to CEN (x=192..268) ===
+  // CRW–DVR slim waterfront strip (d=3.1..4.8 strictly inside gap=4.4..7.3)
+  ['銀行大廈', '3257116576T20050430', 47.2, 16, 199.5, -298.6, 9.0, 3.05, 0, 'band', '#c8c4b7', '#5d686b', 'DVR', -1],
+  [
+    '干諾豪庭第一座',
+    '3259716613T20050430',
+    89.3,
+    30,
+    211.5,
+    -298.6,
+    12.2,
+    3.2,
+    0,
+    'bay',
+    '#e3d5c0',
+    '#8d5b49',
+    'DVR',
+    -1,
+  ],
+  ['干諾豪庭第二座', '3263116612T20050430', 89.1, 30, 229.0, -297.6, 17.6, 4.6, Math.PI, 'bay', '#e3d5c0', '#8d5b49'],
+  [
+    '干諾豪庭第三座',
+    '3266816610T20050430',
+    89.3,
+    30,
+    248.0,
+    -297.4,
+    16.0,
+    4.4,
+    0,
+    'bay',
+    '#e3d5c0',
+    '#8d5b49',
+    'DVR',
+    -1,
+  ],
+  [
+    '通用商業大廈',
+    '3269016600T20050430',
+    54.9,
+    22,
+    261.5,
+    -298.2,
+    8.2,
+    3.2,
+    0,
+    'office',
+    '#b8bec0',
+    '#4d6066',
+    'DVR',
+    -1,
+  ],
+
+  // DVR–QRW block west of Ki Ling Lane (x=192..220)
+  [
+    '明興大廈',
+    '3257916550T20050430',
+    35.7,
+    12,
+    197.5,
+    -264.5,
+    11.0,
+    8.5,
+    Math.PI,
+    'walk',
+    '#d4c9b8',
+    '#686e6a',
+    'DVR',
+    1,
+  ],
+  [
+    '正德大廈',
+    '3260316549T20050430',
+    50.0,
+    17,
+    211.0,
+    -264.5,
+    12.5,
+    8.5,
+    Math.PI,
+    'band',
+    '#c8c3b4',
+    '#5c6b6d',
+    'DVR',
+    1,
+  ],
+  [
+    '藝里坊‧1號',
+    '3258316511T20190726',
+    76.5,
+    24,
+    199.5,
+    -252.5,
+    13.0,
+    10.5,
+    -Math.PI / 2,
+    'blade',
+    '#5a5f63',
+    '#2e3438',
+    'WES',
+    -1,
+  ],
+  ['藝里坊‧2號', '3260716498T20210804', 90.7, 23, 212.5, -252.5, 11.5, 10.5, 0, 'blade', '#5c6368', '#333b40'],
+  ['金星大廈', '3256216468T20050430', 57.6, 22, 198.0, -240.6, 11.5, 8.2, 0, 'rib', '#d2cabd', '#775a4d', 'QRW', -1],
+  ['威源大廈', '3258716466T20050430', 45.1, 16, 211.5, -240.6, 12.5, 8.2, 0, 'band', '#dcd3c3', '#6e7b77', 'QRW', -1],
+
+  // DVR–QRW block east of Ki Ling Lane (x=235..265)
+  [
+    '東慈商業中心',
+    '3263716542T20050430',
+    78.9,
+    22,
+    241.5,
+    -263.8,
+    11.0,
+    8.2,
+    Math.PI,
+    'office',
+    '#aebac0',
+    '#485d66',
+    'DVR',
+    1,
+  ],
+  [
+    '桂昌大廈',
+    '3267116546T20050430',
+    56.3,
+    19,
+    255.0,
+    -264.2,
+    12.0,
+    8.2,
+    Math.PI,
+    'rib',
+    '#cbc2b5',
+    '#765f52',
+    'DVR',
+    1,
+  ],
+  ['瑧蓺', '3264716510T20180830', 100.2, 25, 241.5, -252.2, 11.0, 10.5, 0, 'blade', '#8b7f71', '#3b332c'],
+  [
+    '啟時中心',
+    '3269616521T20050430',
+    63.6,
+    27,
+    256.5,
+    -252.5,
+    13.0,
+    11.0,
+    Math.PI / 2,
+    'office',
+    '#9fb0b8',
+    '#3c5360',
+    'CEN',
+    1,
+  ],
+  [
+    '堅寶商業大廈',
+    '3260516470T20050430',
+    57.5,
+    21,
+    228.0,
+    -241.2,
+    14.5,
+    8.0,
+    0,
+    'office',
+    '#b4bcc0',
+    '#4a5a60',
+    'QRW',
+    -1,
+  ],
+  ['安泰大廈', '3265316466T20050430', 53.3, 18, 243.5, -240.2, 13.0, 8.2, 0, 'band', '#dfd5c6', '#835b4c', 'QRW', -1],
+  ['源輝閣', '3267116519T20050430', 46.8, 14, 257.5, -239.5, 12.0, 8.5, 0, 'bay', '#d2c9b8', '#687670', 'QRW', -1],
+
+  // === CEN to EAS (x=283..353) ===
+  // CRW–DVR slim waterfront landmarks (d=3.0 strictly inside gap=4.0..4.4, north edge -300.1)
+  [
+    '港島太平洋酒店',
+    '3272416605T20050430',
+    100.4,
+    28,
+    290.5,
+    -298.6,
+    12.8,
+    3.0,
+    Math.PI,
+    'office',
+    '#89a7b3',
+    '#274d5c',
+  ],
+  ['星光商業中心', '3275816595T20050430', 117.5, 38, 305.5, -298.6, 13.8, 3.0, Math.PI, 'blade', '#7d929c', '#2b3e4c'],
+  ['保柏中心', '3279016613T20050430', 72.9, 24, 321.5, -298.6, 14.0, 3.0, Math.PI, 'office', '#9db3be', '#1c537e'],
+  ['THE CONNAUGHT', '3281016605T20090602', 95.6, 26, 336.0, -298.6, 11.4, 3.0, Math.PI, 'blade', '#6f6c66', '#2e2925'],
+  ['錦群大廈', '3281516569T20050430', 70.2, 21, 348.5, -298.6, 10.2, 3.0, Math.PI, 'band', '#cbc2b5', '#68594f'],
+
+  // DVR–QRW block (x=284..352)
+  [
+    '福星大廈',
+    '3273016540T20140423',
+    38.7,
+    12,
+    290.5,
+    -264.5,
+    11.5,
+    11.0,
+    -Math.PI / 2,
+    'walk',
+    '#d4c9b8',
+    '#686e6a',
+    'CEN',
+    -1,
+  ],
+  [
+    '光輝商業大廈',
+    '3274716544T20050430',
+    42.0,
+    13,
+    304.0,
+    -264.5,
+    12.0,
+    11.0,
+    Math.PI,
+    'office',
+    '#b3bcc0',
+    '#485a62',
+    'DVR',
+    1,
+  ],
+  [
+    '202中心',
+    '3276616537T20050430',
+    61.5,
+    21,
+    318.0,
+    -264.5,
+    12.5,
+    11.0,
+    Math.PI,
+    'office',
+    '#a4b2ba',
+    '#384c56',
+    'DVR',
+    1,
+  ],
+  [
+    '偉德大廈',
+    '3278416542T20050430',
+    51.7,
+    17,
+    332.5,
+    -264.0,
+    13.0,
+    11.0,
+    Math.PI,
+    'band',
+    '#dcd3c4',
+    '#725d52',
+    'DVR',
+    1,
+  ],
+  [
+    '帝國大廈',
+    '3284416539T20050430',
+    33.5,
+    10,
+    347.0,
+    -263.5,
+    12.5,
+    11.0,
+    Math.PI,
+    'walk',
+    '#d0c6b5',
+    '#5e6561',
+    'DVR',
+    1,
+  ],
+
+  [
+    '寶豐大廈',
+    '3272316521T20050430',
+    68.1,
+    22,
+    290.5,
+    -251.5,
+    11.5,
+    11.0,
+    -Math.PI / 2,
+    'rib',
+    '#e0d6c6',
+    '#8a5d4b',
+    'CEN',
+    -1,
+  ],
+  ['永利大廈', '3276016518T20050430', 55.6, 21, 304.0, -251.5, 12.0, 11.0, 0, 'band', '#d3c8b8', '#687470'],
+  ['薈臻', '3278516488T20141230', 84.4, 26, 318.0, -251.5, 12.5, 11.0, 0, 'blade', '#7f898f', '#323c42'],
+  ['海安商業大廈', '3280116489T20050430', 52.4, 20, 332.5, -251.0, 13.0, 11.0, 0, 'office', '#aeb7ba', '#495a61'],
+  ['WE酒店', '3284016495T20161114', 88.4, 26, 347.0, -250.5, 12.5, 11.0, 0, 'blade', '#768894', '#2e3e4a'],
+
+  ['梅芳大廈', '3280116541T20050430', 42.7, 14, 290.5, -238.5, 11.5, 10.5, 0, 'walk', '#ddd2bf', '#755e50', 'QRW', -1],
+  ['聯德大廈', '3282716540T20050430', 42.0, 14, 304.0, -238.5, 12.0, 10.5, 0, 'band', '#ccc3b4', '#5c6b69', 'QRW', -1],
+  ['昌桂大廈', '3277016475T20050430', 23.0, 6, 318.0, -238.0, 12.5, 10.5, 0, 'walk', '#e1d6c5', '#7f5e4e', 'QRW', -1],
+  ['和益大廈', '3279116461T20050430', 72.8, 25, 332.5, -237.5, 13.0, 10.5, 0, 'bay', '#d6cdc0', '#5e7272', 'QRW', -1],
+  [
+    '華美達海景酒店',
+    '3283116456T20120220',
+    117.6,
+    30,
+    347.0,
+    -237.0,
+    12.5,
+    10.5,
+    0,
+    'blade',
+    '#b8aba0',
+    '#7a2c2b',
+    'QRW',
+    -1,
+  ],
+];
+
+/** Bespoke Liaison Office rooftop sphere crown, echoing its iconic waterfront silhouette. */
+function liaisonCrown(k: GeometryBuilder, w: number, d: number, h: number) {
+  const crown = paint('#b9cad6', 0.3, 0.55);
+  const darkBlue = metal('#27475e', 0.25, 0.65);
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      mass(k, crown, sx * (w * 0.34), h, sz * (d * 0.32), 2.1, 7.2, 2.1);
+    }
+  }
+  mass(k, darkBlue, 0, h + 2.8, 0, w * 0.72, 1.4, d * 0.66);
+  const r = 3.2;
+  k.add(paint('#5887a8', 0.22, 0.72), new SphereGeometry(r, 16, 12), new Matrix4().makeTranslation(0, h + 6.4, 0));
+  solid(k, 0, h + 3.6, 0, 4.5, 5.7, 4.5);
+}
+
+/** Colorful geometric street-art mural podium panels for One/Two ArtLane (藝里坊). */
+function artLaneMural(k: GeometryBuilder, w: number, d: number) {
+  const palette = ['#d9613c', '#2e8b7d', '#e8b339', '#4f73a8', '#c8506e', '#e8d8bd'];
+  const n = Math.max(4, Math.floor(w / 2.2));
+  const cw = (w - 0.8) / n;
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < n; i++) {
+      const px = -w / 2 + 0.4 + (i + 0.5) * cw;
+      k.box(
+        paint(palette[(i + (s > 0 ? 0 : 2)) % palette.length], 0.7, 0.05),
+        px,
+        0.6,
+        s * (d / 2 + 0.08),
+        cw - 0.08,
+        3.6,
+        0.14,
+      );
+      k.box(paint(palette[(i + 3) % palette.length], 0.7, 0.05), px, 4.2, s * (d / 2 + 0.08), cw - 0.08, 2.1, 0.14);
+    }
+  }
+}
+
+function groundBays(k: GeometryBuilder, site: Plot, rise: number) {
+  const [name, , , , , , w, , ry, , , tile, street, side] = site;
+  const trim = paint(tile);
+  const sign = LANDMARK_SIGNS[name];
+  const count = street ? Math.max(1, Math.round(w / 4.2)) : 1;
+  const span = w / count;
+  let canopyY = 4.53;
+  for (let i = 0; i < count; i++) {
+    const u = (i + 0.5) * span - w / 2;
+    const left = k.world(u - span * 0.45, 0, 0.12);
+    const mid = k.world(u, 0, 0.12);
+    const right = k.world(u + span * 0.45, 0, 0.12);
+    const floor = Math.max(groundY(left[0], left[2]), groundY(mid[0], mid[2]), groundY(right[0], right[2])) - mid[1];
+    canopyY = Math.max(canopyY, floor + 4.42);
+    const n = street && roadsNear(mid[0], mid[2], 22).find((p) => roadName(p.road, p.i).id === street);
+    if (street && n && side && n.side === side && clearOfStory(mid[0], mid[2]) && Math.abs(floor) < 1.5) {
+      bays.push({
+        road: street,
+        side,
+        at: along(street, mid[0], mid[2]),
+        x: mid[0],
+        y: mid[1] + floor,
+        z: mid[2],
+        ry,
+        width: span,
+        paint: tile,
+        surveyOnly: true,
+        awning: i % 2 ? tile : undefined,
+      });
+    } else {
+      const width = Math.max(1.2, Math.min(4.8, span - 0.34));
+      mass(k, glass, u, floor - 0.25, 0.068, width, 3.65, 0.14);
+      for (const j of [-0.46, -0.22, 0, 0.22, 0.46]) k.box(rail, u + width * j, floor, 0.14, 0.072, 3.45, 0.08);
+      mass(k, trim, u, floor + 3.35, 0.16, width, 0.75, 0.24);
+      k.box(light, u, floor + 3.28, 0.19, Math.max(0.8, width - 0.14), 0.055, 0.11);
+    }
+  }
+  if (rise > 6.5) {
+    k.box(blueGlass, 0, canopyY + 0.3, 0.08, Math.max(1.0, w - 0.44), Math.max(0.2, rise - canopyY - 0.47), 0.18);
+    for (let x = 0.65 - w / 2; x < w / 2; x += 1.45)
+      k.box(rail, x, canopyY + 0.27, 0.22, 0.09, Math.max(0.2, rise - canopyY - 0.27), 0.18);
+  }
+  mass(k, trim, 0, canopyY, 0.42, w, 0.27, 0.94);
+  k.box(light, 0, canopyY - 0.06, 0.68, Math.max(0.8, w - 0.46), 0.075, 0.12);
+  if (sign) {
+    const bw = Math.max(2.6, Math.min(w - 0.4, 8.6));
+    nameBoard(k, sign, 0, canopyY + 0.62, 0.56, bw, 1.05);
+  }
+}
+
+function buildWaterfrontSite(k: GeometryBuilder, site: Plot, plots: Footprint[]) {
+  const [name, surveyId, h, levels, x, z, w, d, ry, kind, wall, tile] = site;
+  const fx = x + (Math.sin(ry) * d) / 2;
+  const fz = z + (Math.cos(ry) * d) / 2;
+  const base = groundY(fx, fz);
+  plots.push({ x, z, w, d, ry, h, surveyId });
+  k.at(x, base, z, ry, () => {
+    const stone = paint(wall);
+    const trim = paint(tile);
+    const office = kind === 'office' || kind === 'blade';
+    const old = kind === 'walk' || kind === 'band';
+    const plinth = name === '中聯辦' ? 14.0 : office ? 8.8 : 4.85;
+    let lift = Math.max(0, terrainY(x, z) - base);
+    for (const dx of [-w / 2, w / 2])
+      for (const dz of [-d / 2, d / 2]) {
+        const [a, , b] = k.world(dx, 0, dz);
+        lift = Math.max(lift, terrainY(a, b) - base);
+      }
+    const rise = Math.min(h - 3.6, Math.max(plinth, lift + 1));
+    const floors = Math.max(1, levels - Math.round(rise / Math.max(2.6, h / levels)));
+    const pitch = (h - rise) / floors;
+
+    mass(k, { mat: 'concrete', c: hex(wall) }, 0, -14, 0, w, rise + 14, d);
+    k.at(0, 0, d / 2, 0, () => groundBays(k, site, rise));
+
+    const columns = Math.max(2, Math.round(w / (office ? 1.65 : old ? 2.35 : 2.75)));
+    const cell = w / columns;
+    mass(
+      k,
+      fac(
+        hex(wall),
+        0.22,
+        0.68,
+        0,
+        cell,
+        pitch,
+        cell * (office ? 0.93 : old ? 0.8 : 0.68),
+        pitch * (office ? 0.76 : 0.52),
+      ),
+      0,
+      rise,
+      0,
+      w,
+      h - rise,
+      d,
+    );
+
+    if (name === '藝里坊‧1號' || name === '藝里坊‧2號') {
+      artLaneMural(k, w, d);
+    }
+
+    // Architectural mullions / bay projections kept flush on slim CRW-DVR lots so pavements stay clear.
+    const slim = d < 4.5;
+    for (const side of [-1, 1]) {
+      k.at(0, rise, (side * d) / 2, side < 0 ? Math.PI : 0, () => {
+        if (office || kind === 'rib') {
+          for (let j = 0; j <= columns; j++) {
+            k.box(
+              trim,
+              ((j - columns / 2) * (w - 0.24)) / columns,
+              0,
+              slim ? 0.04 : 0.08,
+              office ? 0.11 : 0.2,
+              h - rise,
+              slim ? 0.09 : 0.2,
+            );
+          }
+        }
+        if (kind === 'bay' && !slim) {
+          for (const s of [-1, 1]) {
+            const dx = s * w * 0.26;
+            const span = w * 0.28;
+            mass(
+              k,
+              fac(hex(wall), 0.26, 0.64, 0, span / 2, pitch, span * 0.42, pitch * 0.6),
+              dx,
+              0,
+              0.18,
+              span,
+              h - rise,
+              0.42,
+            );
+          }
+        }
+        if (old) {
+          for (let i = 0; i < floors; i += 3) {
+            k.box(trim, 0, i * pitch, 0.07, w, 0.18, slim ? 0.1 : 0.22, 'n');
+          }
+        }
+      });
+    }
+
+    mass(k, trim, 0, h, 0, w + (slim ? 0.1 : 0.3), 0.48, d + (slim ? 0.1 : 0.3));
+    if (name === '中聯辦') {
+      liaisonCrown(k, w, d, h);
+    } else {
+      mass(k, stone, 0, h + 0.48, 0, Math.min(6.4, w * 0.38), old ? 1.8 : 2.8, Math.min(d * 0.65, 5.2));
+    }
+    if (name === '華美達海景酒店' || name === '星光商業中心') {
+      mass(k, stoneCap, 0, h + 0.48, 0, w * 0.85, 1.4, d * 0.72);
+    }
+  });
+}
+
+export function saiYingPunWaterfront(k: GeometryBuilder, plots: Footprint[]) {
+  for (const site of WATERFRONT_SITES) buildWaterfrontSite(k, site, plots);
+}

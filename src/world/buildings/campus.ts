@@ -687,33 +687,10 @@ function battery(k: GeometryBuilder) {
 
 function pier(k: GeometryBuilder) {
   westernHarbour(k);
-  const r = rng(330);
-  k.box({ mat: 'concrete', c: [0.4, 0.39, 0.37] }, 160, SEA_Y - 4, -333, 720, 3.24 - SEA_Y + 4, 19, 'b');
-  solid(k, 160, SEA_Y - 4, -333, 720, 3.24 - SEA_Y + 4, 19);
-  const colors = ['#b5432c', '#2f6a8c', '#3b7a57', '#c98a2b', '#7a7f80', '#8c2f3a'];
-  for (const [cx, n] of [
-    [-60, 5],
-    [-20, 4],
-    [104, 6],
-    [150, 3],
-    [-120, 4],
-  ])
-    for (let i = 0; i < n; i++) {
-      const [x, z, h] = [cx + (i % 3) * 7, -336 + Math.floor(i / 3) * 6, r.int(1, 3)];
-      for (let q = 0; q < h; q++)
-        k.at(x, 3.24 + q * 2.6, z, r.range(-0.04, 0.04), () => {
-          const c = paint(r.pick(colors), 0.6, 0.3);
-          k.box(c, 0, 0, 0, 6.1, 2.58, 2.44);
-          for (let u = -2.9; u < 3; u += 0.42)
-            for (const s of [-1, 1]) k.box(c, u, 0.15, s * 1.24, 0.2, 2.25, 0.06, 'tb');
-        });
-      solid(k, x, 3.24, z, 6.1, h * 2.6, 2.44);
-    }
-  for (let x = -188; x <= 164; x += 12) {
-    k.add(paint('#2b2e2c', 0.6, 0.6), new CylinderGeometry(0.28, 0.34, 0.6, 10), move(x, 3.5, -341.4));
-    roundPost(k, x, 3.2, -341.4, 0.31, 0.6);
-  }
-  for (const x of [-90, 28, 130])
+  // Concrete seawall deck south of the Wholesale Food Market & waterfront Tram Depot (x=-200..136).
+  k.box({ mat: 'concrete', c: [0.4, 0.39, 0.37] }, -32, SEA_Y - 4, -333, 336, 3.24 - SEA_Y + 4, 19, 'b');
+  solid(k, -32, SEA_Y - 4, -333, 336, 3.24 - SEA_Y + 4, 19);
+  for (const x of [28])
     k.at(x, 3.24, -338, 0, () => {
       // derrick-barge cranes, a Western District signature
       const steel = paint('#d6a21f', 0.5, 0.5);
@@ -742,7 +719,9 @@ function pier(k: GeometryBuilder) {
       k.box(paint('#4d5a58', 0.6, 0.5), 0, 0, 0, 4.4, 2.6, 3.4);
       solid(k, 0, 0, 0, 4.4, 2.6, 3.4);
     });
-  for (let x = -184; x <= 166; x += 26) {
+  for (let x = -184; x <= 102; x += 26) {
+    // Keep floodlight masts clear of the waterfront Tram Depot shed (x=-124..+6).
+    if (x > -128 && x < 10) continue;
     k.box(IRON, x, 3.24, -325, 0.16, 8, 0.16);
     roundPost(k, x, 3.24, -325, 0.09, 8, true);
     k.box({ mat: 'neon', c: hex('#ffa64d'), a: [0, 0, 9, 0] }, x, 11.2, -326, 0.6, 0.14, 1.2);

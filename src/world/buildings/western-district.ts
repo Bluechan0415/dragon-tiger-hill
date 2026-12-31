@@ -42,6 +42,12 @@ const entryNames: Record<string, string> = {
   學士臺第２座: '學士臺',
   翰林軒第１座: '翰林軒',
   羲皇臺第一座: '羲皇臺',
+  香港JEN酒店: '香港JEN酒店',
+  廣豐臺第一座: '廣豐臺',
+  學林雅軒: '學林雅軒',
+  怡景花園第1座: '怡景花園',
+  聖士提反堂: '聖士提反堂',
+  尚瓏: '尚瓏',
 };
 
 function podium(k: GeometryBuilder, site: Plot, h: number) {
@@ -53,8 +59,10 @@ function podium(k: GeometryBuilder, site: Plot, h: number) {
   const span = w / count;
   for (let i = 0; i < count; i++) {
     const u = (i + 0.5) * span - w / 2;
+    const left = k.world(u - span * 0.45, 0, 0.09);
     const [x, y, z] = k.world(u, 0, 0.09);
-    const floor = groundY(x, z) - y;
+    const right = k.world(u + span * 0.45, 0, 0.09);
+    const floor = Math.max(groundY(left[0], left[2]), groundY(x, z), groundY(right[0], right[2])) - y;
     const n = street && roadsNear(x, z, 18).find((p) => roadName(p.road, p.i).id === street);
     if (row) {
       k.at(u, floor, 0.16, 0, () => {
@@ -115,7 +123,7 @@ function podium(k: GeometryBuilder, site: Plot, h: number) {
         ry,
         width: span,
         paint: tile,
-        surveyOnly: true,
+        surveyOnly: street !== 'WAT',
         awning: i % 2 ? tile : undefined,
       });
     } else {
@@ -129,8 +137,11 @@ function podium(k: GeometryBuilder, site: Plot, h: number) {
   if (h > 6.5) {
     k.box(glass, 0, 4.83, 0.081, w - 0.43, h - 5, 0.19);
     for (let x = 0.63 - w / 2; x < w / 2; x += 1.35) k.box(rail, x, 4.8, 0.23, 0.093, h - 4.8, 0.19);
-    if (name === '香港商業中心')
-      for (const m of [-1, 1]) k.box(metal('#bbad96'), m * w * 0.33, 4.89, 0.26, 0.5, h - 4.94, 0.42);
+    if (name === '香港商業中心') {
+      for (const m of [-1, 1]) k.box(metal('#2f6a5c'), m * w * 0.33, 4.89, 0.26, 0.56, h - 4.94, 0.44);
+      k.box(paint('#c77b68'), 0, 0.1, 0.06, w - 0.12, 4.5, 0.12);
+      nameBoard(k, '一田超市', -w * 0.28, 6.2, 0.56, 4.4, 0.86);
+    }
   }
   if (street || sign) {
     mass(k, trim, 0, 4.53, 0.46, w, 0.27, 1.04);
@@ -337,6 +348,30 @@ function buildSite(k: GeometryBuilder, site: Plot, plots: Footprint[]) {
       for (const s of [-1, 1]) mass(k, trim, w * 0.37 * s, h + 0.44, 0, 0.38, 4.6, d * 0.82);
   });
 }
+/** Compact MTR entrance pavilions for HKU Station Exits B1 (Whitty St) and B2 (Hill Rd).
+ * Built inside westernDistrict so buildStations() keeps its exact transit.test.ts sign contract. */
+function hkuExitsB(k: GeometryBuilder) {
+  const terracotta = paint('#d58660');
+  const grey = paint('#949e9e');
+  const trim = metal('#343f47', 0.4, 0.6);
+  const glazing = paint('#98c9cf', 0.25, 0.42);
+  for (const [sign, x, z, ry] of [
+    ['香港大學站 B1', -66.0, -135.5, Math.PI + 0.1],
+    ['香港大學站 B2', -164.0, -149.5, Math.PI + 0.25],
+  ] as const) {
+    const base = groundY(x, z);
+    k.at(x, base, z, ry, () => {
+      mass(k, grey, 0, -2.5, 0, 4.6, 5.2, 2.8);
+      mass(k, terracotta, 0, 2.7, 0, 4.6, 1.8, 2.8);
+      mass(k, trim, 0, 4.5, 0, 4.8, 0.22, 3.0);
+      k.box(glazing, 0, 0.1, 1.44, 3.6, 2.4, 0.12);
+      k.box(trim, 0, 2.72, 1.95, 4.7, 0.16, 1.0);
+      nameBoard(k, sign, 0, 3.15, 1.52, 4.3, 0.88);
+    });
+  }
+}
+
 export function westernDistrict(k: GeometryBuilder, plots: Footprint[]) {
   for (const site of STREET_SITES) buildSite(k, site, plots);
+  hkuExitsB(k);
 }

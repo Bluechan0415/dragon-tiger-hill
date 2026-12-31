@@ -24,7 +24,7 @@ test('a shop fascia, a tower ledge, a porch pier and a pier crane stop what is s
       ...[-1.4, 1.4].flatMap((x) => [4, 8, 12].map((y) => [x, y, 0.02 + y * 0.121])),
       ...[1, 4, 8].map((i) => [0, i * 2 + 0.05, -1.4 - i * 1.4]),
     ];
-    return [-90, 28, 130].flatMap((crane) =>
+    return [28].flatMap((crane) =>
       parts.flatMap(([x, y, z]) => {
         // along the deck for a mast, and downwards for a crossbar
         const [from, way] = x

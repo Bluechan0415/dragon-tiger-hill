@@ -269,7 +269,7 @@ it('lets one after the other over a junction, and the tram first', () => {
   Object.assign(tram, { s: crossing + 40 / STEP, v: 7.5 });
   const cars = [
     drive(traffic, registry, 'taxi', street('WAT', 'QRW', 'DVR'), 50),
-    drive(traffic, registry, 'bus', street('WAT', 'CRW', 'DVR'), 50),
+    drive(traffic, registry, 'bus', street('DVR', 'WES', 'WAT'), 50),
     drive(traffic, registry, 'taxi', street('DVR', 'KON', 'WAT'), 60),
   ];
   // up in the air, or they would brake for whoever is there

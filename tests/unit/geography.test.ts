@@ -144,10 +144,20 @@ it('joins Pokfield and Smithfield at grade and connects both ends of Water Stree
   });
   expect(points[0].i).toBe(0);
   expect(points[5].i).toBe(streets.n - 1);
-  const path = directions(points[0].joint, points[5].joint).filter((s) => s.length > 0);
+  // Water Street is one-way northbound below Third Street and two-way uphill to Bonham/Pok Fu Lam.
+  const watEdges = NET.edges()
+    .map((e) => NET.getEdgeAttributes(e))
+    .filter((s) => s.road === streets.id);
+  expect(watEdges.some((s) => s.from === points[0].i && s.to === points[1].i)).toBe(false);
+  expect(watEdges.some((s) => s.from === points[3].i && s.to === points[4].i)).toBe(true);
+  expect(watEdges.some((s) => s.from === points[4].i && s.to === points[5].i)).toBe(true);
+  expect(watEdges.some((s) => s.from === points[5].i && s.to === points[4].i)).toBe(true);
+  expect(watEdges.some((s) => s.from === points[4].i && s.to === points[3].i)).toBe(true);
+  const path = directions(points[5].joint, points[0].joint).filter((s) => s.length > 0);
   expect(path).toHaveLength(5);
   expect(path.every((s) => s.road === streets.id)).toBe(true);
-  expect(path.map((s) => [s.from, s.to])).toEqual(points.slice(1).map((p, i) => [points[i].i, p.i]));
+  const rev = points.toReversed();
+  expect(path.map((s) => [s.from, s.to])).toEqual(rev.slice(1).map((p, i) => [rev[i].i, p.i]));
 });
 
 it('puts Western Market east of the dried seafood district and carries the tram past Queen Street', () => {

@@ -21,16 +21,16 @@ export const BOUNDS = { minX: -764, maxX: 520 + 123 * (1284 / 395), minZ: -342, 
 export const SIZE = { x: BOUNDS.maxX - BOUNDS.minX, z: BOUNDS.maxZ - BOUNDS.minZ };
 export const SEA_Y = 0.6;
 /** Where the playable map stops: at the road closures, and a little way out over the harbour. The drawn ground goes on. */
-export const EDGE = { minX: -728, maxX: 864, minZ: -380, maxZ: 444 };
+export const EDGE = { minX: -728, maxX: 864, minZ: -510, maxZ: 444 };
 /** Metres outside the playable map, negative inside it. */
 export const beyond = (x: number, z: number) => Math.max(EDGE.minX - x, x - EDGE.maxX, EDGE.minZ - z, z - EDGE.maxZ);
 
 // Number, centre x, width and reach north of the wholesale market.
 export const MARKET_PIERS = [
-  [1, 196, 15, 23],
-  [2, 262, 16, 26],
-  [3, 333, 18, 21],
-  [4, 403, 17, 25],
+  [1, -154, 12, 22],
+  [2, -52, 13, 25],
+  [3, 28, 14, 24],
+  [4, 64, 12, 24],
 ] as const;
 /** K-Farm's raised beds run parallel to the timber boardwalk. */
 export const K_FARM = {
@@ -55,15 +55,21 @@ const COASTLINE: [number, number][] = [
   [-270, -330],
   [-200, -342],
 ];
-/** Northern seawall coordinate (north is negative z) curving along Belcher Bay. */
+/** Northern seawall coordinate (north is negative z) curving along Belcher Bay and the WHC/Sun Yat Sen headland. */
 export function coastZ(x: number) {
-  if (x >= -200) return -342;
   if (x <= COASTLINE[0][0]) return COASTLINE[0][1];
-  for (let i = 0; i < COASTLINE.length - 1; i++) {
-    const [x0, z0] = COASTLINE[i];
-    const [x1, z1] = COASTLINE[i + 1];
-    if (x <= x1) return lerp(z0, z1, (x - x0) / (x1 - x0));
+  if (x < -200) {
+    for (let i = 0; i < COASTLINE.length - 1; i++) {
+      const [x0, z0] = COASTLINE[i];
+      const [x1, z1] = COASTLINE[i + 1];
+      if (x <= x1) return lerp(z0, z1, (x - x0) / (x1 - x0));
+    }
   }
+  if (x <= -180) return lerp(-342, -398, (x + 200) / 20);
+  if (x <= 136) return lerp(-398, -450, (x + 180) / 316);
+  if (x <= 467) return -450;
+  if (x <= 675) return lerp(-450, -405, (x - 467) / 208);
+  if (x < 695) return lerp(-405, -342, (x - 675) / 20);
   return -342;
 }
 /** Foot of the hillside south of the flat Kennedy Town coastal basin. */
@@ -496,6 +502,7 @@ const DEFS: RoadDef[] = [
     hw: 4.5,
     walk: 2.6,
     lanes: 2,
+    oneWay: true,
     pts: [
       [188, -312, 3.6],
       [184, -282, 4.4],
@@ -1273,6 +1280,9 @@ export function roadName(r: Road, i: number) {
 export function reverseFlow(r: Road, i: number) {
   return (
     ['HIL', 'QRW', 'FIR', 'SEC'].includes(r.id) ||
+    (r.id === 'WAT' && r.z[i] < -145) ||
+    (r.id === 'CEN' && r.z[i] <= CENTRE_MARKET) ||
+    (r.id === 'WHI' && r.z[i] < WHITTY_TRAM_Z) ||
     (r.id === 'WIL' && r.z[i] < -285) ||
     (r.id === 'EAS' && r.z[i] > -171 && r.z[i] < -105) ||
     (r.id === 'HIG' && r.x[i] < 176) ||
@@ -1284,6 +1294,7 @@ export function oneWayAt(r: Road, i: number) {
   return (
     reverseFlow(r, i) ||
     !!r.oneWay ||
+    (r.id === 'WHI' && r.z[i] >= WHITTY_TRAM_Z) ||
     (r.id === 'EAS' && r.z[i] <= -171) ||
     (r.id === 'HIG' && r.x[i] >= 176) ||
     (r.id === 'BSE' && (r.x[i] < 728 || r.x[i] > 757)) ||
@@ -2043,7 +2054,10 @@ export const PLACES: Place[] = [
   { id: 'kennedy-station', name: 'Kennedy Town Station', zh: '堅尼地城站', ...KET_EXITS.A, r: 33 },
   { id: 'western-market', name: 'Western Market', zh: '西港城', x: 757.1, z: -246.05, r: 32 },
   { id: 'cadogan', name: 'Cadogan Street', zh: '加多近街', x: -693, z: 63, r: 30 },
-  { id: 'wholesale', name: 'Western Wholesale Food Market', zh: '西區副食品批發市場', x: 284, z: -330, r: 44 },
+  { id: 'wholesale', name: 'Western Wholesale Food Market', zh: '西區副食品批發市場', x: -38, z: -404, r: 85 },
+  { id: 'whc', name: 'Western Harbour Crossing', zh: '西區海底隧道', x: 245, z: -395, r: 75 },
+  { id: 'sun-yat-sen', name: 'Sun Yat Sen Memorial Park', zh: '中山紀念公園', x: 466, z: -396, r: 95 },
+  { id: 'tram-depot', name: 'Whitty Street Tram Depot', zh: '屈地街電車廠', x: -245, z: -275, r: 34 },
   { id: 'promenade', name: 'Belcher Bay Promenade', zh: '卑路乍灣海濱長廊', x: -437, z: -190, r: 26 },
   { id: 'lo-pan', name: 'Lo Pan Temple', zh: '魯班先師廟', x: -374, z: 8, r: 25 },
   { id: 'belcher-bay-park', name: 'Belcher Bay Park', zh: '卑路乍灣公園', x: -454, z: -91, r: 34 },

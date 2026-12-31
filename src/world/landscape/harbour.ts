@@ -363,7 +363,7 @@ export class Harbour {
       lite ? lite.water(sky, PLANE) : waterMaterial(noise, sky),
     );
     const how = { cast: () => false, ...(lite ? { packingStrategy: lite.packingStrategy } : {}) };
-    water.position.set(0, SEA_Y, -342 - 1300 + 200);
+    water.position.set(0, SEA_Y, BOUNDS.minZ - 1300 + 200);
     water.receiveShadow = false;
     const far = new Mesh(new PlaneGeometry(SPAN, TALL), farSkyline(sky));
     far.position.set(0, TALL / 2 - 2, FAR_Z);
@@ -374,10 +374,10 @@ export class Harbour {
     const land = new Mesh(horizonLand(builder), mats['terrain']);
     this.group.add(water, far, east, land, builder.finish(mats, how));
     const fleet: [number, string, number, number, number][] = [
-      [30, '#1c5f4a', 2, -430, 5],
-      [30, '#1c5f4a', 2, -520, -4.4],
+      [30, '#1c5f4a', 2, -560, 5],
+      [30, '#1c5f4a', 2, -530, -4.4],
       [64, '#7a2f24', 1, -760, 2.6],
-      [18, '#b8862b', 1, -388, -3],
+      [18, '#b8862b', 1, -545, -3],
     ];
     for (const [i, [long, color, decks, z, speed]] of fleet.entries()) {
       const bk = new GeometryBuilder(0);

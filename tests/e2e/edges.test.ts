@@ -73,7 +73,7 @@ for (const [name, way, from] of [
     expect(far.west).toBeGreaterThan(bounds.minX - 0.5);
     expect(far.east).toBeLessThan(bounds.maxX + 0.5);
     expect(far.south).toBeLessThan(444.5);
-    expect(far.north).toBeGreaterThan(-380.5);
+    expect(far.north).toBeGreaterThan(bounds.minZ - 0.5);
     expect(far.jumps).toBeLessThanOrEqual(1);
   });
 

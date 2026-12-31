@@ -1,19 +1,27 @@
-/** From Shing Sai Road east to the Western Wholesale Food Market.
- * OSM 761609177, 343471180, 184705829, 584492824 and the ArchSD pier plan.
- * The cargo missions still run down the open apron between the two public walks. */
+/** From Shing Sai Road east through the Western Wholesale Food Market (西區副食品批發市場),
+ * Fung Mat Road (豐物道), waterfront Whitty Street Tram Depot shed & track fan,
+ * St. Barnabas' Society and Home, and the 4 finger piers calibrated to Google Maps. */
 import { type GeometryBuilder } from '../../core/geometry/geometry-builder';
 import { addLight } from '../atmosphere/lightmap';
 import { triQuad } from '../colliders';
+import { sunYatSenPark } from '../landscape/sun-yat-sen-park';
 import { coastZ, K_FARM, MARKET_PIERS, SEA_Y } from '../layout';
+import { parkedTram } from '../streets/transit';
 import { paint } from './arch';
 import { metal } from './facade';
 import { nameBoard } from './name-board';
 import { mass } from './western-civic';
+import { westernHarbourCrossing } from './western-harbour-crossing';
 
 const timber = paint('#ac7652'),
   wood = paint('#cc9964'),
   white = paint('#dddcca'),
   grey = paint('#918f84'),
+  asphalt = paint('#383d3f', 0.9, 0),
+  dashWhite = paint('#ebe9df', 0.8, 0),
+  shedWall = paint('#c9d1d4', 0.6, 0.35),
+  shedRoof = paint('#8fa1aa', 0.55, 0.45),
+  redTrim = paint('#944d3b', 0.6, 0.1),
   iron = metal('#4b585b'),
   blue = metal('#357688'),
   glass = paint('#224755', 0.18, 0.45),
@@ -41,8 +49,35 @@ function bench(k: GeometryBuilder, x: number, z: number, w: number) {
   for (const s of [-1, 1]) mass(k, iron, x + s * (w / 2 - 0.25), 0.46, z + 0.3, 0.06, 0.48, 0.06);
 }
 
+/** Flush asphalt strip between two (x, z) points at height `y` with optional white centre dashes. */
+function roadStrip(k: GeometryBuilder, x0: number, z0: number, x1: number, z1: number, y: number, w: number) {
+  const dx = x1 - x0;
+  const dz = z1 - z0;
+  const len = Math.hypot(dx, dz) || 1;
+  const nx = (-dz / len) * (w / 2);
+  const nz = (dx / len) * (w / 2);
+  k.sheet(asphalt, [x0 - nx, y, z0 - nz], [x1 - nx, y, z1 - nz], [x1 + nx, y, z1 + nz], [x0 + nx, y, z0 + nz]);
+  const dashes = Math.floor(len / 8);
+  for (let i = 0; i < dashes; i++) {
+    const t0 = (i + 0.18) / dashes;
+    const t1 = (i + 0.62) / dashes;
+    const sx = (-dz / len) * 0.09;
+    const sz = (dx / len) * 0.09;
+    const ax = x0 + dx * t0;
+    const az = z0 + dz * t0;
+    const bx = x0 + dx * t1;
+    const bz = z0 + dz * t1;
+    k.sheet(
+      dashWhite,
+      [ax - sx, y + 0.005, az - sz],
+      [bx - sx, y + 0.005, bz - sz],
+      [bx + sx, y + 0.005, bz + sz],
+      [ax + sx, y + 0.005, az + sz],
+    );
+  }
+}
+
 function belcherBay(k: GeometryBuilder) {
-  // A walk of timber boards, reclaimed loading frames and the woven panels.
   const { x: origin, angle, rows, inset } = K_FARM;
   k.at(origin, 3.65, coastZ(origin), angle, () => {
     for (let i = -7; i <= 7; i++) {
@@ -64,8 +99,6 @@ function belcherBay(k: GeometryBuilder) {
         }
       });
     }
-    // The garden lies landward of the boardwalk. Raised beds and the
-    // circular white growing frames leave a clear path between them.
     for (const u of rows) {
       k.at(u, 0.02, inset, 0, () => {
         if (u === -6 || u === 7) {
@@ -95,28 +128,162 @@ function belcherBay(k: GeometryBuilder) {
     });
   });
 }
+
+/** Solid concrete seawall deck extending smoothly north of z=-342.5 to coastZ(x)
+ * across x=-180..136 (zero stair-stepping), plus walkable ramp x=136..138 up to 3.60 m. */
+function wholesaleDeck(k: GeometryBuilder) {
+  const zW = coastZ(-180);
+  const zE = coastZ(136);
+  const zS = -342.5;
+  // Smooth trapezoidal top deck + solid physics triangle mesh.
+  k.sheet(grey, [-180, floor, zS], [136, floor, zS], [136, floor, zE], [-180, floor, zW]);
+  triQuad([-180, floor, zS], [136, floor, zS], [136, floor, zE], [-180, floor, zW]);
+  // Solid vertical concrete seawall faces closing north, west, and east edges down to seabed.
+  const bot = SEA_Y - 4;
+  k.sheet(grey, [-180, bot, zW], [136, bot, zE], [136, floor, zE], [-180, floor, zW]);
+  triQuad([-180, bot, zW], [136, bot, zE], [136, floor, zE], [-180, floor, zW]);
+  k.sheet(grey, [-180, bot, zS], [-180, bot, zW], [-180, floor, zW], [-180, floor, zS]);
+  triQuad([-180, bot, zS], [-180, bot, zW], [-180, floor, zW], [-180, floor, zS]);
+  // Smooth 0.36 m ramp linking Wholesale Market deck (3.24) up to WHC headlandDeck (3.60, starting at x=138).
+  k.sheet(grey, [136, floor, zE], [136, floor, -323.5], [138, 3.6, -323.5], [138, 3.6, zE]);
+  triQuad([136, floor, zE], [136, floor, -323.5], [138, 3.6, -323.5], [138, 3.6, zE]);
+  // Fill tiny gap x=136..138 south of zS down to seabed so ramp sits solid.
+  k.sheet(grey, [136, bot, zE], [138, bot, zE], [138, 3.6, zE], [136, floor, zE]);
+}
+
+/** Fung Mat Road (豐物道) running WSW->ENE between the tram depot/St. Barnabas and the 3 market halls,
+ * plus the Water Street North spur and paved U-turn loading loops around the halls. */
+function fungMatRoad(k: GeometryBuilder) {
+  const y = floor + 0.018;
+  roadStrip(k, -180, -352, -50, -356, y, 7.6);
+  roadStrip(k, -50, -356, 45, -360, y, 7.6);
+  roadStrip(k, 45, -360, 136, -364, y, 7.6);
+  // Water Street North spur connecting CRW/pier apron (x=45) up to Fung Mat Rd (clear of Mission 5 crew).
+  roadStrip(k, 45, -323.5, 45, -360, y, 6.4);
+  // Loading service roads & U-turn aprons around/between Wholesale Food Market halls.
+  roadStrip(k, 8, -358, 8, -424, y, 8.2);
+  roadStrip(k, 92, -362, 92, -432, y, 9.0);
+  roadStrip(k, -98, -355, -98, -408, y, 7.2);
+  // Painted flat concrete lane markings along the open pier apron east of the depot.
+  for (let x = 16; x <= 84; x += 12) {
+    k.box(yellow, x, floor + 0.008, -340.9, 6.2, 0.016, 0.18);
+    k.box(white, x, floor + 0.008, -325.2, 6.2, 0.016, 0.16);
+  }
+}
+
+/** PCWA Gatehouse, St. Barnabas' Society & Home (21 Fung Mat Rd), and WSD Pumping Station. */
+function westCivic(k: GeometryBuilder) {
+  const navy = metal('#1a4a78');
+  // Marine Dept Administration Building & Gatehouse (x=-182, z=-332).
+  k.at(-182, floor, -332, 0, () => {
+    mass(k, white, 0, -0.4, 0, 16, 8.2, 8.8);
+    for (const s of [-1, 1]) {
+      k.at(0, 0, s * 4.44, s < 0 ? Math.PI : 0, () => {
+        k.box(glass, -2.5, 0.1, 0.04, 8.5, 3.2, 0.12);
+        k.box(iron, 4.5, 0, 0.06, 4.2, 3.4, 0.14);
+        mass(k, white, 0, 3.65, 0.5, 16.6, 0.4, 1.3);
+        mass(k, navy, 0, 4.05, 0.58, 16.6, 0.7, 1.32);
+        k.box(glass, 0, 4.95, 0.05, 14.8, 2.4, 0.12);
+        mass(k, white, 0, 7.5, 0.15, 16.4, 0.42, 0.55);
+        if (s > 0) nameBoard(k, '西區公眾貨物裝卸區', 0, 4.85, 0.5, 8.6, 1.05);
+      });
+    }
+    mass(k, grey, -3, 7.8, 0, 5.2, 1.3, 3.2);
+  });
+
+  // St. Barnabas' Society and Home (21 Fung Mat Rd, real-life position x=-150, z=-340).
+  k.at(-150, floor, -340, 0, () => {
+    const muralA = paint('#d95e3a', 0.85, 0);
+    const muralB = paint('#3684a6', 0.85, 0);
+    mass(k, white, 0, -0.4, 0, 18, 8.0, 9.6);
+    mass(k, grey, 0, 7.6, 0, 18.4, 0.45, 10.0);
+    k.box(iron, 0, 3.2, 5.05, 6.2, 0.35, 1.4);
+    k.box(muralA, -5.8, 0.2, 4.84, 4.2, 2.2, 0.08);
+    k.box(muralB, 5.8, 0.2, 4.84, 4.2, 2.2, 0.08);
+    k.box(glass, 0, 4.6, 4.84, 13.6, 1.9, 0.1);
+    nameBoard(k, '聖巴拿巴之家', 0, 4.15, 5.3, 8.8, 1.08);
+  });
+
+  // WSD Sai Ying Pun Fresh Water Pumping Station east of Water St pier apron (x=104, z=-336).
+  k.at(104, floor, -336, 0, () => {
+    const pale = paint('#dcdfd8');
+    mass(k, pale, 0, -0.4, 0, 16, 8.6, 9.2);
+    mass(k, grey, 0, 8.2, 0, 16.4, 0.52, 9.6);
+    for (const s of [-1, 1]) {
+      k.at(0, 0, s * 4.64, s < 0 ? Math.PI : 0, () => {
+        k.box(iron, -3.8, 0, 0.06, 4.2, 3.8, 0.14);
+        k.box(iron, 3.2, 4.5, 0.06, 7.4, 2.4, 0.14);
+        if (s > 0) nameBoard(k, '水務署西營盤淡水抽水站', 0.5, 7.0, 0.18, 10.4, 1.02);
+      });
+    }
+    for (const cx of [-4, 4]) mass(k, grey, cx, 8.72, 0, 2.2, 1.1, 2.2);
+  });
+}
+
+/** Real-life waterfront Whitty Street Tram Depot complex (north of CRW, south of Fung Mat Rd,
+ * immediately west of Water St) — keeps x>=8 completely clear for SPOTS.mtrPier & Mission 5! */
+function waterfrontTramDepot(k: GeometryBuilder) {
+  // Main corrugated light blue-grey tram shed (x=-34..+2, z=-348..-326).
+  const cx = -16,
+    cz = -337,
+    w = 36,
+    d = 22;
+  mass(k, shedWall, cx, floor, cz - d / 2, w, 8.2, 0.48);
+  mass(k, shedRoof, cx, floor + 8.2, cz, w + 1.0, 0.55, d + 0.8);
+  k.box(redTrim, cx, floor + 8.05, cz + d / 2 + 0.35, w + 1.2, 0.36, 0.32);
+  k.box(redTrim, cx, floor + 8.05, cz - d / 2 - 0.35, w + 1.2, 0.36, 0.32);
+  for (let bx = cx - 12; bx <= cx + 12; bx += 8) {
+    mass(k, glass, bx, floor + 8.75, cz, 3.6, 0.9, d - 2.4);
+    mass(k, shedRoof, bx + 2.0, floor + 9.2, cz, 1.2, 0.45, d - 2.0);
+  }
+  for (const x of [-32, -21, -11, 0]) {
+    for (const z of [-347, -327]) mass(k, iron, x, floor, z, 0.42, 8.2, 0.42);
+    k.box(iron, x, floor + 7.6, cz, 0.24, 0.42, d - 2);
+  }
+  k.at(cx, floor + 5.7, cz + d / 2 + 0.55, 0, () => nameBoard(k, '香港電車有限公司', 0, 0, 0, 14.0, 1.7));
+  k.at(cx, floor + 5.7, cz - d / 2 - 0.55, Math.PI, () => nameBoard(k, '香港電車有限公司', 0, 0, 0, 14.0, 1.7));
+  // Front depot bay header fascia framing the south entrance bays.
+  mass(k, shedWall, cx, floor + 5.2, cz + d / 2 - 0.2, w, 3.0, 0.36);
+
+  // Open-air stabling track fan extending west (x=-124..-34, z=-346..-330).
+  mass(k, grey, -79, floor, -346.2, 90, 2.2, 0.42);
+  for (const tz of [-332.5, -336.0, -339.5, -343.0]) {
+    for (const s of [-0.53, 0.53]) k.box(iron, -79, floor + 0.02, tz + s, 90, 0.04, 0.09);
+  }
+  for (const x of [-118, -96, -74, -52]) {
+    mass(k, iron, x, floor, -345.6, 0.16, 5.6, 0.16);
+    mass(k, iron, x, floor, -330.6, 0.16, 5.6, 0.16);
+    k.box(iron, x, floor + 5.45, -338.1, 0.12, 0.12, 15.2);
+  }
+  parkedTram(k, -106, floor, -332.5, '#1e5b42');
+  parkedTram(k, -82, floor, -336.0, '#b02e26');
+  parkedTram(k, -60, floor, -339.5, '#285a8e');
+  parkedTram(k, -94, floor, -343.0, '#c99722');
+  parkedTram(k, -48, floor, -332.5, '#1e5b42');
+}
+
+/** Western Wholesale Food Market (西區副食品批發市場) — exact 3 large multi-storey halls
+ * north of Fung Mat Road matching Google Maps proportions. */
 function market(k: GeometryBuilder) {
-  // Stacked horizontal loading floors under the long blue metal roof.
-  for (const [x, w, floors] of [
-    [211, 66, 2],
-    [284, 63, 3],
-    [359, 65, 2],
-    [423, 45, 2],
-  ]) {
-    k.at(x, floor, -330, 0, () => {
+  const skyBlue = paint('#4c9cc4', 0.48, 0.25);
+  for (const [x, z, w, d, floors] of [
+    [-132, -384, 52, 26, 2],
+    [-38, -394, 62, 28, 3],
+    [48, -402, 48, 26, 2],
+  ] as const) {
+    k.at(x, floor, z, 0, () => {
       const top = 4.4 * floors;
-      mass(k, white, 0, -0.5, 0, w, top + 0.5, 10.3);
-      const count = Math.round(w / 5.55),
+      mass(k, white, 0, -0.5, 0, w, top + 0.5, d);
+      const count = Math.round(w / 6.2),
         cell = w / count;
       for (const s of [-1, 1]) {
-        k.at(0, 0, s * 5.15, s < 0 ? Math.PI : 0, () => {
+        k.at(0, 0, s * (d / 2), s < 0 ? Math.PI : 0, () => {
           for (let j = 0; j < count; j++) {
             const u = (j + 0.5) * cell - w / 2;
             k.box(j % 3 === 0 ? iron : glass, u, 0, 0.05, cell - 0.55, 3.51, 0.14);
             if (j % 3 === 0) for (let y = 0.22; y < 3.5; y += 0.26) k.box(grey, u, y, 0.14, cell - 0.67, 0.06, 0.06);
             for (let i = 1; i < floors; i++) {
               k.box(glass, u, 4.4 * i + 0.41, 0.055, cell - 0.14, 2.27, 0.17);
-              for (let v = -1; v <= 1; v++) k.box(white, u + v * 1.34, 4.4 * i + 0.38, 0.16, 0.075, 2.32, 0.09);
             }
           }
           for (let i = 1; i <= floors; i++)
@@ -125,30 +292,45 @@ function market(k: GeometryBuilder) {
           for (let j = 0; j < count; j += 2) {
             const u = (j + 0.5) * cell - w / 2;
             mass(k, yellow, u, 0, 0.37, 0.17, 0.87, 0.17);
-            for (const y of [0.23, 0.57]) k.box(iron, u, y, 0.37, 0.185, 0.16, 0.185);
           }
-          if (x === 284) nameBoard(k, '西區副食品批發市場', 0, 7.08, 1.53, 13.9, 1.55);
+          if (x === -38) nameBoard(k, '西區副食品批發市場', 0, 7.2, 1.53, 14.5, 1.6);
         });
       }
-      mass(k, blue, 0, top, 0, w + 0.85, 0.34, 12.63);
-      for (let u = 0.11 - w / 2; u < w / 2; u += 1.36) k.box(white, u, top + 0.34, 0, 0.072, 0.07, 12.44);
-      for (let u = -w / 2 + 6; u < w / 2 - 2; u += 14) mass(k, grey, u, top + 0.34, 0, 3.12, 1.12, 2.41);
+      mass(k, blue, 0, top, 0, w + 0.9, 0.36, d + 2.2);
+      for (let u = -w / 2 + 8; u < w / 2 - 5; u += 15) {
+        mass(k, skyBlue, u, top + 0.36, 0, 4.8, 1.4, 3.4);
+        mass(k, white, u, top + 1.76, 0, 3.8, 0.35, 2.5);
+      }
     });
   }
 }
+
 function railing(k: GeometryBuilder, length: number) {
-  const n = Math.ceil(length / 2.05);
+  const n = Math.max(1, Math.ceil(length / 2.05));
   for (let i = 0; i <= n; i++) mass(k, iron, (i / n - 0.5) * length, 0, 0, 0.09, 1.13, 0.09);
   for (const h of [0.24, 0.51, 0.78, 1.07]) mass(k, h > 1 ? wood : iron, 0, h, 0, length, 0.063, 0.074);
 }
+
+/** 4 finger piers positioned along the real sloped seawall (Pier 3 T-shaped), plus the
+ * Central & Western District Promenade boardwalk and seawall railings. */
 function publicPiers(k: GeometryBuilder) {
-  // North of the loading bays. Railings break at each pier mouth.
-  let edge = 167;
+  // Continuous promenade walkway strip & seawall railings between the 4 piers.
+  const railSpan = (x0: number, x1: number) => {
+    const z0 = coastZ(x0) + 0.3;
+    const z1 = coastZ(x1) + 0.3;
+    const dx = x1 - x0;
+    const dz = z1 - z0;
+    const len = Math.hypot(dx, dz);
+    if (len < 0.8) return;
+    k.at((x0 + x1) / 2, floor, (z0 + z1) / 2, Math.atan2(-dz, dx), () => railing(k, len));
+  };
+  let edge = -180;
   for (const [n, x, w, d] of MARKET_PIERS) {
     const left = x - w / 2;
-    k.at((edge + left) / 2, floor, -342.19, 0, () => railing(k, left - edge));
+    railSpan(edge, left);
     edge = x + w / 2;
-    k.at(x, floor, -342.49, 0, () => {
+    const sz = coastZ(x);
+    k.at(x, floor, sz - 0.4, 0, () => {
       mass(k, grey, 0, -1.15, -d / 2, w, 1.08, d);
       mass(k, n === 3 ? green : n === 2 ? timber : white, 0, -0.07, -d / 2, w, 0.07, d);
       for (const s of [-1, 1]) {
@@ -158,55 +340,39 @@ function publicPiers(k: GeometryBuilder) {
         mass(k, iron, s * (w / 2 - 0.7), 0, -1.26, 0.24, 4.82, 0.24);
         k.box(lamp, s * (w / 2 - 0.7), 4.8, -1.26, 0.57, 0.14, 0.57);
       }
-      k.at(0, 0, -d + 0.15, 0, () => railing(k, w - 0.28));
-      addLight(x, -347, 13, '#ffdaa9', 0.66);
+      if (n !== 3) k.at(0, 0, -d + 0.15, 0, () => railing(k, w - 0.28));
+      addLight(x, sz - 5, 13, '#ffdaa9', 0.66);
       if (n === 1) {
-        for (const [u, z, h] of [
-          [-4, -14, 1.52],
-          [2, -16, 1.75],
-          [4.35, -11, 0.87],
-          [-2.15, -9, 0.74],
-        ]) {
-          mass(k, wood, u, 0, z, 2.36, h, 2.36);
-          for (let t = 0; t < 8; t++) k.box(timber, u - 1.03 + t * 0.29, 0, z + 1.19, 0.055, h, 0.055);
-          k.box(paint('#25463d'), u, 0.18, z + 1.24, 1.93, h - 0.29, 0.08);
-        }
-        k.at(0, 0, -5, 0, () => shade(k, 10.42, 4.92));
+        k.at(0, 0, -5, 0, () => shade(k, 9.6, 4.8));
       } else if (n === 2) {
-        k.at(0, 0, -5, 0, () => shade(k, 12, 6.47));
-        for (let j = 0; j < 4; j++) mass(k, wood, 0, 0, -7.43 + j * 0.79, 9.5, 0.28 * (j + 1), 0.79);
-        for (let j = 0.21; j < d; j += 0.41) k.box(wood, 0, 0, -j, w - 0.55, 0.009, 0.026);
+        k.at(0, 0, -5, 0, () => shade(k, 10.6, 6.2));
       } else if (n === 3) {
-        // Retained goods hoist, trolley and counterweight on Pier 3.
+        // Real-life T-head on Pier 3 with retained goods hoist.
+        mass(k, grey, 0, -1.15, -d - 3.2, w + 10, 1.08, 6.4);
+        mass(k, green, 0, -0.07, -d - 3.2, w + 10, 0.07, 6.4);
+        k.at(0, 0, -d - 6.25, 0, () => railing(k, w + 9.6));
         for (const s of [-1, 1]) {
           mass(k, orange, s * 3.6, 0, -11, 0.46, 5.1, 0.58);
           mass(k, iron, s * 3.6, 0, -11, 0.95, 0.38, 1.78);
           bench(k, s * 4.5, -4.91, 3.7);
         }
         mass(k, orange, 0, 5.1, -11, 10.43, 0.68, 0.66);
-        mass(k, iron, 1.58, 4.76, -11, 1.17, 0.51, 0.86);
-        for (const u of [1.4, 1.76]) k.box(iron, u, 3.04, -11, 0.044, 1.82, 0.044);
-        mass(k, yellow, 1.58, 2.78, -11, 0.63, 0.35, 0.39);
       } else {
-        for (let i = 0; i < 6; i++) mass(k, grey, 2.5, 0, -15.25 - i * 0.52, 6.13, 0.17 * (i + 1), 0.52);
-        const a = k.world(-5.02, 0, -9),
-          b = k.world(-1.06, 0, -9),
-          c = k.world(-1.06, 1.02, -18.11),
-          corner = k.world(-5.02, 1.02, -18.11);
-        // Already in world space, so the two faces share the exact ramp surface.
-        k.at(-3.04, 0, -9, 0, () =>
-          k.sheet(grey, [-1.98, 0, 0], [1.98, 0, 0], [1.98, 1.02, -9.11], [-1.98, 1.02, -9.11]),
-        );
-        triQuad(a, b, c, corner);
-        mass(k, grey, 0, 0, -19.47, 11.13, 1.02, 2.72);
         bench(k, 0, -4.28, 4.3);
       }
     });
   }
-  k.at((edge + 475) / 2, floor, -342.19, 0, () => railing(k, 475 - edge));
+  railSpan(edge, 136);
 }
+
 export function westernHarbour(k: GeometryBuilder) {
   belcherBay(k);
+  wholesaleDeck(k);
+  fungMatRoad(k);
+  westCivic(k);
+  waterfrontTramDepot(k);
   market(k);
   publicPiers(k);
+  westernHarbourCrossing(k);
+  sunYatSenPark(k);
 }

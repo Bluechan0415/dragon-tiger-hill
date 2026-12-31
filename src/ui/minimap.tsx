@@ -116,11 +116,181 @@ function mapSheet(): HTMLCanvasElement {
       g.restore();
     }
   }
-  // Mark the four pier decks beyond the coastline and the public gardens.
+  // Wholesale Food Market reclaimed deck & four finger piers along the sloped seawall.
+  g.fillStyle = '#3c4848';
+  g.beginPath();
+  g.moveTo(-180, -342.5);
+  g.lineTo(-180, coastZ(-180));
+  g.lineTo(136, coastZ(136));
+  g.lineTo(136, -342.5);
+  g.closePath();
+  g.fill();
   for (const [number, x, w, d] of MARKET_PIERS) {
+    const sz = coastZ(x);
     g.fillStyle = number === 3 ? '#326046' : '#576861';
-    g.fillRect(x - w / 2, -342.5 - d, w, d + 0.6);
+    g.fillRect(x - w / 2, sz - d, w, d + 1);
+    if (number === 3) g.fillRect(x - (w + 10) / 2, sz - d - 6.4, w + 10, 6.4);
   }
+  // Wholesale Food Market 3 halls, waterfront Tram Depot, Fung Mat Rd & St. Barnabas'.
+  g.fillStyle = '#5e7780';
+  g.fillRect(-158, -397, 52, 26);
+  g.fillRect(-69, -408, 62, 28);
+  g.fillRect(24, -415, 48, 26);
+  g.fillStyle = '#5c7278';
+  g.fillRect(-34, -348, 36, 22);
+  g.fillStyle = '#475452';
+  g.fillRect(-124, -346, 90, 16);
+  g.strokeStyle = '#b9c4bf';
+  g.lineWidth = 6.5;
+  g.beginPath();
+  g.moveTo(-180, -352);
+  g.lineTo(-50, -356);
+  g.lineTo(45, -360);
+  g.lineTo(136, -364);
+  g.lineTo(190, -372);
+  g.lineTo(255, -372);
+  g.lineTo(326, -352);
+  g.lineTo(364, -346);
+  g.stroke();
+  // WHC 4-arc headland, Sun Yat Sen Memorial Park & Western Fire Services St headland.
+  g.fillStyle = '#24523b';
+  g.beginPath();
+  g.moveTo(136, -323.5);
+  g.lineTo(136, -450);
+  g.lineTo(467, -450);
+  g.lineTo(675, -405);
+  g.lineTo(675, -342);
+  g.lineTo(573, -342);
+  g.lineTo(573, -329.5);
+  g.lineTo(491, -329.5);
+  g.lineTo(491, -323.5);
+  g.closePath();
+  g.fill();
+  // Open-cut WHC portal trench & Eastern Street North.
+  g.fillStyle = '#242f31';
+  g.fillRect(326, -380, 42, 24);
+  g.strokeStyle = '#b9c4bf';
+  g.lineWidth = 6.5;
+  g.beginPath();
+  g.moveTo(368, -323);
+  g.lineTo(374, -352);
+  g.lineTo(374, -386);
+  g.lineTo(344, -390);
+  g.lineTo(312, -406);
+  g.lineTo(280, -424);
+  g.stroke();
+  // Western Fire Services Street loop + south spur.
+  g.lineWidth = 5.5;
+  g.strokeRect(588, -402, 70, 54);
+  g.beginPath();
+  g.moveTo(588, -348);
+  g.lineTo(588, -331);
+  g.stroke();
+  // 4 concentric WHC interchange arcs + Exit 8A.
+  g.strokeStyle = '#ffd9a0';
+  g.lineWidth = 4.5;
+  for (const loop of [
+    [
+      [108, -319],
+      [128, -325],
+      [148, -348],
+      [168, -392],
+      [190, -426],
+      [224, -439],
+      [264, -425],
+      [296, -398],
+      [328, -378],
+    ],
+    [
+      [492, -319],
+      [450, -323],
+      [390, -330],
+      [316, -338],
+      [242, -348],
+      [194, -366],
+      [176, -392],
+      [194, -418],
+      [224, -429],
+      [260, -415],
+      [292, -390],
+      [328, -373],
+    ],
+    [
+      [328, -364],
+      [286, -383],
+      [254, -406],
+      [222, -417],
+      [192, -396],
+      [178, -368],
+      [150, -342],
+      [112, -328],
+      [60, -319],
+    ],
+    [
+      [328, -359],
+      [286, -374],
+      [260, -391],
+      [234, -399],
+      [204, -382],
+      [200, -356],
+      [226, -338],
+      [268, -326],
+      [318, -320],
+      [358, -319],
+    ],
+    [
+      [548, -323],
+      [568, -326],
+      [592, -335],
+      [618, -343],
+      [644, -342],
+      [664, -338],
+    ],
+  ]) {
+    g.beginPath();
+    for (const [lx, lz] of loop) g.lineTo(lx, lz);
+    g.stroke();
+  }
+  g.fillStyle = '#d9461f';
+  g.fillRect(323.5, -381, 2.5, 26);
+  // Sun Yat Sen Memorial Park landmarks: Sports Centre, Swimming Pool, Lawn, Pool, Vent Bldg, Courts & Pitch.
+  g.fillStyle = '#35784d';
+  g.beginPath();
+  g.arc(466, -397, 25, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#2c6c7c';
+  g.fillRect(451, -441, 30, 10.5);
+  g.fillStyle = '#b9bdb7';
+  g.fillRect(325, -432, 42, 32);
+  g.fillStyle = '#3d4c54';
+  g.fillRect(383, -426, 46, 44);
+  g.fillStyle = '#2a3d52';
+  g.beginPath();
+  g.ellipse(516, -412, 11, 8, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#2f7a59';
+  g.fillRect(518, -361, 28, 21);
+  g.fillRect(540, -408, 28, 48);
+  g.fillStyle = '#8b9296';
+  g.fillRect(603, -379, 18, 13);
+  g.fillRect(634, -382, 16, 20);
+  // Legacy Whitty Street Tram Depot main shed & stabling yard.
+  g.fillStyle = '#5c7278';
+  g.fillRect(-248, -285.5, 40, 21);
+  g.fillStyle = '#475452';
+  g.fillRect(-286, -277, 38, 13);
+  // Route 4 curved western touchdown ramp onto Shing Sai Road.
+  g.strokeStyle = '#ffd9a0';
+  g.lineWidth = 7;
+  g.beginPath();
+  for (const [rx, rz] of [
+    [-278, -310.5],
+    [-232, -318.2],
+    [-184, -307.5],
+    [-144, -288.9],
+  ])
+    g.lineTo(rx, rz);
+  g.stroke();
   g.save();
   g.translate(SMITHFIELD.x, SMITHFIELD.z);
   g.rotate(-SMITHFIELD.ry);

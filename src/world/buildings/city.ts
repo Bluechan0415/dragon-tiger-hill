@@ -41,6 +41,7 @@ import { kwanYickOne, kwanYickTwo } from './kwan-yick-west';
 import { prayaBuildings } from './praya-buildings';
 import { rhenishChurch } from './rhenish-church';
 import { marketStation } from './sai-ying-pun';
+import { saiYingPunWaterfront } from './sai-ying-pun-waterfront';
 import { sheungWan } from './sheung-wan';
 import { bays, dressShopfronts, homeless, placeCopyShop, shopDistrict, shopfront, verticalSign } from './shopfronts';
 import { CAFE_SIGN } from './signs';
@@ -83,7 +84,7 @@ for (const r of ROADS) {
         }
 }
 for (const p of PADS) reserve(p.x0 - 3, p.x1 + 3, p.z0 - 3, p.z1 + 3);
-reserve(BOUNDS.minX, BOUNDS.maxX, -342, -322);
+reserve(BOUNDS.minX, BOUNDS.maxX, BOUNDS.minZ, -322);
 reserve(-110, -49, -70, -29);
 // Reserve the whole station district, including its courts and narrow gaps.
 for (let x = BOUNDS.minX; x < -413; x += C)
@@ -123,11 +124,11 @@ for (let x = -366; x < -280; x += C)
       if (c >= 0) occupied[c] = 1;
     }
   }
-/** Fast O(1) lookup for the north/harbour edge of Shing Sai Road west of -200. */
+/** Fast O(1) lookup for the north/harbour edge of Connaught Road West / Shing Sai Road. */
 const crwPts = road('CRW')
-  .pts.filter(([x]) => x <= -144)
+  .pts.filter(([x]) => x <= 660)
   .toSorted((a, b) => a[0] - b[0]);
-const shingSaiZ = (x: number) => {
+const crwNorthZ = (x: number) => {
   if (x <= crwPts[0][0]) return crwPts[0][1];
   for (let i = 0; i < crwPts.length - 1; i++) {
     const [x0, z0] = crwPts[i];
@@ -136,8 +137,8 @@ const shingSaiZ = (x: number) => {
   }
   return crwPts[crwPts.length - 1][1];
 };
-/** True for the open harbourfront promenade north of Shing Sai Road west of -200. */
-const northOfShingSai = (x: number, z: number) => x < -200 && z < shingSaiZ(x);
+/** True for the open harbourfront north of Connaught Road West / Shing Sai Road. */
+const northOfCRW = (x: number, z: number) => x <= 660 && z < crwNorthZ(x);
 // Station A1, Western Police Station, King's College and the shopping podia.
 reserve(395, 415, -246, -228);
 reserve(139, 174, -248, -223);
@@ -267,6 +268,9 @@ function shophouse(k: GeometryBuilder, r: Road, i: number, side: number) {
   const top = 4.55 + (3 + (i % 4)) * 3.15;
   // the middle of its front
   const [fx, fz] = [x + (Math.sin(ry) * d) / 2, z + (Math.cos(ry) * d) / 2];
+  // the middle first: skip the south Third Street retaining wall (x=82..121)
+  const id = shopDistrict(r, i);
+  if (id === 'THI' && side > 0 && fx >= 82 && fx <= 121) return false;
   if (!clearOfStory(fx, fz) || Math.abs(groundY(fx, fz) - y) > 0.75 || Math.abs(groundY(x, z) - y) > 2.4) return false;
   if (roadsNear(x, z, 12, true).length || !claim(x, z, ry, w + 0.8, d + 0.8)) return false;
   k.at(x, y, z, ry, () => {
@@ -278,7 +282,6 @@ function shophouse(k: GeometryBuilder, r: Road, i: number, side: number) {
     solid(k, 0, -3, 0, w, top + 3.15, d);
   });
   FOOTPRINTS.push({ x, z, w, d, h: top, ry });
-  const id = shopDistrict(r, i);
   bays.push({
     road: id,
     side,
@@ -549,10 +552,21 @@ export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlock
   // Keep the story cafe in place. From the tram depot to Water Street
   // the real lots, lanes and school grounds replace random infill.
   reserve(-330, 66, -306, -50);
+  reserve(-350, -325, -260, -220);
+  // Zone 1 waterfront & Sai Ying Pun (Water Street to Eastern Street) and north of CRW.
+  reserve(66, 362, -306, -224);
+  for (let x = -360; x <= 660; x += C)
+    for (let z = BOUNDS.minZ; z <= crwNorthZ(x); z += C) {
+      const c = cell(x, z);
+      if (c >= 0) occupied[c] = 1;
+    }
+  // Zone 2 east of Water Street replaced by real Lands Dept lots.
+  reserve(66, 112, -224, -55);
   reserve(-490, -348, -4, 141);
   // The new lots come from the individual Sheung Wan building outlines.
-  reserve(362, BOUNDS.maxX, -342, 58);
+  reserve(362, BOUNDS.maxX, BOUNDS.minZ, 58);
   westernDistrict(k, FOOTPRINTS);
+  saiYingPunWaterfront(k, FOOTPRINTS);
   westernMarket(k, FOOTPRINTS);
   sheungWan(k, FOOTPRINTS);
   const front = (rd: Road, sides: number[], zone: (x: number, z: number) => string | null, start = 4) => {
@@ -710,7 +724,7 @@ export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlock
     const z = -172 + 8 * j;
     r = citySequence(offset);
     for (let x = -297; x < 480; x += 7) {
-      if (z < coastZ(x) + 6 || northOfShingSai(x, z)) continue;
+      if (z < coastZ(x) + 6 || northOfCRW(x, z)) continue;
       if (x > 30 && x < 142 && z > -128) continue;
       if (r.chance(0.25)) continue;
       const w = r.range(16, 21),
@@ -754,7 +768,7 @@ export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlock
               // the campus and the hill above it stay open
               const limitZ = q.x[i] < -360 ? 130 : -50;
               if (q.z[i] < coastZ(q.x[i]) + 8 || q.z[i] > limitZ) continue;
-              if (q.id === 'CRW' && side < 0 && q.x[i] < -200) continue;
+              if (q.id === 'CRW' && side < 0) continue;
               const off = side * (verge(q) + back + d / 2),
                 x = q.x[i] - q.tz[i] * off,
                 z = q.z[i] + q.tx[i] * off,
@@ -764,7 +778,7 @@ export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlock
               const open = [0, -0.5, 0.5].every((u) =>
                 [0, -0.5, 0.5].every((v) => {
                   const [px, pz] = [x + u * w * c + v * d * n, z - u * w * n + v * d * c];
-                  return isFree(px, pz) && clearOfStory(px, pz) && !inPoolSite(px, pz) && !northOfShingSai(px, pz);
+                  return isFree(px, pz) && clearOfStory(px, pz) && !inPoolSite(px, pz) && !northOfCRW(px, pz);
                 }),
               );
               if (!open || besideBank(x, z, ry, w, d) || !claim(x, z, ry, w, d)) continue;
