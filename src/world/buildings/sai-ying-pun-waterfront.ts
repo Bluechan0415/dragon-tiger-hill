@@ -76,17 +76,17 @@ const WATERFRONT_SITES: Plot[] = [
   ['永勝樓', '3245216448T20050430', 51.5, 14, 137.0, -230.2, 11.0, 5.6, -0.25, 'walk', '#d8ceba', '#6f5c51'],
 
   // === WES to CEN (x=192..268) ===
-  // CRW–DVR slim waterfront strip (d=3.1..4.8 strictly inside gap=4.4..7.3)
-  ['銀行大廈', '3257116576T20050430', 47.2, 16, 199.5, -298.6, 9.0, 3.05, 0, 'band', '#c8c4b7', '#5d686b', 'DVR', -1],
+  // CRW–DVR waterfront strip expanded into wider flat CRW–DVR corridor (z=-295.0, d=7.8..9.6).
+  ['銀行大廈', '3257116576T20050430', 47.2, 16, 199.5, -295.8, 9.0, 6.2, 0, 'band', '#c8c4b7', '#5d686b', 'DVR', -1],
   [
     '干諾豪庭第一座',
     '3259716613T20050430',
     89.3,
     30,
     211.5,
-    -298.6,
+    -295.8,
     12.2,
-    3.2,
+    7.2,
     0,
     'bay',
     '#e3d5c0',
@@ -94,16 +94,16 @@ const WATERFRONT_SITES: Plot[] = [
     'DVR',
     -1,
   ],
-  ['干諾豪庭第二座', '3263116612T20050430', 89.1, 30, 229.0, -297.6, 17.6, 4.6, Math.PI, 'bay', '#e3d5c0', '#8d5b49'],
+  ['干諾豪庭第二座', '3263116612T20050430', 89.1, 30, 229.0, -295.2, 17.6, 8.8, Math.PI, 'bay', '#e3d5c0', '#8d5b49'],
   [
     '干諾豪庭第三座',
     '3266816610T20050430',
     89.3,
     30,
     248.0,
-    -297.4,
+    -295.0,
     16.0,
-    4.4,
+    9.4,
     0,
     'bay',
     '#e3d5c0',
@@ -117,9 +117,9 @@ const WATERFRONT_SITES: Plot[] = [
     54.9,
     22,
     261.5,
-    -298.2,
+    -295.0,
     8.2,
-    3.2,
+    9.4,
     0,
     'office',
     '#b8bec0',
@@ -135,9 +135,9 @@ const WATERFRONT_SITES: Plot[] = [
     35.7,
     12,
     197.5,
-    -264.5,
+    -263.2,
     11.0,
-    8.5,
+    7.8,
     Math.PI,
     'walk',
     '#d4c9b8',
@@ -151,9 +151,9 @@ const WATERFRONT_SITES: Plot[] = [
     50.0,
     17,
     211.0,
-    -264.5,
+    -262.4,
     12.5,
-    8.5,
+    7.6,
     Math.PI,
     'band',
     '#c8c3b4',
@@ -167,9 +167,9 @@ const WATERFRONT_SITES: Plot[] = [
     76.5,
     24,
     199.5,
-    -252.5,
+    -251.5,
     13.0,
-    10.5,
+    9.2,
     -Math.PI / 2,
     'blade',
     '#5a5f63',
@@ -177,7 +177,7 @@ const WATERFRONT_SITES: Plot[] = [
     'WES',
     -1,
   ],
-  ['藝里坊‧2號', '3260716498T20210804', 90.7, 23, 212.5, -252.5, 11.5, 10.5, 0, 'blade', '#5c6368', '#333b40'],
+  ['藝里坊‧2號', '3260716498T20210804', 90.7, 23, 212.5, -251.5, 11.5, 9.2, 0, 'blade', '#5c6368', '#333b40'],
   ['金星大廈', '3256216468T20050430', 57.6, 22, 198.0, -240.6, 11.5, 8.2, 0, 'rib', '#d2cabd', '#775a4d', 'QRW', -1],
   ['威源大廈', '3258716466T20050430', 45.1, 16, 211.5, -240.6, 12.5, 8.2, 0, 'band', '#dcd3c3', '#6e7b77', 'QRW', -1],
 
@@ -188,9 +188,9 @@ const WATERFRONT_SITES: Plot[] = [
     78.9,
     22,
     241.5,
-    -263.8,
+    -260.4,
     11.0,
-    8.2,
+    7.6,
     Math.PI,
     'office',
     '#aebac0',
@@ -204,9 +204,9 @@ const WATERFRONT_SITES: Plot[] = [
     56.3,
     19,
     255.0,
-    -264.2,
+    -260.0,
     12.0,
-    8.2,
+    7.6,
     Math.PI,
     'rib',
     '#cbc2b5',
@@ -214,16 +214,16 @@ const WATERFRONT_SITES: Plot[] = [
     'DVR',
     1,
   ],
-  ['瑧蓺', '3264716510T20180830', 100.2, 25, 241.5, -252.2, 11.0, 10.5, 0, 'blade', '#8b7f71', '#3b332c'],
+  ['瑧蓺', '3264716510T20180830', 100.2, 25, 241.5, -250.2, 11.0, 9.2, 0, 'blade', '#8b7f71', '#3b332c'],
   [
     '啟時中心',
     '3269616521T20050430',
     63.6,
     27,
     256.5,
-    -252.5,
+    -250.2,
     13.0,
-    11.0,
+    9.2,
     Math.PI / 2,
     'office',
     '#9fb0b8',
@@ -251,36 +251,84 @@ const WATERFRONT_SITES: Plot[] = [
   ['源輝閣', '3267116519T20050430', 46.8, 14, 257.5, -239.5, 12.0, 8.5, 0, 'bay', '#d2c9b8', '#687670', 'QRW', -1],
 
   // === CEN to EAS (x=283..353) ===
-  // CRW–DVR slim waterfront landmarks (d=3.0 strictly inside gap=4.0..4.4, north edge -300.1)
+  // CRW–DVR full-depth waterfront landmarks (d=10.2 strictly inside gap=11.9, CRW_S=-300.8..DVR_N=-288.9)
+  // Facing south (+z) onto DVR so shopfronts are active on DVR while bespoke CRW lobbies face north (-z).
   [
     '港島太平洋酒店',
     '3272416605T20050430',
     100.4,
     28,
     290.5,
-    -298.6,
-    12.8,
-    3.0,
-    Math.PI,
+    -294.8,
+    13.0,
+    10.2,
+    0,
     'office',
     '#89a7b3',
     '#274d5c',
+    'DVR',
+    -1,
   ],
-  ['星光商業中心', '3275816595T20050430', 117.5, 38, 305.5, -298.6, 13.8, 3.0, Math.PI, 'blade', '#7d929c', '#2b3e4c'],
-  ['保柏中心', '3279016613T20050430', 72.9, 24, 321.5, -298.6, 14.0, 3.0, Math.PI, 'office', '#9db3be', '#1c537e'],
-  ['THE CONNAUGHT', '3281016605T20090602', 95.6, 26, 336.0, -298.6, 11.4, 3.0, Math.PI, 'blade', '#6f6c66', '#2e2925'],
-  ['錦群大廈', '3281516569T20050430', 70.2, 21, 348.5, -298.6, 10.2, 3.0, Math.PI, 'band', '#cbc2b5', '#68594f'],
+  [
+    '星光商業中心',
+    '3275816595T20050430',
+    117.5,
+    38,
+    305.5,
+    -294.8,
+    13.8,
+    10.2,
+    0,
+    'blade',
+    '#7d929c',
+    '#2b3e4c',
+    'DVR',
+    -1,
+  ],
+  [
+    '保柏中心',
+    '3279016613T20050430',
+    72.9,
+    24,
+    321.5,
+    -294.8,
+    14.0,
+    10.2,
+    0,
+    'office',
+    '#9db3be',
+    '#1c537e',
+    'DVR',
+    -1,
+  ],
+  [
+    'THE CONNAUGHT',
+    '3281016605T20090602',
+    95.6,
+    26,
+    336.0,
+    -294.8,
+    11.4,
+    10.2,
+    0,
+    'blade',
+    '#6f6c66',
+    '#2e2925',
+    'DVR',
+    -1,
+  ],
+  ['錦群大廈', '3281516569T20050430', 70.2, 21, 348.5, -294.8, 10.2, 10.2, 0, 'band', '#cbc2b5', '#68594f', 'DVR', -1],
 
-  // DVR–QRW block (x=284..352)
+  // DVR–QRW block (x=284..352) shifted cleanly south of DVR_S = -264.1
   [
     '福星大廈',
     '3273016540T20140423',
     38.7,
     12,
     290.5,
-    -264.5,
+    -258.6,
     11.5,
-    11.0,
+    9.0,
     -Math.PI / 2,
     'walk',
     '#d4c9b8',
@@ -294,9 +342,9 @@ const WATERFRONT_SITES: Plot[] = [
     42.0,
     13,
     304.0,
-    -264.5,
+    -258.6,
     12.0,
-    11.0,
+    9.0,
     Math.PI,
     'office',
     '#b3bcc0',
@@ -310,9 +358,9 @@ const WATERFRONT_SITES: Plot[] = [
     61.5,
     21,
     318.0,
-    -264.5,
+    -258.6,
     12.5,
-    11.0,
+    9.0,
     Math.PI,
     'office',
     '#a4b2ba',
@@ -326,9 +374,9 @@ const WATERFRONT_SITES: Plot[] = [
     51.7,
     17,
     332.5,
-    -264.0,
+    -258.6,
     13.0,
-    11.0,
+    9.0,
     Math.PI,
     'band',
     '#dcd3c4',
@@ -342,9 +390,9 @@ const WATERFRONT_SITES: Plot[] = [
     33.5,
     10,
     347.0,
-    -263.5,
+    -258.6,
     12.5,
-    11.0,
+    9.0,
     Math.PI,
     'walk',
     '#d0c6b5',
@@ -359,9 +407,9 @@ const WATERFRONT_SITES: Plot[] = [
     68.1,
     22,
     290.5,
-    -251.5,
+    -248.2,
     11.5,
-    11.0,
+    9.0,
     -Math.PI / 2,
     'rib',
     '#e0d6c6',
@@ -369,24 +417,24 @@ const WATERFRONT_SITES: Plot[] = [
     'CEN',
     -1,
   ],
-  ['永利大廈', '3276016518T20050430', 55.6, 21, 304.0, -251.5, 12.0, 11.0, 0, 'band', '#d3c8b8', '#687470'],
-  ['薈臻', '3278516488T20141230', 84.4, 26, 318.0, -251.5, 12.5, 11.0, 0, 'blade', '#7f898f', '#323c42'],
-  ['海安商業大廈', '3280116489T20050430', 52.4, 20, 332.5, -251.0, 13.0, 11.0, 0, 'office', '#aeb7ba', '#495a61'],
-  ['WE酒店', '3284016495T20161114', 88.4, 26, 347.0, -250.5, 12.5, 11.0, 0, 'blade', '#768894', '#2e3e4a'],
+  ['永利大廈', '3276016518T20050430', 55.6, 21, 304.0, -248.2, 12.0, 9.0, 0, 'band', '#d3c8b8', '#687470'],
+  ['薈臻', '3278516488T20141230', 84.4, 26, 318.0, -248.2, 12.5, 9.0, 0, 'blade', '#7f898f', '#323c42'],
+  ['海安商業大廈', '3280116489T20050430', 52.4, 20, 332.5, -248.2, 13.0, 9.0, 0, 'office', '#aeb7ba', '#495a61'],
+  ['WE酒店', '3284016495T20161114', 88.4, 26, 347.0, -248.2, 12.5, 9.0, 0, 'blade', '#768894', '#2e3e4a'],
 
-  ['梅芳大廈', '3280116541T20050430', 42.7, 14, 290.5, -238.5, 11.5, 10.5, 0, 'walk', '#ddd2bf', '#755e50', 'QRW', -1],
-  ['聯德大廈', '3282716540T20050430', 42.0, 14, 304.0, -238.5, 12.0, 10.5, 0, 'band', '#ccc3b4', '#5c6b69', 'QRW', -1],
-  ['昌桂大廈', '3277016475T20050430', 23.0, 6, 318.0, -238.0, 12.5, 10.5, 0, 'walk', '#e1d6c5', '#7f5e4e', 'QRW', -1],
-  ['和益大廈', '3279116461T20050430', 72.8, 25, 332.5, -237.5, 13.0, 10.5, 0, 'bay', '#d6cdc0', '#5e7272', 'QRW', -1],
+  ['梅芳大廈', '3280116541T20050430', 42.7, 14, 290.5, -237.8, 11.5, 9.0, 0, 'walk', '#ddd2bf', '#755e50', 'QRW', -1],
+  ['聯德大廈', '3282716540T20050430', 42.0, 14, 304.0, -237.8, 12.0, 9.0, 0, 'band', '#ccc3b4', '#5c6b69', 'QRW', -1],
+  ['昌桂大廈', '3277016475T20050430', 23.0, 6, 318.0, -237.8, 12.5, 9.0, 0, 'walk', '#e1d6c5', '#7f5e4e', 'QRW', -1],
+  ['和益大廈', '3279116461T20050430', 72.8, 25, 332.5, -237.8, 13.0, 9.0, 0, 'bay', '#d6cdc0', '#5e7272', 'QRW', -1],
   [
     '華美達海景酒店',
     '3283116456T20120220',
     117.6,
     30,
     347.0,
-    -237.0,
+    -237.8,
     12.5,
-    10.5,
+    9.0,
     0,
     'blade',
     '#b8aba0',
@@ -433,10 +481,11 @@ function artLaneMural(k: GeometryBuilder, w: number, d: number) {
   }
 }
 
-function groundBays(k: GeometryBuilder, site: Plot, rise: number) {
-  const [name, , , , , , w, , ry, , , tile, street, side] = site;
+function groundBays(k: GeometryBuilder, site: Plot, rise: number, skipSign = false) {
+  const [name, , , , sx, , w, , ry, , , tile, street, side] = site;
   const trim = paint(tile);
-  const sign = LANDMARK_SIGNS[name];
+  const sign = skipSign ? undefined : LANDMARK_SIGNS[name];
+  const liveShops = sx >= 278 && sx <= 360;
   const count = street ? Math.max(1, Math.round(w / 4.2)) : 1;
   const span = w / count;
   let canopyY = 4.53;
@@ -459,7 +508,7 @@ function groundBays(k: GeometryBuilder, site: Plot, rise: number) {
         ry,
         width: span,
         paint: tile,
-        surveyOnly: true,
+        surveyOnly: !liveShops,
         awning: i % 2 ? tile : undefined,
       });
     } else {
@@ -483,11 +532,41 @@ function groundBays(k: GeometryBuilder, site: Plot, rise: number) {
   }
 }
 
+/** Bespoke dual-front CRW lobby & porte-cochère on the north side of CEN–EAS waterfront towers. */
+function crwLobbyFront(k: GeometryBuilder, name: string, w: number, d: number, tile: string) {
+  const trim = paint(tile);
+  const bronze = metal('#3d362e', 0.38, 0.58);
+  const silver = metal('#adb8bd', 0.32, 0.68);
+  k.at(0, 0, -d / 2, Math.PI, () => {
+    const hotel = name === '港島太平洋酒店' || name === 'THE CONNAUGHT';
+    const canopyMat = name === 'THE CONNAUGHT' ? bronze : name === '星光商業中心' ? silver : trim;
+    k.box(name === '保柏中心' ? blueGlass : glass, 0, 0.1, 0.06, w - 1.4, hotel ? 7.6 : 4.2, 0.14);
+    for (let mx = -w / 2 + 1.6; mx <= w / 2 - 1.6; mx += 2.4) {
+      k.box(canopyMat, mx, 0.1, 0.13, 0.14, hotel ? 7.6 : 4.2, 0.16);
+    }
+    const cw = hotel ? Math.min(w - 0.8, 9.6) : w - 0.4;
+    const cd = hotel ? 1.8 : 1.1;
+    mass(k, canopyMat, 0, 4.35, cd / 2, cw, 0.32, cd);
+    if (hotel) {
+      for (const sx of [-cw * 0.38, cw * 0.38]) mass(k, canopyMat, sx, 0, cd - 0.25, 0.28, 4.35, 0.28);
+    }
+    k.box(light, 0, 4.28, cd * 0.65, cw - 0.8, 0.07, 0.14);
+    const sign = LANDMARK_SIGNS[name];
+    if (sign) nameBoard(k, sign, 0, 5.15, cd * 0.72, Math.min(w - 0.6, 8.2), 1.05);
+  });
+}
+
 function buildWaterfrontSite(k: GeometryBuilder, site: Plot, plots: Footprint[]) {
   const [name, surveyId, h, levels, x, z, w, d, ry, kind, wall, tile] = site;
   const fx = x + (Math.sin(ry) * d) / 2;
   const fz = z + (Math.cos(ry) * d) / 2;
   const base = groundY(fx, fz);
+  const isCenEasWaterfront =
+    name === '港島太平洋酒店' ||
+    name === '星光商業中心' ||
+    name === '保柏中心' ||
+    name === 'THE CONNAUGHT' ||
+    name === '錦群大廈';
   plots.push({ x, z, w, d, ry, h, surveyId });
   k.at(x, base, z, ry, () => {
     const stone = paint(wall);
@@ -506,7 +585,22 @@ function buildWaterfrontSite(k: GeometryBuilder, site: Plot, plots: Footprint[])
     const pitch = (h - rise) / floors;
 
     mass(k, { mat: 'concrete', c: hex(wall) }, 0, -14, 0, w, rise + 14, d);
-    k.at(0, 0, d / 2, 0, () => groundBays(k, site, rise));
+    k.at(0, 0, d / 2, 0, () => groundBays(k, site, rise, isCenEasWaterfront));
+    if (isCenEasWaterfront) crwLobbyFront(k, name, w, d, tile);
+
+    // Side-wall ground glazing on corner & landmark towers so side alleys never show blank grey walls.
+    if (
+      name === '202中心' ||
+      name === '華美達海景酒店' ||
+      name === 'WE酒店' ||
+      name === '薈臻' ||
+      name === '錦群大廈'
+    ) {
+      for (const s of [-1, 1]) {
+        k.box(glass, s * (w / 2 + 0.04), 0.25, 0, 0.12, 3.8, Math.max(2.4, d - 2.6));
+        mass(k, trim, s * (w / 2 + 0.14), 4.2, 0, 0.28, 0.28, d - 1.2);
+      }
+    }
 
     const columns = Math.max(2, Math.round(w / (office ? 1.65 : old ? 2.35 : 2.75)));
     const cell = w / columns;
@@ -534,7 +628,7 @@ function buildWaterfrontSite(k: GeometryBuilder, site: Plot, plots: Footprint[])
       artLaneMural(k, w, d);
     }
 
-    // Architectural mullions / bay projections kept flush on slim CRW-DVR lots so pavements stay clear.
+    // Architectural mullions / bay projections kept flush on slim lots so pavements stay clear.
     const slim = d < 4.5;
     for (const side of [-1, 1]) {
       k.at(0, rise, (side * d) / 2, side < 0 ? Math.PI : 0, () => {
@@ -567,9 +661,9 @@ function buildWaterfrontSite(k: GeometryBuilder, site: Plot, plots: Footprint[])
             );
           }
         }
-        if (old) {
-          for (let i = 0; i < floors; i += 3) {
-            k.box(trim, 0, i * pitch, 0.07, w, 0.18, slim ? 0.1 : 0.22, 'n');
+        if (old || name === '保柏中心' || name === '星光商業中心') {
+          for (let i = 0; i < floors; i += name === '保柏中心' ? 1 : 3) {
+            k.box(trim, 0, i * pitch, 0.07, w, name === '保柏中心' ? 0.26 : 0.18, slim ? 0.1 : 0.22, 'n');
           }
         }
       });
@@ -578,6 +672,16 @@ function buildWaterfrontSite(k: GeometryBuilder, site: Plot, plots: Footprint[])
     mass(k, trim, 0, h, 0, w + (slim ? 0.1 : 0.3), 0.48, d + (slim ? 0.1 : 0.3));
     if (name === '中聯辦') {
       liaisonCrown(k, w, d, h);
+    } else if (name === '港島太平洋酒店') {
+      mass(k, paint('#d8d2c7'), 0, h + 0.48, 0, w * 0.88, 2.2, d * 0.72);
+      mass(k, blueGlass, 0, h + 2.68, 0, w * 0.64, 1.8, d * 0.56);
+    } else if (name === 'THE CONNAUGHT') {
+      const gold = metal('#b89a64', 0.35, 0.65);
+      mass(k, paint('#2e2925'), 0, h + 0.48, 0, w + 0.2, 1.6, d + 0.2);
+      mass(k, gold, 0, h + 2.08, 0, w * 0.82, 0.32, d * 0.82);
+    } else if (name === '202中心' || name === 'WE酒店' || name === '薈臻') {
+      mass(k, metal('#8fa1aa', 0.35, 0.55), 0, h + 0.48, 0, w * 0.78, 1.8, d * 0.68);
+      mass(k, trim, 0, h + 2.28, 0, w * 0.5, 1.4, d * 0.48);
     } else {
       mass(k, stone, 0, h + 0.48, 0, Math.min(6.4, w * 0.38), old ? 1.8 : 2.8, Math.min(d * 0.65, 5.2));
     }

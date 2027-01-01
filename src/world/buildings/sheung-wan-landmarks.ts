@@ -164,6 +164,8 @@ export function queensTerrace(k: GeometryBuilder, site: Plot) {
       k.at(0, localFloor, d / 2 + 0.14, 0, () => {
         fixedShop(k, Math.min(6.2, w - 1.2), {
           name: '7-Eleven 皇后街',
+          brand: '7-Eleven',
+          robbable: true,
           category: 'convenience',
           awning: '#0d7042',
           road: 'QST',
@@ -529,6 +531,15 @@ export function waylandBuilding(k: GeometryBuilder, site: Plot) {
     const shaftH = h - podH;
     const pitch = shaftH / Math.max(14, levels - 2);
     mass(k, fac(hex('#d9c8ac'), 0.29, 0.66, 0, w / 5, pitch, w / 5 - 0.5, pitch * 0.55), 0, podH, 0, w, shaftH, d);
+    // Rear Connaught Road West (-z) glazed lobby & entrance canopy so the wider block has two real street fronts.
+    k.at(0, 0, -d / 2, Math.PI, () => {
+      k.box(glass, 0, 0.15, 0.06, w - 1.6, 4.1, 0.12);
+      for (let mx = -w / 2 + 1.8; mx <= w / 2 - 1.8; mx += 2.8) {
+        k.box(metal('#5a463a'), mx, 0.15, 0.12, 0.14, 4.1, 0.12);
+      }
+      mass(k, brown, 0, 4.42, 0.42, w + 0.2, 0.32, 0.92);
+      k.box(warm, 0, 4.35, 0.62, w - 1.4, 0.07, 0.12);
+    });
     for (let y = podH; y < h; y += pitch * 2) {
       mass(k, brown, 0, y, 0, w + 0.12, 0.24, d + 0.12);
     }

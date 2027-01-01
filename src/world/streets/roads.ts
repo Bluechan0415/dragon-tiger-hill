@@ -86,14 +86,15 @@ const room =
 /** A carriageway gives way to busier carriageways. */
 const street = room((n, r) => {
   if (!outranks(n, r)) return -9;
-  // The tram bend at Western Street misses the cut edge by up to 65.1 mm between samples.
-  if (n.id === 'DVR' && r.id === 'WES') return n.hw - 0.066;
+  // The tram bend at Western Street meets the edge between samples.
+  if (n.id === 'DVR' && r.id === 'WES') return n.hw - 0.02;
   // On Water Street the carriageway also meets a bend. Lap the seam like the footway below.
   if (n.id === 'PFL' && r.id === 'HUP') return n.hw - 0.125;
   if (n.id === 'PFL' && r.id === 'PFN') return n.hw - 0.092;
   if (n.id === 'PFL' && r.id === 'WAT') return n.hw - 0.028;
   // Lap diagonal T-junction seams where curved main lines meet side streets.
   if (n.id === 'DVR' && r.id === 'QRW') return n.hw - 0.06;
+  if (n.id === 'QRW' && r.id === 'EAS') return n.hw - 0.12;
   if (n.id === 'BEL' && r.id === 'COL') return n.hw - 0.06;
   if ((n.id === 'DVR' && r.id === 'EAS') || (n.id === 'CRW' && r.id === 'SAN')) return n.hw - 0.12;
   if (n.id === 'PFN' && r.id === 'THI') return n.hw - 0.122;
@@ -128,7 +129,9 @@ const path = room(
                       ? 0.1
                       : n.id === 'DVR' && r.id === 'WES'
                         ? 0.12
-                        : 0.028),
+                        : n.id === 'QRW' && r.id === 'WIL'
+                          ? 0.12
+                          : 0.028),
 );
 /**
  * The strip in front of buildings gives way to every road. Whatever it meets has been eased towards its own neighbours,

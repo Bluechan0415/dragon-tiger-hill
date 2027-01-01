@@ -5,7 +5,7 @@
  * ring road encircling Sheung Wan Fire Station / Substation / Central Police District HQ.
  * Layout calibrated directly to Google Maps (media_1798717520105_55dfed31.jpg).
  */
-import { ConeGeometry, CylinderGeometry, Matrix4 } from 'three/webgpu';
+import { BoxGeometry, ConeGeometry, CylinderGeometry, Matrix4 } from 'three/webgpu';
 
 import { hex, type GeometryBuilder, type Style } from '../../core/geometry/geometry-builder';
 import { addLight } from '../atmosphere/lightmap';
@@ -34,11 +34,13 @@ const lineWhite = paint('#eeece4', 0.8, 0);
 const bronze = metal('#6c5234', 0.35, 0.72);
 const gold = metal('#d4a842', 0.3, 0.78);
 const red = paint('#b22d26', 0.65, 0.1);
-const pinkRail = metal('#c46872', 0.45, 0.4);
 const water = paint('#1b5863', 0.15, 0.3);
 const glass = paint('#264552', 0.18, 0.45);
 const steel = metal('#7d8789', 0.42, 0.68);
 const fenceMesh: Style = { mat: 'glass', c: hex('#1e2426'), a: [0.32, 0, 0, 0] };
+const tealCanopy = paint('#2a6c6d', 0.48, 0.34);
+const glassRail: Style = { mat: 'glass', c: hex('#9bc7d1'), a: [0.36, 0, 0.05, 0] };
+const liftCar = metal('#b8c1c4', 0.3, 0.7);
 const lampGlow: Style = { mat: 'neon', c: hex('#ffe6b5'), a: [0, 0, 5.5, 0] };
 
 function seawallRail(k: GeometryBuilder, length: number) {
@@ -445,39 +447,187 @@ function sportsCourtsAndPlayground(k: GeometryBuilder) {
   });
 }
 
+/** Solid stepped concrete staircase with waist slab, discrete treads, side parapets,
+ * handrails, intermediate column, rain canopy, and smooth walkable ramp collider. */
+function coveredStair(
+  k: GeometryBuilder,
+  x0: number,
+  y0: number,
+  z0: number,
+  dx: number,
+  dz: number,
+  width: number,
+  y1: number,
+) {
+  const len = Math.hypot(dx, dz) || 1;
+  const ry = Math.atan2(dx, dz);
+  const steps = 20;
+  const rise = y0 - y1;
+  const run = len / steps;
+  const stepH = rise / steps;
+  const slope = Math.atan2(rise, len);
+  const hyp = Math.hypot(len, rise);
+
+  k.at(x0, 0, z0, ry, () => {
+    // Structural sloped waist slab + stepped treads so underside is thick and solid.
+    const slabH = 0.46;
+    const mat = new Matrix4().makeRotationX(slope).setPosition(0, (y0 + y1) / 2 - slabH / 2 - 0.05, len / 2);
+    k.add(stoneMid, new BoxGeometry(width + 0.16, slabH, hyp + 0.15), mat);
+    for (let i = 0; i < steps; i++) {
+      const topY = y0 - (i + 0.5) * stepH;
+      const cz = (i + 0.5) * run;
+      mass(k, i % 2 === 0 ? stoneLight : white, 0, topY - stepH * 0.9, cz, width, stepH * 0.9, run + 0.04);
+    }
+    // Smooth sloped walkable collider across the nosings.
+    triQuad(
+      k.world(-width / 2, y0, 0),
+      k.world(width / 2, y0, 0),
+      k.world(width / 2, y1, len),
+      k.world(-width / 2, y1, len),
+    );
+    // Solid concrete side parapets, tubular steel handrails, and canopy posts.
+    for (const s of [-1, 1]) {
+      const sx = s * (width / 2 + 0.08);
+      k.add(
+        stoneLight,
+        new BoxGeometry(0.18, 0.96, hyp + 0.2),
+        new Matrix4().makeRotationX(slope).setPosition(sx, (y0 + y1) / 2 + 0.44, len / 2),
+      );
+      k.add(
+        steel,
+        new BoxGeometry(0.08, 0.08, hyp + 0.2),
+        new Matrix4().makeRotationX(slope).setPosition(sx, (y0 + y1) / 2 + 1.02, len / 2),
+      );
+      railing(k.world(sx, y0, 0), k.world(sx, y1, len), 0.16);
+      for (let i = 0; i <= 3; i++) {
+        const t = i / 3;
+        const py = y0 - t * rise;
+        const pz = t * len;
+        mass(k, steel, sx, py + 0.88, pz, 0.11, 1.95, 0.11);
+      }
+    }
+    // Sloped overhead rain canopy matching bridge style, with walkable top collider (prevents 'sink').
+    k.add(
+      tealCanopy,
+      new BoxGeometry(width + 0.72, 0.16, hyp + 0.55),
+      new Matrix4().makeRotationX(slope).setPosition(0, (y0 + y1) / 2 + 2.86, len / 2),
+    );
+    const cw = (width + 0.72) / 2;
+    const ext = 0.32;
+    const dyExt = (ext * rise) / len;
+    triQuad(
+      k.world(-cw, y0 + 2.94 + dyExt, -ext),
+      k.world(cw, y0 + 2.94 + dyExt, -ext),
+      k.world(cw, y1 + 2.94 - dyExt, len + ext),
+      k.world(-cw, y1 + 2.94 - dyExt, len + ext),
+    );
+    // Mid-flight concrete support column & grounded base plinth (recessed below walk surface).
+    const midY = (y0 + y1) / 2 - 0.35;
+    mass(k, stoneMid, 0, y1 - 0.3, len * 0.5, 0.95, midY - y1 + 0.35, 0.95);
+    solid(k, 0, y1 - 0.3, len * 0.5, 0.95, midY - y1 + 0.35, 0.95);
+    mass(k, stoneDark, 0, y1 - 0.38, len - 0.2, width + 0.4, 0.28, 1.1);
+  });
+}
+
+/** Glass-and-steel accessible lift tower matching the Universal Accessibility retrofits on HF142. */
+function liftTower(k: GeometryBuilder, cx: number, cz: number, doorSide: 1 | -1, deckY: number) {
+  const w = 3.0;
+  const h = deckY - FLOOR + 3.4;
+  k.at(cx, FLOOR, cz, 0, () => {
+    mass(k, stoneDark, 0, -0.4, 0, w + 0.35, 0.5, w + 0.35);
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        mass(k, charcoal, sx * (w / 2 - 0.12), 0, sz * (w / 2 - 0.12), 0.24, h, 0.24);
+      }
+    }
+    // Glazed shaft panels + internal silver lift cab silhouette.
+    for (const s of [-1, 1]) {
+      k.box(glassRail, 0, 0.3, s * (w / 2 - 0.06), w - 0.32, h - 0.9, 0.06);
+      if (s !== doorSide) k.box(glassRail, s * (w / 2 - 0.06), 0.3, 0, 0.06, h - 0.9, w - 0.32);
+    }
+    mass(k, liftCar, 0, 0.15, 0, w - 0.95, 2.5, w - 0.95);
+    // Lobby door frames at ground & bridge deck level facing the landing.
+    for (const ly of [0.05, deckY - FLOOR]) {
+      k.box(steel, doorSide * (w / 2 - 0.02), ly, 0, 0.16, 2.35, 1.45);
+      k.box(glass, doorSide * (w / 2 + 0.02), ly + 0.1, 0, 0.08, 2.15, 1.15);
+    }
+    mass(k, tealCanopy, 0, h - 0.35, 0, w + 0.45, 0.65, w + 0.45);
+    mass(k, stoneMid, 0, h + 0.3, 0, w + 0.15, 0.55, w + 0.15);
+    solid(k, 0, 0, 0, w, h + 0.6, w);
+  });
+}
+
 function parkFootbridge(k: GeometryBuilder) {
   const bx = 468;
   const deckY = FLOOR + 5.6;
-  k.box(stoneLight, bx, deckY - 0.35, -312.5, 4.2, 0.38, 27.0);
-  triQuad([bx - 2.1, deckY, -326], [bx + 2.1, deckY, -326], [bx + 2.1, deckY, -299], [bx - 2.1, deckY, -299]);
-  mass(k, stoneLight, bx, deckY + 2.95, -312.5, 4.6, 0.28, 27.4);
+  const zNorth = -326.0;
+  const zSouth = -298.0;
+  const spanLen = zSouth - zNorth;
+  const midZ = (zNorth + zSouth) / 2;
+
+  // Box-girder main bridge deck with fascia soffit & walkable collision quad.
+  k.box(stoneMid, bx, deckY - 0.58, midZ, 4.2, 0.58, spanLen);
+  k.box(stoneLight, bx, deckY - 0.14, midZ, 4.35, 0.14, spanLen);
+  triQuad([bx - 2.1, deckY, zNorth], [bx + 2.1, deckY, zNorth], [bx + 2.1, deckY, zSouth], [bx - 2.1, deckY, zSouth]);
+  // Overhanging teal-and-silver pitched canopy with skylight spine (below Route 4 soffit).
+  mass(k, tealCanopy, bx, deckY + 2.86, midZ, 4.85, 0.24, spanLen + 0.5);
+  mass(k, white, bx, deckY + 3.1, midZ, 3.6, 0.14, spanLen + 0.3);
+  k.box(glassRail, bx, deckY + 3.24, midZ, 1.6, 0.16, spanLen - 0.8);
+  // Side parapets: solid concrete kerb, tinted glass screens, brushed-steel handrails & structural mullions.
   for (const s of [-1, 1]) {
-    mass(k, pinkRail, bx + s * 2.02, deckY + 0.95, -312.5, 0.12, 0.14, 27.0);
-    railing([bx + s * 2.02, deckY, -326], [bx + s * 2.02, deckY, -299], 0.18);
-    for (let z = -324; z <= -301; z += 5.5) mass(k, steel, bx + s * 2.0, deckY, z, 0.14, 2.95, 0.14);
+    const wx = bx + s * 2.02;
+    mass(k, stoneLight, wx, deckY, midZ, 0.16, 0.92, spanLen);
+    k.box(glassRail, wx, deckY + 0.92, midZ, 0.06, 1.94, spanLen);
+    mass(k, steel, wx, deckY + 1.02, midZ, 0.1, 0.08, spanLen);
+    railing([wx, deckY, zNorth], [wx, deckY, zSouth], 0.2);
+    for (let z = zNorth + 0.5; z <= zSouth - 0.4; z += 3.8) {
+      mass(k, steel, wx, deckY, z, 0.15, 2.88, 0.15);
+    }
   }
-  for (const pz of [-299, -326]) mass(k, stoneMid, bx, FLOOR - 0.4, pz, 1.3, deckY - FLOOR + 0.2, 1.3);
-  k.sheet(
-    stoneLight,
-    [bx - 1.8, deckY, -326],
-    [bx + 1.8, deckY, -326],
-    [bx + 1.8, FLOOR, -340],
-    [bx - 1.8, FLOOR, -340],
-  );
-  triQuad([bx - 1.8, deckY, -326], [bx + 1.8, deckY, -326], [bx + 1.8, FLOOR, -340], [bx - 1.8, FLOOR, -340]);
-  k.sheet(
-    stoneLight,
-    [bx - 1.8, deckY, -299],
-    [bx + 1.8, deckY, -299],
-    [bx + 1.8, FLOOR + 0.16, -288],
-    [bx - 1.8, FLOOR + 0.16, -288],
-  );
-  triQuad(
-    [bx - 1.8, deckY, -299],
-    [bx + 1.8, deckY, -299],
-    [bx + 1.8, FLOOR + 0.16, -288],
-    [bx - 1.8, FLOOR + 0.16, -288],
-  );
+  for (let z = zNorth + 4.5; z <= zSouth - 4.5; z += 6.0) {
+    k.box(lampGlow, bx, deckY + 2.78, z, 0.9, 0.08, 0.32);
+  }
+  // Twin sturdy T-piers planted cleanly outside CRW carriageways.
+  for (const pz of [zNorth + 0.85, zSouth - 0.85]) {
+    mass(k, stoneMid, bx, FLOOR - 0.4, pz, 1.3, deckY - FLOOR - 0.55, 1.3);
+    mass(k, stoneLight, bx, deckY - 0.95, pz, 4.0, 0.42, 1.55);
+    solid(k, bx, FLOOR - 0.4, pz, 1.3, deckY - FLOOR - 0.55, 1.3);
+  }
+
+  // Elevated north & south landing platforms with parapets, canopies & columns.
+  for (const [lz, openSide] of [
+    [-327.75, 'east'],
+    [-296.25, 'west'],
+  ] as const) {
+    const lW = 6.8;
+    const lD = 3.5;
+    k.box(stoneMid, bx, deckY - 0.58, lz, lW, 0.58, lD);
+    k.box(stoneLight, bx, deckY - 0.14, lz, lW + 0.15, 0.14, lD + 0.1);
+    triQuad(
+      [bx - lW / 2, deckY, lz - lD / 2],
+      [bx + lW / 2, deckY, lz - lD / 2],
+      [bx + lW / 2, deckY, lz + lD / 2],
+      [bx - lW / 2, deckY, lz + lD / 2],
+    );
+    mass(k, tealCanopy, bx, deckY + 2.86, lz, lW + 0.5, 0.24, lD + 0.5);
+    for (const sx of [-lW / 2 + 0.5, lW / 2 - 0.5]) {
+      mass(k, stoneMid, bx + sx, FLOOR - 0.4, lz, 0.8, deckY - FLOOR - 0.15, 0.8);
+      solid(k, bx + sx, FLOOR - 0.4, lz, 0.8, deckY - FLOOR - 0.15, 0.8);
+      mass(k, steel, bx + sx, deckY, lz + (openSide === 'east' ? -1.6 : 1.6), 0.14, 2.88, 0.14);
+    }
+    const outerZ = lz + (openSide === 'east' ? -lD / 2 + 0.08 : lD / 2 - 0.08);
+    mass(k, stoneLight, bx, deckY, outerZ, lW, 0.92, 0.16);
+    k.box(glassRail, bx, deckY + 0.92, outerZ, lW - 0.2, 1.94, 0.06);
+    railing([bx - lW / 2, deckY, outerZ], [bx + lW / 2, deckY, outerZ], 0.2);
+  }
+
+  // Accessible glass lift towers at north (west end of landing) & south (east end of landing).
+  liftTower(k, bx - 4.9, -327.75, 1, deckY);
+  liftTower(k, bx + 4.9, -296.25, -1, deckY);
+
+  // Solid stepped covered staircases descending parallel to CRW on park edge (east) & wide CRW-DVR plaza (west).
+  coveredStair(k, bx + 3.4, deckY, -327.75, 11.0, 0, 2.6, FLOOR);
+  coveredStair(k, bx - 3.4, deckY, -296.25, -10.0, 0, 2.6, FLOOR);
 }
 
 /** Sheung Wan Fire Station, Zone Substation, and Central Police District HQ inside the

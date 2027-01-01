@@ -125,7 +125,7 @@ export function westernMarket(k: GeometryBuilder, plots: Footprint[]) {
     z = -246.05,
     ry = -0.258;
   plots.push({ x, z, w: width + 0.93, d: depth + 0.93, h: 15.22, ry });
-  k.at(x, 4.32, z, ry, () => {
+  k.at(x, 3.52, z, ry, () => {
     mass(k, BRICK, 0, -2, 0, width, 13.19, depth);
     for (const s of [-1, 1]) {
       k.at(0, 0, (s * depth) / 2, s === 1 ? 0 : Math.PI, () => frontage(k, width, true, s === -1));

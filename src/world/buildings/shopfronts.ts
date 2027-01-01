@@ -39,6 +39,10 @@ interface Bay extends Front {
   blade?: Blade;
   /** A sign tied to this building, excluded from automatic address matching. */
   fixed?: number;
+  /** Chain brand name for fixed convenience-store branches that expose a robbable till. */
+  brand?: string;
+  /** Opt a fixed convenience-store bay into exposing a robbable till in `fronts`. */
+  robbable?: boolean;
   /** Leave an unmatched surveyed frontage shuttered. */
   surveyOnly?: boolean;
 }
@@ -289,6 +293,7 @@ export interface FixedShop {
   name: string;
   category: string;
   brand?: string;
+  robbable?: boolean;
   variant?: number;
   awning?: string;
   road?:
@@ -330,7 +335,7 @@ export interface FixedShop {
 export function fixedShop(
   k: GeometryBuilder,
   width: number,
-  { name, category, brand, variant, awning, road = 'PKT', side = 1 }: FixedShop,
+  { name, category, brand, robbable, variant, awning, road = 'PKT', side = 1 }: FixedShop,
 ) {
   // A chain may have a surveyed branch elsewhere with its own hours.
   const id = HORIZONTAL.findIndex((s, i) => i >= 2 + TENANTS.length && s.zh === name);
@@ -346,6 +351,8 @@ export function fixedShop(
     awning,
     paint: '#d9d5c7',
     fixed: id,
+    brand,
+    robbable,
     road,
     side,
     at:
@@ -432,12 +439,26 @@ export function dressShopfronts(k: GeometryBuilder) {
       const { osm, en, zh, opens, duration } = shop;
       const { x, y, z, ry } = b;
       fronts.push({ osm, x, y, z, ry, name: en || zh, zh: zh || en, opens, duration });
+    } else if (b.fixed !== undefined && b.robbable && (b.brand === '7-Eleven' || b.brand === 'Circle K')) {
+      const { x, y, z, ry } = b;
+      fronts.push({
+        osm: `fixed/${b.road}/${Math.round(x)}_${Math.round(z)}`,
+        x,
+        y,
+        z,
+        ry,
+        name: b.brand,
+        zh: HORIZONTAL[b.fixed].zh,
+        opens: 0,
+        duration: 96,
+      });
     }
     if (b.surveyOnly && b.fixed === undefined && !shop) {
       k.at(b.x, b.y, b.z, b.ry, () => {
         solid(k, 0, -0.41, 0, b.width - 0.14, 4.95, 0.15);
         k.box(metal('#66736e'), 0, -0.41, 0, b.width - 0.14, 4.95, 0.15);
-        for (let j = 0; j < 16; j++) k.box(metal('#8c928f'), 0, 0.21 * j, 0.09, b.width - 0.19, 0.064, 0.045, 'n');
+        for (let j = 0; j < 15; j++)
+          k.box(metal('#8c928f'), 0, 0.16 + 0.21 * j, 0.09, b.width - 0.19, 0.064, 0.045, 'n');
       });
     } else
       k.at(b.x, b.y, b.z, b.ry, () => dress(k, b, views.get(b) ?? FIXED_DISPLAYS.get(b.fixed ?? -1) ?? SHUTTER, shop));

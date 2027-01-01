@@ -162,7 +162,7 @@ function groundFrontage(k: GeometryBuilder, site: Plot, h: number, seed: number)
       const floor = Math.max(groundY(left[0], left[2]), groundY(mid[0], mid[2]), groundY(right[0], right[2])) - mid[1];
       const shop = shops[i];
       k.at(u, floor, 0.14, 0, () => {
-        mass(k, paint('#e5dcc8'), 0, -0.8, -0.1, span, 5.1, 0.2);
+        mass(k, paint('#e5dcc8'), 0, -0.8, -0.16, span, 5.1, 0.16);
         fixedShop(k, span, shop);
         if (shop.category === 'seafood' || shop.category === 'chinese-medicine') {
           driedGoods(k, span, shop.category, seed + i * 7);

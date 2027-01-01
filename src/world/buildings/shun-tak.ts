@@ -3,7 +3,7 @@
  * Infinitus Plaza (`無限極廣場`), Sheung Wan MTR Exit D kiosk, and the
  * two enclosed elevated glass footbridges spanning Connaught Road Central.
  * Respects EDGE.maxX = 864 and keeps towers west of x = 822. */
-import { CylinderGeometry, Matrix4 } from 'three/webgpu';
+import { BoxGeometry, CylinderGeometry, Matrix4 } from 'three/webgpu';
 
 import { type GeometryBuilder, hex, type Style } from '../../core/geometry/geometry-builder';
 import { addLight } from '../atmosphere/lightmap';
@@ -215,6 +215,82 @@ function shunTakComplex(k: GeometryBuilder, plots: Footprint[]) {
   addLight(768, -332, 14, '#ffe0b0', 0.85, undefined, FLOOR + 4.4);
 }
 
+/** Solid stepped covered staircase descending off a Shun Tak glass footbridge landing. */
+function bridgeStair(
+  k: GeometryBuilder,
+  x0: number,
+  y0: number,
+  z0: number,
+  dx: number,
+  dz: number,
+  width: number,
+  y1: number,
+) {
+  const len = Math.hypot(dx, dz) || 1;
+  const ry = Math.atan2(dx, dz);
+  const steps = 18;
+  const rise = y0 - y1;
+  const run = len / steps;
+  const stepH = rise / steps;
+  const slope = Math.atan2(rise, len);
+  const hyp = Math.hypot(len, rise);
+
+  k.at(x0, 0, z0, ry, () => {
+    const slabH = 0.44;
+    k.add(
+      concreteMid,
+      new BoxGeometry(width + 0.16, slabH, hyp + 0.14),
+      new Matrix4().makeRotationX(slope).setPosition(0, (y0 + y1) / 2 - slabH / 2 - 0.04, len / 2),
+    );
+    for (let i = 0; i < steps; i++) {
+      const topY = y0 - (i + 0.5) * stepH;
+      mass(k, concreteLight, 0, topY - stepH * 0.9, (i + 0.5) * run, width, stepH * 0.9, run + 0.04);
+    }
+    triQuad(
+      k.world(-width / 2, y0, 0),
+      k.world(width / 2, y0, 0),
+      k.world(width / 2, y1, len),
+      k.world(-width / 2, y1, len),
+    );
+    for (const s of [-1, 1]) {
+      const sx = s * (width / 2 + 0.08);
+      k.add(
+        concreteLight,
+        new BoxGeometry(0.16, 0.94, hyp + 0.18),
+        new Matrix4().makeRotationX(slope).setPosition(sx, (y0 + y1) / 2 + 0.43, len / 2),
+      );
+      k.add(
+        silverSteel,
+        new BoxGeometry(0.08, 0.08, hyp + 0.18),
+        new Matrix4().makeRotationX(slope).setPosition(sx, (y0 + y1) / 2 + 1.0, len / 2),
+      );
+      railing(k.world(sx, y0, 0), k.world(sx, y1, len), 0.16);
+      for (let i = 0; i <= 2; i++) {
+        const t = i / 2;
+        mass(k, silverSteel, sx, y0 - t * rise + 0.88, t * len, 0.1, 1.9, 0.1);
+      }
+    }
+    k.add(
+      silverSteel,
+      new BoxGeometry(width + 0.65, 0.16, hyp + 0.45),
+      new Matrix4().makeRotationX(slope).setPosition(0, (y0 + y1) / 2 + 2.8, len / 2),
+    );
+    const cw = (width + 0.65) / 2;
+    const ext = 0.32;
+    const dyExt = (ext * rise) / len;
+    triQuad(
+      k.world(-cw, y0 + 2.88 + dyExt, -ext),
+      k.world(cw, y0 + 2.88 + dyExt, -ext),
+      k.world(cw, y1 + 2.88 - dyExt, len + ext),
+      k.world(-cw, y1 + 2.88 - dyExt, len + ext),
+    );
+    const midY = (y0 + y1) / 2 - 0.3;
+    mass(k, concreteMid, 0, y1 - 0.3, len * 0.5, 0.85, midY - y1 + 0.35, 0.85);
+    solid(k, 0, y1 - 0.3, len * 0.5, 0.85, midY - y1 + 0.35, 0.85);
+    mass(k, concreteDark, 0, y1 - 0.38, len - 0.2, width + 0.36, 0.24, 0.9);
+  });
+}
+
 /** Enclosed air-conditioned glass footbridge spanning Connaught Road Central below Route 4 soffit (13.4m). */
 function glassFootbridge(
   k: GeometryBuilder,
@@ -250,49 +326,13 @@ function glassFootbridge(
     mass(k, concreteMid, x, FLOOR - 0.5, pz, 1.35, deckY - FLOOR + 0.1, 1.35);
     solid(k, x, FLOOR - 0.5, pz, 1.35, deckY - FLOOR + 0.1, 1.35);
   }
-  // Sloped entry staircases descending off both landings clear of traffic.
-  const stairLen = 7.4;
-  k.sheet(
-    concreteLight,
-    [x - 1.6, deckY, zNorth],
-    [x + 1.6, deckY, zNorth],
-    [x + 1.6, FLOOR, zNorth - stairLen],
-    [x - 1.6, FLOOR, zNorth - stairLen],
-  );
-  triQuad(
-    [x - 1.6, deckY, zNorth],
-    [x + 1.6, deckY, zNorth],
-    [x + 1.6, FLOOR, zNorth - stairLen],
-    [x - 1.6, FLOOR, zNorth - stairLen],
-  );
+  // Solid stepped covered staircases descending off both landings clear of traffic.
+  // South 'east' stair lands on raised DVR/CRW pavement (3.76 m), avoiding a 7 mm tread flicker.
+  bridgeStair(k, x, deckY, zNorth, 0, -9.2, 2.8, FLOOR);
   if (southStair === 'east') {
-    k.sheet(
-      concreteLight,
-      [x + hw, deckY, zSouth - 1.6],
-      [x + hw, deckY, zSouth + 1.2],
-      [x + hw + stairLen, FLOOR + 0.72, zSouth + 1.2],
-      [x + hw + stairLen, FLOOR + 0.72, zSouth - 1.6],
-    );
-    triQuad(
-      [x + hw, deckY, zSouth - 1.6],
-      [x + hw, deckY, zSouth + 1.2],
-      [x + hw + stairLen, FLOOR + 0.72, zSouth + 1.2],
-      [x + hw + stairLen, FLOOR + 0.72, zSouth - 1.6],
-    );
+    bridgeStair(k, x + hw, deckY, zSouth - 0.2, 9.2, 0, 2.8, FLOOR + 0.18);
   } else {
-    k.sheet(
-      concreteLight,
-      [x - 1.6, deckY, zSouth],
-      [x + 1.6, deckY, zSouth],
-      [x + 1.6, FLOOR + 0.72, zSouth + stairLen],
-      [x - 1.6, FLOOR + 0.72, zSouth + stairLen],
-    );
-    triQuad(
-      [x - 1.6, deckY, zSouth],
-      [x + 1.6, deckY, zSouth],
-      [x + 1.6, FLOOR + 0.72, zSouth + stairLen],
-      [x - 1.6, FLOOR + 0.72, zSouth + stairLen],
-    );
+    bridgeStair(k, x, deckY, zSouth, 0, 9.2, 2.8, FLOOR);
   }
 }
 
@@ -305,7 +345,7 @@ function infinitusPlaza(k: GeometryBuilder, plots: Footprint[]) {
   const h = 128;
   const ry = -0.34;
   plots.push({ x: cx, z: cz, w, d, h, ry });
-  k.at(cx, FLOOR + 0.72, cz, ry, () => {
+  k.at(cx, FLOOR, cz, ry, () => {
     const podH = 14.0;
     // Granite & glazed retail podium.
     mass(k, creamBand, 0, -4, 0, w, podH + 4, d);
