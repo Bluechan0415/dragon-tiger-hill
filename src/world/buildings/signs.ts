@@ -474,6 +474,8 @@ export const HORIZONTAL: SignDef[] = [
   { zh: '上環消防局', en: 'SHEUNG WAN FIRE STATION', bg: '#a82420', c: '#ffffff' },
   { zh: '中區警區總部', en: 'CENTRAL POLICE DISTRICT HQ', bg: '#18345e', c: '#ffffff' },
   { zh: '一田超市', en: 'YATA', bg: '#f5f4f0', c: '#c9242b' },
+  { zh: '豐物道休憩處', en: 'FUNG MAT ROAD SITTING-OUT AREA', bg: '#1f533c', c: '#f4f0e0' },
+  { zh: 'NOC COFFEE', en: '321 DES VOEUX ROAD WEST', bg: '#f2f1ed', c: '#222426' },
   // Keep the longest landmark names and branded shopfronts in the larger cells.
   { zh: 'IMPERIAL KENNEDY', bg: '#382c26', c: '#fff2cd' },
   branch('OK便利店', 'Circle K'),
@@ -529,7 +531,7 @@ const FASCIAS = 128 + SMALL_COLS * 40;
 const LANDMARKS = 8;
 const STRIP = 8;
 // The last sixteen hanging positions form a 1024 by 256 sheet of local fascias.
-const LOCAL_COLS = 6;
+const LOCAL_COLS = 7;
 const LOCAL = LOCAL_COLS * 4;
 const ROOM = { fascias: FASCIAS + LANDMARKS + STRIP + LOCAL, hanging: 144 - 16 };
 if (HORIZONTAL.length > ROOM.fascias || VERTICAL.length > ROOM.hanging) throw new Error('Sign atlas full');

@@ -152,6 +152,43 @@ function mapSheet(): HTMLCanvasElement {
   g.lineTo(326, -352);
   g.lineTo(364, -346);
   g.stroke();
+  // Water Street North spur, separated Connaught Rd W EB carriageway & Chiu Kwong St.
+  g.lineWidth = 6.5;
+  g.beginPath();
+  g.moveTo(45, -312);
+  g.lineTo(45, -360);
+  g.stroke();
+  g.beginPath();
+  g.moveTo(14, -323.5);
+  g.lineTo(28, -327.5);
+  g.lineTo(45, -334);
+  g.lineTo(86, -347.5);
+  g.lineTo(136, -364);
+  g.stroke();
+  g.lineWidth = 4.2;
+  g.beginPath();
+  g.moveTo(89.5, -304);
+  g.lineTo(89.5, -258);
+  g.stroke();
+  g.lineWidth = 2.8;
+  g.beginPath();
+  g.moveTo(62.5, -274.5);
+  g.lineTo(89.5, -274.5);
+  g.stroke();
+  // Shell Petrol Station (yellow canopy) & Fung Mat Rd Sitting-out Area (green).
+  g.fillStyle = '#c92a24';
+  g.fillRect(62.5, -355, 12.6, 8.4);
+  g.fillStyle = '#f5c01f';
+  g.fillRect(63.2, -354.3, 11.2, 7.0);
+  g.fillStyle = '#2d6336';
+  g.fillRect(20, -355.5, 19, 9);
+  g.beginPath();
+  g.moveTo(78, -324.2);
+  g.lineTo(134, -324.2);
+  g.lineTo(134, -358);
+  g.lineTo(78, -339.2);
+  g.closePath();
+  g.fill();
   // WHC 4-arc headland, Sun Yat Sen Memorial Park & Western Fire Services St headland.
   g.fillStyle = '#24523b';
   g.beginPath();

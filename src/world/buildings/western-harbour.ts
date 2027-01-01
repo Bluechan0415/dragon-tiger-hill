@@ -1,11 +1,13 @@
 /** From Shing Sai Road east through the Western Wholesale Food Market (西區副食品批發市場),
  * Fung Mat Road (豐物道), waterfront Whitty Street Tram Depot shed & track fan,
  * St. Barnabas' Society and Home, and the 4 finger piers calibrated to Google Maps. */
-import { type GeometryBuilder } from '../../core/geometry/geometry-builder';
+import { CylinderGeometry, Matrix4 } from 'three/webgpu';
+
+import { hex, type GeometryBuilder, type Style } from '../../core/geometry/geometry-builder';
 import { addLight } from '../atmosphere/lightmap';
-import { triQuad } from '../colliders';
+import { solid, triQuad } from '../colliders';
 import { sunYatSenPark } from '../landscape/sun-yat-sen-park';
-import { coastZ, K_FARM, MARKET_PIERS, SEA_Y } from '../layout';
+import { coastZ, K_FARM, KERB, MARKET_PIERS, SEA_Y } from '../layout';
 import { parkedTram } from '../streets/transit';
 import { paint } from './arch';
 import { metal } from './facade';
@@ -151,23 +153,205 @@ function wholesaleDeck(k: GeometryBuilder) {
   k.sheet(grey, [136, bot, zE], [138, bot, zE], [138, 3.6, zE], [136, floor, zE]);
 }
 
-/** Fung Mat Road (豐物道) running WSW->ENE between the tram depot/St. Barnabas and the 3 market halls,
- * plus the Water Street North spur and paved U-turn loading loops around the halls. */
+/** Fung Mat Road (豐物道), Water Street North spur ramping down from CRW (3.60 -> 3.24),
+ * separated Connaught Road West Eastbound (干諾道西 東行), tram exit track crossing, and
+ * Fung Mat Road loading aprons. */
 function fungMatRoad(k: GeometryBuilder) {
   const y = floor + 0.018;
+  const darkMetal = metal('#24282b', 0.5, 0.5);
+  const redSig = paint('#ff2e1f', 0.4, 0, 4.5);
+  const amberSig = paint('#ffa51e', 0.4, 0, 4.0);
+  const greenSig = paint('#2be06c', 0.4, 0, 4.0);
+
   roadStrip(k, -180, -352, -50, -356, y, 7.6);
   roadStrip(k, -50, -356, 45, -360, y, 7.6);
   roadStrip(k, 45, -360, 136, -364, y, 7.6);
   // Water Street North spur connecting CRW/pier apron (x=45) up to Fung Mat Rd (clear of Mission 5 crew).
-  roadStrip(k, 45, -323.5, 45, -360, y, 6.4);
+  const watTop = 3.6 + KERB + 0.016;
+  k.sheet(asphalt, [40.5, watTop, -323.0], [49.5, watTop, -323.0], [49.5, y, -326.0], [40.5, y, -326.0]);
+  triQuad([40.5, watTop, -323.0], [49.5, watTop, -323.0], [49.5, y, -326.0], [40.5, y, -326.0]);
+  roadStrip(k, 45, -326.0, 45, -360.0, y, 9.0);
+  // Curved white directional arrow on Water St North approach + stop line before CRW EB.
+  k.sheet(
+    dashWhite,
+    [44.75, y + 0.008, -328.8],
+    [45.25, y + 0.008, -328.8],
+    [45.25, y + 0.008, -331.4],
+    [44.75, y + 0.008, -331.4],
+  );
+  k.sheet(
+    dashWhite,
+    [41.2, y + 0.008, -329.8],
+    [48.8, y + 0.008, -329.8],
+    [48.8, y + 0.008, -330.18],
+    [41.2, y + 0.008, -330.18],
+  );
+  // Flush tram exit track crossing Water Street from the waterfront depot yard eastwards.
+  for (const dz of [-0.53, 0.53]) {
+    k.sheet(
+      iron,
+      [2, y + 0.012, -338.2 + dz - 0.06],
+      [51, y + 0.012, -338.2 + dz - 0.06],
+      [51, y + 0.012, -338.2 + dz + 0.06],
+      [2, y + 0.012, -338.2 + dz + 0.06],
+    );
+  }
+  // Separated 3-lane Connaught Road West Eastbound (干諾道西 東行) linking into WHC headland (138,-364).
+  roadStrip(k, 14, -323.5, 28, -327.5, y, 8.8);
+  roadStrip(k, 28, -327.5, 45, -334.0, y, 8.8);
+  roadStrip(k, 45, -334.0, 86, -347.5, y, 8.8);
+  roadStrip(k, 86, -347.5, 136, -364.0, y, 8.8);
+  // Secondary lane lines along the main EB carriageway (east of Water St).
+  for (const off of [-2.2, 2.2]) {
+    for (let i = 0; i < 11; i++) {
+      const t0 = (i + 0.15) / 11;
+      const t1 = (i + 0.6) / 11;
+      const ax = 49 + (134 - 49) * t0;
+      const az = -335.3 + (-363.3 - -335.3) * t0 + off;
+      const bx = 49 + (134 - 49) * t1;
+      const bz = -335.3 + (-363.3 - -335.3) * t1 + off;
+      k.sheet(
+        dashWhite,
+        [ax, y + 0.008, az - 0.08],
+        [bx, y + 0.008, bz - 0.08],
+        [bx, y + 0.008, bz + 0.08],
+        [ax, y + 0.008, az + 0.08],
+      );
+    }
+  }
+  // Traffic signal poles at Water St × CRW EB & Water St × Fung Mat Rd.
+  for (const [sx, sz, ry] of [
+    [50.4, -338.8, -Math.PI / 2],
+    [39.8, -329.4, Math.PI / 2],
+    [50.4, -356.2, Math.PI],
+  ] as const) {
+    k.at(sx, floor, sz, ry, () => {
+      mass(k, darkMetal, 0, 0, 0, 0.16, 4.4, 0.16);
+      k.box(darkMetal, 0, 3.25, 0.12, 0.34, 1.0, 0.2);
+      k.box(redSig, 0, 4.0, 0.23, 0.16, 0.16, 0.04);
+      k.box(amberSig, 0, 3.74, 0.23, 0.16, 0.16, 0.04);
+      k.box(greenSig, 0, 3.48, 0.23, 0.16, 0.16, 0.04);
+    });
+  }
   // Loading service roads & U-turn aprons around/between Wholesale Food Market halls.
   roadStrip(k, 8, -358, 8, -424, y, 8.2);
   roadStrip(k, 92, -362, 92, -432, y, 9.0);
   roadStrip(k, -98, -355, -98, -408, y, 7.2);
-  // Painted flat concrete lane markings along the open pier apron east of the depot.
-  for (let x = 16; x <= 84; x += 12) {
-    k.box(yellow, x, floor + 0.008, -340.9, 6.2, 0.016, 0.18);
-    k.box(white, x, floor + 0.008, -325.2, 6.2, 0.016, 0.16);
+}
+
+/** Real-life Shell Petrol & LPG Filling Station (NE corner of Water St × CRW EB),
+ * Fung Mat Road Sitting-out Area (NW corner), and landscaped median under Route 4. */
+function waterStreetNorthFeatures(k: GeometryBuilder) {
+  const leafDark: Style = { mat: 'leaf', c: hex('#346a37'), a: [0.9, 0, 0, 0] };
+  const shrubMat = paint('#245429', 0.94, 0);
+  const lawn = paint('#386e39', 0.94, 0);
+  const trunk = paint('#5a4332', 0.9, 0);
+  const shellRed = paint('#c92a24', 0.48, 0.15);
+  const shellYellow = paint('#f5c01f', 0.45, 0.12);
+  const tankWhite = paint('#eaeae4', 0.6, 0.12);
+  const wallWhite = paint('#e4e4dc', 0.84, 0.04);
+  const darkMetal = metal('#24282b', 0.5, 0.5);
+
+  const tree = (tx: number, tz: number, sc = 1) => {
+    k.at(tx, floor, tz, 0, () => {
+      k.add(
+        trunk,
+        new CylinderGeometry(0.18 * sc, 0.25 * sc, 2.8 * sc, 7),
+        new Matrix4().makeTranslation(0, 1.4 * sc, 0),
+      );
+      k.add(
+        leafDark,
+        new CylinderGeometry(0.85 * sc, 2.4 * sc, 2.5 * sc, 9),
+        new Matrix4().makeTranslation(0, 3.8 * sc, 0),
+      );
+      k.add(
+        leafDark,
+        new CylinderGeometry(0.32 * sc, 1.65 * sc, 1.8 * sc, 8),
+        new Matrix4().makeTranslation(0, 5.2 * sc, 0),
+      );
+      solid(k, 0, 0, 0, 0.45 * sc, 2.8 * sc, 0.45 * sc);
+    });
+  };
+
+  // Shell Petrol & LPG Filling Station compound (x=53..75, z=-356.8..-344.6).
+  k.at(64, floor, -350.7, 0, () => {
+    // Low white perimeter compound wall on west (Water St) and south-west corners.
+    mass(k, wallWhite, -10.6, 0, 0.4, 0.35, 2.4, 10.6);
+    mass(k, wallWhite, -6.2, 0, 5.7, 8.8, 2.4, 0.35);
+    // Horizontal white cylindrical LPG storage tank + yellow manifold pipe behind the west wall.
+    mass(k, grey, -6.4, 0, 2.6, 1.0, 0.9, 2.2);
+    mass(k, grey, -3.2, 0, 2.6, 1.0, 0.9, 2.2);
+    k.add(
+      tankWhite,
+      new CylinderGeometry(0.95, 0.95, 6.4, 14),
+      new Matrix4().makeRotationZ(Math.PI / 2).setPosition(-4.8, 1.85, 2.6),
+    );
+    solid(k, -4.8, 0.9, 2.6, 6.4, 1.9, 1.9);
+    mass(k, shellYellow, -4.8, 2.8, 2.6, 0.32, 0.6, 0.32);
+    mass(k, shellYellow, -7.8, 1.4, 2.6, 0.25, 1.4, 0.25);
+    // Parked white/amber tanker truck behind the white west compound wall.
+    mass(k, tankWhite, -5.8, 0.2, -1.6, 4.8, 2.0, 2.1);
+    mass(k, shellYellow, -2.6, 0.2, -1.6, 1.8, 2.1, 2.0);
+    mass(k, darkMetal, -2.6, 1.3, -1.6, 1.85, 0.7, 1.9);
+    // Iconic Shell yellow-and-red flat canopy on white columns.
+    for (const cx of [1.2, 8.4]) for (const cz of [-2.4, 2.4]) mass(k, tankWhite, cx, 0, cz, 0.32, 4.8, 0.32);
+    mass(k, shellYellow, 4.8, 4.8, 0, 12.6, 0.42, 8.4);
+    mass(k, shellRed, 4.8, 5.22, 0, 12.8, 0.48, 8.6);
+    // Two fuel pump islands + cashier kiosk.
+    for (const pz of [-2.0, 1.8]) {
+      mass(k, grey, 4.8, 0, pz, 4.6, 0.22, 1.2);
+      mass(k, tankWhite, 4.8, 0.22, pz, 1.1, 1.55, 0.65);
+      mass(k, shellRed, 4.8, 1.77, pz, 1.16, 0.25, 0.7);
+    }
+    mass(k, wallWhite, 8.8, 0, -3.2, 3.6, 2.9, 3.2);
+    mass(k, glass, 8.8, 0.6, -1.56, 2.6, 1.8, 0.1);
+  });
+  // Corner ficus tree & pedestrian guard railing beside the Shell LPG wall.
+  tree(51.8, -343.8, 0.95);
+  k.at(51.8, floor, -345.0, 0, () => {
+    for (const ox of [-0.9, 0, 0.9]) mass(k, darkMetal, ox, 0, 0, 0.08, 1.05, 0.08);
+    mass(k, darkMetal, 0, 0.95, 0, 2.0, 0.06, 0.06);
+  });
+
+  // Fung Mat Road Sitting-out Area (豐物道休憩處) at NW corner (x=20..39, z=-355.5..-346.5).
+  k.at(29.5, floor, -351.0, 0, () => {
+    mass(k, grey, 0, 0, 0, 18.8, 0.22, 8.8);
+    mass(k, lawn, 0, 0.22, 0, 17.6, 0.04, 7.6);
+    shade(k, 7.2, 3.8);
+    bench(k, 0, 0.4, 3.8);
+    bench(k, -6.0, -1.6, 3.2);
+    k.at(8.2, 0.22, 3.2, Math.PI, () => nameBoard(k, '豐物道休憩處', 0, 1.6, 0, 5.2, 0.85));
+  });
+  tree(23.2, -349.0, 0.9);
+  tree(35.8, -353.0, 0.85);
+
+  // Wide landscaped viaduct median separating CRW WB (-323.5) and CRW EB (-344..-364) east of x=78.
+  k.sheet(
+    lawn,
+    [78, floor + 0.015, -324.2],
+    [134, floor + 0.015, -324.2],
+    [134, floor + 0.015, -358.0],
+    [78, floor + 0.015, -339.2],
+  );
+  for (const [mx, mz, mw, md] of [
+    [92, -333.5, 16, 4.8],
+    [114, -336.5, 22, 8.2],
+    [122, -346.5, 16, 6.2],
+  ]) {
+    mass(k, grey, mx, floor, mz, mw, 0.36, md);
+    mass(k, shrubMat, mx, floor + 0.36, mz, mw - 0.6, 0.72, md - 0.6);
+  }
+  for (const [tx, tz, sc] of [
+    [84, -331.5, 0.9],
+    [96, -331.5, 1.05],
+    [108, -332.5, 0.95],
+    [120, -332.5, 1.0],
+    [128, -337.5, 0.9],
+    [112, -341.0, 0.95],
+    [126, -347.0, 1.0],
+    [104, -336.5, 0.85],
+  ]) {
+    tree(tx, tz, sc);
   }
 }
 
@@ -204,19 +388,19 @@ function westCivic(k: GeometryBuilder) {
     nameBoard(k, '聖巴拿巴之家', 0, 4.15, 5.3, 8.8, 1.08);
   });
 
-  // WSD Sai Ying Pun Fresh Water Pumping Station positioned clear of Arc 3, Mission 5 & Fung Mat Rd.
-  k.at(92, floor, -346, 0, () => {
+  // WSD Sai Ying Pun Fresh Water Pumping Station positioned clear of CRW EB, Arc 3 & Fung Mat Rd.
+  k.at(110, floor, -374, 0, () => {
     const pale = paint('#dcdfd8');
-    mass(k, pale, 0, -0.4, 0, 16, 8.6, 9.2);
-    mass(k, grey, 0, 8.2, 0, 16.4, 0.52, 9.6);
+    mass(k, pale, 0, -0.4, 0, 14, 8.6, 9.0);
+    mass(k, grey, 0, 8.2, 0, 14.4, 0.52, 9.4);
     for (const s of [-1, 1]) {
-      k.at(0, 0, s * 4.64, s < 0 ? Math.PI : 0, () => {
-        k.box(iron, -3.8, 0, 0.06, 4.2, 3.8, 0.14);
-        k.box(iron, 3.2, 4.5, 0.06, 7.4, 2.4, 0.14);
-        if (s > 0) nameBoard(k, '水務署西營盤淡水抽水站', 0.5, 7.0, 0.18, 10.4, 1.02);
+      k.at(0, 0, s * 4.54, s < 0 ? Math.PI : 0, () => {
+        k.box(iron, -3.2, 0, 0.06, 4.0, 3.8, 0.14);
+        k.box(iron, 2.8, 4.5, 0.06, 6.8, 2.4, 0.14);
+        if (s > 0) nameBoard(k, '水務署西營盤淡水抽水站', 0.4, 7.0, 0.18, 10.0, 1.02);
       });
     }
-    for (const cx of [-4, 4]) mass(k, grey, cx, 8.72, 0, 2.2, 1.1, 2.2);
+    for (const cx of [-3.5, 3.5]) mass(k, grey, cx, 8.72, 0, 2.2, 1.1, 2.2);
   });
 }
 
@@ -369,6 +553,7 @@ export function westernHarbour(k: GeometryBuilder) {
   belcherBay(k);
   wholesaleDeck(k);
   fungMatRoad(k);
+  waterStreetNorthFeatures(k);
   westCivic(k);
   waterfrontTramDepot(k);
   market(k);

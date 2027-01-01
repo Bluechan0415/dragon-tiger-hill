@@ -7,8 +7,8 @@ import { Matrix4, SphereGeometry } from 'three/webgpu';
 
 import { type GeometryBuilder, hex } from '../../core/geometry/geometry-builder';
 import { along, clearOfStory } from '../../logic/shops';
-import { solid } from '../colliders';
-import { groundY, roadName, roadsNear, terrainY } from '../layout';
+import { solid, triQuad } from '../colliders';
+import { groundY, KERB, roadName, roadsNear, terrainY } from '../layout';
 import { paint } from './arch';
 import type { Footprint } from './city';
 import { fac, metal } from './facade';
@@ -43,11 +43,10 @@ const LANDMARK_SIGNS: Record<string, string> = {
 // Format: [name, surveyId, h, levels, x, z, w, d, bearing, elevation, wall, trim, road?, side?]
 const WATERFRONT_SITES: Plot[] = [
   // === WAT to WES (x=66..178) ===
-  // North block (CRW to DVR) — west of Kwan Yick III (x=124..166)
-  ['香港萬怡酒店', '3234916561T20050430', 92.5, 25, 72.5, -287, 13.0, 15.0, Math.PI, 'office', '#d7cbb8', '#3c4c52'],
-  ['偉景閣', '3237716559T20050430', 70.0, 22, 85.0, -287, 9.6, 15.0, Math.PI, 'bay', '#dbd0bc', '#7b6356'],
-  ['昌寧大廈', '3240516584T20050430', 71.8, 22, 95.8, -289, 9.6, 18.0, Math.PI, 'rib', '#cfc6b6', '#697978'],
-  ['天興大廈', '3242116543T20050430', 42.2, 14, 105.6, -287, 8.2, 15.0, 0, 'band', '#c8c1b4', '#7b5848', 'DVR', -1],
+  // North block (CRW to DVR) — west of Kwan Yick III (x=124..166). Courtyard Marriott & Modern Fast Food built bespoke below.
+  ['昌寧大廈', '3240516584T20050430', 71.8, 22, 99.0, -287.5, 9.0, 17.5, Math.PI, 'rib', '#cfc6b6', '#697978'],
+  ['天興大廈', '3242116543T20050430', 42.2, 14, 106.8, -287.5, 5.6, 15.0, 0, 'band', '#c8c1b4', '#7b5848', 'DVR', -1],
+  ['偉景閣', '3237716559T20050430', 70.0, 22, 99.0, -268.0, 9.0, 6.0, 0, 'bay', '#dbd0bc', '#7b6356', 'DVR', -1],
   ['中聯辦', '3245016562T20050430', 138.2, 35, 117.0, -287, 13.0, 18.5, Math.PI, 'office', '#8fa8ba', '#2c485c'],
 
   // South block (DVR to QRW) — WAT to Western Police Station (x=148..173)
@@ -588,6 +587,230 @@ function buildWaterfrontSite(k: GeometryBuilder, site: Plot, plots: Footprint[])
   });
 }
 
+/** Bespoke Courtyard by Marriott Hong Kong (香港萬怡酒店, 167 Connaught Rd W)
+ * at the SE corner of Water Street × Connaught Road West (x=62.5..83.5, z=-297..-279). */
+function courtyardMarriott(k: GeometryBuilder, plots: Footprint[]) {
+  const x = 73.0;
+  const z = -288.0;
+  const w = 21.0;
+  const d = 18.0;
+  const h = 92.5;
+  const base = groundY(x, z);
+  const champagne = paint('#dfd3bf', 0.65, 0.08);
+  const bronze = metal('#473b33', 0.38, 0.55);
+  const curtain = paint('#2a4658', 0.14, 0.72);
+  const lobbyGlass = paint('#365a6c', 0.18, 0.5);
+  const stonePlinth = paint('#c7baa4', 0.78, 0.04);
+  plots.push({ x, z, w, d, ry: 0, h, surveyId: '3234916561T20050430' });
+  k.at(x, base, z, 0, () => {
+    // 3-storey stone & dark-bronze podium (11.2 m).
+    mass(k, stonePlinth, 0, -4, 0, w, 15.2, d);
+    mass(k, bronze, 0, 11.2, 0, w + 0.5, 0.65, d + 0.5);
+    // Double-height harbour-facing entrance & porte-cochère canopy facing CRW (-z).
+    k.at(0, 0, -d / 2, Math.PI, () => {
+      k.box(lobbyGlass, 0, 0, 0.06, w - 2.6, 8.8, 0.16);
+      for (let mx = -8.4; mx <= 8.4; mx += 2.8) k.box(bronze, mx, 0, 0.14, 0.16, 9.0, 0.18);
+      // Porte-cochère canopy.
+      mass(k, bronze, 0, 4.35, 1.35, 12.6, 0.34, 2.7);
+      for (const sx of [-5.2, 5.2]) mass(k, bronze, sx, 0, 2.35, 0.32, 4.35, 0.32);
+      for (let lx = -4.2; lx <= 4.2; lx += 2.1) k.box(light, lx, 4.28, 1.35, 0.45, 0.07, 0.45);
+      nameBoard(k, '香港萬怡酒店', 0, 5.15, 2.68, 9.2, 1.15);
+    });
+    // Corner glazing & side lobby windows facing Water St (-x) and Chiu Kwong St (+x) with bronze mullions.
+    for (const s of [-1, 1]) {
+      k.box(lobbyGlass, s * (w / 2 + 0.05), 0.2, 0, 0.12, 8.4, d - 3.6);
+      for (const hy of [4.4, 7.6]) k.box(bronze, s * (w / 2 + 0.12), hy, 0, 0.18, 0.24, d - 2.0);
+      for (let mz = -(d / 2 - 2.4); mz <= d / 2 - 2.4; mz += 2.4) {
+        k.box(bronze, s * (w / 2 + 0.12), 0.2, mz, 0.18, 8.4, 0.14);
+      }
+    }
+    // Stepped 25-storey modern curtain-wall glass & champagne-stone tower.
+    const tw = w - 1.6;
+    const td = d - 2.0;
+    const towerH = h - 11.85;
+    mass(k, fac(hex('#dcd0bc'), 0.18, 0.72, 0, 1.85, 3.25, 1.55, 2.55), 0, 11.85, 0, tw, towerH, td);
+    // Broad vertical harbour-facing blue-grey glass curtain bays & champagne stone fins.
+    for (const s of [-1, 1]) {
+      k.box(curtain, 0, 12.0, s * (td / 2 + 0.05), tw - 5.4, towerH - 2.2, 0.14);
+      for (let fx = -6.0; fx <= 6.0; fx += 2.4) {
+        k.box(bronze, fx, 12.0, s * (td / 2 + 0.12), 0.14, towerH - 2.2, 0.18);
+      }
+      for (let fy = 15.25; fy < h - 2; fy += 3.25) {
+        k.box(bronze, 0, fy, s * (td / 2 + 0.11), tw - 5.4, 0.16, 0.14);
+      }
+      for (const sx of [-1, 1]) {
+        mass(k, champagne, sx * (tw / 2 - 1.35), 11.85, s * (td / 2 - 0.1), 2.7, towerH, 0.55);
+      }
+      // Transfer floor band halfway up the tower.
+      mass(k, bronze, 0, 48.0, s * (td / 2 + 0.08), tw + 0.2, 0.75, 0.3);
+    }
+    // Architectural stepped rooftop crown + penthouse plant room.
+    mass(k, bronze, 0, h, 0, tw + 0.4, 1.15, td + 0.4);
+    mass(k, champagne, 0, h + 1.15, 0, tw * 0.62, 3.2, td * 0.58);
+  });
+}
+
+/** Realistic 1970s HK tenement block housing Modern Fast Food Restaurant (摩登快餐廳,
+ * 168–170 Connaught Rd W) strictly between Kwan Yick II and Water Street west walk. */
+function modernFastFoodBlock(k: GeometryBuilder, plots: Footprint[]) {
+  const x = 40.2;
+  const z = -283.5;
+  const w = 6.2;
+  const d = 19.0;
+  const h = 42.0;
+  const ry = 0.26;
+  const base = groundY(x, z);
+  const creamTile = paint('#e4dcc9', 0.8, 0.04);
+  const jadeTrim = paint('#2f6d5c', 0.65, 0.06);
+  const retroRed = paint('#96281f', 0.55, 0.08);
+  plots.push({ x, z, w, d, ry, h });
+  k.at(x, base, z, ry, () => {
+    // 14-storey composite residential block above tiled podium.
+    mass(k, creamTile, 0, -4, 0, w, 8.8, d);
+    mass(k, fac(hex('#e3dac6'), 0.24, 0.66, 0, 2.05, 2.85, 1.38, 1.58), 0, 4.8, 0, w, h - 4.8, d);
+    for (let fy = 7.6; fy < h; fy += 5.7) {
+      mass(k, jadeTrim, 0, fy, 0, w + 0.16, 0.24, d + 0.16);
+    }
+    // Retro ground-floor cha chaan teng storefront facing Water St (+x) & CRW (-z) (tenant sign mounted by shopfronts).
+    k.at(w / 2, 0, -1.5, Math.PI / 2, () => {
+      k.box(retroRed, 0, 0, 0.05, 10.6, 1.1, 0.12);
+      k.box(light, 0, 1.1, 0.05, 10.2, 2.1, 0.12);
+      for (let mx = -4.8; mx <= 4.8; mx += 2.4) k.box(rail, mx, 0.1, 0.13, 0.09, 3.15, 0.1);
+      mass(k, jadeTrim, 0, 3.25, 0.42, 11.4, 0.26, 0.92);
+    });
+    k.at(0, 0, -d / 2, Math.PI, () => {
+      k.box(retroRed, 0, 0, 0.05, w - 0.6, 1.1, 0.12);
+      k.box(light, 0, 1.1, 0.05, w - 0.8, 2.0, 0.12);
+      mass(k, jadeTrim, 0, 3.2, 0.36, w + 0.1, 0.24, 0.78);
+    });
+    mass(k, jadeTrim, 0, h, 0, w + 0.24, 0.42, d + 0.24);
+    mass(k, creamTile, 0, h + 0.42, -2.5, 3.4, 2.1, 4.6);
+  });
+}
+
+/** 311–329 Des Voeux Road West shophouses including corner NOC Coffee at Chiu Kwong St. */
+function dvrWaterfrontRow(k: GeometryBuilder, plots: Footprint[]) {
+  const z = -267.8;
+  const d = 5.4;
+  // 325–329 DVR: 8-storey HK tong lau with tiled ground shopfronts.
+  plots.push({ x: 72.0, z, w: 10.0, d, ry: 0, h: 28.0 });
+  k.at(72.0, groundY(72.0, z + d / 2), z, 0, () => {
+    const stone = paint('#ddd2bf', 0.82, 0.03);
+    const trim = paint('#5d6e68', 0.7, 0.05);
+    mass(k, stone, 0, -4, 0, 10.0, 8.6, d);
+    mass(k, fac(hex('#ddd2bf'), 0.28, 0.64, 0, 2.5, 2.9, 1.68, 1.62), 0, 4.6, 0, 10.0, 23.4, d);
+    k.at(0, 0, d / 2, 0, () => {
+      for (const sx of [-2.4, 2.4]) {
+        k.box(glass, sx, 0.1, 0.05, 4.2, 3.4, 0.12);
+        k.box(light, sx, 3.55, 0.45, 4.0, 0.08, 0.1);
+      }
+      mass(k, trim, 0, 3.65, 0.45, 10.0, 0.24, 0.96);
+    });
+    mass(k, trim, 0, 28.0, 0, 10.2, 0.4, d + 0.2);
+  });
+
+  // 311–321 DVR corner shophouse: minimalist white concrete & timber NOC Coffee cafe.
+  plots.push({ x: 81.4, z, w: 7.4, d, ry: 0, h: 26.0 });
+  k.at(81.4, groundY(81.4, z + d / 2), z, 0, () => {
+    const white = paint('#e8e6e0', 0.78, 0.02);
+    const charcoal = paint('#2a2d30', 0.6, 0.12);
+    const oak = paint('#b28356', 0.8, 0.02);
+    mass(k, white, 0, -4, 0, 7.4, 8.5, d);
+    mass(k, fac(hex('#e3dfd7'), 0.22, 0.68, 0, 2.45, 2.85, 1.65, 1.55), 0, 4.5, 0, 7.4, 21.5, d);
+    k.at(0, 0, d / 2, 0, () => {
+      k.box(glass, 0, 0.1, 0.05, 6.6, 3.4, 0.12);
+      k.box(oak, -2.1, 0.1, 0.1, 0.22, 3.4, 0.14);
+      k.box(oak, 2.1, 0.1, 0.1, 0.22, 3.4, 0.14);
+      mass(k, charcoal, 0, 3.55, 0.42, 7.5, 0.28, 0.88);
+      nameBoard(k, 'NOC COFFEE', 0, 4.18, 0.46, 5.2, 0.82);
+    });
+    k.at(7.4 / 2, 0, 0, Math.PI / 2, () => {
+      k.box(glass, 0, 0.1, 0.05, d - 1.2, 3.4, 0.12);
+      mass(k, charcoal, 0, 3.55, 0.36, d + 0.1, 0.26, 0.74);
+    });
+    mass(k, charcoal, 0, 26.0, 0, 7.6, 0.38, d + 0.2);
+  });
+}
+
+/** Chiu Kwong Street (朝光街, x=89.5) connecting CRW to DVR cleanly between Courtyard
+ * Marriott / NOC Coffee and Cheung Ling Mansion, plus the rear service lane (z=-274.5). */
+function chiuKwongStreet(k: GeometryBuilder) {
+  const tarmac = paint('#363b3e', 0.9, 0.02);
+  const kerb = paint('#b9b6ac', 0.86, 0.02);
+  const dash = paint('#ebe9df', 0.8, 0);
+  const darkMetal = metal('#24282b', 0.5, 0.5);
+  const redLamp = paint('#ff2e1f', 0.4, 0, 4.5);
+  const amberLamp = paint('#ffa51e', 0.4, 0, 4.0);
+  const greenLamp = paint('#2be06c', 0.4, 0, 4.0);
+
+  const z0 = -300.8;
+  const y0 = 3.6 + KERB + 0.016;
+  const z1 = -263.4;
+  const y1 = 4.4 + KERB + 0.016;
+  const cx = 89.5;
+  const hw = 2.6;
+  const sw = 1.4;
+
+  // Flush sloped asphalt carriageway with matching upward collision quad.
+  k.sheet(tarmac, [cx - hw, y0, z0], [cx + hw, y0, z0], [cx + hw, y1, z1], [cx - hw, y1, z1]);
+  triQuad([cx - hw, y0, z0], [cx + hw, y0, z0], [cx + hw, y1, z1], [cx - hw, y1, z1]);
+  // Solid skirt underneath edges down to seabed level so zero floating edge is visible.
+  k.sheet(
+    kerb,
+    [cx - hw - sw, y0 - 0.6, z0],
+    [cx - hw - sw, y1 - 0.6, z1],
+    [cx - hw - sw, y1 + 0.04, z1],
+    [cx - hw - sw, y0 + 0.04, z0],
+  );
+  k.sheet(
+    kerb,
+    [cx + hw + sw, y1 - 0.6, z1],
+    [cx + hw + sw, y0 - 0.6, z0],
+    [cx + hw + sw, y0 + 0.04, z0],
+    [cx + hw + sw, y1 + 0.04, z1],
+  );
+  // Flanking sidewalks.
+  for (const s of [-1, 1]) {
+    const a = s < 0 ? cx - hw - sw : cx + hw;
+    const b = s < 0 ? cx - hw : cx + hw + sw;
+    k.sheet(kerb, [a, y0 + 0.04, z0], [b, y0 + 0.04, z0], [b, y1 + 0.04, z1], [a, y1 + 0.04, z1]);
+    triQuad([a, y0 + 0.04, z0], [b, y0 + 0.04, z0], [b, y1 + 0.04, z1], [a, y1 + 0.04, z1]);
+  }
+  // Centre dashes & stop bars.
+  for (let i = 0; i < 6; i++) {
+    const t0 = (i + 0.2) / 6;
+    const t1 = (i + 0.65) / 6;
+    const az = z0 + (z1 - z0) * t0;
+    const bz = z0 + (z1 - z0) * t1;
+    const ay = y0 + (y1 - y0) * t0 + 0.008;
+    const by = y0 + (y1 - y0) * t1 + 0.008;
+    k.sheet(dash, [cx - 0.08, ay, az], [cx + 0.08, ay, az], [cx + 0.08, by, bz], [cx - 0.08, by, bz]);
+  }
+  // Rear service lane connecting Water St east kerb (62.5) to Chiu Kwong St (86.9) at z=-274.5.
+  const tLane = (-274.5 - z0) / (z1 - z0);
+  const yLane = y0 + (y1 - y0) * tLane;
+  k.sheet(tarmac, [62.5, yLane, -276.3], [86.9, yLane, -276.3], [86.9, yLane, -272.7], [62.5, yLane, -272.7]);
+  triQuad([62.5, yLane, -276.3], [86.9, yLane, -276.3], [86.9, yLane, -272.7], [62.5, yLane, -272.7]);
+
+  // Traffic signals at both ends of Chiu Kwong Street (CRW & DVR).
+  for (const [tx, ty, tz, ry] of [
+    [86.1, y0, -300.2, Math.PI],
+    [92.9, y1, -264.0, 0],
+  ] as const) {
+    k.at(tx, ty, tz, ry, () => {
+      mass(k, darkMetal, 0, 0, 0, 0.16, 4.4, 0.16);
+      k.box(darkMetal, 0, 3.25, 0.12, 0.34, 1.0, 0.2);
+      k.box(redLamp, 0, 4.0, 0.23, 0.16, 0.16, 0.04);
+      k.box(amberLamp, 0, 3.74, 0.23, 0.16, 0.16, 0.04);
+      k.box(greenLamp, 0, 3.48, 0.23, 0.16, 0.16, 0.04);
+    });
+  }
+}
+
 export function saiYingPunWaterfront(k: GeometryBuilder, plots: Footprint[]) {
   for (const site of WATERFRONT_SITES) buildWaterfrontSite(k, site, plots);
+  courtyardMarriott(k, plots);
+  modernFastFoodBlock(k, plots);
+  dvrWaterfrontRow(k, plots);
+  chiuKwongStreet(k);
 }
