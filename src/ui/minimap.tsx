@@ -299,12 +299,71 @@ function mapSheet(): HTMLCanvasElement {
       [618, -343],
       [644, -342],
       [664, -338],
+      [696, -334],
+      [718, -327],
+      [742, -318],
+      [768, -308],
+      [793, -299],
     ],
   ]) {
     g.beginPath();
     for (const [lx, lz] of loop) g.lineTo(lx, lz);
     g.stroke();
   }
+  // Shun Tak Centre & Hong Kong–Macau Ferry Terminal waterfront quay + twin piers.
+  g.fillStyle = '#485a5c';
+  g.beginPath();
+  g.moveTo(675, -405);
+  g.lineTo(695, -386);
+  g.lineTo(852, -386);
+  g.lineTo(852, -267);
+  g.lineTo(675, -334);
+  g.closePath();
+  g.fill();
+  g.fillStyle = '#60747b';
+  g.fillRect(716, -422, 46, 36);
+  g.fillRect(782, -432, 52, 46);
+  g.fillStyle = '#e8b830';
+  g.beginPath();
+  g.arc(808, -409, 8.5, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#35393d';
+  g.beginPath();
+  g.arc(808, -409, 7.2, 0, Math.PI * 2);
+  g.fill();
+  // Shun Tak Centre maroon podium + twin towers + Infinitus Plaza.
+  g.save();
+  g.translate(768, -349);
+  g.rotate(0.34);
+  g.fillStyle = '#8f292c';
+  g.fillRect(-46, -16, 92, 32);
+  g.restore();
+  for (const [tx, tz] of [
+    [748, -356],
+    [792, -341],
+  ]) {
+    g.save();
+    g.translate(tx, tz);
+    g.rotate(0.34);
+    g.fillStyle = '#4d5d66';
+    g.fillRect(-11, -10, 22, 20);
+    g.restore();
+  }
+  g.save();
+  g.translate(810.5, -261);
+  g.rotate(0.34);
+  g.fillStyle = '#6d97ad';
+  g.fillRect(-7.25, -5.25, 14.5, 10.5);
+  g.restore();
+  // Two enclosed elevated glass Connaught Road Central footbridges.
+  g.strokeStyle = '#a5cbd1';
+  g.lineWidth = 3.2;
+  g.beginPath();
+  g.moveTo(764, -325);
+  g.lineTo(764, -286);
+  g.moveTo(816, -315);
+  g.lineTo(816, -267);
+  g.stroke();
   g.fillStyle = '#d9461f';
   g.fillRect(324.5, -381, 2.5, 26);
   // Sun Yat Sen Memorial Park landmarks: Sports Centre, Swimming Pool, Lawn, Pool, Vent Bldg, Courts & Pitch.

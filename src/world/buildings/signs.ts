@@ -476,6 +476,48 @@ export const HORIZONTAL: SignDef[] = [
   { zh: '一田超市', en: 'YATA', bg: '#f5f4f0', c: '#c9242b' },
   { zh: '豐物道休憩處', en: 'FUNG MAT ROAD SITTING-OUT AREA', bg: '#1f533c', c: '#f4f0e0' },
   { zh: 'NOC COFFEE', en: '321 DES VOEUX ROAD WEST', bg: '#f2f1ed', c: '#222426' },
+  // East of Eastern Street: Shun Tak Centre, Rumsey St Flyover, bespoke landmarks & verified Sheung Wan shops.
+  { zh: '信德中心', en: 'SHUN TAK CENTRE', bg: '#8c2426', c: '#fff3dc', accent: '#d8b468' },
+  { zh: '港澳客輪碼頭', en: 'HONG KONG - MACAU FERRY TERMINAL', bg: '#16476a', c: '#ffffff', accent: '#e3b84c' },
+  { zh: '招商局大廈', en: 'CHINA MERCHANTS TOWER', bg: '#22364c', c: '#f5e8cc', accent: '#c9a452' },
+  { zh: '無限極廣場', en: 'INFINITUS PLAZA', bg: '#243949', c: '#f2e5c6', accent: '#9bc2d4' },
+  { zh: '上環站', en: 'Sheung Wan Station', bg: '#141c26', c: '#ffffff', accent: '#1c69a8' },
+  { zh: '宜必思香港中上環酒店', en: 'IBIS HONG KONG CENTRAL & SHEUNG WAN', bg: '#c81e24', c: '#ffffff' },
+  {
+    zh: '香港蘇豪希爾頓摩庭酒店',
+    en: 'MOTTO BY HILTON HONG KONG SOHO',
+    bg: '#322c2b',
+    c: '#f2d9b8',
+    accent: '#b99479',
+  },
+  { zh: '中源廣場', en: 'MIDLAND PLAZA', bg: '#2f4052', c: '#f7e6c4', accent: '#5ba4a8' },
+  { zh: '匯倫工商業大廈', en: 'WAYLAND C&I BUILDING', bg: '#4c3f34', c: '#f6ebd5' },
+  { zh: '會達中心', en: 'WUI TAT CENTRE', bg: '#1d4b5a', c: '#f5f2e8', accent: '#78b0bf' },
+  { zh: '摩羅上街', en: 'UPPER LASCAR ROW • CAT STREET', bg: '#5a231c', c: '#f6d884', accent: '#235e46' },
+  { zh: '林士街天橋 [4] 中區', en: 'RUMSEY ST FLYOVER [4] CENTRAL', bg: '#0b589c', c: '#ffffff' },
+  { zh: '同興泰記海味', en: 'TUNG HING TAI KEE DRIED SEAFOOD', bg: '#91201d', c: '#ffe494', accent: '#d89b38' },
+  { zh: '友棧海味', en: 'YAU CHAN SEAFOOD', bg: '#1a4b3c', c: '#fae096', accent: '#c9933c' },
+  { zh: '海昌號', en: 'HOI CHEONG HO', bg: '#87241e', c: '#fff0c4', accent: '#dfb04f' },
+  { zh: '華興海味', en: 'WAH HING DRIED SEAFOOD', bg: '#a32b22', c: '#ffe699', accent: '#e0a93e' },
+  { zh: '同德海味', en: 'TUNG TAK SEAFOOD', bg: '#244c44', c: '#f8e5b3', accent: '#c5913c' },
+  { zh: '恒昌海味', en: 'HANG CHEONG DRIED SEAFOOD', bg: '#9e2420', c: '#ffe18a', accent: '#d89f3a' },
+  { zh: '元成行', en: 'YUEN SHING HONG', bg: '#6f2c1f', c: '#ffdf8c', accent: '#d49d46' },
+  { zh: '均成辦館', en: 'KWAN SHING STORE', bg: '#1c4a6b', c: '#fff4d6', accent: '#e5b94c' },
+  { zh: '裕和臘味', en: 'YUE WO PRESERVED MEATS', bg: '#8c1e1b', c: '#ffe291', accent: '#d8a23f' },
+  { zh: '星巴克咖啡', en: 'STARBUCKS COFFEE', bg: '#006241', c: '#ffffff' },
+  { zh: '永利威', en: 'WING LEE WAI', bg: '#6e1e1c', c: '#f7d87c', accent: '#c9963a' },
+  { zh: '恆昌隆參茸行', en: 'HANG CHEONG LUNG GINSENG', bg: '#234739', c: '#ffe08a', accent: '#cb993e' },
+  { zh: '高陞藥材行', en: 'KO SHING HERBAL MEDICINE', bg: '#f3ead6', c: '#9c1f1c', accent: '#1d6146' },
+  { zh: '源吉林甘和茶', en: 'YUEN KUT LAM KAM WO TEA', bg: '#1d4b37', c: '#f7dd8d', accent: '#b98d3c' },
+  { zh: '余仁生 上環', en: 'EU YAN SANG', bg: '#8f201d', c: '#f8df94', accent: '#d8a244' },
+  { zh: '位元堂 上環', en: 'WAI YUEN TONG', bg: '#7b1c1a', c: '#fae18e', accent: '#cfa042' },
+  { zh: '生記粥品專家', en: 'SANG KEE CONGEE SHOP', bg: '#f4ebd4', c: '#a6201c', accent: '#275f44' },
+  { zh: '蓮香居', en: 'LIN HEUNG KUI', bg: '#7a221c', c: '#ffdf8e', accent: '#d9a444' },
+  { zh: '瑞記咖啡', en: 'SHUI KEE COFFEE', bg: '#1e523f', c: '#fff1cc', accent: '#d4a342' },
+  { zh: '海安咖啡室', en: 'HOI ON CAFE', bg: '#1b473a', c: '#ffe49c', accent: '#bf3426' },
+  { zh: '永合成茶餐廳', en: 'WING HOP SING CAFE', bg: '#f5ecda', c: '#b02420', accent: '#246648' },
+  { zh: '摩羅街古玩行', en: 'CAT STREET ANTIQUES', bg: '#3c2b22', c: '#f4d582', accent: '#8e5a32' },
+  { zh: '荷李活古董坊', en: 'HOLLYWOOD RD ANTIQUES', bg: '#2c3734', c: '#f2d896', accent: '#a86b3a' },
   // Keep the longest landmark names and branded shopfronts in the larger cells.
   { zh: 'IMPERIAL KENNEDY', bg: '#382c26', c: '#fff2cd' },
   branch('OK便利店', 'Circle K'),
@@ -531,8 +573,9 @@ const FASCIAS = 128 + SMALL_COLS * 40;
 const LANDMARKS = 8;
 const STRIP = 8;
 // The last sixteen hanging positions form a 1024 by 256 sheet of local fascias.
-const LOCAL_COLS = 7;
-const LOCAL = LOCAL_COLS * 4;
+const LOCAL_COLS = 8;
+const LOCAL_ROWS = 8;
+const LOCAL = LOCAL_COLS * LOCAL_ROWS;
 const ROOM = { fascias: FASCIAS + LANDMARKS + STRIP + LOCAL, hanging: 144 - 16 };
 if (HORIZONTAL.length > ROOM.fascias || VERTICAL.length > ROOM.hanging) throw new Error('Sign atlas full');
 
@@ -580,8 +623,8 @@ export function signUV(
     y = 3904 + Math.floor(landmark / 4) * h;
   } else if (kind === 'h' && i >= HORIZONTAL.length - LOCAL) {
     const j = i - HORIZONTAL.length + LOCAL;
-    w = Math.floor(1024 / LOCAL_COLS);
-    h = 64;
+    w = 128;
+    h = 32;
     x = 1024 + (j % LOCAL_COLS) * w;
     y = 3584 + Math.floor(j / LOCAL_COLS) * h;
   } else if (kind === 'h' && i >= FASCIAS + LANDMARKS) {

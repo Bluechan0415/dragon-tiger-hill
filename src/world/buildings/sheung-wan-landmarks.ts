@@ -7,6 +7,7 @@ import { type GeometryBuilder, type Style, hex } from '../../core/geometry/geome
 import { addLight } from '../atmosphere/lightmap';
 import { groundY, terrainY } from '../layout';
 import { STONE, balustrade, hipRoof, paint, steps } from './arch';
+import { driedGoods } from './dried-goods';
 import { fac, metal } from './facade';
 import { nameBoard } from './name-board';
 import { fixedShop } from './shopfronts';
@@ -352,4 +353,233 @@ export function manMoTemple(k: GeometryBuilder, site: Plot) {
     nameBoard(k, isManMo ? '文武廟' : '善德宮', 0, 3.9, frontZ + 0.32, isManMo ? 3.8 : 3.6, 0.76);
   });
   addLight(fx, fz, 7, '#ffcf64', 0.82, undefined, base + 4.1);
+}
+
+/** ibis Hong Kong Central & Sheung Wan (`宜必思香港中上環酒店`, 28 DVR, 32 storeys). */
+export function ibisHongKong(k: GeometryBuilder, site: Plot) {
+  const [, , h, levels, x, z, w, d, ry] = site;
+  const fx = x + (Math.sin(ry) * d) / 2;
+  const fz = z + (Math.cos(ry) * d) / 2;
+  const base = groundY(fx, fz);
+  const crispWhite = paint('#f0eee8', 0.78, 0.04);
+  const ibisRed = paint('#c81e24', 0.45, 0.12);
+  k.at(x, base, z, ry, () => {
+    const podH = 9.0;
+    mass(k, crispWhite, 0, -14, 0, w, podH + 14, d);
+    // Red canopy, lobby glazing & mezzanine windows wrapping ALL FOUR sides (DVR, Queen St, rear).
+    for (const s of [-1, 1]) {
+      mass(k, ibisRed, 0, 4.45, s * (d / 2 + 0.45), w + 0.35, 0.55, 1.05);
+      k.box(warm, 0, 4.38, s * (d / 2 + 0.65), w - 0.8, 0.07, 0.14);
+      k.box(glass, 0, 5.2, s * (d / 2 + 0.04), w - 1.0, 3.4, 0.14);
+      k.box(glass, s * (w / 2 + 0.04), 0.3, 0, 0.14, 3.7, d - 1.2);
+      k.box(glass, s * (w / 2 + 0.04), 5.2, 0, 0.14, 3.4, d - 1.2);
+      mass(k, ibisRed, s * (w / 2 + 0.35), 4.45, 0, 0.85, 0.55, d + 0.35);
+      if (s < 0) k.box(glass, 0, 0.3, -d / 2 - 0.04, w - 1.0, 3.7, 0.14);
+    }
+    const [px, py, pz] = k.world(0, 0, d / 2 + 0.14);
+    const localFloor = groundY(px, pz) - py;
+    k.at(0, localFloor, d / 2 + 0.14, 0, () => {
+      fixedShop(k, Math.min(w - 0.6, 8.2), {
+        name: '星巴克咖啡',
+        category: 'coffee',
+        awning: '#006241',
+        road: 'DVR',
+        side: 1,
+      });
+    });
+    // Crisp white modular tower frame with recessed dark glazing and iconic crimson fins.
+    const shaftH = h - podH;
+    const pitch = shaftH / Math.max(20, levels - 3);
+    mass(k, fac(hex('#ebe9e2'), 0.31, 0.64, 0, w / 4, pitch, w / 4 - 0.55, pitch * 0.58), 0, podH, 0, w, shaftH, d);
+    for (const s of [-1, 1]) {
+      mass(k, ibisRed, s * (w / 2 - 0.2), podH, d / 2 + 0.12, 0.48, shaftH + 1.4, 0.32);
+      mass(k, ibisRed, s * (w / 2 - 0.2), podH, -d / 2 - 0.12, 0.48, shaftH + 1.4, 0.32);
+    }
+    mass(k, ibisRed, 0, h, 0, w + 0.3, 1.5, d + 0.3);
+    mass(k, crispWhite, 0, h + 1.5, 0, w * 0.56, 3.6, d * 0.54);
+    nameBoard(k, '宜必思香港中上環酒店', 0, 6.2, d / 2 + 0.22, w - 0.6, 1.45);
+  });
+  addLight(fx, fz, 10, '#ffe0ba', 0.85, undefined, base + 4.2);
+}
+
+/** Midland Plaza (`中源廣場`, 328 QRC, 33 storeys) — stepped granite & teal curtain-glass complex. */
+export function midlandPlaza(k: GeometryBuilder, site: Plot) {
+  const [, , h, levels, x, z, w, d, ry] = site;
+  const fx = x + (Math.sin(ry) * d) / 2;
+  const fz = z + (Math.cos(ry) * d) / 2;
+  const base = groundY(fx, fz);
+  const tealTrim = paint('#2e5d64', 0.42, 0.32);
+  const champ = paint('#d9d2c2', 0.72, 0.08);
+  k.at(x, base, z, ry, () => {
+    const podH = 11.2;
+    mass(k, champ, 0, -14, 0, w, podH + 14, d);
+    mass(k, tealTrim, 0, podH - 0.5, 0, w + 0.35, 0.55, d + 0.35);
+    k.box(glass, 0, 0.2, d / 2 + 0.06, w - 1.2, 4.2, 0.14);
+    k.box(glass, 0, 5.2, d / 2 + 0.06, w - 1.4, 5.0, 0.14);
+    mass(k, champ, 0, 4.5, d / 2 + 0.5, w + 0.25, 0.36, 1.1);
+    const shaftH = h - podH;
+    const pitch = shaftH / Math.max(22, levels - 3);
+    mass(k, fac(hex('#6d9ba0'), 0.43, 0.66, 1, 2.2, pitch, 1.85, pitch * 0.68), 0, podH, 0, w - 1.0, shaftH, d - 0.6);
+    for (let i = -3; i <= 3; i++) {
+      mass(k, champ, (i * (w - 1.2)) / 6, podH, d / 2 - 0.2, 0.38, shaftH, 0.42);
+      mass(k, champ, (i * (w - 1.2)) / 6, podH, -d / 2 + 0.2, 0.38, shaftH, 0.42);
+    }
+    mass(k, tealTrim, 0, h, 0, w - 0.4, 1.9, d);
+    mass(k, champ, 0, h + 1.9, 0, w * 0.46, 4.2, d * 0.62);
+    nameBoard(k, '中源廣場', 0, 5.4, d / 2 + 0.24, Math.min(w - 2.0, 9.8), 1.45);
+  });
+}
+
+/** Motto by Hilton Hong Kong SoHo (`香港蘇豪希爾頓摩庭酒店`, 38 storeys). */
+export function mottoSoHo(k: GeometryBuilder, site: Plot) {
+  const [, , h, levels, x, z, w, d, ry] = site;
+  const fx = x + (Math.sin(ry) * d) / 2;
+  const fz = z + (Math.cos(ry) * d) / 2;
+  const base = groundY(fx, fz);
+  const darkMetal = metal('#322c2b', 0.45, 0.55);
+  const warmBronze = paint('#b99479', 0.52, 0.22);
+  k.at(x, base, z, ry, () => {
+    const podH = 9.2;
+    mass(k, darkMetal, 0, -14, 0, w, podH + 14, d);
+    k.box(glass, 0, 0.2, d / 2 + 0.05, w - 1.4, 7.6, 0.14);
+    mass(k, warmBronze, 0, 4.5, d / 2 + 0.45, w + 0.3, 0.32, 1.0);
+    const shaftH = h - podH;
+    const pitch = shaftH / Math.max(24, levels - 3);
+    mass(
+      k,
+      fac(hex('#b99479'), 0.35, 0.65, 1, w / 4, pitch, w / 4 - 0.35, pitch * 0.66),
+      0,
+      podH,
+      0,
+      w - 0.3,
+      shaftH,
+      d - 0.3,
+    );
+    for (let y = podH + 9; y < h; y += 12) {
+      mass(k, darkMetal, 0, y, 0, w + 0.15, 0.34, d + 0.15);
+    }
+    mass(k, darkMetal, 0, h, 0, w + 0.2, 1.8, d + 0.2);
+    mass(k, warmBronze, 0, h + 1.8, 0, w * 0.52, 3.8, d * 0.52);
+    nameBoard(k, '香港蘇豪希爾頓摩庭酒店', 0, 5.2, d / 2 + 0.22, Math.min(w - 0.6, 10.6), 1.35);
+  });
+}
+
+/** Wui Tat Centre (`會達中心`, 55 CRW, 25 storeys) — chamfered teal glass tower at Queen St × CRW. */
+export function wuiTatCentre(k: GeometryBuilder, site: Plot) {
+  const [, , h, levels, x, z, w, d, ry] = site;
+  const fx = x + (Math.sin(ry) * d) / 2;
+  const fz = z + (Math.cos(ry) * d) / 2;
+  const base = groundY(fx, fz);
+  const teal = paint('#1f4b57', 0.35, 0.38);
+  const silver = metal('#adb8bc', 0.38, 0.66);
+  k.at(x, base, z, ry, () => {
+    const podH = 8.4;
+    mass(k, teal, 0, -10, 0, w, podH + 10, d);
+    mass(k, silver, 0, 4.45, d / 2 + 0.4, w + 0.25, 0.34, 0.9);
+    const [px, py, pz] = k.world(0, 0, d / 2 + 0.14);
+    const localFloor = groundY(px, pz) - py;
+    k.at(0, localFloor, d / 2 + 0.14, 0, () => {
+      fixedShop(k, Math.min(w - 0.4, 8.6), {
+        name: '恒昌海味',
+        category: 'seafood',
+        awning: '#9e2420',
+        road: 'DVR',
+        side: -1,
+      });
+      driedGoods(k, Math.min(w - 0.4, 8.6), 'seafood', 71);
+    });
+    const shaftH = h - podH;
+    const pitch = shaftH / Math.max(18, levels - 2);
+    mass(k, fac(hex('#6d9eab'), 0.44, 0.64, 1, 2.0, pitch, 1.7, pitch * 0.68), 0, podH, 0, w - 0.2, shaftH, d - 0.2);
+    for (let y = podH + 8; y < h; y += 10) {
+      mass(k, silver, 0, y, 0, w + 0.1, 0.32, d + 0.1);
+    }
+    mass(k, teal, 0, h, 0, w + 0.2, 1.5, d + 0.2);
+    mass(k, silver, 0, h + 1.5, 0, w * 0.56, 3.2, d * 0.56);
+    nameBoard(k, '會達中心', 0, 5.2, d / 2 + 0.18, Math.min(w - 0.4, 8.0), 1.3);
+  });
+}
+
+/** Wayland C&I Building (`匯倫工商業大廈`, 131–132 CRW, 20 storeys) with ground-floor dried seafood shops. */
+export function waylandBuilding(k: GeometryBuilder, site: Plot) {
+  const [, , h, levels, x, z, w, d, ry] = site;
+  const fx = x + (Math.sin(ry) * d) / 2;
+  const fz = z + (Math.cos(ry) * d) / 2;
+  const base = groundY(fx, fz);
+  const beige = paint('#d9c8ac', 0.78, 0.04);
+  const brown = paint('#6f4c3c', 0.74, 0.08);
+  k.at(x, base, z, ry, () => {
+    const podH = 6.2;
+    mass(k, beige, 0, -10, 0, w, podH + 10, d);
+    mass(k, brown, 0, 4.42, d / 2 + 0.42, w + 0.2, 0.32, 0.92);
+    const shops = [
+      { name: '友棧海味', category: 'seafood', variant: 0, awning: '#1a4b3c', road: 'DVR' as const, side: -1 },
+      { name: '華興海味', category: 'seafood', variant: 1, awning: '#a32b22', road: 'DVR' as const, side: -1 },
+    ];
+    const span = w / shops.length;
+    for (let i = 0; i < shops.length; i++) {
+      const u = (i + 0.5) * span - w / 2;
+      const [px, py, pz] = k.world(u, 0, d / 2 + 0.12);
+      const localFloor = groundY(px, pz) - py;
+      k.at(u, localFloor, d / 2 + 0.12, 0, () => {
+        fixedShop(k, span, shops[i]);
+        driedGoods(k, span, 'seafood', 80 + i);
+      });
+    }
+    const shaftH = h - podH;
+    const pitch = shaftH / Math.max(14, levels - 2);
+    mass(k, fac(hex('#d9c8ac'), 0.29, 0.66, 0, w / 5, pitch, w / 5 - 0.5, pitch * 0.55), 0, podH, 0, w, shaftH, d);
+    for (let y = podH; y < h; y += pitch * 2) {
+      mass(k, brown, 0, y, 0, w + 0.12, 0.24, d + 0.12);
+    }
+    mass(k, brown, 0, h, 0, w + 0.2, 1.0, d + 0.2);
+    nameBoard(k, '匯倫工商業大廈', 0, 4.8, d / 2 + 0.16, Math.min(w - 0.6, 10.2), 1.15);
+  });
+}
+
+/** Upper Lascar Row (`摩羅上街`) / Cat Street Market (`摩羅街市場`) antique stalls beside Man Mo Temple. */
+export function catStreetMarket(k: GeometryBuilder, site: Plot) {
+  const [, , h, , x, z, w, d, ry] = site;
+  const fx = x + (Math.sin(ry) * d) / 2;
+  const fz = z + (Math.cos(ry) * d) / 2;
+  const base = groundY(fx, fz);
+  const greenCanopy = paint('#245a44', 0.72, 0.08);
+  const wood = paint('#7a4e2f', 0.85, 0.02);
+  const brassCurio = metal('#c89c3e', 0.35, 0.75);
+  k.at(x, base, z, ry, () => {
+    mass(k, cream, 0, -10, 0, w, h + 10, d);
+    mass(k, greenCanopy, 0, 4.4, 0, w + 0.35, 0.4, d + 0.35);
+    mass(k, greenCanopy, 0, h, 0, w + 0.4, 0.55, d + 0.4);
+    // Shuttered upper heritage windows on both front and rear walls.
+    for (const s of [-1, 1]) {
+      for (let ix = -2; ix <= 2; ix++) {
+        k.box(greenTile, ix * 1.9, 5.4, s * (d / 2 + 0.06), 1.1, 2.0, 0.12);
+      }
+      if (s < 0) {
+        k.box(glass, 0, 0.3, -d / 2 - 0.05, w - 1.4, 3.6, 0.12);
+        for (let ix = -2; ix <= 2; ix++) k.box(steel, ix * 1.8, 0.3, -d / 2 - 0.1, 0.12, 3.6, 0.12);
+      }
+    }
+    const [px, py, pz] = k.world(0, 0, d / 2 + 0.12);
+    const localFloor = groundY(px, pz) - py;
+    k.at(0, localFloor, d / 2 + 0.12, 0, () => {
+      fixedShop(k, Math.min(w - 0.6, 8.6), {
+        name: '摩羅街古玩行',
+        category: 'general',
+        awning: '#245a44',
+        road: 'HOLLY',
+        side: 1,
+      });
+    });
+    // Row of green-canopy Cat Street antique display tables flanking the storefront.
+    for (const sx of [-w / 2 - 1.3, w / 2 + 1.3]) {
+      mass(k, wood, sx, 0, d / 2 - 0.6, 1.8, 0.78, 1.0);
+      k.box(brassCurio, sx - 0.4, 0.78, d / 2 - 0.6, 0.32, 0.42, 0.32);
+      k.box(cream, sx + 0.35, 0.78, d / 2 - 0.6, 0.28, 0.36, 0.28);
+      mass(k, greenCanopy, sx, 2.45, d / 2 - 0.6, 2.2, 0.18, 1.6);
+      k.box(steel, sx - 0.9, 0, d / 2 - 0.6, 0.06, 2.45, 0.06);
+      k.box(steel, sx + 0.9, 0, d / 2 - 0.6, 0.06, 2.45, 0.06);
+    }
+    nameBoard(k, '摩羅上街', 0, 4.9, d / 2 + 0.22, Math.min(w - 0.6, 6.2), 1.0);
+  });
 }

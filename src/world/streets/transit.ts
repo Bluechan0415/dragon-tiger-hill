@@ -411,7 +411,11 @@ function trunkGantry(k: GeometryBuilder, x: number, y: number, z: number, yaw: n
 }
 
 const openNorth = (x: number) =>
-  (x >= 4 && x <= 32) || (x >= 104 && x <= 130) || (x >= 334 && x <= 362) || (x >= 548 && x <= 574);
+  (x >= 4 && x <= 32) ||
+  (x >= 104 && x <= 130) ||
+  (x >= 334 && x <= 362) ||
+  (x >= 548 && x <= 574) ||
+  (x >= 768 && x <= 793);
 const openSouth = (x: number) => (x >= 12 && x <= 38) || (x >= 436 && x <= 464);
 
 /** The elevated road above Connaught Road West (Route 4), swept as a main 4-lane viaduct
@@ -727,11 +731,57 @@ export function routeFour(k: GeometryBuilder) {
     baseY: 3.6,
     abutmentH: 4.2,
   });
+  // Waterfront slip road linking Exit 8A touchdown (x=664) smoothly into Rumsey St Flyover EB on-ramp (x=696).
+  k.sheet(asphalt, [662, 3.63, -340.5], [700, 3.63, -337.0], [700, 3.63, -331.0], [662, 3.63, -334.5]);
+  triQuad([662, 3.63, -340.5], [700, 3.63, -337.0], [700, 3.63, -331.0], [662, 3.63, -334.5]);
+
+  // Rumsey Street Flyover Eastbound On-Ramp (林士街天橋上橋位, x=696..793) merging onto Route 4 north edge.
+  const riNose = r.x.findIndex((x) => x >= 768);
+  const riTip = r.x.findIndex((x) => x >= 793);
+  const rNoseS = beside(r, riNose, -7.2, 11.75);
+  const rNoseN = beside(r, riNose, -12.2, 11.75);
+  const rTip = beside(r, riTip, -7.2, 11.75);
+  const rMid: V3 = [(rNoseS[0] + rNoseN[0]) / 2, rNoseS[1], (rNoseS[2] + rNoseN[2]) / 2];
+  goreApron(k, { tip: rTip, noseSouth: rNoseS, noseNorth: rNoseN, depth: 1.15 });
+  sweptBridge(k, [[696, 3.64, -334.0], [718, 5.2, -327.0], [742, 11.4, -318.2], rMid], {
+    halfW: 2.5,
+    depth: 1.15,
+    steps: 24,
+    pierEvery: 6,
+    accent: turquoise,
+    baseY: 3.6,
+    abutmentH: 4.2,
+    skipPier: (x, z) => (x > 756 && x < 772) || z > -312,
+  });
+
+  // Closed concrete bulkhead cap + red/white water-filled barriers at eastern end of Route 4 (x~858).
+  const endI = r.x.findIndex((x) => x >= 858);
+  if (endI > start) {
+    const capP = beside(r, endI, 0, deckY);
+    const capYaw = Math.atan2(r.tx[endI], r.tz[endI]);
+    k.at(capP[0], capP[1], capP[2], capYaw, () => {
+      k.box(concreteLight, 0, -1.95, 0, hw * 2 + 0.8, 2.95, 0.7);
+      solid(k, 0, -1.95, 0, hw * 2 + 0.8, 2.95, 0.7);
+      const redBarrier: Style = { mat: 'prop', c: hex('#d9461f'), a: [0.45, 0, 0, 0] };
+      const whiteBarrier: Style = { mat: 'prop', c: hex('#e9e7de'), a: [0.45, 0, 0, 0] };
+      for (let b = -6; b <= 6; b += 1.5) {
+        k.box(Math.round(b / 1.5) % 2 === 0 ? redBarrier : whiteBarrier, b, 0, -0.8, 1.38, 0.9, 0.45);
+      }
+      solid(k, 0, 0, -0.8, hw * 2, 1.0, 0.6);
+    });
+  }
+
   // Overhead blue HK trunk-road A-frame gantries snapped squarely at 90 degrees across Route 4.
-  for (const gx of [-42, 180, 320, 490]) {
+  for (const [gx, board] of [
+    [-42, '中區 [4] 九龍(西) [3]'],
+    [180, '中區 [4] 九龍(西) [3]'],
+    [320, '中區 [4] 九龍(西) [3]'],
+    [490, '中區 [4] 九龍(西) [3]'],
+    [720, '林士街天橋 [4] 中區'],
+  ] as const) {
     let bi = start;
     for (let i = 0; i < r.n; i++) if (Math.abs(r.x[i] - gx) < Math.abs(r.x[bi] - gx)) bi = i;
-    trunkGantry(k, r.x[bi], r.y[bi] + 11.75, r.z[bi], Math.atan2(r.tx[bi], r.tz[bi]), 14.8, '中區 [4] 九龍(西) [3]');
+    trunkGantry(k, r.x[bi], r.y[bi] + 11.75, r.z[bi], Math.atan2(r.tx[bi], r.tz[bi]), 14.8, board);
   }
 }
 /** Height of the overhead line, in metres above the rails. */

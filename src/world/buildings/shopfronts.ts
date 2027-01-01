@@ -313,7 +313,18 @@ export interface FixedShop {
     | 'DVR'
     | 'QRW'
     | 'QRC'
-    | 'QST';
+    | 'QST'
+    | 'KOS'
+    | 'BSW'
+    | 'BSE'
+    | 'WILK'
+    | 'WLE'
+    | 'MOR'
+    | 'CLE'
+    | 'HOLLY'
+    | 'WIL'
+    | 'SUT'
+    | 'DVC';
   side?: number;
 }
 export function fixedShop(
@@ -340,9 +351,11 @@ export function fixedShop(
     at:
       road === 'HOL'
         ? -z
-        : ['SCH', 'SMI', 'NTH', 'NTS', 'SAN', 'DVS', 'DVN', 'DVT', 'CAD', 'HUP'].includes(road)
+        : ['SCH', 'SMI', 'NTH', 'NTS', 'SAN', 'DVS', 'DVN', 'DVT', 'CAD', 'HUP', 'WIL', 'SUT', 'MOR', 'CLE'].includes(
+              road,
+            )
           ? z
-          : ['DVR', 'QRW', 'QRC', 'QST'].includes(road)
+          : ['DVR', 'QRW', 'QRC', 'QST', 'KOS', 'BSW', 'BSE', 'WILK', 'WLE', 'HOLLY', 'DVC'].includes(road)
             ? along(road, x, z)
             : x,
   });
