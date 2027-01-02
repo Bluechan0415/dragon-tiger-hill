@@ -279,11 +279,11 @@ describe('a fallen boss', () => {
 
 it('costs more of your cash to be caught the higher the signal is', () => {
   // no signal, then 1, 3, 8, 9 and 10
-  expect([0, 1, 2, 3, 4, 5].map((level) => loss(1000, level))).toEqual([100, 100, 100, 250, 400, 400]);
+  expect([0, 1, 2, 3, 4, 5].map((level) => loss(1000, level))).toEqual([50, 50, 50, 120, 200, 200]);
 });
-it('never costs the rich more than $4,000, nor the poor anything', () => {
-  expect(loss(5000, 4)).toBe(2000);
-  expect(loss(20_000, 4)).toBe(4000);
+it('never costs the rich more than $2,000, nor the poor anything', () => {
+  expect(loss(5000, 4)).toBe(1000);
+  expect(loss(20_000, 4)).toBe(2000);
   expect(loss(0, 5)).toBe(0);
 });
 
@@ -310,13 +310,13 @@ describe('officers who search you', () => {
     for (const [i, now] of shares.entries())
       for (const [k, share] of now.entries())
         expect(share).toBeGreaterThanOrEqual(shares.at(Math.max(0, i - 1))?.[k] ?? 0);
-    expect(shares[0][0]).toBeCloseTo(0.2, 1);
-    expect(shares[4].slice(0, 2)).toEqual([1, 1]);
+    expect(shares[0][0]).toBeCloseTo(0.1, 1);
+    expect(shares[4][0]).toBeCloseTo(0.5, 1);
   });
   it('take at worst one gun, all spare rounds for a cheap one, and half of those for another', () => {
     for (const s of often(all, 5)) {
-      if (!s) throw new Error('nothing was taken');
-      expect(Object.keys(s.arms.loaded)).toHaveLength(4);
+      if (!s) continue;
+      expect(Object.keys(s.arms.loaded)).toHaveLength(s.gun ? 4 : 5);
       expect(s.rounds.length).toBeLessThanOrEqual(2);
       for (const [i, [gun, count]] of s.rounds.entries()) {
         const had = all.spare[ammoFor(gun)] ?? 0;
@@ -332,15 +332,15 @@ describe('officers who search you', () => {
     ).toBe(true);
   });
   it('take cheap guns more often than dear ones, but not nearly always the pistol', () => {
-    const gone = often(all, 5).map((s) => s?.gun);
-    const share = (gun: string) => gone.filter((g) => g === gun).length / 1000;
+    const gone = often(all, 5).flatMap((s) => s?.gun ?? []);
+    const share = (gun: string) => gone.filter((g) => g === gun).length / gone.length;
     expect(share('pistol')).toBeGreaterThan(0.35);
     expect(share('pistol')).toBeLessThan(0.6);
     expect(share('sniper')).toBeGreaterThan(0.03);
     expect(share('sniper')).toBeLessThan(0.12);
   });
   it('never take the only gun, nor what is loaded in it', () => {
-    for (const s of often(take(UNARMED, 'pistol', 40), 5))
+    for (const s of often(take(UNARMED, 'pistol', 40), 5).filter((found) => found !== null))
       expect(s).toMatchObject({ gun: null, arms: { loaded: { pistol: 12 } } });
   });
   it('leave the shared reserve when taking one of the two pistols', () => {

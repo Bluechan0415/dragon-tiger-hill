@@ -73,8 +73,8 @@ test('a defeat is paid for once, at once, and a reload does not get you out of i
     game.tick(0.1);
     return { held, how: flow.getSnapshot().context.how, cash: game.businesses.cash };
   });
-  expect(down).toEqual({ held: 'playing', how: 'wiped', cash: 900 });
-  await expect(page.locator('#cost')).toContainText('$100');
+  expect(down).toEqual({ held: 'playing', how: 'wiped', cash: 950 });
+  await expect(page.locator('#cost')).toContainText('$50');
   await play.open();
   await page.getByRole('button', { name: 'Continue' }).click();
   expect(await play.run(0.1)).toMatchObject({ phase: 'playing', heat: 0 });

@@ -100,16 +100,16 @@ export function spoils(who: Boss, sniper: boolean, chance: number): { cash: numb
         : [['grenade', 2]],
   };
 }
-const LOSSES = [0.1, 0.1, 0.1, 0.25, 0.4, 0.4];
+const LOSSES = [0.05, 0.05, 0.05, 0.12, 0.2, 0.2];
 /** However rich you are, it costs no more than this. */
-const MOST = 4000;
+const MOST = 2000;
 /** What being caught or knocked out costs: a share of your cash, by how many notches the signal is up. */
 export const loss = (cash: number, level: number) => Math.min(MOST, Math.round(cash * LOSSES[level]));
 /** The chances that officers who search you take a gun, most rounds for another and some for a third, by the notches of the signal. */
 const SEIZED = {
-  gun: [0, 0.2, 0.4, 0.65, 0.85, 1],
-  most: [0, 0.3, 0.5, 0.8, 0.9, 1],
-  some: [0, 0, 0.1, 0.4, 0.6, 0.8],
+  gun: [0, 0.1, 0.2, 0.3, 0.4, 0.5],
+  most: [0, 0.15, 0.25, 0.4, 0.45, 0.5],
+  some: [0, 0, 0.05, 0.2, 0.3, 0.4],
 };
 /**
  * What officers take from you once you are down: at worst one of your guns, but never the only one, all spare rounds for
