@@ -110,7 +110,6 @@
   "picked_up": "執到支{gun}",
   "picked_rounds": "執到 {count} 發子彈",
   "picked_throwable": "執到個{gun}",
-  "picked_scrap": "用唔著嘅{gun}彈藥，換咗 {sum}",
   "pockets_full": "袋滿晒",
   "picked_cash": "執到 {sum}",
   "ammo_out": "冇晒子彈！",

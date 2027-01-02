@@ -110,7 +110,6 @@
   "picked_up": "Picked up a {gun}",
   "picked_rounds": "Picked up {count} rounds",
   "picked_throwable": "Picked up a {gun}",
-  "picked_scrap": "Swapped spare {gun} ammo for {sum}",
   "pockets_full": "Pockets full",
   "picked_cash": "Picked up {sum}",
   "ammo_out": "Out of bullets!",

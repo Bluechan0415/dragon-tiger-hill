@@ -1268,8 +1268,7 @@ export class Game {
       g.looted = true;
       const what = this.gather(g.gun, Math.round(GUNS[g.gun].magazine * 1.5));
       this.audio.cue('rack', 0.7);
-      earn(80, 'loot');
-      notify(what, blank, 'good');
+      this.pocket(80, [what]);
       this.keepGuns();
     }
     const out = dry(this.combat.arms);
@@ -1283,7 +1282,7 @@ export class Game {
     if (out && left) this.effects.hover(left.person.root.position, 0.9);
     else this.effects.mark(null, 0);
   }
-  /** Takes the rounds for a gun, or money for those of no use to you, and says what that came to. */
+  /** Takes the rounds for a gun and says what you got, with what those of no use to you are worth. */
   private gather(gun: Gun, count: number, gift = false) {
     const { arms } = this.combat;
     const compatible = ORDER.find((g) => arms.loaded[g] !== undefined && ammoFor(g) === ammoFor(gun));
@@ -1293,16 +1292,23 @@ export class Game {
     const takes = owned || gift || isThrowable(gun) || ORDER.every((g) => isThrowable(g) || !(g in arms.loaded));
     const fits = takes ? Math.min(count, room(arms, gun)) : 0;
     if (takes) this.combat.give(gift ? gun : (compatible ?? gun), count);
-    const cash = scrap(gun, count - fits);
-    if (cash > 0) earn(cash, 'loot');
-    const got = () =>
+    const name = () =>
       isThrowable(gun)
         ? `${gunName(gun)} ×${fits}`
         : owned
           ? m.picked_rounds({ count: fits })
           : m.picked_up({ gun: gunName(gun) });
-    const sold = () => m.picked_scrap({ gun: gunName(gun), sum: money(cash) });
-    return () => [...(fits > 0 ? [got()] : []), ...(cash > 0 ? [sold()] : [])].join(' + ');
+    return { got: fits > 0 ? [name] : [], worth: scrap(gun, count - fits) };
+  }
+  /** Banks the cash somebody had on him together with what his spare rounds are worth, and says so in one sum. */
+  private pocket(cash: number, finds: ReturnType<Game['gather']>[]) {
+    const sum = finds.reduce((total, { worth }) => total + worth, cash);
+    earn(sum, 'loot');
+    notify(
+      () => m.picked_cash({ sum: money(sum) }),
+      () => finds.flatMap(({ got }) => got.map((name) => name())).join(' + '),
+      'good',
+    );
   }
   /** Puts what a boss had on him on the ground. */
   leave(who: Boss, at: Spot) {
@@ -1326,15 +1332,10 @@ export class Game {
       mesh.visible = false;
       const had = this.combat.arms.loaded.sniper !== undefined;
       const { cash, arms } = spoils(who, had, Math.random());
-      const named = arms.map(([gun, count]) => this.gather(gun, count, true));
+      const finds = arms.map(([gun, count]) => this.gather(gun, count, true));
       this.keepGuns();
       this.audio.cue('rack', 0.7);
-      earn(cash, 'loot');
-      notify(
-        () => m.picked_cash({ sum: money(cash) }),
-        () => named.map((what) => what()).join(' + '),
-        'good',
-      );
+      this.pocket(cash, finds);
     }
   }
   /** Where words over somebody's head go on screen, from -1 to 1, whether he is close, and how strongly they show: not behind a wall. */
@@ -1355,10 +1356,8 @@ export class Game {
       if (g.person.root.position.distanceTo(this.player.position) > 1.9) continue;
       this.frisked.add(g);
       const what = this.gather('pistol', GUNS.pistol.magazine);
-      const cash = purse(Math.random());
-      earn(cash, 'loot');
       this.audio.cue('rack', 0.7);
-      notify(() => m.picked_cash({ sum: money(cash) }), what, 'good');
+      this.pocket(purse(Math.random()), [what]);
       this.keepGuns();
     }
   }
