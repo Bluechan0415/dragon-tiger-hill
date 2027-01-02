@@ -477,6 +477,31 @@ function plant(density: number) {
     put(kind, hx, hz, s, py);
     put('shrub', hx + 0.7, hz - 0.5, 0.6, py);
   }
+  // Sun Yat Sen Memorial Park: shade along the edges and round the lawn, clear of the arch, the courts and the signs.
+  for (const [x, z] of [
+    ...[392, 402, 412, 422, 432, 443, 486, 496, 507].map((px) => [px, -337]),
+    ...[-347, -357, -367, -377].map((pz) => [390, pz]),
+    ...[-340, -351, -362, -373, -384, -395, -406].map((pz) => [575, pz]),
+    ...[405, 418].map((px) => [px, -350]),
+    [428, -357],
+    [429, -369],
+    [436, -397],
+    [440, -381],
+    [462, -366],
+    [493, -383],
+    [497, -397],
+    [492, -412],
+    [508, -390],
+    [507, -364],
+    [555, -347],
+    [565, -347],
+    [438, -426],
+    [494, -428],
+    [388, -431],
+  ]) {
+    put('street', x, z, 0.95, 3.6);
+    put('shrub', x + 0.9, z + 0.6, 0.8, 3.6);
+  }
   for (const p of plants.forest.concat(plants.street.slice(planted)))
     posts.push({ x: p.x, y: p.y + 2 * p.s, z: p.z, radius: 0.22 * p.s, hy: 2 * p.s, soft: false, offMap: true });
   const bark = hex('#5b4a3a');

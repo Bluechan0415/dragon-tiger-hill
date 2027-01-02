@@ -27,7 +27,7 @@ const cream = paint('#e4dcc9', 0.85, 0.02);
 const charcoal = paint('#2e3438', 0.65, 0.25);
 const navy = metal('#1e3148', 0.55, 0.35);
 const roofTile = paint('#4c5559', 0.85, 0.05);
-const grass = paint('#3f7d42', 0.94, 0);
+const grass: Style = { mat: 'terrain' };
 const turf = paint('#2d8242', 0.92, 0);
 const courtGreen = paint('#2d6b57', 0.85, 0);
 const lineWhite = paint('#eeece4', 0.8, 0);
@@ -81,29 +81,6 @@ function parkBench(k: GeometryBuilder, x: number, z: number, ry = 0) {
     mass(k, stoneMid, -0.7, 0, 0, 0.18, 0.46, 0.48);
     mass(k, stoneMid, 0.7, 0, 0, 0.18, 0.46, 0.48);
     mass(k, stoneLight, 0, 0.46, 0, 1.9, 0.1, 0.56);
-  });
-}
-
-function parkTree(k: GeometryBuilder, x: number, z: number, scale = 1) {
-  const trunk = paint('#5a4332', 0.9, 0);
-  const leaf: Style = { mat: 'leaf', c: hex('#366939'), a: [0.9, 0, 0, 0] };
-  k.at(x, FLOOR, z, 0, () => {
-    k.add(
-      trunk,
-      new CylinderGeometry(0.18 * scale, 0.25 * scale, 2.8 * scale, 7),
-      new Matrix4().makeTranslation(0, 1.4 * scale, 0),
-    );
-    k.add(
-      leaf,
-      new CylinderGeometry(0.8 * scale, 2.4 * scale, 2.5 * scale, 9),
-      new Matrix4().makeTranslation(0, 3.8 * scale, 0),
-    );
-    k.add(
-      leaf,
-      new CylinderGeometry(0.3 * scale, 1.7 * scale, 1.8 * scale, 8),
-      new Matrix4().makeTranslation(0, 5.2 * scale, 0),
-    );
-    solid(k, 0, 0, 0, 0.45 * scale, 2.8 * scale, 0.45 * scale);
   });
 }
 
@@ -664,16 +641,5 @@ export function sunYatSenPark(k: GeometryBuilder) {
   sportsCourtsAndPlayground(k);
   parkFootbridge(k);
   eastEdgeCivic(k);
-  for (const [tx, tz, sc] of [
-    [438, -342, 1.0],
-    [496, -346, 0.95],
-    [438, -424, 1.0],
-    [494, -428, 0.95],
-    [388, -432, 1.0],
-    [536, -424, 0.95],
-    [580, -344, 0.9],
-  ] as const) {
-    parkTree(k, tx, tz, sc);
-  }
   for (let lx = 382; lx <= 562; lx += 30) addLight(lx, -438, 16, '#ffe4b8', 0.72);
 }
