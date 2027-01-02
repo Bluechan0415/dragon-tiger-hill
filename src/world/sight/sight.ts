@@ -27,44 +27,59 @@ function blocks({ geometry: { attributes, index } }: Mesh): Int32Array {
 }
 
 export class Sight {
-  private readonly rooms = new Map<number, number>();
+  private rooms = new Int32Array();
   private seen = new Uint8Array();
+  /** Where every mesh stands in the table, or -1 for one that it does not know. */
+  private places: readonly number[] = [];
+  private key = NaN;
   private room = -1;
+  /** How many meshes have come, gone or changed since the table was made. */
+  stale: number;
 
   /** Until the table is here, and wherever it knows nothing about, everything is drawn. */
-  constructor(private readonly meshes: readonly Mesh[]) {}
+  constructor(private readonly meshes: readonly Mesh[]) {
+    this.stale = meshes.length;
+  }
 
   /** Every mesh, with the block of each of its triangles. */
   sorted() {
     return this.meshes.map((mesh) => ({ mesh, blocks: blocks(mesh) }));
   }
-  /** A number that changes with the scenery, to tell whether the table is still about this city. */
-  stamp() {
-    let sum = 7;
-    for (const { geometry } of this.meshes)
+  /** A number for every mesh that changes with its shape, to tell whether the table is still about this one. */
+  prints() {
+    return Int32Array.from(this.meshes, ({ geometry }) => {
+      let sum = 7;
       for (const v of geometry.getAttribute('position').array) sum = (Math.imul(sum, 31) + Math.round(v * 100)) | 0;
-    return sum;
+      return sum;
+    });
   }
-  /** The stamp of the city that the table was made for. */
-  made = 0;
-  /** The table: how many meshes it is about, how many rooms, its stamp, the rooms, and a bit for every mesh seen from each. */
-  use(table: ArrayBuffer) {
-    if (table.byteLength < 12) return;
-    const [meshes, rooms, stamp] = new Int32Array(table, 0, 3);
-    this.made = stamp;
-    // made for another version of the city: slower without it, but with it new buildings could be missing
-    if (meshes !== this.meshes.length || stamp !== this.stamp()) return;
-    new Int32Array(table, 12, rooms).forEach((room, i) => this.rooms.set(room, i));
-    this.seen = new Uint8Array(table, 12 + rooms * 4);
+  /**
+   * The table: how many meshes it is about, how many rooms, the prints, the rooms, and for every mesh a bit in each room.
+   * After a change to the city the game does without it, which is slower. In a hurry it still serves for the meshes that
+   * are the same, and the others are always drawn: only what a removed building used to hide can then be missing.
+   */
+  use(table: ArrayBuffer, hurry = false) {
+    if (table.byteLength < 8) return;
+    const [meshes, rooms] = new Int32Array(table, 0, 2);
+    const [then, now] = [new Int32Array(table, 8, meshes), this.prints()];
+    this.places = Array.from(now, (print) => then.indexOf(print));
+    this.stale = this.places.filter((p) => p < 0).length + then.filter((print) => !now.includes(print)).length;
+    if (this.stale && !hurry) return;
+    this.rooms = new Int32Array(table, 8 + meshes * 4, rooms);
+    this.seen = new Uint8Array(table, 8 + (meshes + rooms) * 4);
   }
   update({ x, y, z }: Vector3) {
-    const room = this.rooms.get(roomOf(x, y, z)) ?? -1;
+    const key = roomOf(x, y, z);
+    if (key === this.key) return;
+    this.key = key;
+    const room = this.rooms.indexOf(key);
     if (room === this.room) return;
     this.room = room;
-    const from = room * Math.ceil(this.meshes.length / 8);
     for (const [i, { layers }] of this.meshes.entries()) {
+      const place = this.places[i];
       // by layer and not by `visible`: out of sight, it still casts its shadow
-      if (room < 0 || this.seen[from + (i >> 3)] & (1 << (i & 7))) layers.enable(0);
+      if (room < 0 || place < 0 || this.seen[(place >> 3) * this.rooms.length + room] & (1 << (place & 7)))
+        layers.enable(0);
       else layers.disable(0);
     }
   }

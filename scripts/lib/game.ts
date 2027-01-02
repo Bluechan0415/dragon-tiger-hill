@@ -116,7 +116,9 @@ export async function openGame(o: Opening = {}) {
     localStorage.setItem('dragon-tiger-hill', JSON.stringify({ state: { settings: { tier } }, version: 0 }));
   }, o.tier ?? 'medium');
   const from = performance.now();
-  await page.goto(`${site.url.href}?${o.webgpu ? '' : 'webgl&'}e2e`);
+  // HURRY=1 makes do with the old table of what can be seen from where, to measure a change to the map before `bun run sight`
+  const hurry = process.env['HURRY'] ? 'hurry&' : '';
+  await page.goto(`${site.url.href}?${o.webgpu ? '' : 'webgl&'}${hurry}e2e`);
   const stopped = page.getByRole('alert');
   await Promise.race([
     page.waitForFunction(() => 'game' in window, null, { timeout: 240_000 }),

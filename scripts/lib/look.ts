@@ -1,8 +1,9 @@
 /**
- * Runs in the page, which has the city: draws every block in a colour of its own, and has the graphics card tick off which
- * colours show. Reading the pictures back to count them here took seven times as long as drawing them.
+ * Runs in the page, which has the city, and gets ready to look around in it: to draw every block in a colour of its own, and
+ * have the graphics card tick off which colours show. Reading the pictures back to count them here took seven times as long
+ * as drawing them.
  */
-export function look({ eyes, rooms }: { eyes: number[]; rooms: number[] }) {
+export function prepareLook() {
   // solid things first, then what you can see through: that hides nothing, and is seen if nothing solid is in front
   const groups = [new Map<number, number[]>(), new Map<number, number[]>()];
   let triangles = 0;
@@ -172,49 +173,52 @@ export function look({ eyes, rooms }: { eyes: number[]; rooms: number[] }) {
     }
   };
   const stride = Math.ceil(names.length / 8);
-  const all = rooms.map((room) => ({ room, bits: new Uint8Array(stride) }));
-  for (let from = 0; from < all.length; from += SHEET) {
-    const some = all.slice(from, from + SHEET);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, sheet);
-    gl.colorMask(true, true, true, true);
-    gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]);
-    for (const r of some.keys())
-      for (let e = (from + r) * 36; e < (from + r) * 36 + 36; e += 3) {
-        const eye = eyes.slice(e, e + 3);
-        gl.useProgram(program);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, picture);
-        gl.uniform3fv(at('eye'), eye);
-        gl.enable(gl.DEPTH_TEST);
-        gl.colorMask(true, true, true, true);
-        gl.depthMask(true);
-        gl.clearBufferuiv(gl.COLOR, 0, [0, 0, 0, 0]);
-        gl.clearBufferfv(gl.DEPTH, 0, [1]);
-        // an eye inside a wall sees out through its back, like the game: leaving such eyes out once hid things in plain view
-        gl.enable(gl.CULL_FACE);
-        gl.colorMask(true, true, false, false);
-        draw(drawn[0], eye);
-        gl.disable(gl.CULL_FACE);
-        gl.depthMask(false);
-        gl.colorMask(false, false, true, true);
-        draw(drawn[1], eye);
-        gl.useProgram(tick);
-        gl.bindFramebuffer(gl.FRAMEBUFFER, sheet);
-        gl.bindVertexArray(none);
-        gl.disable(gl.DEPTH_TEST);
-        gl.colorMask(true, true, true, true);
-        gl.viewport(0, 0, WIDE, SHEET * lines);
-        gl.uniform1i(gl.getUniformLocation(tick, 'room'), r);
-        gl.drawArraysInstanced(gl.POINTS, 0, S * S * 6, 2);
-      }
-    gl.readPixels(0, 0, WIDE, SHEET * lines, gl.RGBA, gl.UNSIGNED_BYTE, ticks);
-    if (gl.getError()) throw new Error(`Drawing failed from room ${some[0].room} on`);
-    for (const [r, { bits }] of some.entries())
-      for (const b of names.keys()) if (ticks[(r * lines * WIDE + b + 1) * 4]) bits[b >> 3] |= 1 << (b & 7);
-  }
-  // a room deep inside something sees nothing: without a row, everything is drawn from there
-  const seen = all.filter(({ bits }) => bits.some(Boolean));
-  if (seen.length < rooms.length * 0.9) throw new Error(`Nothing was drawn in ${rooms.length - seen.length} rooms`);
-  const rows = new Uint8Array(seen.length * stride);
-  for (const [i, { bits }] of seen.entries()) rows.set(bits, i * stride);
-  return { triangles, names, kept: seen.map((s) => s.room), rows: rows.toBase64() };
+  /** Looks around from twelve eyes in each of these rooms. */
+  const look = (eyes: number[], rooms: number[]) => {
+    const all = rooms.map((room) => ({ room, bits: new Uint8Array(stride) }));
+    for (let from = 0; from < all.length; from += SHEET) {
+      const some = all.slice(from, from + SHEET);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, sheet);
+      gl.colorMask(true, true, true, true);
+      gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]);
+      for (const r of some.keys())
+        for (let e = (from + r) * 36; e < (from + r) * 36 + 36; e += 3) {
+          const eye = eyes.slice(e, e + 3);
+          gl.useProgram(program);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, picture);
+          gl.uniform3fv(at('eye'), eye);
+          gl.enable(gl.DEPTH_TEST);
+          gl.colorMask(true, true, true, true);
+          gl.depthMask(true);
+          gl.clearBufferuiv(gl.COLOR, 0, [0, 0, 0, 0]);
+          gl.clearBufferfv(gl.DEPTH, 0, [1]);
+          // an eye inside a wall sees out through its back, like the game: leaving such eyes out once hid things in plain view
+          gl.enable(gl.CULL_FACE);
+          gl.colorMask(true, true, false, false);
+          draw(drawn[0], eye);
+          gl.disable(gl.CULL_FACE);
+          gl.depthMask(false);
+          gl.colorMask(false, false, true, true);
+          draw(drawn[1], eye);
+          gl.useProgram(tick);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, sheet);
+          gl.bindVertexArray(none);
+          gl.disable(gl.DEPTH_TEST);
+          gl.colorMask(true, true, true, true);
+          gl.viewport(0, 0, WIDE, SHEET * lines);
+          gl.uniform1i(gl.getUniformLocation(tick, 'room'), r);
+          gl.drawArraysInstanced(gl.POINTS, 0, S * S * 6, 2);
+        }
+      gl.readPixels(0, 0, WIDE, SHEET * lines, gl.RGBA, gl.UNSIGNED_BYTE, ticks);
+      if (gl.getError()) throw new Error(`Drawing failed from room ${some[0].room} on`);
+      for (const [r, { bits }] of some.entries())
+        for (const b of names.keys()) if (ticks[(r * lines * WIDE + b + 1) * 4]) bits[b >> 3] |= 1 << (b & 7);
+    }
+    // a room deep inside something sees nothing: without a row, everything is drawn from there
+    const seen = all.filter(({ bits }) => bits.some(Boolean));
+    const rows = new Uint8Array(seen.length * stride);
+    for (const [i, { bits }] of seen.entries()) rows.set(bits, i * stride);
+    return { kept: seen.map((s) => s.room), rows: rows.toBase64() };
+  };
+  return { triangles, names, look };
 }
