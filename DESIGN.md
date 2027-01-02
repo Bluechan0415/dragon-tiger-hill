@@ -15,7 +15,7 @@ Hong Kong street nameplates are white enamel with a black border, and the ones a
 | `sodium` | `#ffb454` | objectives in the world, on the map and in the title |
 | `led`    | `#ff3b22` | the speed display only, as on a green minibus        |
 
-Type is Barlow Semi Condensed for the interface, chosen because it descends from highway lettering. Chiron Hei HK sets Chinese in Hong Kong glyph forms. Dela Gothic One is for headings, notices and big numbers: the signal, speed and ammunition.
+Type is Barlow Semi Condensed for the interface, chosen because it descends from highway lettering. Chiron Hei HK sets Chinese in Hong Kong glyph forms. Dela Gothic One is for headings and big numbers: the signal, speed and ammunition.
 
 ## Rules
 
