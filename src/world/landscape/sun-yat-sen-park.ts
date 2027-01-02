@@ -139,7 +139,7 @@ function parkDeck(k: GeometryBuilder) {
   const mx = (467 + 675) / 2;
   const mz = (coastZ(467) + coastZ(675)) / 2;
   k.at(mx, FLOOR, mz + 0.35, -angle, () => {
-    seawallRail(k, len);
+    k.at(0, 0.42, 0, 0, () => seawallRail(k, len));
     mass(k, stoneMid, 0, 0, 0.3, len, 0.42, 0.8);
   });
   mass(k, stoneMid, 674.6, FLOOR, -373.5, 0.8, 0.42, 63);
@@ -161,13 +161,13 @@ function parkDeck(k: GeometryBuilder) {
     [492, FLOOR + 0.008, -334],
   );
 
-  // Eastern Street North (東邊街北) routing cleanly EAST of the WHC portal headwall (x>=374) & south of Sports Centre.
+  // Eastern Street North (東邊街北) routing EAST of the WHC portal headwall (x=368..380) & south of Sports Centre.
   const y = FLOOR + 0.018;
-  roadStrip(k, 368, -323.5, 374, -352, y, 6.8);
-  roadStrip(k, 374, -352, 374, -386, y, 6.8);
-  roadStrip(k, 374, -386, 344, -390, y, 6.8);
-  roadStrip(k, 344, -390, 312, -406, y, 6.8);
-  roadStrip(k, 312, -406, 280, -424, y, 6.4);
+  roadStrip(k, 372, -323.5, 384.5, -346, y, 6.8);
+  roadStrip(k, 384.5, -346, 384.5, -386, y, 6.8);
+  roadStrip(k, 384.5, -386, 336, -391, y, 6.8);
+  roadStrip(k, 336, -391, 316, -400, y, 6.8);
+  roadStrip(k, 316, -400, 280, -424, y, 6.4);
 
   // Western Fire Services Street (西消防街) ring road loop + south link spur to CRW.
   roadStrip(k, 588, -348, 658, -348, y, 6.0);
@@ -285,8 +285,8 @@ function centralLawnAndMemorial(k: GeometryBuilder) {
     }
     mass(k, stoneLight, 0, 5.6, 0, 14.4, 1.15, 1.25);
     mass(k, stoneDark, 0, 6.75, 0, 14.8, 0.32, 1.45);
-    nameBoard(k, '天下為公', 0, 6.18, 0.68, 5.4, 0.95);
-    nameBoard(k, '中山紀念公園', 0, 6.18, -0.68, 5.8, 0.95);
+    nameBoard(k, '天下為公', 0, 5.7, 0.63, 5.4, 0.95);
+    k.at(0, 0, 0, Math.PI, () => nameBoard(k, '中山紀念公園', 0, 5.7, 0.63, 5.8, 0.95));
   });
 
   // Four Bandits Courtyard (四大寇庭院) at (464, -342).
@@ -338,7 +338,8 @@ function ventilationBuilding(k: GeometryBuilder) {
         solid(k, sx, 15.2, sz, 2.9, sh + 0.4, 2.9);
       }
     }
-    nameBoard(k, '西隧西營盤通風大樓', 0, 12.4, 9.0, 12.8, 1.45);
+    for (const x of [-4.5, 4.5]) k.box(white, x, 12.9, 7.2, 0.14, 0.14, 1.7);
+    nameBoard(k, '西隧西營盤通風大樓', 0, 12.4, 7.9, 12.8, 1.45);
   });
 }
 
@@ -373,9 +374,9 @@ function sportsCourtsAndPlayground(k: GeometryBuilder) {
       mass(k, paint(col, 0.5, 0.1), px, 0, pz, 3.6, 2.8, 3.6);
       mass(k, red, px, 2.8, pz, 4.4, 0.35, 4.4);
     }
-    parkBench(k, -8, 6.2, 0);
-    parkBench(k, 8, 6.2, 0);
   });
+  parkBench(k, 438, -357.8);
+  parkBench(k, 454, -357.8);
 
   // Two green basketball courts (532, -350).
   for (const cx of [525, 539]) {

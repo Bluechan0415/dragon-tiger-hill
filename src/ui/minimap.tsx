@@ -209,11 +209,11 @@ function mapSheet(): HTMLCanvasElement {
   g.strokeStyle = '#b9c4bf';
   g.lineWidth = 6.5;
   g.beginPath();
-  g.moveTo(368, -323);
-  g.lineTo(374, -352);
-  g.lineTo(374, -386);
-  g.lineTo(344, -390);
-  g.lineTo(312, -406);
+  g.moveTo(372, -323);
+  g.lineTo(384.5, -346);
+  g.lineTo(384.5, -386);
+  g.lineTo(336, -391);
+  g.lineTo(316, -400);
   g.lineTo(280, -424);
   g.stroke();
   // Western Fire Services Street loop + south spur.
