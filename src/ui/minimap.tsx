@@ -41,6 +41,8 @@ import { type Kind, KINDS, type Mark, MARKS } from './map-marks';
 const BOUNDS = { ...TERRAIN, minZ: Math.min(EDGE.minZ, TERRAIN.minZ) };
 const SIZE = { x: BOUNDS.maxX - BOUNDS.minX, z: BOUNDS.maxZ - BOUNDS.minZ };
 const S = 1.6;
+/** Flyovers and ramps. Any yellow or orange would read as the line that shows the way. */
+const FLYOVER = '#8fa9c7';
 let sheet: HTMLCanvasElement | null = null;
 function mapSheet(): HTMLCanvasElement {
   if (sheet) return sheet;
@@ -224,7 +226,7 @@ function mapSheet(): HTMLCanvasElement {
   g.lineTo(588, -331);
   g.stroke();
   // 4 concentric WHC interchange arcs + Hill Rd -> Route 3 + Exit 8A.
-  g.strokeStyle = '#ffd9a0';
+  g.strokeStyle = FLYOVER;
   g.lineWidth = 4.5;
   for (const loop of [
     [
@@ -393,7 +395,7 @@ function mapSheet(): HTMLCanvasElement {
   g.fillStyle = '#475452';
   g.fillRect(-286, -277, 38, 13);
   // Route 4 twin parallel western touchdown ramps inserting into each side of Connaught Rd W.
-  g.strokeStyle = '#ffd9a0';
+  g.strokeStyle = FLYOVER;
   g.lineWidth = 3.2;
   for (const off of [-6.2, 6.2]) {
     const endOff = off < 0 ? -3.74 : 3.74;
@@ -426,7 +428,7 @@ function mapSheet(): HTMLCanvasElement {
   g.lineJoin = 'round';
   for (const pass of [0, 1])
     for (const r of ROADS.toSorted((a, b) => Number(a.elevated ?? false) - Number(b.elevated ?? false))) {
-      g.strokeStyle = pass ? (r.elevated ? '#ffd9a0' : r.tram ? '#d9e6de' : '#b9c4bf') : '#0b1517';
+      g.strokeStyle = pass ? (r.elevated ? FLYOVER : r.tram ? '#d9e6de' : '#b9c4bf') : '#0b1517';
       g.lineWidth = r.hw * 2 + (pass ? 0 : 5);
       g.beginPath();
       for (let i = 0; i < r.n; i += 2) g.lineTo(r.x[i], r.z[i]);
