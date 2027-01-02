@@ -8,14 +8,14 @@ vi.mock('../../src/i18n', () => ({ m: {}, blank: () => '' }));
 vi.mock('../../src/state/purse', () => ({}));
 vi.mock('../../src/world/atmosphere/lightmap', () => ({ addLight: vi.fn<() => void>() }));
 
-it.each(BUSINESSES)('keeps the counter of $en on the pavement, facing the road', ({ x, y, z, ry }) => {
-  const roads = roadsNear(x, z, 12);
-  const street = roads.find((n) => n.d <= verge(n.road));
-  expect(street).toBeDefined();
+it.each(BUSINESSES)('keeps the counter $id on the pavement, facing the road', ({ x, y, z, ry }) => {
+  const roads = roadsNear(x, z, 13);
   for (const n of roads) expect(n.d).toBeGreaterThan(n.road.hw + 0.5);
   expect(Math.abs(groundY(x, z) - y)).toBeLessThan(0.5);
-  const ahead = roadsNear(x + Math.sin(ry), z + Math.cos(ry), 12).find((n) => n.road === street?.road);
-  expect(ahead?.d).toBeLessThan((street?.d ?? 0) - 0.9);
+  const ahead = roadsNear(x + Math.sin(ry), z + Math.cos(ry), 13);
+  // a counter at a corner stands on two pavements and faces one of the streets
+  const faced = roads.filter((n) => ahead.some((a) => a.road === n.road && a.d < n.d - 0.9));
+  expect(faced.some((n) => n.d <= verge(n.road))).toBe(true);
 });
 
 it('hangs the rings of the delivery round over the carriageway', () => {

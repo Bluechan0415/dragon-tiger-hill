@@ -10,11 +10,42 @@ const ready = async (play: Play) => {
 const purse = (page: Play['page']) =>
   page.evaluate(() => ({ cash: window.game.businesses.cash, ...window.game.stats() }));
 
-test('every counter stands on a pavement that can be walked to', async ({ play }) => {
+test('every counter stands on a pavement that can be walked to', async ({ page, play }) => {
   await ready(play);
-  await inOrder(['dealer', 'clinic', 'claypot', 'exchange', 'mahjong', 'pawn'], async (id) => {
-    expect(await play.visit(id), id).toBe(true);
+  const lost = await page.evaluate(() => {
+    const { businesses, navigation } = window.game;
+    const reached = [{ x: 60, y: 12.2, z: -199 }];
+    const left = new Map(
+      businesses.places
+        .filter((b) => !b.id.includes('/'))
+        .map((b) => [b.id, navigation.stand({ x: b.x + Math.sin(b.ry), y: b.y, z: b.z + Math.cos(b.ry) })]),
+    );
+    // from one to the next, because the longest ways across the map are more than one search can find
+    for (let before = -1; before !== left.size;) {
+      before = left.size;
+      for (const [id, at] of left)
+        if (at && reached.some((from) => navigation.reaches(at, from))) {
+          reached.push(at);
+          left.delete(id);
+        }
+    }
+    return { found: reached.length - 1, left: [...left.keys()] };
   });
+  expect(lost.left).toEqual([]);
+  expect(lost.found).toBeGreaterThan(6);
+});
+
+test('the physiotherapist heals you and sells no pills', async ({ page, play }) => {
+  await ready(play);
+  await play.visit('physio');
+  await page.evaluate(() => {
+    window.game.combat['f'].hurt(40);
+  });
+  await play.press('enter');
+  const menu = page.getByRole('region', { name: 'Kwan Yick Physiotherapy' });
+  await expect(menu.getByRole('listitem')).toHaveCount(1);
+  await play.press('enter');
+  expect((await purse(page)).cash).toBe(880);
 });
 
 test('the dealer sells rounds from a menu', async ({ page, play }) => {

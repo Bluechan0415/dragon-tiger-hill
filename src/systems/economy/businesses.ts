@@ -20,7 +20,7 @@ import { announce } from '../../state/events';
 import { Counter, notify, world as state } from '../../state/observable-traits';
 import { earn, spend } from '../../state/purse';
 import { fronts } from '../../world/buildings/shopfronts';
-import { groundY } from '../../world/layout';
+import { groundY, roadName, roadsNear } from '../../world/layout';
 import { BUTTONS, type Intent } from '../input/input-adapter';
 
 export interface Business {
@@ -28,6 +28,8 @@ export interface Business {
   trade: Trade;
   /** What there is to rob. */
   haul?: Haul;
+  /** Treats wounds and sells no pills. */
+  physio?: true;
   name: Text;
   zh: string;
   en: string;
@@ -39,8 +41,8 @@ export interface Business {
   ry: number;
 }
 const RIGHT = Math.PI / 2;
-export const BUSINESSES: readonly Business[] = [
-  {
+const FIRST = {
+  dealer: {
     id: 'dealer',
     trade: 'dealer',
     name: m.biz_dealer,
@@ -51,7 +53,7 @@ export const BUSINESSES: readonly Business[] = [
     z: -106.7,
     ry: RIGHT - 0.19,
   },
-  {
+  clinic: {
     id: 'clinic',
     trade: 'clinic',
     name: m.biz_clinic,
@@ -62,7 +64,7 @@ export const BUSINESSES: readonly Business[] = [
     z: -150.2,
     ry: 0,
   },
-  {
+  claypot: {
     id: 'claypot',
     trade: 'claypot',
     name: m.biz_claypot,
@@ -73,7 +75,7 @@ export const BUSINESSES: readonly Business[] = [
     z: -208.32,
     ry: -2.76,
   },
-  {
+  exchange: {
     id: 'exchange',
     trade: 'shop',
     haul: 'vault',
@@ -85,7 +87,7 @@ export const BUSINESSES: readonly Business[] = [
     z: -111.85,
     ry: 0,
   },
-  {
+  mahjong: {
     id: 'mahjong',
     trade: 'shop',
     haul: 'till',
@@ -97,7 +99,7 @@ export const BUSINESSES: readonly Business[] = [
     z: -225.6,
     ry: 0.33,
   },
-  {
+  pawn: {
     id: 'pawn',
     trade: 'shop',
     haul: 'safe',
@@ -109,6 +111,46 @@ export const BUSINESSES: readonly Business[] = [
     z: -214.7,
     ry: Math.PI,
   },
+} as const satisfies Record<string, Business>;
+/** Another counter of a business, named after its street, at the back of the pavement there. */
+function branch(of: Business, id: string, x: number, z: number, ry: number): Business {
+  const [{ road, i }] = roadsNear(x, z, 13);
+  const street = roadName(road, i);
+  return {
+    ...of,
+    id,
+    name: () => m.biz_branch({ name: of.name(), street: nameOf(street) }),
+    x,
+    y: groundY(x, z),
+    z,
+    ry,
+  };
+}
+/** The wounded come round at the first clinic. `bun run plot:access` shows how far people have to walk to these. */
+export const BUSINESSES: readonly Business[] = [
+  ...Object.values(FIRST),
+  {
+    id: 'physio',
+    trade: 'clinic',
+    physio: true,
+    name: m.biz_physio,
+    zh: '均益物理治療',
+    en: 'KWAN YICK PHYSIO',
+    x: -210.45,
+    y: groundY(-210.45, -228.89),
+    z: -228.89,
+    ry: 2.81,
+  },
+  branch(FIRST.clinic, 'clinic-sheung-wan', 640.5, -205.5, -0.76),
+  branch(FIRST.clinic, 'clinic-pok-fu-lam', -354.6, 257.5, -1.67),
+  branch(FIRST.clinic, 'clinic-kennedy-town', -544.5, -3.7, 0.14),
+  branch(FIRST.dealer, 'dealer-sheung-wan', 664.6, -186.8, -0.58),
+  branch(FIRST.dealer, 'dealer-pok-fu-lam', -350.5, 209.7, -1.65),
+  branch(FIRST.dealer, 'dealer-kennedy-town', -413.7, -152.8, -2.37),
+  branch(FIRST.dealer, 'dealer-sai-ying-pun', 276, -133.6, 3.11),
+  branch(FIRST.pawn, 'pawn-pok-fu-lam', -370.7, 232.1, 1.49),
+  branch(FIRST.mahjong, 'mahjong-kennedy-town', -581.8, 28.8, -1.38),
+  branch(FIRST.exchange, 'exchange-university-drive', 118.2, 149.1, -2.99),
 ];
 /** Metres from the counter at which you are served. */
 const REACH = 2.6;
@@ -235,7 +277,9 @@ export class Businesses {
   list(open = state.get(Counter)): Offer[] {
     const b = BUSINESSES.find((o) => o.id === open?.id);
     const { customer: c } = this;
-    return b ? offers(b.trade, { arms: c.arms(), health: c.health(), armour: c.armour(), cash: c.cash() }) : [];
+    if (!b) return [];
+    const list = offers(b.trade, { arms: c.arms(), health: c.health(), armour: c.armour(), cash: c.cash() });
+    return b.physio ? list.filter((o) => o.kind !== 'pill') : list;
   }
   close() {
     state.set(Counter, { id: '', at: 0 });
@@ -334,6 +378,7 @@ export class Businesses {
     const b = this.near();
     if (!b || state.get(Counter)?.id) return null;
     const { haul } = b;
+    if (b.physio) return m.see_physio;
     if (!haul) return b.trade === 'clinic' ? m.see_doctor : b.trade === 'claypot' ? m.order_claypot : m.deal;
     if (this.shut.has(b.id)) return null;
     if (this.meter <= 0) return () => m.rob({ sum: money(expected(haul, this.customer.level())) });
