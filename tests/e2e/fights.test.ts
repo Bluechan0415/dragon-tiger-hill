@@ -317,7 +317,10 @@ test('officers reach the narrow forecourt from outside the camera view', async (
   }
 });
 
-test('officers on foot stay off an elevated road that has no way up', async ({ play, page }) => {
+test('officers on foot come up the ramps of an elevated road, and stay off a roof that has no way up', async ({
+  play,
+  page,
+}) => {
   await ready(play);
   const came = await page.evaluate(() => {
     const { game } = window;
@@ -334,11 +337,13 @@ test('officers on foot stay off an elevated road that has no way up', async ({ p
       }
       return { n, y: Math.round(player.position.y) };
     };
-    // Connaught Road West, and Route 4 above it
-    return [most(0, 3.9, -312), most(0, 15.6, -312)];
+    // Connaught Road West, Route 4 above it, and a tower with nothing but a lift
+    return [most(0, 3.9, -312), most(0, 15.6, -312), most(-221.4, 105.4, -10.9)];
   });
   expect(came[0].n).toBeGreaterThan(0);
-  expect(came[1]).toEqual({ n: 0, y: 15 });
+  expect(came[1].n).toBeGreaterThan(0);
+  expect(came[1].y).toBeGreaterThan(14);
+  expect(came[2]).toEqual({ n: 0, y: 105 });
 });
 
 test('another patrol car takes over a while after you have raced away from the others', async ({ play, page }) => {

@@ -446,6 +446,10 @@ test('the Main Building plate does not read backwards from inside its arcade', a
   await roam(page, play, 'medium');
   const black = await page.evaluate(async () => {
     const { game } = window;
+    // what is drawn depends on where you stand
+    game.player.teleport(1.5, 55.3, -53.4, 0);
+    game.rig.snap(game.player.position, 0);
+    game.tick(1 / 30);
     game.camera.position.set(1.5, 56.7, -53.4);
     game.camera.lookAt(1.5, 59.9, -55.24);
     game.camera.updateMatrixWorld();

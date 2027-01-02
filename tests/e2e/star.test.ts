@@ -1,5 +1,9 @@
+import { BOUNDS, EDGE, SIZE } from '../../src/world/layout';
 import { expect, test } from './play';
 import { starOff } from './screens';
+
+/** The middle of the large map, which takes in the land drawn and the water you can reach. */
+const MIDDLE = { x: BOUNDS.minX + SIZE.x / 2, z: (Math.min(BOUNDS.minZ, EDGE.minZ) + BOUNDS.maxZ) / 2 };
 
 test('the objective star stays on its target when you are close to it', async ({ page, play }) => {
   await play.open();
@@ -24,40 +28,43 @@ test('the objective star stays on its target on the large map, zoomed in too', a
   await page.keyboard.up('KeyM');
   await expect(page.locator('dialog canvas')).toBeVisible();
   const offBy = (zoomed: boolean) =>
-    page.evaluate(async (near) => {
-      const { game } = window;
-      const el = document.querySelector<HTMLCanvasElement>('dialog canvas');
-      const g = el?.getContext('2d');
-      if (!el || !g) return Infinity;
-      const paint = async (target: { x: number; y: number; z: number } | null) => {
-        Object.assign(game.director, { target });
-        Object.assign(game, { walk: [], gps: [], gpsTimer: 99 });
-        await new Promise((done) => requestAnimationFrame(done));
-        game.tick(0.2);
-        return g.getImageData(0, 0, el.width, el.height).data;
-      };
-      const [bare, starred] = [await paint(null), await paint({ x: 87.26, y: 55, z: -40.68 })];
-      // where it belongs: north up, the whole district (1684 m, centred on x 78, z 40) or a fifth of it round you
-      const k = (el.width / 1684) * (near ? 5 : 1);
-      const centre = near ? game.player.position : { x: 78, z: 40 };
-      const [ex, ey] = [el.width / 2 + (87.26 - centre.x) * k, el.height / 2 + (-40.68 - centre.z) * k];
-      const xs: number[] = [];
-      const ys: number[] = [];
-      for (let i = 0; i < starred.length; i += 4) {
-        const [x, y] = [(i / 4) % el.width, Math.floor(i / 4 / el.width)];
-        // place names are the same amber, and may make way for the star, so only its surroundings count
-        if (Math.hypot(x - ex, y - ey) > 40) continue;
-        const [red = 0, green = 0, blue = 0] = starred.subarray(i, i + 3);
-        const amber = red > 235 && green > 160 && green < 200 && blue > 60 && blue < 110;
-        if (!amber || Math.abs(green - (bare[i + 1] ?? 0)) < 15) continue;
-        xs.push(x);
-        ys.push(y);
-      }
-      return Math.hypot(
-        (Math.min(...xs) + Math.max(...xs) + 1) / 2 - ex,
-        (Math.min(...ys) + Math.max(...ys) + 1) / 2 - ey,
-      );
-    }, zoomed);
+    page.evaluate(
+      async ({ near, wide, middle }) => {
+        const { game } = window;
+        const el = document.querySelector<HTMLCanvasElement>('dialog canvas');
+        const g = el?.getContext('2d');
+        if (!el || !g) return Infinity;
+        const paint = async (target: { x: number; y: number; z: number } | null) => {
+          Object.assign(game.director, { target });
+          Object.assign(game, { walk: [], gps: [], gpsTimer: 99 });
+          await new Promise((done) => requestAnimationFrame(done));
+          game.tick(0.2);
+          return g.getImageData(0, 0, el.width, el.height).data;
+        };
+        const [bare, starred] = [await paint(null), await paint({ x: 87.26, y: 55, z: -40.68 })];
+        // where it belongs: north up, the whole district or a fifth of it round you
+        const k = (el.width / wide) * (near ? 5 : 1);
+        const centre = near ? game.player.position : middle;
+        const [ex, ey] = [el.width / 2 + (87.26 - centre.x) * k, el.height / 2 + (-40.68 - centre.z) * k];
+        const xs: number[] = [];
+        const ys: number[] = [];
+        for (let i = 0; i < starred.length; i += 4) {
+          const [x, y] = [(i / 4) % el.width, Math.floor(i / 4 / el.width)];
+          // place names are the same amber, and may make way for the star, so only its surroundings count
+          if (Math.hypot(x - ex, y - ey) > 40) continue;
+          const [red = 0, green = 0, blue = 0] = starred.subarray(i, i + 3);
+          const amber = red > 235 && green > 160 && green < 200 && blue > 60 && blue < 110;
+          if (!amber || Math.abs(green - (bare[i + 1] ?? 0)) < 15) continue;
+          xs.push(x);
+          ys.push(y);
+        }
+        return Math.hypot(
+          (Math.min(...xs) + Math.max(...xs) + 1) / 2 - ex,
+          (Math.min(...ys) + Math.max(...ys) + 1) / 2 - ey,
+        );
+      },
+      { near: zoomed, wide: SIZE.x, middle: MIDDLE },
+    );
   expect(await offBy(false)).toBeLessThan(3);
   await page.getByRole('button', { name: '放大睇舖名' }).click();
   expect(await offBy(true)).toBeLessThan(3);
