@@ -4,8 +4,8 @@ import { smooth } from './math';
 
 /** Seconds after the last wound in which healing sets in, from nothing to its full rate: out of the fight, and in it. */
 const REST = { calm: [5, 10], fighting: [10, 20] } as const;
-/** Health a second, on one smooth curve: over 5 when badly hurt, half of that at 52, and so little near the top that a doctor is worth paying. */
-const rate = (health: number) => 0.2 + 5.6 / (1 + Math.exp((health - 52) / 10));
+/** Health a second, on one smooth curve: over 4 when badly hurt, half of that at 60, and so little near the top that a doctor is worth paying. */
+const rate = (health: number) => 0.25 + 4 / (1 + Math.exp((health - 60) / 10));
 /** Health after resting for `dt` more seconds, when the last wound was `unhurt` seconds ago. */
 export function mend(health: number, unhurt: number, dt: number, fighting: boolean) {
   const [from, full] = fighting ? REST.fighting : REST.calm;

@@ -11,7 +11,7 @@ const after = (seconds: number) => {
 
 describe('health', () => {
   it('comes back by itself until it is full', () => {
-    expect(mend(40, 10, 1, false)).toBeCloseTo(44.5, 1);
+    expect(mend(40, 10, 1, false)).toBeCloseTo(43.77, 1);
     expect(mend(99.99, 10, 1, false)).toBe(100);
     expect(mend(100, 10, 1, false)).toBe(100);
   });
@@ -28,10 +28,10 @@ describe('health', () => {
       expect(gain).toBeLessThan(gains[i - 1] ?? Infinity);
       expect((gains[i - 1] ?? gain) - gain, `step at ${i}`).toBeLessThan(0.002);
     }
-    expect(after(6.4)).toBeCloseTo(50, 0);
-    expect(after(32)).toBeCloseTo(80, 0);
-    expect(after(92)).toBeLessThan(100);
-    expect(after(95)).toBe(100);
+    expect(after(7.8)).toBeCloseTo(50, 0);
+    expect(after(27.6)).toBeCloseTo(80, 0);
+    expect(after(71)).toBeLessThan(100);
+    expect(after(74)).toBe(100);
   });
 });
 
