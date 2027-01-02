@@ -59,6 +59,17 @@ beforeAll(async () => {
   vehicleRegistry = new VehicleRegistry(new World({ x: 0, y: 0, z: 0 }), new MeshBasicNodeMaterial(), false);
 }, 60_000);
 
+it.each(KINDS.filter((kind) => kind !== 'cow'))(
+  'one rocket or sniper bullet finishes a %s, unless it is reinforced',
+  (kind) => {
+    const car = vehicleRegistry.spawn(kind, 0, 0, 0, 0, false);
+    car.shot(1, true);
+    expect(car.health > 0).toBe(kind === 'bmw');
+    car.shot(1, true);
+    expect(car.health).toBe(0);
+  },
+);
+
 describe('a car with fewer triangles', () => {
   // a cow has a body of its own instead of a model
   it.each(KINDS.filter((kind) => kind !== 'cow'))('keeps the shape and the shading of the %s', (kind: Kind) => {

@@ -546,8 +546,9 @@ export class Combat {
       effects.puff(at, 0.22);
       audio.cue(Math.random() < 0.5 ? 'metal-1' : 'metal-2', 0.5);
       this.holed.add(met.who);
-      met.who.shot(this.dealt(met.who, damage(gun, met.distance, false) * 0.24, true));
-      this.f.struck(met.who, damage(gun, met.distance, false) * 0.3);
+      const heavy = gun === 'sniper';
+      met.who.shot(this.dealt(met.who, damage(gun, met.distance, false) * 0.24, true), heavy);
+      this.f.struck(met.who, heavy ? Infinity : damage(gun, met.distance, false) * 0.3);
       return;
     }
     this.sight.hit = 0.22;
@@ -701,9 +702,9 @@ export class Combat {
         const dmg = blastVehicle(v.position.distanceTo(at), hit);
         if (dmg <= 0 || (!hit && !reached(v.position, v.model.centre))) continue;
         if (mine) this.holed.add(v);
-        v.shot(this.dealt(v, dmg, mine));
+        v.shot(this.dealt(v, dmg, mine), hit);
         if (v.simulated) v.topple(at, hit ? 5 : dmg / 25);
-        this.f.struck(v, dmg);
+        this.f.struck(v, hit ? Infinity : dmg);
         continue;
       }
       const pain = force(v.position);

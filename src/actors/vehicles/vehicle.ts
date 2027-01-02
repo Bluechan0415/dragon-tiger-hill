@@ -153,9 +153,14 @@ export class Vehicle {
     return Math.atan2(this.forward.x, this.forward.z);
   }
 
-  /** Takes the damage of a shot. A double-decker is so big that it takes half. */
-  shot(amount: number) {
-    this.health = Math.max(0, this.health - (this.kind === 'bus' ? amount / 2 : amount));
+  /**
+   * Takes the damage of a shot. A double-decker is so big that it takes half. Something `heavy`, a sniper's bullet or a
+   * rocket, finishes any vehicle at once, except a reinforced one, which takes two.
+   */
+  shot(amount: number, heavy = false) {
+    const reinforced = this.model.health;
+    const pain = heavy ? (reinforced ? reinforced * 0.6 : Infinity) : this.kind === 'bus' ? amount / 2 : amount;
+    this.health = Math.max(0, this.health - pain);
   }
 
   /** Leaves the rails and becomes a physical object, keeping its momentum. */
