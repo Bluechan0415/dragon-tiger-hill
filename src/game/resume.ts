@@ -327,6 +327,8 @@ function restore(game: Game, kept: Snapshot) {
   if (kept.job) game.jobs.restore(kept.job);
   const { left, ...wat } = kept.wat;
   Object.assign(game.wat, wat);
+  // older releases let him turn up during the story
+  if (director.mission) game.wat.stage = 'due';
   if (game.wat.here) game.wat.post(left);
   for (const bundle of kept.bundles) game.leave(bundle.who, bundle);
   // after the step has been staged, which sets some of these itself

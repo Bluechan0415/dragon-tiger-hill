@@ -94,6 +94,20 @@ test('Max Hung keeps away until the story is over, also in the last chapters', a
     window.game.director['s'].heat(60);
   });
   expect(await play.run(0.2)).toMatchObject({ gunmen: 0 });
+
+  // a game saved by a release that let him come earlier
+  await page.evaluate(() => {
+    window.game.wat.stage = 'here';
+    window.flow.send({ type: 'PAUSE' });
+  });
+  await page.getByRole('tab', { name: '設定' }).click();
+  const again = page.waitForEvent('load');
+  await page.getByRole('radio', { name: '低' }).click();
+  await again;
+  await page.waitForFunction(() => 'game' in window, null, { timeout: 120_000 });
+  await page.getByRole('button', { name: '繼續' }).click();
+  await play.run(0.3);
+  expect(await page.evaluate(() => [window.game.wat.stage, window.game.wat.boss === undefined])).toEqual(['due', true]);
 });
 
 test('once the story is over he also comes without a storm, a reload keeps him, and he leaves if left alone', async ({
