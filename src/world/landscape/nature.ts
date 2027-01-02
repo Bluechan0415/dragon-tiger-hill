@@ -322,6 +322,23 @@ function plant(density: number) {
     put('street', x, z, 0.72);
     for (const dx of [-0.54, 0.54]) put('shrub', x + dx, z, 0.64);
   }
+  // Curated trees inside the perimeter planters of the three Sheung Wan parks (kept clear of the KGV pitch and pond).
+  for (const px of [380, 389, 409, 418]) {
+    put(px === 380 || px === 418 ? 'banyan' : 'street', px, -124.2, 0.72, 28.55);
+    put('shrub', px + 0.9, -124.2, 0.65, 28.55);
+  }
+  for (const [hx, hz, kind, s] of [
+    [591.5, -182.5, 'banyan', 0.74],
+    [591.5, -165.5, 'palm', 0.78],
+    [616.5, -182.5, 'banyan', 0.72],
+    [616.5, -165.5, 'palm', 0.76],
+    [568.9, -227.1, 'street', 0.62],
+    [575.1, -220.9, 'street', 0.62],
+  ] as const) {
+    const py = hx < 588 ? 5.8 : 9.8;
+    put(kind, hx, hz, s, py);
+    put('shrub', hx + 0.7, hz - 0.5, 0.6, py);
+  }
   // Every trunk is solid. The later forest depends on quality and cannot enter the shared navigation map.
   for (const kind of ['palm', 'banyan', 'street'] as const) {
     const radius = { palm: 0.25, banyan: 0.55, street: 0.2 }[kind];
@@ -459,23 +476,6 @@ function plant(density: number) {
         const v = inset + 0.88 * j;
         put('shrub', K_FARM.x + u * cs + v * sn, coastZ(K_FARM.x) - u * sn + v * cs, 0.29, 4.33);
       }
-  }
-  // Curated trees inside the perimeter planters of the three Sheung Wan parks (kept clear of the KGV pitch and pond).
-  for (const px of [380, 389, 409, 418]) {
-    put(px === 380 || px === 418 ? 'banyan' : 'street', px, -124.2, 0.72, 28.55);
-    put('shrub', px + 0.9, -124.2, 0.65, 28.55);
-  }
-  for (const [hx, hz, kind, s] of [
-    [591.5, -182.5, 'banyan', 0.74],
-    [591.5, -165.5, 'palm', 0.78],
-    [616.5, -182.5, 'banyan', 0.72],
-    [616.5, -165.5, 'palm', 0.76],
-    [568.9, -227.1, 'street', 0.62],
-    [575.1, -220.9, 'street', 0.62],
-  ] as const) {
-    const py = hx < 588 ? 5.8 : 9.8;
-    put(kind, hx, hz, s, py);
-    put('shrub', hx + 0.7, hz - 0.5, 0.6, py);
   }
   // Sun Yat Sen Memorial Park: shade along the edges and round the lawn, clear of the arch, the courts and the signs.
   for (const [x, z] of [
