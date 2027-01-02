@@ -232,8 +232,8 @@ function cab(k: GeometryBuilder, glass: GeometryBuilder | null) {
   // Seamless over-cab aerodynamic luton fairing overlapping both cab roof and patient box front.
   loftSkin(k, WHITE, FAIRING);
   // Flush fairing front shoulder corner emergency strobes.
-  k.box(SIREN_RED, -0.68, 2.16, 1.26, 0.22, 0.08, 0.06);
-  k.box(SIREN_BLUE, 0.68, 2.16, 1.26, 0.22, 0.08, 0.06);
+  k.box(SIREN_RED, -0.68, 2.16, 1.34, 0.22, 0.08, 0.06);
+  k.box(SIREN_BLUE, 0.68, 2.16, 1.34, 0.22, 0.08, 0.06);
 
   // Cab door shut lines (strictly clear of the front wheel arch), handles and anchored dual-arm wing mirrors.
   for (const side of [-1, 1] as const) {
@@ -243,10 +243,10 @@ function cab(k: GeometryBuilder, glass: GeometryBuilder | null) {
     const hx = side * (cabFlank(0.95, 0.92) + 0.006);
     k.box(SEAL, hx, 0.95, 0.92, 0.02, 0.04, 0.16);
     const mx = side * (cabFlank(1.24, 1.64) + 0.005);
-    k.box(SEAL, mx + side * 0.06, 1.38, 1.64, 0.16, 0.036, 0.045);
-    k.box(SEAL, mx + side * 0.06, 1.62, 1.64, 0.16, 0.036, 0.045);
+    k.box(SEAL, mx + side * 0.02, 1.38, 1.64, 0.24, 0.036, 0.045);
+    k.box(SEAL, mx + side * 0.02, 1.62, 1.64, 0.24, 0.036, 0.045);
     k.box(SEAL, mx + side * 0.15, 1.34, 1.64, 0.095, 0.34, 0.13);
-    k.box(CHROME, mx + side * 0.19, 1.37, 1.575, 0.012, 0.28, 0.075);
+    k.box(CHROME, mx + side * 0.15, 1.37, 1.575, 0.075, 0.28, 0.012);
   }
   // Flat windscreen wipers nestled along the cowl.
   k.box(SEAL, -0.34, 1.325, 1.93, 0.46, 0.016, 0.024);
