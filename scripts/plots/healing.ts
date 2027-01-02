@@ -2,12 +2,10 @@
  * Plots health regeneration, using `mend` from the game. Writes reports/plots/healing.svg and .png.
  * Usage: bun run plot:healing [health to start from, 10 by default]
  */
-import { mkdir } from 'node:fs/promises';
-
-import { chromium } from '@playwright/test';
 import { z } from 'zod';
 
 import { mend } from '../../src/logic/vitals';
+import { picture } from '../lib/plot';
 
 const from = z.coerce
   .number()
@@ -92,34 +90,14 @@ const table = rows.flatMap(([name, cells], i) => {
   ];
 });
 
-/** The font of the game, carried inside the picture. */
-const faces = await Promise.all(
-  [500, 600].map(async (weight) => {
-    const font = Buffer.from(await Bun.file(`src/assets/fonts/barlow-${weight}.woff2`).arrayBuffer()).toString(
-      'base64',
-    );
-    return `@font-face{font-family:'Barlow Semi Condensed';font-weight:${weight};src:url(data:font/woff2;base64,${font})}`;
-  }),
-);
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 530" width="720" height="530" font-family="Barlow Semi Condensed">
-<style>${faces.join('')}</style>
-<rect width="720" height="530" fill="#fff"/>
-${[
+const body = [
+  '<rect width="720" height="530" fill="#fff"/>',
   text([plot.left, 30], `Health regeneration from ${from} HP`, { size: 19, fill: INK, weight: 600 }),
   ...graph,
   text([plot.left, plot.top - 8], `${wait.toFixed(0)} s delay`, { size: 13 }),
   ...table,
-].join('\n')}
-</svg>
-`;
-await mkdir('reports/plots', { recursive: true });
-await Bun.write(`${OUT}.svg`, svg);
-const browser = await chromium.launch({ executablePath: process.env['CHROMIUM_PATH'] || undefined });
-const page = await browser.newPage({ viewport: { width: 720, height: 530 }, deviceScaleFactor: 8 / 3 });
-await page.setContent(`<body style="margin:0">${svg}`);
-await page.evaluate(() => document.fonts.ready);
-await page.screenshot({ path: `${OUT}.png` });
-await browser.close();
+].join('\n');
+await picture(OUT, 720, 530, body);
 process.stdout.write(
   `${rows.map(([name, cells]) => `${name.padEnd(26)}${cells.map((c) => c.padStart(6)).join('')}`).join('\n')}\n${OUT}.png\n`,
 );
