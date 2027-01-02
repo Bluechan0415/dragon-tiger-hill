@@ -1,5 +1,5 @@
 /** Vehicle catalogue: procedural Hong Kong road/rail fleet plus the baked Harbour GT coupé. */
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BufferGeometry } from 'three/webgpu';
 
 import carAsset from '../../assets/car.json';
@@ -58,16 +58,35 @@ export interface VehicleModel {
 
 const axles = (zs: readonly number[], x: number, r: number, w: number): Wheel[] =>
   zs.flatMap((z) => [-1, 1].map((s): Wheel => ({ x: s * x, y: r, z, r, w })));
-const finish = (k: GeometryBuilder) => k.geo('body', 0, 0).build();
+/** Drops attributes unused by vehicle materials and welds identical vertices, preserving creased normals and paint seams. */
+const clean = (g: BufferGeometry) => {
+  g.deleteAttribute('uv');
+  g.deleteAttribute('dim');
+  return mergeVertices(g, 1e-4);
+};
+const finish = (k: GeometryBuilder) => clean(k.geo('body', 0, 0).build());
 /** Each renderer reads how much the glass hides and glows from an attribute of its own. */
 const glazed = (g: BufferGeometry) => g.setAttribute('tag', g.getAttribute('aux'));
 
-/** Builds a body twice: with windows to see through, and with painted ones for far away. */
+/** Opaque dark copy of a window mesh, merged into the body for far LODs without rebuilding the coachwork. */
+function darkGlass(glass: BufferGeometry) {
+  const dark = glass.clone();
+  const [color, aux] = [dark.getAttribute('color'), dark.getAttribute('aux')];
+  for (let i = 0; i < dark.getAttribute('position').count; i++) {
+    color.setXYZ(i, ...hex('#10181c'));
+    aux.setXYZW(i, 0.08, 0.1, 0, 0);
+  }
+  return dark;
+}
+
+/** Builds a body once, then merges dark painted windows for far away instead of running the builder twice. */
 function windowed(build: (k: GeometryBuilder, glass: GeometryBuilder | null) => void) {
-  const [k, glass, far] = [new GeometryBuilder(0), new GeometryBuilder(0), new GeometryBuilder(0)];
+  const [k, glass] = [new GeometryBuilder(0), new GeometryBuilder(0)];
   build(k, glass);
-  build(far, null);
-  return { geometry: finish(k), glass: glazed(glass.geo('glass', 0, 0).build()), shut: finish(far) };
+  const geometry = finish(k);
+  const pane = clean(glass.geo('glass', 0, 0).build());
+  const shut = mergeGeometries([geometry, darkGlass(pane)]);
+  return { geometry, glass: glazed(pane), shut };
 }
 
 const box = (L: number, W: number, H: number): Pick<VehicleModel, 'half' | 'centre'> => ({
@@ -84,11 +103,7 @@ function harbourGt(lite: boolean): { geometry: BufferGeometry; glass: BufferGeom
   const wheel = finish(k);
   for (const name of Object.keys(wheel.attributes)) if (!paint.hasAttribute(name)) wheel.deleteAttribute(name);
   parts.push(wheel);
-  const dark = glass.clone();
-  for (let i = 0; i < dark.getAttribute('position').count; i++) {
-    dark.getAttribute('color').setXYZ(i, ...hex('#10181c'));
-    dark.getAttribute('aux').setXYZW(i, 0.08, 0.1, 0, 0);
-  }
+  const dark = darkGlass(glass);
   return { geometry: mergeGeometries(parts), glass: glazed(glass), shut: mergeGeometries([paint, trim, dark]) };
 }
 
@@ -100,7 +115,7 @@ export function createVehicleModels(lite: boolean): Record<Kind, VehicleModel & 
     return {
       ...m,
       geometry: lite && tris > 16_000 ? simplify(m.geometry, 16_000 / tris, 0.01) : m.geometry,
-      far: all > 9000 ? simplify(shut, 9000 / all, 0.01) : simplify(shut, 0.68, 0.003),
+      far: simplify(shut, Math.min(0.45, 3200 / all), 0.008),
     };
   };
   const saloon = {
