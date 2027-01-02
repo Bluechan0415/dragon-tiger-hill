@@ -14,7 +14,7 @@ CI runs these same scripts. If Playwright cannot download a browser, set `CHROMI
 
 ## Tools that already exist
 
-Use these before you write another one. All of them except `bun run references` need a build first and write to `reports/`. On Windows with a graphics card, put `GPU=fast` in front of these and of Playwright to finish sooner. CI draws on the processor, so run once without it before you push.
+Use these before you write another one. All of them except `bun run references` and `bun run plot:healing` need a build first and write to `reports/`. On Windows with a graphics card, put `GPU=fast` in front of these and of Playwright to finish sooner. CI draws on the processor, so run once without it before you push.
 
 | To find out                                                           | Run                                                                |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------ |
@@ -25,6 +25,7 @@ Use these before you write another one. All of them except `bun run references` 
 | How Firefox compares with Chromium on the same scenes                 | `GPU=1 bun run bench --browser chromium,firefox --runs 3`          |
 | Which material costs the most                                         | `bun run profile --spot campus`                                    |
 | How eight places look at once, at any hour and weather                | `bun run tour --tier medium --minutes 1200 --storm 0.5`            |
+| How fast health regenerates                                           | `bun run plot:healing`. Plots live in `scripts/plots/`             |
 | How one place or chapter looks                                        | `bun run shot`, see `.claude/skills/playtest`                      |
 | Whether hands hold their guns, clear of the face and aimed straight   | `bun run poses`                                                    |
 | Whether pedestrians jump, get lost or pace up and down                | `bun run crowd`                                                    |
