@@ -3,9 +3,10 @@
  * Queen's Terrace & Queen Street Cooked Food Market, Sheung Wan Municipal Services Building,
  * and Man Mo Temple with Lit Shing Kung.
  * Footprints and alignments use © OpenStreetMap contributors (ODbL 1.0) and AMO monument records. */
-import { type GeometryBuilder, type Style, hex } from '../../core/geometry/geometry-builder';
+import { type GeometryBuilder, type Style, type V3, hex } from '../../core/geometry/geometry-builder';
 import { addLight } from '../atmosphere/lightmap';
-import { groundY, terrainY } from '../layout';
+import { triQuad } from '../colliders';
+import { groundY, roadsNear, terrainY, verge } from '../layout';
 import { STONE, balustrade, hipRoof, paint, steps } from './arch';
 import { driedGoods } from './dried-goods';
 import { fac, metal } from './facade';
@@ -355,6 +356,31 @@ export function manMoTemple(k: GeometryBuilder, site: Plot) {
     nameBoard(k, isManMo ? '文武廟' : '善德宮', 0, 3.9, frontZ + 0.32, isManMo ? 3.8 : 3.6, 0.76);
   });
   addLight(fx, fz, 7, '#ffcf64', 0.82, undefined, base + 4.1);
+  // The two temples' paving overlaps, so one lies a little higher.
+  forecourt(k, x, z, d / 2, ry, isManMo ? 0.07 : 0.05);
+}
+
+const onStreet = ([x, , z]: V3) => roadsNear(x, z, 16).some((n) => n.d < verge(n.road));
+
+/** Paves the slope from the temple steps down to the edge of the pavement. */
+function forecourt(k: GeometryBuilder, x: number, z: number, front: number, ry: number, up: number) {
+  const at = (u: number, v: number): V3 => {
+    const px = x + u * Math.cos(ry) + v * Math.sin(ry);
+    const pz = z - u * Math.sin(ry) + v * Math.cos(ry);
+    return [px, terrainY(px, pz) + up, pz];
+  };
+  const ends = Array.from({ length: 17 }, (_, i) => {
+    let v = front;
+    while (v < front + 14 && !onStreet(at(i - 8, v))) v += 0.1;
+    return v;
+  });
+  for (let i = 0; i < 16; i++)
+    for (let j = 0; j < 8; j++) {
+      const p = (a: number, b: number) => at(a - 8, front - 0.4 + ((ends[a] - front + 0.4) * b) / 8);
+      const corners = [p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)] as const;
+      k.sheet({ mat: 'walk' }, ...corners);
+      triQuad(...corners);
+    }
 }
 
 /** ibis Hong Kong Central & Sheung Wan (`宜必思香港中上環酒店`, 28 DVR, 32 storeys). */
