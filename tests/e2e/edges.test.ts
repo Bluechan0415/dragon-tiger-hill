@@ -56,7 +56,7 @@ const charge = (page: Page, way: Way, from: [x: number, y: number, z: number, he
 const WEST = -Math.PI / 2;
 const EAST = Math.PI / 2;
 for (const [name, way, from] of [
-  ['on foot over the hill', 'run', [40, 182, 425, 0]],
+  ['on foot over the hill', 'run', [40, 194.2, 425, 0]],
   ['on foot to the east', 'run', [bounds.maxX - 34, 89, 250, EAST]],
   ['on foot to the west', 'run', [bounds.minX + 40, 29, 200, WEST]],
   ['by umbrella over a road closure', 'glide', [bounds.maxX - 24, 14, -90, EAST]],
@@ -64,7 +64,7 @@ for (const [name, way, from] of [
   ['by umbrella over the harbour', 'glide', [bounds.maxX - 19, 60, -330, EAST]],
   ['by scooter down the hill', 'scooter', [bounds.maxX - 34, 89, 250, EAST]],
   ['by car around a road closure', 'coupe', [-377, 67, 425, -0.5]],
-  ['by bus through a road closure', 'bus', [420, 3.7, -308, EAST]],
+  ['by bus through a road closure', 'bus', [bounds.maxX - 44, 3.7, -281, 1.16]],
 ] as const)
   test(`nobody leaves the map ${name}`, async ({ page, play }) => {
     await begin(play);
@@ -75,6 +75,9 @@ for (const [name, way, from] of [
     expect(far.south).toBeLessThan(444.5);
     expect(far.north).toBeGreaterThan(bounds.minZ - 0.5);
     expect(far.jumps).toBeLessThanOrEqual(1);
+    // a trip that never comes near the edge proves nothing
+    const left = [far.west - bounds.minX, bounds.maxX - far.east, 444 - far.south, far.north - bounds.minZ];
+    expect(Math.min(...left)).toBeLessThan(20);
   });
 
 test('whoever is outside or under the city is put back on a street once', async ({ page, play }) => {
