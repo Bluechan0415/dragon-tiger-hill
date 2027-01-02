@@ -116,7 +116,6 @@ export function sweptBridge(k: GeometryBuilder, pts: V3[], opts: BridgeOpts) {
       const skipWall = (s < 0 && (openLeft?.(i / steps) ?? false)) || (s > 0 && (openRight?.(i / steps) ?? false));
       const side = (st: Style, o0: number, y0a: number, y0b: number, o1: number, y1a: number, y1b: number) => {
         k.sheet(st, pt(a, s * o0, y0a), pt(b, s * o0, y0b), pt(b, s * o1, y1b), pt(a, s * o1, y1a));
-        k.sheet(st, pt(b, s * o0, y0b), pt(a, s * o0, y0a), pt(a, s * o1, y1a), pt(b, s * o1, y1b));
       };
       // Sloped soffit cheek.
       side(concreteDark, soffitW, -dropA, -dropB, outerW, -0.35, -0.35);
@@ -155,13 +154,6 @@ export function sweptBridge(k: GeometryBuilder, pts: V3[], opts: BridgeOpts) {
           pt(b, s * outerW, floorB - b.p.y),
           pt(b, s * outerW, -0.35),
           pt(a, s * outerW, -0.35),
-        );
-        k.sheet(
-          concreteLight,
-          pt(b, s * outerW, floorB - b.p.y),
-          pt(a, s * outerW, floorA - a.p.y),
-          pt(a, s * outerW, -0.35),
-          pt(b, s * outerW, -0.35),
         );
         triQuad(
           pt(a, s * outerW, floorA - a.p.y),
@@ -212,7 +204,6 @@ export function sweptBridge(k: GeometryBuilder, pts: V3[], opts: BridgeOpts) {
     for (const s of [samples[0], samples[samples.length - 1]]) {
       const drop = Math.min(depth, Math.max(0.3, s.p.y - baseY + 0.35));
       k.sheet(concrete, pt(s, -soffitW, -drop), pt(s, soffitW, -drop), pt(s, outerW, 0), pt(s, -outerW, 0));
-      k.sheet(concrete, pt(s, soffitW, -drop), pt(s, -soffitW, -drop), pt(s, -outerW, 0), pt(s, outerW, 0));
     }
   }
 }
@@ -406,7 +397,7 @@ function trunkGantry(k: GeometryBuilder, x: number, y: number, z: number, yaw: n
     }
     k.box(silverRail, 0, 5.55, 0, span + 0.5, 0.52, 0.46);
     k.box(gantryBlue, 0, 4.45, -0.28, Math.min(span - 1.2, 11.4), 1.9, 0.16);
-    k.at(0, 5.4, -0.38, Math.PI, () => nameBoard(k, board, 0, 0, 0, Math.min(span - 1.6, 10.8), 1.6));
+    k.at(0, 4.6, -0.38, Math.PI, () => nameBoard(k, board, 0, 0, 0, Math.min(span - 1.6, 10.8), 1.6));
   });
 }
 
