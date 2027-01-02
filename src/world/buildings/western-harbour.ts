@@ -412,6 +412,26 @@ function waterfrontTramDepot(k: GeometryBuilder) {
  * north of Fung Mat Road matching Google Maps proportions. */
 function market(k: GeometryBuilder) {
   const skyBlue = paint('#4c9cc4', 0.48, 0.25);
+  // Foam boxes and plastic crates waiting in the yards, clear of the doors with a van in front.
+  const crates = [white, blue, white, orange, green];
+  for (const [n, [x, z]] of [
+    [-148, -366],
+    [-134, -367],
+    [-111, -366],
+    [-62, -374],
+    [-39, -374],
+    [-12, -373],
+    [28, -384],
+    [52, -383],
+    [66, -384],
+  ].entries())
+    k.at(x, floor, z, n * 0.9, () => {
+      for (let i = 0; i < 6; i++) {
+        const [u, v, high] = [(i % 3) * 0.72 - 0.72, i < 3 ? -0.3 : 0.3, 2 + ((i + n) % 4)];
+        for (let j = 0; j < high; j++) k.box(crates[(i + j + n) % crates.length], u, j * 0.37, v, 0.68, 0.35, 0.48);
+        solid(k, u, 0, v, 0.68, high * 0.37, 0.48);
+      }
+    });
   for (const [x, z, w, d, floors] of [
     [-132, -384, 52, 26, 2],
     [-38, -394, 62, 28, 3],
