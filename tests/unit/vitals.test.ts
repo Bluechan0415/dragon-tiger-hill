@@ -11,7 +11,7 @@ const after = (seconds: number) => {
 
 describe('health', () => {
   it('comes back by itself until it is full', () => {
-    expect(mend(40, 8, 1, false)).toBeCloseTo(43.6);
+    expect(mend(40, 8, 1, false)).toBeCloseTo(44.7);
     expect(mend(99.99, 8, 1, false)).toBe(100);
     expect(mend(100, 8, 1, false)).toBe(100);
   });
@@ -21,12 +21,12 @@ describe('health', () => {
     expect(mend(40, 15.1, 1, true)).toBeGreaterThan(40);
   });
   it('comes ever more slowly from halfway up, but gets there', () => {
-    expect(mend(50, 8, 1, false)).toBeCloseTo(53.6);
-    expect(mend(70, 8, 1, false)).toBeCloseTo(70.49);
-    expect(after(62)).toBeCloseTo(80, 0);
-    expect(after(158)).toBeCloseTo(90, 0);
-    expect(after(415)).toBeLessThan(100);
-    expect(after(422)).toBe(100);
+    expect(mend(50, 8, 1, false)).toBeCloseTo(54.7);
+    expect(mend(70, 8, 1, false)).toBeCloseTo(70.81);
+    expect(after(36)).toBeCloseTo(80, 0);
+    expect(after(66)).toBeCloseTo(90, 0);
+    expect(after(105)).toBeLessThan(100);
+    expect(after(108)).toBe(100);
   });
 });
 

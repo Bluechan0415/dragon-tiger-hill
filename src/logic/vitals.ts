@@ -2,9 +2,9 @@
 
 /** Seconds without a wound before health comes back: once out of the fight, and while still in it. */
 const REST = { calm: 7.5, fighting: 15 };
-/** Health a second. Past this much it comes ever more slowly, so that a doctor is worth paying: the last fifth takes six minutes. */
+/** Health a second. Past this much it comes ever more slowly, so that a doctor is worth paying: the last fifth takes over a minute. */
 const QUICK = 50;
-const rate = (health: number) => 3.6 * Math.exp(-Math.max(0, health - QUICK) / 10);
+const rate = (health: number) => 0.2 + 4.5 * Math.exp(-Math.max(0, health - QUICK) / 10);
 /** Health after resting for `dt` more seconds, when the last wound was `unhurt` seconds ago. */
 export const mend = (health: number, unhurt: number, dt: number, fighting: boolean) =>
   unhurt > (fighting ? REST.fighting : REST.calm) && health < 100 ? Math.min(100, health + dt * rate(health)) : health;

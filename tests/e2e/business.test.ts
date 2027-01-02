@@ -159,7 +159,7 @@ test('clinic pills extend the same effect, pause with play, and cost health once
   expect((await play.run(2.5)).health).toBe(80);
   await expect(page.getByText('The pill has worn off')).toBeVisible();
   expect(await picture()).toEqual(sober);
-  expect((await play.run(40)).health).toBeCloseTo(84.6, 0);
+  expect((await play.run(40)).health).toBeCloseTo(90.8, 0);
 });
 
 test.describe('on a phone', () => {
@@ -204,7 +204,7 @@ test('rest mends you ever more slowly, and the clinic or a new chapter at once',
   await page.evaluate(() => {
     window.game['harm'](60);
   });
-  expect((await play.run(70)).health).toBeCloseTo(81.1, 0);
+  expect((await play.run(70)).health).toBeCloseTo(90.3, 0);
   await play.press('enter');
   await play.press('enter');
   expect(await purse(page)).toMatchObject({ cash: 880, health: 100 });
@@ -212,7 +212,7 @@ test('rest mends you ever more slowly, and the clinic or a new chapter at once',
   await page.evaluate(() => {
     window.game['harm'](5);
   });
-  expect((await play.run(20)).health).toBeCloseTo(95.5, 0);
+  expect((await play.run(20)).health).toBeCloseTo(98, 0);
   await play.chapter(1);
   expect((await play.run(0.1)).health).toBe(100);
 });
