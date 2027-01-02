@@ -116,6 +116,8 @@ type Meeting =
 const victim = (foe: Foe) =>
   foe.kind === 'gunman' ? (foe.who.boss ?? 'crew') : foe.kind === 'guard' ? 'officer' : 'bystander';
 
+/** Seconds the gun stays up after a shot or after aiming, before you can turn and run. */
+const LOWER = 0.55;
 /** How far off, in radians, the sights may be and still count, with and without aiming. */
 const SLACK = { aiming: 0.04, hip: 0.022, scope: 0.003 };
 
@@ -289,7 +291,7 @@ export class Combat {
     const firing = intent.held.fire || intent.pressed.fire;
     // a finger on the trigger steadies every gun but this one, which has to be put to the eye
     this.aiming = intent.held.aim || (firing && !input.precise && gun !== 'sniper');
-    this.raised = firing || this.aiming ? 1.1 : this.raised - dt;
+    this.raised = firing || this.aiming ? LOWER : this.raised - dt;
     const shoulder = player.position.clone().setY(player.position.y + (riding ? 1.3 : 1.5));
     // through the scope the player does the aiming
     this.target = input.precise || this.scoped ? null : this.seek(shoulder, GUNS[gun].range);
