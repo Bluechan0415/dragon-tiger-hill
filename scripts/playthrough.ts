@@ -22,7 +22,7 @@ const { values } = parseArgs({
     chapters: { type: 'string', default: '1,2,3,4,5' },
     page: { type: 'string', default: 'dist/index.html' },
     out: { type: 'string', default: 'reports/playthrough' },
-    patience: { type: 'string', default: '420' },
+    patience: { type: 'string', default: '840' },
     verbose: { type: 'boolean', default: false },
   },
 });
