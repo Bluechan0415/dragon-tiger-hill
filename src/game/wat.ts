@@ -3,10 +3,8 @@ import { Vector3 } from 'three/webgpu';
 
 import { m, nameOf } from '../i18n';
 import { heatLevel } from '../logic/heat';
-import { busy } from '../logic/jobs';
 import { attend, type Clock, pass, PLACES, recess, type Stage, stormy } from '../logic/wat';
 import { HeatState, notify, Vitals, world } from '../state/observable-traits';
-import { useStore } from '../state/settings';
 import type { Gunman } from '../systems/combat/gunmen';
 import { placeAt } from '../world/layout';
 import type { Game } from './game';
@@ -49,7 +47,7 @@ export class Wat {
     const watched = (spot: { x: number; y: number; z: number }) => gunmen.watched(new Vector3().copy(spot));
     this.stage = attend(stage, {
       level,
-      free: useStore.getState().save.chapter >= 2 && !busy(director.mission, director.run?.step ?? 0),
+      over,
       idle: over && level === 0 && !jobs.running && !businesses.near() && !world.get(Vitals)?.arrest,
       away: !stormy(level) && watched(at) ? 0 : Math.hypot(p.x - at.x, p.z - at.z),
       near: boss ? (player.vehicle ? Infinity : far) : null,

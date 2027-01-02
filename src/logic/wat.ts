@@ -1,6 +1,6 @@
 /**
- * When Max Hung holds class: once in every storm that reaches the No. 8 signal, and now and then once the story is over. No
- * rendering.
+ * When Max Hung holds class, which is only once the story is over: in every storm that reaches the No. 8 signal, and now and
+ * then without one. No rendering.
  */
 export const STAGES = ['due', 'here', 'met', 'gone'] as const;
 export type Stage = (typeof STAGES)[number];
@@ -45,8 +45,7 @@ export function attend(
   stage: Stage,
   now: Clock & {
     level: number;
-    /** Whether you know of him yet and the story has no fight or clock running. */
-    free: boolean;
+    over: boolean;
     /** Whether the story is over and nothing else is going on either. */
     idle: boolean;
     /** Metres from you to the place he would come to. */
@@ -57,7 +56,7 @@ export function attend(
 ): Stage {
   if (stage === 'gone') return now.level === 0 ? 'due' : 'gone';
   if (stage === 'due')
-    return ((stormy(now.level) && now.free) || (now.idle && now.wait <= 0)) && now.away > UNSEEN ? 'here' : 'due';
+    return ((stormy(now.level) && now.over) || (now.idle && now.wait <= 0)) && now.away > UNSEEN ? 'here' : 'due';
   if (now.near === null || now.alone > PATIENCE) return 'gone';
   return now.near < EARSHOT ? 'met' : stage;
 }

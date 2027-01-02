@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import { attend, pass, recess } from '../../src/logic/wat';
 
-const now = { level: 3, free: true, idle: false, away: 200, near: null, wait: 600, alone: 0 };
+const now = { level: 3, over: true, idle: false, away: 200, near: null, wait: 600, alone: 0 };
 const calm = { ...now, level: 0, idle: true };
 
 describe('Max Hung', () => {
-  it('comes out at the No. 8 signal, out of your sight, when the story leaves room for him', () => {
+  it('comes out at the No. 8 signal, out of your sight, but not before the story is over', () => {
     expect(attend('due', now)).toBe('here');
     expect(attend('due', { ...now, level: 2 })).toBe('due');
-    expect(attend('due', { ...now, free: false })).toBe('due');
+    expect(attend('due', { ...now, over: false })).toBe('due');
     expect(attend('due', { ...now, away: 60 })).toBe('due');
   });
   it('speaks once when you come close, and stays when the signal drops', () => {

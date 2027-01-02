@@ -84,9 +84,11 @@ test('Max Hung comes out at the No. 8 signal, talks, fights, and pays once beate
   expect(await page.evaluate(() => window.game.wat.boss === undefined)).toBe(true);
 });
 
-test('nobody hears of Max Hung before the ledger names him', async ({ page, play }) => {
+test('Max Hung keeps away until the story is over, also in the last chapters', async ({ page, play }) => {
+  // on the way to the lift, where the story itself has no fight
+  await play.speak('yue-HK', 120, 3);
   await play.open();
-  await play.start();
+  await page.getByRole('button', { name: '繼續' }).click();
   await play.skipScenes();
   await page.evaluate(() => {
     window.game.director['s'].heat(60);
