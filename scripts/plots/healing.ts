@@ -4,7 +4,7 @@
  */
 import { mkdir } from 'node:fs/promises';
 
-import sharp from 'sharp';
+import { chromium } from '@playwright/test';
 import { z } from 'zod';
 
 import { mend } from '../../src/logic/vitals';
@@ -39,7 +39,7 @@ const plot = { left: 46, right: 702, top: 62, bottom: 340 };
 const x = (seconds: number) => plot.left + (seconds / end) * (plot.right - plot.left);
 const y = (health: number) => plot.bottom - (health / 100) * (plot.bottom - plot.top);
 
-const text = (at: [number, number], words: string, { size = 13, fill = DIM, anchor = 'start', weight = 400 } = {}) =>
+const text = (at: [number, number], words: string, { size = 14, fill = DIM, anchor = 'start', weight = 500 } = {}) =>
   `<text x="${at[0].toFixed(1)}" y="${at[1].toFixed(1)}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" font-weight="${weight}" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${words}</text>`;
 const rule = (height: number, left = plot.left, colour = LINE) =>
   `<path d="M${left} ${height}H${plot.right}" stroke="${colour}"/>`;
@@ -59,8 +59,8 @@ const graph = [
   `<path d="M${path}V${plot.bottom}H${plot.left}Z" fill="${BLUE}" fill-opacity=".09"/>`,
   grid(2, '#dfe3e7'),
   grid(10, '#aab1b8'),
-  ...steps(10, 100).map((h) => text([plot.left - 8, y(h) + 4], `${h}`, { size: 12, anchor: 'end' })),
-  ...steps(10, end).map((t) => text([x(t), plot.bottom + 17], `${t}`, { size: 12, anchor: 'middle' })),
+  ...steps(10, 100).map((h) => text([plot.left - 8, y(h) + 4], `${h}`, { size: 13, anchor: 'end' })),
+  ...steps(10, end).map((t) => text([x(t), plot.bottom + 17], `${t}`, { size: 13, anchor: 'middle' })),
   text([(plot.left + plot.right) / 2, plot.bottom + 34], 'Time since last damage (s)', { anchor: 'middle' }),
   `<path d="M${path}" fill="none" stroke="${BLUE}" stroke-width="3" stroke-linejoin="round"/>`,
   ...marks.map((health) => {
@@ -82,7 +82,7 @@ const rows: [string, string[]][] = [
 ];
 const table = rows.flatMap(([name, cells], i) => {
   const height = 412 + i * 34;
-  const weight = i ? 400 : 600;
+  const weight = i ? 500 : 600;
   return [
     text([18, height], name, { fill: i ? DIM : INK, weight }),
     ...cells.map((cell, k) =>
@@ -92,19 +92,34 @@ const table = rows.flatMap(([name, cells], i) => {
   ];
 });
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 530" width="720" height="530" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+/** The font of the game, carried inside the picture. */
+const faces = await Promise.all(
+  [500, 600].map(async (weight) => {
+    const font = Buffer.from(await Bun.file(`src/assets/fonts/barlow-${weight}.woff2`).arrayBuffer()).toString(
+      'base64',
+    );
+    return `@font-face{font-family:'Barlow Semi Condensed';font-weight:${weight};src:url(data:font/woff2;base64,${font})}`;
+  }),
+);
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 530" width="720" height="530" font-family="Barlow Semi Condensed">
+<style>${faces.join('')}</style>
 <rect width="720" height="530" fill="#fff"/>
 ${[
   text([plot.left, 30], `Health regeneration from ${from} HP`, { size: 19, fill: INK, weight: 600 }),
   ...graph,
-  text([plot.left, plot.top - 8], `${wait.toFixed(0)} s delay`, { size: 12 }),
+  text([plot.left, plot.top - 8], `${wait.toFixed(0)} s delay`, { size: 13 }),
   ...table,
 ].join('\n')}
 </svg>
 `;
 await mkdir('reports/plots', { recursive: true });
 await Bun.write(`${OUT}.svg`, svg);
-await sharp(Buffer.from(svg), { density: 192 }).png().toFile(`${OUT}.png`);
+const browser = await chromium.launch({ executablePath: process.env['CHROMIUM_PATH'] || undefined });
+const page = await browser.newPage({ viewport: { width: 720, height: 530 }, deviceScaleFactor: 8 / 3 });
+await page.setContent(`<body style="margin:0">${svg}`);
+await page.evaluate(() => document.fonts.ready);
+await page.screenshot({ path: `${OUT}.png` });
+await browser.close();
 process.stdout.write(
   `${rows.map(([name, cells]) => `${name.padEnd(26)}${cells.map((c) => c.padStart(6)).join('')}`).join('\n')}\n${OUT}.png\n`,
 );
