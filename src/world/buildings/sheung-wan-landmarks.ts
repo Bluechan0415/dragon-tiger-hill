@@ -610,12 +610,15 @@ export function catStreetMarket(k: GeometryBuilder, site: Plot) {
     });
     // Row of green-canopy Cat Street antique display tables flanking the storefront.
     for (const sx of [-w / 2 - 1.3, w / 2 + 1.3]) {
-      mass(k, wood, sx, 0, d / 2 - 0.6, 1.8, 0.78, 1.0);
-      k.box(brassCurio, sx - 0.4, 0.78, d / 2 - 0.6, 0.32, 0.42, 0.32);
-      k.box(cream, sx + 0.35, 0.78, d / 2 - 0.6, 0.28, 0.36, 0.28);
-      mass(k, greenCanopy, sx, 2.45, d / 2 - 0.6, 2.2, 0.18, 1.6);
-      k.box(steel, sx - 0.9, 0, d / 2 - 0.6, 0.06, 2.45, 0.06);
-      k.box(steel, sx + 0.9, 0, d / 2 - 0.6, 0.06, 2.45, 0.06);
+      const [tx, , tz] = k.world(sx, 0, d / 2 - 0.6);
+      k.at(sx, groundY(tx, tz) - base, d / 2 - 0.6, 0, () => {
+        mass(k, wood, 0, 0, 0, 1.8, 0.78, 1.0);
+        k.box(brassCurio, -0.4, 0.78, 0, 0.32, 0.42, 0.32);
+        k.box(cream, 0.35, 0.78, 0, 0.28, 0.36, 0.28);
+        mass(k, greenCanopy, 0, 2.45, 0, 2.2, 0.18, 1.6);
+        k.box(steel, -0.9, 0, 0, 0.06, 2.45, 0.06);
+        k.box(steel, 0.9, 0, 0, 0.06, 2.45, 0.06);
+      });
     }
     nameBoard(k, '摩羅上街', 0, 4.9, d / 2 + 0.22, Math.min(w - 0.6, 6.2), 1.0);
   });

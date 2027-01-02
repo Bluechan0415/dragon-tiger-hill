@@ -66,22 +66,22 @@ function kingGeorgeV(k: GeometryBuilder) {
   const pd = pitchD - 1.2;
   // Outer touchlines, halfway line, and centre circle segments.
   for (const s of [-1, 1]) {
-    k.box(pitchLine, courtX, py, pitchZ + (s * pd) / 2, pw, 0.02, 0.14, 'tb');
-    k.box(pitchLine, courtX + (s * pw) / 2, py, pitchZ, 0.14, 0.02, pd, 'tb');
+    k.box(pitchLine, courtX, py, pitchZ + (s * pd) / 2, pw, 0.02, 0.14, 'b');
+    k.box(pitchLine, courtX + (s * pw) / 2, py, pitchZ, 0.14, 0.02, pd, 'b');
     // Penalty boxes.
-    k.box(pitchLine, courtX + s * (pw / 2 - 4.2), py, pitchZ, 0.12, 0.02, 7.2, 'tb');
+    k.box(pitchLine, courtX + s * (pw / 2 - 4.2), py, pitchZ, 0.12, 0.02, 7.2, 'b');
     for (const tz of [-3.6, 3.6]) {
-      k.box(pitchLine, courtX + s * (pw / 2 - 2.1), py, pitchZ + tz, 4.2, 0.02, 0.12, 'tb');
+      k.box(pitchLine, courtX + s * (pw / 2 - 2.1), py, pitchZ + tz, 4.2, 0.02, 0.12, 'b');
     }
     // Mini football goals (solid posts + crossbar).
     const gx = courtX + s * (pw / 2 + 0.1);
     for (const gz of [-1.8, 1.8]) mass(k, pitchLine, gx, lowerY, pitchZ + gz, 0.1, 2.0, 0.1);
     mass(k, pitchLine, gx, lowerY + 1.95, pitchZ, 0.1, 0.1, 3.7);
   }
-  k.box(pitchLine, courtX, py, pitchZ, 0.14, 0.02, pd, 'tb');
+  k.box(pitchLine, courtX, py, pitchZ, 0.14, 0.02, pd, 'b');
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2;
-    k.box(pitchLine, courtX + Math.cos(a) * 2.5, py, pitchZ + Math.sin(a) * 2.5, 0.25, 0.02, 0.25, 'tb');
+    k.box(pitchLine, courtX + Math.cos(a) * 2.5, py, pitchZ + Math.sin(a) * 2.5, 0.25, 0.02, 0.25, 'b');
   }
 
   // Dark-green chain-link perimeter fence posts and rails enclosing the raised deck edges.
@@ -123,7 +123,7 @@ function kingGeorgeV(k: GeometryBuilder) {
   k.at(399, lowerY, -141.0, Math.PI, () => {
     steps(k, 8.0, upperY - lowerY, 6.0, granite);
     for (let i = 0; i < 10; i++) {
-      const top = lowerY + ((i + 1) * (upperY - lowerY)) / 10;
+      const top = lowerY + (i * (upperY - lowerY)) / 10;
       mass(k, darkGranite, 0, 16 - lowerY, -(i + 0.5) * 0.6, 8.0, top - 16, 0.62);
     }
     for (const s of [-1, 1]) {
@@ -209,7 +209,9 @@ function hollywoodRoadPark(k: GeometryBuilder) {
     if (y - outGnd > 0.25) {
       k.at(cx, outGnd, wz + s * 1.95, s > 0 ? 0 : Math.PI, () => steps(k, 3.6, y - outGnd, 1.8, granite));
     } else if (outGnd - y > 0.25) {
-      k.at(cx, y, wz + s * 0.15, s > 0 ? Math.PI : 0, () => steps(k, 3.6, outGnd - y, 1.8, granite));
+      k.at(cx, y, wz + s * 0.15, s > 0 ? Math.PI : 0, () =>
+        steps(k, 3.6, outGnd - y, Math.max(1.8, outGnd - y), granite),
+      );
     }
   }
   nameBoard(k, '荷李活道公園', cx, y + 2.55, cz + d / 2 + 0.08, 4.8, 0.82);
@@ -241,7 +243,7 @@ function hollywoodRoadPark(k: GeometryBuilder) {
     [3.5, -2.1, 0.65],
     [1.2, 2.6, 0.9],
   ]) {
-    k.box(lilyPad, pondX + lx, y + 0.21, cz + lz, lw, 0.04, lw * 0.85, 'tb');
+    k.box(lilyPad, pondX + lx, y + 0.21, cz + lz, lw, 0.015, lw * 0.85, 'b');
   }
 
   // Chinese zigzag bridge (`九曲橋`) spanning the pond with open red post-and-rail balustrades.
