@@ -9,6 +9,7 @@ import { clamp, wrapPi } from '../logic/math';
 import { flow, phase } from '../state/flow-machine';
 import { Boot, world } from '../state/observable-traits';
 import { useStore } from '../state/settings';
+import { fronts } from '../world/buildings/shopfronts';
 import { closed, CLOSURES, EDGE, groundY } from '../world/layout';
 import { Game } from './game';
 import { keep } from './offline';
@@ -30,6 +31,7 @@ const streets = {
   castWorld,
   TRAM_STOPS,
   tramPlatform,
+  fronts,
 };
 export type Streets = typeof streets;
 
