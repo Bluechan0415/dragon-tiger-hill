@@ -221,8 +221,8 @@ function fungMatRoad(k: GeometryBuilder) {
   }
   // Traffic signal poles at Water St × CRW EB & Water St × Fung Mat Rd.
   for (const [sx, sz, ry] of [
-    [50.4, -338.8, -Math.PI / 2],
-    [39.8, -329.4, Math.PI / 2],
+    [50.4, -341.6, -Math.PI / 2],
+    [39.8, -326.2, Math.PI / 2],
     [50.4, -356.2, Math.PI],
   ] as const) {
     k.at(sx, floor, sz, ry, () => {
@@ -296,7 +296,10 @@ function waterStreetNorthFeatures(k: GeometryBuilder) {
     shade(k, 7.2, 3.8);
     bench(k, 0, 0.4, 3.8);
     bench(k, -6.0, -1.6, 3.2);
-    k.at(8.2, 0.22, 3.2, Math.PI, () => nameBoard(k, '豐物道休憩處', 0, 1.6, 0, 5.2, 0.85));
+    k.at(8.2, 0.22, 3.2, Math.PI, () => {
+      for (const x of [-2.2, 2.2]) mass(k, darkMetal, x, 0, 0, 0.1, 2.4, 0.1);
+      nameBoard(k, '豐物道休憩處', 0, 1.6, 0, 5.2, 0.85);
+    });
   });
 
   // Wide landscaped viaduct median separating CRW WB (-323.5) and CRW EB (-344..-364) east of x=78.
@@ -499,6 +502,8 @@ function publicPiers(k: GeometryBuilder) {
     k.at(x, floor, sz - 0.4, 0, () => {
       mass(k, grey, 0, -1.15, -d / 2, w, 1.08, d);
       mass(k, n === 3 ? green : n === 2 ? timber : white, 0, -0.07, -d / 2, w, 0.07, d);
+      // closes the wedge between the straight pier and the slanted seawall
+      mass(k, grey, 0, -0.62, 0.9, w, 0.6, 2.6);
       for (const s of [-1, 1]) {
         k.at(s * (w / 2 - 0.14), 0, -d / 2, Math.PI / 2, () => railing(k, d - 0.24));
         for (let z = 1.4; z < d; z += 5.54)

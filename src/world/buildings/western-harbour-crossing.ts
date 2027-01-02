@@ -6,7 +6,7 @@
  * sand/water sensory play, heritage pipes, pet garden, murals), maintenance
  * substation, bus shelters, pedestrian paths, and lush landscaping.
  */
-import { CylinderGeometry, ExtrudeGeometry, Matrix4, Shape } from 'three/webgpu';
+import { BoxGeometry, CylinderGeometry, ExtrudeGeometry, Matrix4, Shape } from 'three/webgpu';
 
 import { hex, type GeometryBuilder, type Style, type V3 } from '../../core/geometry/geometry-builder';
 import { addLight } from '../atmosphere/lightmap';
@@ -304,8 +304,12 @@ function waterfrontParkFeatures(k: GeometryBuilder) {
     const s3: V3 = [-11.4, 0.15, -0.9];
     k.sheet(sunsetOrange, s0, s1, s2, s3);
     triQuad(k.world(...s0), k.world(...s1), k.world(...s2), k.world(...s3));
-    mass(k, sunsetOrange, -8.0, 0.15, -0.98, 6.8, 0.35, 0.14);
-    mass(k, sunsetOrange, -8.0, 0.15, 0.98, 6.8, 0.35, 0.14);
+    for (const s of [-0.98, 0.98])
+      k.add(
+        sunsetOrange,
+        new BoxGeometry(7.43, 0.35, 0.14),
+        new Matrix4().makeRotationZ(Math.atan2(3, 6.8)).setPosition(-8, 1.78, s),
+      );
   });
 
   // Sand & Water Sensory Play Zone (嬉水嬉沙區) at (286, FLOOR, -443).
