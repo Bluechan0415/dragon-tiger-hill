@@ -54,11 +54,11 @@ export function cabin(k: GeometryBuilder, { wide, floor, sill, front, rear, dash
     k.add(CLOTH, new BoxGeometry(...size), new Matrix4().makeRotationX(tilt).setPosition(...at));
   };
   for (const side of [x, -x]) {
-    slab([side, y - 0.17, z + 0.16], [0.48, 0.12, 0.5], -0.1);
+    slab([side, y - 0.07, z + 0.16], [0.48, 0.12, 0.5], -0.1);
     slab([side, y + 0.21, z - 0.22], [0.46, 0.62, 0.1], -0.22);
     slab([side, y + 0.6, z - 0.32], [0.24, 0.16, 0.07], -0.22);
   }
-  slab([0, y - 0.13, r + 0.24], [w * 1.9, 0.2, 0.44], 0);
+  slab([0, y - 0.03, r + 0.24], [w * 1.9, 0.2, 0.44], 0);
   slab([0, y + 0.2, r + 0.07], [w * 1.9, 0.56, 0.1], -0.2);
   steering(k, [x, y + 0.33, z + 0.23], 0.45);
 }
