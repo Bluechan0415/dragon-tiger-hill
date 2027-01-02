@@ -40,21 +40,28 @@ const x = (seconds: number) => plot.left + (seconds / end) * (plot.right - plot.
 const y = (health: number) => plot.bottom - (health / 100) * (plot.bottom - plot.top);
 
 const text = (at: [number, number], words: string, { size = 13, fill = DIM, anchor = 'start', weight = 400 } = {}) =>
-  `<text x="${at[0].toFixed(1)}" y="${at[1].toFixed(1)}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" font-weight="${weight}">${words}</text>`;
+  `<text x="${at[0].toFixed(1)}" y="${at[1].toFixed(1)}" font-size="${size}" fill="${fill}" text-anchor="${anchor}" font-weight="${weight}" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${words}</text>`;
 const rule = (height: number, left = plot.left, colour = LINE) =>
   `<path d="M${left} ${height}H${plot.right}" stroke="${colour}"/>`;
 
 const path = calm.map((health, i) => `${x(i / 60).toFixed(1)} ${y(health).toFixed(1)}`).join('L');
+/** Every multiple of `step` from 0 up to `most`. */
+const steps = (step: number, most: number) => Array.from({ length: Math.floor(most / step) + 1 }, (_, i) => i * step);
+/** Lines both ways, `step` seconds and `step` health apart. */
+const grid = (step: number, colour: string) =>
+  `<path d="${steps(step, 100)
+    .map((h) => `M${plot.left} ${y(h).toFixed(1)}H${plot.right}`)
+    .join('')}${steps(step, end)
+    .map((t) => `M${x(t).toFixed(1)} ${plot.top}V${plot.bottom}`)
+    .join('')}" stroke="${colour}" stroke-width=".8"/>`;
 const graph = [
-  ...[0, 20, 40, 60, 80, 100].map(
-    (h) => rule(y(h)) + text([plot.left - 8, y(h) + 4], `${h}`, { size: 12, anchor: 'end' }),
-  ),
-  ...Array.from({ length: Math.floor(end / 10) + 1 }, (_, i) =>
-    text([x(i * 10), plot.bottom + 17], `${i * 10}`, { size: 12, anchor: 'middle' }),
-  ),
-  text([(plot.left + plot.right) / 2, plot.bottom + 34], 'Time since last damage (s)', { anchor: 'middle' }),
   `<rect x="${plot.left}" y="${plot.top}" width="${x(wait) - plot.left}" height="${plot.bottom - plot.top}" fill="#f0f0ed"/>`,
   `<path d="M${path}V${plot.bottom}H${plot.left}Z" fill="${BLUE}" fill-opacity=".09"/>`,
+  grid(2, '#dfe3e7'),
+  grid(10, '#aab1b8'),
+  ...steps(10, 100).map((h) => text([plot.left - 8, y(h) + 4], `${h}`, { size: 12, anchor: 'end' })),
+  ...steps(10, end).map((t) => text([x(t), plot.bottom + 17], `${t}`, { size: 12, anchor: 'middle' })),
+  text([(plot.left + plot.right) / 2, plot.bottom + 34], 'Time since last damage (s)', { anchor: 'middle' }),
   `<path d="M${path}" fill="none" stroke="${BLUE}" stroke-width="3" stroke-linejoin="round"/>`,
   ...marks.map((health) => {
     const seconds = reached(calm, health);
