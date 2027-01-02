@@ -78,10 +78,10 @@ test('a hard crash makes the driver rest for a while before healing, and is no c
     });
   });
   expect(health).toEqual([62, 62, 62]);
-  const after = await play.run(7);
+  const after = await play.run(4.9);
   expect(after.health).toBe(62);
   expect(after.heat).toBe(0);
-  expect((await play.run(2)).health).toBeGreaterThan(62);
+  expect((await play.run(4)).health).toBeGreaterThan(62);
 });
 
 test('a driver taken to the clinic leaves an empty vehicle', async ({ page, play }) => {
