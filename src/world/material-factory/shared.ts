@@ -103,8 +103,12 @@ const BED = 2.7;
 /** Metres between two joints in the bed. */
 const SLAB = 2.4;
 
-/** Road markings, tram rails, concrete track bed, slab joints and gutter dirt. */
-export function roadMarkings(tar: Nd, x: Nd, s: Nd, hw: Nd, lanes: Nd, tram: Nd, clear: Nd, b: Nd, wear: Nd) {
+/**
+ * Road markings, tram rails, concrete track bed, slab joints and gutter dirt.
+ * `marked` is 0 inside junctions. The kerb lines are whole from a half up, where the centre line starts to show.
+ */
+export function roadMarkings(tar: Nd, x: Nd, s: Nd, hw: Nd, lanes: Nd, tram: Nd, marked: Nd, b: Nd, wear: Nd) {
+  const clear = saturate(marked.mul(2));
   const off = abs(x);
   const px = fwidth(x).mul(0.9).add(0.004);
   const py = fwidth(s).mul(0.9).add(0.004);
@@ -144,7 +148,9 @@ export function roadMarkings(tar: Nd, x: Nd, s: Nd, hw: Nd, lanes: Nd, tram: Nd,
   const gutter = oneMinus(smoothstep(0.14, 0.23, hw.sub(off))).mul(clear);
   const brushed = mix(slab, vec3(0.18, 0.165, 0.14), gutter.mul(0.66)).mul(oneMinus(near.mul(seam).mul(0.46)));
   const finished = mix(brushed, vec3(0.075, 0.046, 0.032), groove.mul(near));
-  const white = max(centre, lane).mul(clear).mul(wear);
+  const white = max(centre, lane)
+    .mul(saturate(marked.mul(2).sub(1)))
+    .mul(wear);
   const lined = mix(mix(finished, vec3(0.75, 0.74, 0.7), white), vec3(0.72, 0.5, 0.06), kerb.mul(clear).mul(wear));
   return { col: mix(lined, vec3(0.42, 0.4, 0.37), rails), rails };
 }

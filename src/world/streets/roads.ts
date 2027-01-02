@@ -821,47 +821,20 @@ export function buildRoads(k: GeometryBuilder) {
   streetBlade(k, road('WHI'), 12);
   streetBlade(k, road('HOL'), 14);
   streetBlade(k, road('COL'), 13);
-  for (const id of [
-    'HOL',
-    'COL',
-    'BEL',
-    'SCH',
-    'SAN',
-    'ROK',
-    'NTH',
-    'NTS',
-    'FOR',
-    'BOF',
-    'THI',
-    'FLY',
-    'PFL',
-    'QRW',
-    'HIL',
-    'HUP',
-    'CAD',
-    'MOR',
-    'CLE',
-    'DVN',
-    'DVS',
-    'DVT',
-    'CRW',
-    'DVR',
-    'SMI',
-  ])
-    oneWayMarkings(k, road(id));
+  for (const r of ROADS) oneWayMarkings(k, r);
   const r0 = rng(42),
     post: Style = { mat: 'prop', c: hex('#5d6a66'), a: [0.55, 0.6, 0, 0] };
   for (const r of ROADS) {
     const hw = r.hw,
       W = hw + r.walk;
     const clear = Array.from({ length: r.n }, (_, i) => {
-      if (r.hill || oneWayAt(r, i) || r.lanes === 1) return 0; // No centre line on Hatton Road or one-way access lanes.
+      if (r.hill || (r.elevated && oneWayAt(r, i))) return 0; // Hatton Road is bare; flyovers have their own edge lines.
       if (r.id === 'CEN' && r.z[i] > CENTRE_MARKET) return 0;
       let c = 1;
       if (!r.elevated)
         for (const n of roadsNear(r.x[i], r.z[i], 18))
           if (n.road !== r) c = Math.min(c, Math.max(0, Math.min(1, (n.d - n.road.hw - 3.4) / 0.6)));
-      return c;
+      return oneWayAt(r, i) || r.lanes === 1 ? c / 2 : c; // Up to a half: yellow kerb lines, but no centre line.
     });
     let middle: Corner[] | undefined;
     const paths = new Map<number, Corner[]>();
