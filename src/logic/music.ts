@@ -18,8 +18,6 @@ export const STATIONS = [
       song('title', 'Night Prowler', 'section31'),
       song('more/title-2', 'Puppet Warehouse', 'section31'),
       song('walk', 'Dark Fog', 'Kevin MacLeod'),
-      song('more/walk-2', 'Deadly Roulette', 'Kevin MacLeod'),
-      song('more/walk-3', 'Lewis and Dekalb', 'Kevin MacLeod'),
     ],
   },
   {
@@ -63,7 +61,7 @@ export const STATIONS = [
  */
 export const MOODS = {
   title: ['title', 'more/title-2'],
-  walk: ['walk', 'more/walk-2', 'more/walk-3'],
+  walk: ['walk', 'more/stealth-3'],
   stealth: ['stealth', 'more/stealth-2'],
   fight: ['fight', 'more/fight-2', 'more/fight-3'],
   chase: ['chase', 'more/chase-2', 'more/chase-3'],

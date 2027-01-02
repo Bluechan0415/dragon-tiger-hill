@@ -30,7 +30,7 @@ describe('music', () => {
     const onAir = STATIONS.flatMap(({ songs }) => songs.map(({ file }) => file));
     expect(new Set(onAir).size).toBe(onAir.length);
     for (const file of Object.values(MOODS).flat()) expect(onAir).toContain(file);
-    expect(onAir).toHaveLength(28);
+    expect(onAir).toHaveLength(26);
   });
   it('has at least two recordings for every mood and every station', () => {
     for (const files of Object.values(MOODS)) expect(files.length).toBeGreaterThanOrEqual(2);
