@@ -45,9 +45,8 @@ function MtrRoundel() {
   );
 }
 
-function ExitPicker({ station, from }: { readonly station: MtrStation; readonly from: string }) {
+function ExitPicker({ station }: { readonly station: MtrStation }) {
   const game = useGame();
-  const here = station.id === from;
   return (
     <section
       aria-label={`${nameOf(station)}: ${m.mtr_choose_exit()}`}
@@ -56,17 +55,7 @@ function ExitPicker({ station, from }: { readonly station: MtrStation; readonly 
       <header className="flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-soot bg-[#0071CE] px-4 py-3 text-white">
         <div className="flex min-w-0 items-center gap-3">
           <MtrRoundel />
-          <div className="min-w-0">
-            <h2 className="flex flex-wrap items-center gap-2 text-2xl leading-tight font-bold">
-              <span>{nameOf(station)}</span>
-              {here && (
-                <span className="rounded-[3px] border-2 border-soot bg-sodium px-1.5 py-0.5 text-xs font-bold text-soot">
-                  {m.mtr_here()}
-                </span>
-              )}
-            </h2>
-            <p className="text-sm font-semibold text-white/95">{m.mtr_choose_exit()}</p>
-          </div>
+          <h2 className="min-w-0 text-2xl leading-tight font-bold">{nameOf(station)}</h2>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -294,6 +283,6 @@ export function MtrMap() {
   const transit = useTrait(world, Transit);
   if (!transit?.open) return null;
   const selected = transit.station ? mtrStation(transit.station) : undefined;
-  if (selected) return <ExitPicker station={selected} from={transit.from} />;
+  if (selected) return <ExitPicker station={selected} />;
   return <SystemMap from={transit.from} />;
 }
