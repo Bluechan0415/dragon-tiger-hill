@@ -174,7 +174,7 @@ function sides(k: GeometryBuilder) {
       k.box(CHROME, hx + side * 0.008, 0.815, z, 0.012, 0.022, 0.12);
     }
     const mx = side * (flank(0.95, 0.8) + 0.01);
-    k.box(TRIM, mx + side * 0.032, 0.96, 0.8, 0.088, 0.044, 0.082);
+    k.box(TRIM, mx - side * 0.008, 0.96, 0.8, 0.168, 0.044, 0.082);
     const mirror = new SphereGeometry(1, 12, 8).scale(0.098, 0.064, 0.05);
     k.add(TRIM, mirror.translate(mx + side * 0.08, 1.02, 0.79));
   }

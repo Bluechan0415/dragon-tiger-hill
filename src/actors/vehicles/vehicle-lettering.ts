@@ -179,7 +179,7 @@ const LETTERING: Partial<Record<Kind, readonly (readonly [SignName, Board])[]>> 
     ...both('taxiDoor', { out: 0.856, y: 0.7, width: 0.235, height: 0.17, along: -0.5 }),
     ['taxiSeats', { out: 2.38, y: 0.545, width: 0.25, height: 0.15, shift: -0.56 }],
     ['taxiSeats', { out: -2.337, y: 0.73, width: 0.25, height: 0.15, shift: 0.44 }],
-    ['taxiFlag', { out: 0.875, y: 1.12, width: 0.11, height: 0.069, shift: 0.13, lean: 1.27 }],
+    ['taxiFlag', { out: 0.84, y: 1.12, width: 0.11, height: 0.069, shift: 0.13, lean: 1.27 }],
   ],
   patrol: [
     ...both('police', { out: 0.912, y: 0.845, width: 0.7, height: 0.125, along: 0.36 }),

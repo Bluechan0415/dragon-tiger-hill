@@ -217,7 +217,7 @@ function sides(k: GeometryBuilder) {
     }
     // Contoured gloss-black aero wing mirrors anchored directly into the front door shoulder.
     const mx = side * (flank(0.99, 0.82) + 0.008);
-    k.box(PIANO, mx + side * 0.036, 0.985, 0.82, 0.09, 0.048, 0.09);
+    k.box(PIANO, mx - side * 0.004, 0.985, 0.82, 0.17, 0.048, 0.09);
     const mirror = new SphereGeometry(1, 12, 8).scale(0.096, 0.06, 0.056);
     k.add(OBSIDIAN, mirror.translate(mx + side * 0.088, 1.03, 0.81));
     // Tucked mudflaps behind wheels.

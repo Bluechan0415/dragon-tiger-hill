@@ -131,7 +131,6 @@ function sedanPaint(x: number, y: number, z: number, _nx: number, _ny: number, _
   if (zone === 'rear' && y < 0.38 && Math.abs(x) < 0.72) return GLOSS_BLACK;
   if (zone === 'side' && z > -H + 0.14 && z < H - 0.14) {
     if (y < 0.295) return GLOSS_BLACK;
-    if (z < -H + 0.25 && y > 0.72 && y < 0.83) return TAIL;
   }
   return PEARL;
 }
@@ -187,7 +186,7 @@ function ends(k: GeometryBuilder) {
     // Lower rear reflectors.
     bentPlate(k, REFLECTOR, -1, [side * 0.58, 0.35], [0.15, 0.026], 0.01, end, 0.012);
   }
-  k.box(CHROME, -0.5, 0.28, -H - 0.006, 0.095, 0.042, 0.06);
+  k.box(CHROME, -0.5, 0.28, -H + 0.074, 0.095, 0.042, 0.06);
   // Hong Kong registration plates.
   k.box(PLATE_F, 0, 0.31, H + 0.012, 0.52, 0.12, 0.02);
   k.box(PLATE_R, 0, 0.51, -H - 0.012, 0.52, 0.13, 0.02);
@@ -211,7 +210,7 @@ function sides(k: GeometryBuilder) {
     }
     // Door-mounted wing mirrors anchored cleanly to front door shoulder.
     const mx = side * (flank(0.95, 0.72) + 0.01);
-    k.box(GLOSS_BLACK, mx + side * 0.035, 0.94, 0.72, 0.09, 0.046, 0.088);
+    k.box(GLOSS_BLACK, mx - side * 0.005, 0.94, 0.72, 0.17, 0.046, 0.088);
     const mirror = new SphereGeometry(1, 12, 8).scale(0.095, 0.06, 0.054);
     k.add(PEARL, mirror.translate(mx + side * 0.085, 0.985, 0.71));
     // Mudflaps tucked behind wheel arches.

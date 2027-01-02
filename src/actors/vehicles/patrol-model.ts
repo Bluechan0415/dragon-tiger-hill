@@ -148,7 +148,6 @@ function patrolPaint(x: number, y: number, z: number, _nx: number, _ny: number, 
   if (zone === 'rear' && y < 0.36) return GLOSS_BLACK;
   if (zone === 'side' && z > -H + 0.14 && z < H - 0.14) {
     if (y < 0.3) return GLOSS_BLACK;
-    if (z < -H + 0.28 && y > 0.72 && y < 0.84) return TAIL;
     const away = Math.min(...PATROL.axle.map((axle) => Math.abs(z - axle)));
     if (away > ARCH + 0.01 && z > -2.06 && z < 2.02) {
       if (y > 0.455 && y < 0.72) {
@@ -211,7 +210,7 @@ function lightbar(k: GeometryBuilder) {
   k.box(GLOSS_BLACK, 0, 1.43, -0.8, 0.048, 0.045, 0.13);
   k.quad(GLOSS_BLACK, [-0.02, 1.43, -0.73], [-0.02, 1.43, -0.9], [-0.01, 1.525, -0.89], [-0.01, 1.485, -0.75]);
   k.quad(GLOSS_BLACK, [0.02, 1.43, -0.9], [0.02, 1.43, -0.73], [0.01, 1.485, -0.75], [0.01, 1.525, -0.89]);
-  k.add(GLOSS_BLACK, new CylinderGeometry(0.005, 0.01, 0.32, 8), new Matrix4().makeTranslation(0, 1.61, -0.96));
+  k.add(GLOSS_BLACK, new CylinderGeometry(0.005, 0.01, 0.32, 8), new Matrix4().makeTranslation(0, 1.57, -0.96));
 }
 
 function ends(k: GeometryBuilder) {
@@ -235,7 +234,7 @@ function ends(k: GeometryBuilder) {
     bentPlate(k, REVERSE, -1, [side * 0.48, 0.79], [0.12, 0.025], 0.012, end, 0.01);
     bentPlate(k, AMBER, -1, [side * 0.61, 0.79], [0.09, 0.024], 0.012, end, 0.01);
     // Dual chrome exhaust tips tucked inside the rear diffuser.
-    k.box(CHROME, side * 0.52, 0.275, -H - 0.006, 0.088, 0.042, 0.06);
+    k.box(CHROME, side * 0.52, 0.275, -H + 0.074, 0.088, 0.042, 0.06);
   }
   // Razor-smooth diagonal red/yellow HKPF safety chevrons hugging the curved rear fascia.
   chevronPanel(k, HKPF_RED, CHEV_YELLOW, -1, [-0.74, -0.29], [0.37, 0.7], 0.11, 0.85, 0.005, end);
@@ -244,7 +243,7 @@ function ends(k: GeometryBuilder) {
   bentPlate(k, SIREN_RED, 1, [-0.2, 0.615], [0.12, 0.048], 0.016, end, 0.012);
   bentPlate(k, SIREN_BLUE, 1, [0.2, 0.615], [0.12, 0.048], 0.016, end, 0.012);
   // Subtle integrated rear boot-lip spoiler flush on the trailing deck edge.
-  bentPlate(k, WHITE, -1, [0, 0.87], [1.28, 0.032], 0.012, end, 0.04);
+  bentPlate(k, WHITE, -1, [0, 0.87], [1.28, 0.032], 0.012, end, 0.1);
   // AM-series HKPF plates.
   k.box(PLATE_F, 0, 0.31, H + 0.012, 0.52, 0.12, 0.02);
   k.box(PLATE_R, 0, 0.5, -H - 0.012, 0.52, 0.13, 0.02);
@@ -268,7 +267,7 @@ function sides(k: GeometryBuilder) {
     }
     // Contoured aerodynamic BMW wing mirrors anchored directly into front door shoulder.
     const mx = side * (flank(0.95, 0.7) + 0.01);
-    k.box(GLOSS_BLACK, mx + side * 0.035, 0.94, 0.7, 0.09, 0.048, 0.09);
+    k.box(GLOSS_BLACK, mx - side * 0.005, 0.94, 0.7, 0.17, 0.048, 0.09);
     const mirror = new SphereGeometry(1, 12, 8).scale(0.095, 0.06, 0.056);
     k.add(WHITE, mirror.translate(mx + side * 0.085, 0.985, 0.69));
     // Tucked mudflaps behind wheels.
