@@ -502,6 +502,62 @@ function plant(density: number) {
     put('street', x, z, 0.95, 3.6);
     put('shrub', x + 0.9, z + 0.6, 0.8, 3.6);
   }
+  // Below the ramps of the harbour crossing, on its verges and beside Fung Mat Road.
+  for (const [x, z, s] of [
+    [144, -384, 1.0],
+    [144, -354, 0.9],
+    [166, -334, 1.0],
+    [186, -334, 0.95],
+    [212, -344, 0.9],
+    [234, -344, 1.0],
+    [256, -344, 0.95],
+    [278, -342, 0.9],
+    [216, -388, 1.05],
+    [236, -386, 1.0],
+    [256, -384, 0.95],
+    [216, -398, 0.9],
+    [244, -402, 0.95],
+    [272, -398, 1.0],
+    [296, -384, 0.85],
+    [314, -394, 0.9],
+    [188, -406, 0.95],
+    [166, -424, 1.05],
+    [176, -432, 0.95],
+    [194, -434, 0.9],
+    [218, -434, 0.85],
+    [248, -432, 0.95],
+    [276, -432, 1.0],
+    [304, -432, 0.95],
+    [322, -432, 0.9],
+    [340, -392, 0.85],
+    [356, -386, 0.85],
+    [316, -336, 0.85],
+    [336, -336, 0.9],
+    [51.8, -343.8, 0.95],
+    [23.2, -349, 0.9],
+    [35.8, -353, 0.85],
+    [84, -331.5, 0.9],
+    [96, -331.5, 1.05],
+    [108, -332.5, 0.95],
+    [120, -332.5, 1.0],
+    [128, -337.5, 0.9],
+    [112, -341, 0.95],
+    [126, -347, 1.0],
+    [104, -336.5, 0.85],
+  ])
+    put('street', x, z, s * 0.75, x < 136 ? 3.24 : 3.6);
+  // The hillside behind Man Mo Temple, where the forest above stops short.
+  for (let z = -14; z < 90; z += 9)
+    for (let x = 690; x < 866; x += 9) {
+      const [px, pz] = [x + r.range(-3.5, 3.5), z + r.range(-3.5, 3.5)];
+      if (
+        roadsNear(px, pz, 16).some((n) => n.d < verge(n.road) + 3.4) ||
+        FOOTPRINTS.some((f) => Math.hypot(f.x - px, f.z - pz) < Math.max(f.w, f.d) * 0.72) ||
+        plants.forest.some((p) => Math.hypot(p.x - px, p.z - pz) < 7)
+      )
+        continue;
+      put('forest', px, pz, r.range(0.9, 1.4), terrainY(px, pz));
+    }
   for (const p of plants.forest.concat(plants.street.slice(planted)))
     posts.push({ x: p.x, y: p.y + 2 * p.s, z: p.z, radius: 0.22 * p.s, hy: 2 * p.s, soft: false, offMap: true });
   const bark = hex('#5b4a3a');

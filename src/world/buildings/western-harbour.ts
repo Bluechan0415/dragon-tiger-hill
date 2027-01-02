@@ -3,7 +3,7 @@
  * St. Barnabas' Society and Home, and the 4 finger piers calibrated to Google Maps. */
 import { CylinderGeometry, Matrix4 } from 'three/webgpu';
 
-import { hex, type GeometryBuilder, type Style } from '../../core/geometry/geometry-builder';
+import { type GeometryBuilder } from '../../core/geometry/geometry-builder';
 import { addLight } from '../atmosphere/lightmap';
 import { solid, triQuad } from '../colliders';
 import { sunYatSenPark } from '../landscape/sun-yat-sen-park';
@@ -242,36 +242,13 @@ function fungMatRoad(k: GeometryBuilder) {
 /** Real-life Shell Petrol & LPG Filling Station (NE corner of Water St × CRW EB),
  * Fung Mat Road Sitting-out Area (NW corner), and landscaped median under Route 4. */
 function waterStreetNorthFeatures(k: GeometryBuilder) {
-  const leafDark: Style = { mat: 'leaf', c: hex('#346a37'), a: [0.9, 0, 0, 0] };
   const shrubMat = paint('#245429', 0.94, 0);
   const lawn = paint('#386e39', 0.94, 0);
-  const trunk = paint('#5a4332', 0.9, 0);
   const shellRed = paint('#c92a24', 0.48, 0.15);
   const shellYellow = paint('#f5c01f', 0.45, 0.12);
   const tankWhite = paint('#eaeae4', 0.6, 0.12);
   const wallWhite = paint('#e4e4dc', 0.84, 0.04);
   const darkMetal = metal('#24282b', 0.5, 0.5);
-
-  const tree = (tx: number, tz: number, sc = 1) => {
-    k.at(tx, floor, tz, 0, () => {
-      k.add(
-        trunk,
-        new CylinderGeometry(0.18 * sc, 0.25 * sc, 2.8 * sc, 7),
-        new Matrix4().makeTranslation(0, 1.4 * sc, 0),
-      );
-      k.add(
-        leafDark,
-        new CylinderGeometry(0.85 * sc, 2.4 * sc, 2.5 * sc, 9),
-        new Matrix4().makeTranslation(0, 3.8 * sc, 0),
-      );
-      k.add(
-        leafDark,
-        new CylinderGeometry(0.32 * sc, 1.65 * sc, 1.8 * sc, 8),
-        new Matrix4().makeTranslation(0, 5.2 * sc, 0),
-      );
-      solid(k, 0, 0, 0, 0.45 * sc, 2.8 * sc, 0.45 * sc);
-    });
-  };
 
   // Shell Petrol & LPG Filling Station compound (x=53..75, z=-356.8..-344.6).
   k.at(64, floor, -350.7, 0, () => {
@@ -306,8 +283,7 @@ function waterStreetNorthFeatures(k: GeometryBuilder) {
     mass(k, wallWhite, 8.8, 0, -3.2, 3.6, 2.9, 3.2);
     mass(k, glass, 8.8, 0.6, -1.56, 2.6, 1.8, 0.1);
   });
-  // Corner ficus tree & pedestrian guard railing beside the Shell LPG wall.
-  tree(51.8, -343.8, 0.95);
+  // Pedestrian guard railing beside the Shell LPG wall.
   k.at(51.8, floor, -345.0, 0, () => {
     for (const ox of [-0.9, 0, 0.9]) mass(k, darkMetal, ox, 0, 0, 0.08, 1.05, 0.08);
     mass(k, darkMetal, 0, 0.95, 0, 2.0, 0.06, 0.06);
@@ -322,12 +298,10 @@ function waterStreetNorthFeatures(k: GeometryBuilder) {
     bench(k, -6.0, -1.6, 3.2);
     k.at(8.2, 0.22, 3.2, Math.PI, () => nameBoard(k, '豐物道休憩處', 0, 1.6, 0, 5.2, 0.85));
   });
-  tree(23.2, -349.0, 0.9);
-  tree(35.8, -353.0, 0.85);
 
   // Wide landscaped viaduct median separating CRW WB (-323.5) and CRW EB (-344..-364) east of x=78.
   k.sheet(
-    lawn,
+    { mat: 'terrain' },
     [78, floor + 0.015, -324.2],
     [134, floor + 0.015, -324.2],
     [134, floor + 0.015, -358.0],
@@ -340,18 +314,6 @@ function waterStreetNorthFeatures(k: GeometryBuilder) {
   ]) {
     mass(k, grey, mx, floor, mz, mw, 0.36, md);
     mass(k, shrubMat, mx, floor + 0.36, mz, mw - 0.6, 0.72, md - 0.6);
-  }
-  for (const [tx, tz, sc] of [
-    [84, -331.5, 0.9],
-    [96, -331.5, 1.05],
-    [108, -332.5, 0.95],
-    [120, -332.5, 1.0],
-    [128, -337.5, 0.9],
-    [112, -341.0, 0.95],
-    [126, -347.0, 1.0],
-    [104, -336.5, 0.85],
-  ]) {
-    tree(tx, tz, sc);
   }
 }
 

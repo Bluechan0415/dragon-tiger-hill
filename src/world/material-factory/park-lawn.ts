@@ -10,7 +10,7 @@ export function parkLawn() {
   const u = abs(dot(p, vec2(c, -s)).add(7));
   const v = abs(dot(p, vec2(s, c)).add(29));
   const belcher = step(max(max(u.sub(55), v.sub(13.9)), u.add(v).sub(65)), 0);
-  // From the harbour crossing to the east end of Sun Yat Sen Memorial Park.
-  const h = abs(positionWorld.xz.sub(vec2(360, -384)));
-  return max(belcher, oneMinus(step(0, max(h.x.sub(220), h.y.sub(53)))));
+  // From the median beside Water Street to the east end of Sun Yat Sen Memorial Park.
+  const h = abs(positionWorld.xz.sub(vec2(329, -380.5)));
+  return max(belcher, oneMinus(step(0, max(h.x.sub(251), h.y.sub(56.5)))));
 }

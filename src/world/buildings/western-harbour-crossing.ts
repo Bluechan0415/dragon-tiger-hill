@@ -48,9 +48,6 @@ const greenSignal: Style = { mat: 'neon', c: hex('#2be06c'), a: [0, 0, 5.5, 0] }
 const hazardYellow = paint('#e8b225', 0.55, 0.1);
 const busRed = paint('#c4352a', 0.5, 0.2);
 const darkMetal = metal('#24282b', 0.5, 0.5);
-const trunkBrown = paint('#5a4332', 0.9, 0);
-const leafStyle: Style = { mat: 'leaf', c: hex('#346a37'), a: [0.9, 0, 0, 0] };
-const leafLight: Style = { mat: 'leaf', c: hex('#4c8544'), a: [0.9, 0, 0, 0] };
 const plastic = [paint('#d9461f', 0.45, 0), paint('#e9e7de', 0.45, 0)];
 const recess = [paint('#8d2a12', 0.7, 0), paint('#a9a79f', 0.7, 0)];
 
@@ -148,28 +145,6 @@ function roadStrip(k: GeometryBuilder, x0: number, z0: number, x1: number, z1: n
       [ax + sx, y + 0.005, az + sz],
     );
   }
-}
-
-function shadeTree(k: GeometryBuilder, x: number, z: number, scale = 1, bright = false) {
-  const mat = bright ? leafLight : leafStyle;
-  k.at(x, FLOOR, z, 0, () => {
-    k.add(
-      trunkBrown,
-      new CylinderGeometry(0.18 * scale, 0.25 * scale, 2.8 * scale, 7),
-      new Matrix4().makeTranslation(0, 1.4 * scale, 0),
-    );
-    k.add(
-      mat,
-      new CylinderGeometry(0.85 * scale, 2.4 * scale, 2.5 * scale, 9),
-      new Matrix4().makeTranslation(0, 3.8 * scale, 0),
-    );
-    k.add(
-      mat,
-      new CylinderGeometry(0.32 * scale, 1.65 * scale, 1.8 * scale, 8),
-      new Matrix4().makeTranslation(0, 5.2 * scale, 0),
-    );
-    solid(k, 0, 0, 0, 0.45 * scale, 2.8 * scale, 0.45 * scale);
-  });
 }
 
 function pergola(k: GeometryBuilder, x: number, z: number, length = 6.8, depth = 3.2, ry = 0) {
@@ -533,40 +508,6 @@ function interchangeEnvironment(k: GeometryBuilder) {
     mass(k, concreteMid, px, FLOOR, pz, w, 0.48, d);
     mass(k, shrub, px, FLOOR + 0.48, pz, w - 0.5, 0.58, d - 0.5);
   }
-
-  // Mature ficus / shade trees framing the interchange lawn, promenade, and Connaught Rd W verge.
-  const trees: [number, number, number, boolean][] = [
-    [144, -384, 1.0, false],
-    [144, -354, 0.9, true],
-    [166, -334, 1.0, false],
-    [186, -334, 0.95, true],
-    [212, -344, 0.9, false],
-    [234, -344, 1.0, true],
-    [256, -344, 0.95, false],
-    [278, -342, 0.9, true],
-    [216, -388, 1.05, false],
-    [236, -386, 1.0, true],
-    [256, -384, 0.95, false],
-    [216, -398, 0.9, true],
-    [244, -402, 0.95, false],
-    [272, -398, 1.0, true],
-    [296, -384, 0.85, false],
-    [314, -394, 0.9, true],
-    [188, -406, 0.95, false],
-    [166, -424, 1.05, true],
-    [176, -432, 0.95, false],
-    [194, -434, 0.9, true],
-    [218, -434, 0.85, false],
-    [248, -432, 0.95, true],
-    [276, -432, 1.0, false],
-    [304, -432, 0.95, true],
-    [322, -432, 0.9, false],
-    [340, -392, 0.85, true],
-    [356, -386, 0.85, false],
-    [316, -336, 0.85, true],
-    [336, -336, 0.9, false],
-  ];
-  for (const [tx, tz, sc, bright] of trees) shadeTree(k, tx, tz, sc, bright);
 }
 
 const skipArcCrossing = (x: number, z: number) =>
