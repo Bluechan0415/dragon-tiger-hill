@@ -1,5 +1,5 @@
 /** Prices, what each invented counter will sell you, and how long a hold-up takes. No rendering. */
-import { type Ammo, ammoFor, type Arms, CARRIED, type Gun, GUNS, isThrowable, ORDER, room } from './arms';
+import { type Ammo, ammoFor, type Arms, CARRIED, type Gun, GUNS, isThrowable, ORDER, room, rounds } from './arms';
 import { clamp } from './math';
 import { ARMOUR } from './vitals';
 
@@ -105,18 +105,26 @@ const LOSSES = [0.05, 0.05, 0.05, 0.12, 0.2, 0.2];
 const MOST = 2000;
 /** What being caught or knocked out costs: a share of your cash, by how many notches the signal is up. */
 export const loss = (cash: number, level: number) => Math.min(MOST, Math.round(cash * LOSSES[level]));
-/** The chances that officers who search you take a gun, most rounds for another and some for a third, by the notches of the signal. */
-const SEIZED = {
-  gun: [0, 0.1, 0.2, 0.3, 0.4, 0.5],
-  most: [0, 0.15, 0.25, 0.4, 0.45, 0.5],
-  some: [0, 0, 0.05, 0.2, 0.3, 0.4],
-};
+/** The chance that officers who search you take a gun, by the notches of the signal. Otherwise they take rounds. */
+const DISARMED = [0, 0.1, 0.2, 0.3, 0.4, 0.5];
+/** How many rounds that is: so many magazines, and a share of what you carry for that gun on top. */
+const ROUNDS_LOST = [
+  [0, 0],
+  [0.25, 0.1],
+  [0.5, 0.15],
+  [0.5, 0.2],
+  [0.75, 0.25],
+  [1, 0.3],
+] as const;
+/** This much of a magazine is always left, so that nobody gets up with an empty gun. */
+const LEFT = 0.5;
 /**
- * What officers take from you once you are down: at worst one of your guns, but never the only one, all spare rounds for
- * another and half of those for a third. The cheaper the gun, the sooner it is that one, and no more than half goes of
- * the rounds for a dear one. What is loaded stays. `random` gives chances from 0 to 1.
+ * What officers take from you once you are down, at any signal: either one of your guns with its rounds, but never the
+ * only one, or some of the rounds for one of them, which is then `count`. The cheaper the gun, the sooner it is that one.
+ * `random` gives chances from 0 to 1.
  */
 export function search(arms: Arms, level: number, random: () => number) {
+  if (!level) return null;
   const own = ORDER.filter((g) => !isThrowable(g) && arms.loaded[g] !== undefined);
   const pick = (from: readonly Gun[]) => {
     let left = random() * from.reduce((sum, g) => sum + PIECE[g] ** -0.7, 0);
@@ -124,27 +132,28 @@ export function search(arms: Arms, level: number, random: () => number) {
   };
   const loaded = { ...arms.loaded };
   const spare = { ...arms.spare };
-  const gun = own.length > 1 && random() < SEIZED.gun[level] ? pick(own) : null;
-  if (gun) {
+  if (own.length > 1 && random() < DISARMED[level]) {
+    const gun = pick(own);
     delete loaded[gun];
     const ammo = ammoFor(gun);
     if (!own.some((g) => g !== gun && ammoFor(g) === ammo)) delete spare[ammo];
+    return {
+      gun,
+      count: 0,
+      arms: { ...arms, loaded, spare, held: arms.held === gun ? null : arms.held, reloading: 0 },
+    };
   }
-  const rounds: [Gun, number][] = [];
-  for (const how of ['most', 'some'] as const) {
-    const left = own.filter(
-      (g) => g !== gun && spare[ammoFor(g)] && rounds.every(([taken]) => ammoFor(taken) !== ammoFor(g)),
-    );
-    if (!left.length || random() >= SEIZED[how][level]) continue;
-    const from = pick(left);
-    const ammo = ammoFor(from);
-    const share = how === 'most' && PIECE[from] <= 3000 ? Math.min(1, 0.5 + random() * 0.6) : 0.2 + random() * 0.3;
-    const count = Math.ceil((spare[ammo] ?? 0) * share);
-    spare[ammo] = (spare[ammo] ?? 0) - count;
-    rounds.push([from, count]);
-  }
-  if (!gun && !rounds.length) return null;
-  return { gun, rounds, arms: { ...arms, loaded, spare, held: arms.held === gun ? null : arms.held, reloading: 0 } };
+  const most = (g: Gun) => Math.floor(rounds(arms, g) - GUNS[g].magazine * LEFT);
+  const rich = own.filter((g) => most(g) > 0);
+  if (!rich.length) return null;
+  const gun = pick(rich);
+  const [magazines, share] = ROUNDS_LOST[level];
+  const count = Math.min(most(gun), Math.ceil(GUNS[gun].magazine * magazines + rounds(arms, gun) * share));
+  // the pockets first, and then what is in the gun
+  const pocket = spare[ammoFor(gun)] ?? 0;
+  spare[ammoFor(gun)] = Math.max(0, pocket - count);
+  loaded[gun] = (loaded[gun] ?? 0) - Math.max(0, count - pocket);
+  return { gun, count, arms: { ...arms, loaded, spare, reloading: 0 } };
 }
 /** What rounds are worth that you have no gun or no room for: half of what the dealer asks. */
 export const scrap = (gun: Gun, count: number) => {

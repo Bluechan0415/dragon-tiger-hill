@@ -338,10 +338,9 @@ export function Down() {
           {seized && (
             <span className="block">
               {m.seized({
-                what: [
-                  ...(seized.gun ? [m.seized_gun({ gun: gunName(seized.gun) })] : []),
-                  ...seized.rounds.map(([gun, count]) => m.seized_rounds({ count, gun: gunName(gun) })),
-                ].join(m.seized_gap()),
+                what: seized.count
+                  ? m.seized_rounds({ count: seized.count, gun: gunName(seized.gun) })
+                  : m.seized_gun({ gun: gunName(seized.gun) }),
               })}
             </span>
           )}

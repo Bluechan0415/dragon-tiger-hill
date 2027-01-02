@@ -298,55 +298,50 @@ describe('officers who search you', () => {
     expect(search(all, 0, () => 0)).toBeNull();
     expect(search(take(UNARMED, 'grenade', 3), 5, () => 0)).toBeNull();
   });
-  it('take guns and rounds more often the higher the signal', () => {
-    const shares = [1, 2, 3, 4, 5].map((level) => {
-      const found = often(all, level);
-      return [
-        found.filter((s) => s?.gun).length / 1000,
-        found.filter((s) => s?.rounds.length).length / 1000,
-        found.filter((s) => s?.rounds.length === 2).length / 1000,
-      ];
-    });
-    for (const [i, now] of shares.entries())
-      for (const [k, share] of now.entries())
-        expect(share).toBeGreaterThanOrEqual(shares.at(Math.max(0, i - 1))?.[k] ?? 0);
-    expect(shares[0][0]).toBeCloseTo(0.1, 1);
-    expect(shares[4][0]).toBeCloseTo(0.5, 1);
-  });
-  it('take at worst one gun, all spare rounds for a cheap one, and half of those for another', () => {
-    for (const s of often(all, 5)) {
-      if (!s) continue;
-      expect(Object.keys(s.arms.loaded)).toHaveLength(s.gun ? 4 : 5);
-      expect(s.rounds.length).toBeLessThanOrEqual(2);
-      for (const [i, [gun, count]] of s.rounds.entries()) {
-        const had = all.spare[ammoFor(gun)] ?? 0;
-        expect(gun).not.toBe(s.gun);
-        expect(s.arms.spare[ammoFor(gun)]).toBe(had - count);
-        expect(s.arms.loaded[gun]).toBe(all.loaded[gun]);
-        const most = i > 0 || gun === 'rifle' || gun === 'sniper' ? Math.ceil(had / 2) : had;
-        expect(count).toBeLessThanOrEqual(most);
-      }
+  const searches = [1, 2, 3, 4, 5].flatMap((level) => often(all, level)).filter((s) => s !== null);
+  it('always take something at any signal, and from one gun only', () => {
+    expect(searches).toHaveLength(5000);
+    for (const { gun, arms: kept } of searches) {
+      const others = { [gun]: undefined, [ammoFor(gun)]: undefined };
+      expect({ ...kept.loaded, ...others }).toEqual({ ...all.loaded, ...others });
+      expect({ ...kept.spare, ...others }).toEqual({ ...all.spare, ...others });
     }
-    expect(
-      often(all, 5).some((s) => s?.gun === 'smg' && s.arms.spare.pistol === 0 && s.rounds[1]?.[0] === 'rifle'),
-    ).toBe(true);
+  });
+  it('take all the rounds of a gun with it, and leave half a magazine when they only take rounds', () => {
+    for (const { gun, arms: kept } of searches.filter((s) => s.count === 0)) {
+      expect(kept.loaded[gun]).toBeUndefined();
+      expect(kept.spare[ammoFor(gun)]).toBeUndefined();
+    }
+    for (const { gun, count, arms: kept } of searches.filter((s) => s.count > 0)) {
+      expect(ammo(kept, gun)).toBe(ammo(all, gun) - count);
+      expect(ammo(kept, gun)).toBeGreaterThanOrEqual(GUNS[gun].magazine / 2);
+    }
+  });
+  it('take a gun more often, and more rounds, the higher the signal', () => {
+    const full = take(UNARMED, 'smg', 120);
+    expect([1, 2, 3, 4, 5].map((level) => search(full, level, () => 0)?.count)).toEqual([20, 33, 39, 53, 66]);
+    for (const [i, share] of [0.1, 0.2, 0.3, 0.4, 0.5].entries())
+      expect(often(all, i + 1).filter((s) => s?.count === 0).length / 1000).toBeCloseTo(share, 1);
   });
   it('take cheap guns more often than dear ones, but not nearly always the pistol', () => {
-    const gone = often(all, 5).flatMap((s) => s?.gun ?? []);
+    const gone = often(all, 5).flatMap((s) => (s?.count === 0 ? [s.gun] : []));
     const share = (gun: string) => gone.filter((g) => g === gun).length / gone.length;
     expect(share('pistol')).toBeGreaterThan(0.35);
     expect(share('pistol')).toBeLessThan(0.6);
     expect(share('sniper')).toBeGreaterThan(0.03);
     expect(share('sniper')).toBeLessThan(0.12);
   });
-  it('never take the only gun, nor what is loaded in it', () => {
-    for (const s of often(take(UNARMED, 'pistol', 40), 5).filter((found) => found !== null))
-      expect(s).toMatchObject({ gun: null, arms: { loaded: { pistol: 12 } } });
+  it('never take the only gun, and leave half a magazine for it', () => {
+    for (const s of often(take(UNARMED, 'pistol', 40), 5))
+      expect(s).toMatchObject({ gun: 'pistol', count: 24, arms: { loaded: { pistol: 12 }, spare: { pistol: 4 } } });
+    expect(search(take(UNARMED, 'pistol', 14), 5, () => 0)).toMatchObject({
+      count: 8,
+      arms: { loaded: { pistol: 6 }, spare: { pistol: 0 } },
+    });
+    expect(search(take(UNARMED, 'pistol', 6), 5, () => 0)).toBeNull();
   });
   it('leave the shared reserve when taking one of the two pistols', () => {
-    const tec = take(UNARMED, 'tec9', 36);
-    expect(search(tec, 5, () => 0)).toMatchObject({ gun: null, rounds: [['tec9', 9]], arms: { spare: { pistol: 9 } } });
-    const both = take(tec, 'pistol', 12);
+    const both = take(take(UNARMED, 'tec9', 36), 'pistol', 12);
     for (const [pick, gun] of [
       [0, 'pistol'],
       [0.99, 'tec9'],
@@ -354,20 +349,10 @@ describe('officers who search you', () => {
       const rolls = [0, pick];
       expect(search(both, 1, () => rolls.shift() ?? 0.99)).toMatchObject({
         gun,
-        rounds: [],
+        count: 0,
         arms: { spare: { pistol: 18 } },
       });
     }
-    expect(search(take(tec, 'smg', 30), 5, () => 0)?.arms.spare).toEqual({ smg: 0 });
-  });
-  it('search the shared reserve only once even when both guns stay', () => {
-    const both = take(take(UNARMED, 'tec9', 36), 'pistol', 12);
-    const rolls = [0.99];
-    expect(search(both, 3, () => rolls.shift() ?? 0)).toMatchObject({
-      gun: null,
-      rounds: [['pistol', 9]],
-      arms: { spare: { pistol: 9 } },
-    });
   });
   it('sells takeaway clay pot rice exclusively at the clay pot stall for $400', () => {
     expect(CLAYPOT).toBe(400);
@@ -388,8 +373,8 @@ describe('officers who search you', () => {
     const carrying = take(ordnance, 'pistol', 24);
     const seized = search(carrying, 5, () => 0);
     if (seized === null) throw new Error('expected rounds to be seized from the pistol');
-    expect(seized).toMatchObject({ gun: null, rounds: [['pistol', 6]] });
-    expect(seized.arms.spare).toEqual({ smoke: 7, grenade: 3, flashbang: 1, claypot: 1, pistol: 6 });
+    expect(seized).toMatchObject({ gun: 'pistol', count: 18 });
+    expect(seized.arms.spare).toEqual({ smoke: 7, grenade: 3, flashbang: 1, claypot: 1, pistol: 0 });
     expect(ammo(seized.arms, 'flashbang')).toBe(2);
     expect(ammo(seized.arms, 'claypot')).toBe(2);
     expect(ammo(seized.arms, 'smoke')).toBe(8);

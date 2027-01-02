@@ -194,7 +194,6 @@
   "wiped": "Knocked out",
   "wiped_cost": "The clinic charged you {sum}.",
   "seized": "The police searched you and took {what}.",
-  "seized_gap": ", ",
   "seized_gun": "your {gun}",
   "seized_rounds": "{count} {gun} rounds",
   "try_again": "Try again",

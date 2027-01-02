@@ -194,7 +194,6 @@
   "wiped": "傷重昏迷",
   "wiped_cost": "診所收咗你 {sum}。",
   "seized": "差人搜身，收走咗你{what}。",
-  "seized_gap": "、",
   "seized_gun": "把{gun}",
   "seized_rounds": "{count} 發{gun}子彈",
   "try_again": "再嚟過",
