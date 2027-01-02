@@ -47,7 +47,8 @@ export class NavigationFacade {
     this.crowd.getFilter(OFF_ROAD).excludeFlags = 2;
   }
   static async load(world: PhysicsWorld): Promise<NavigationFacade> {
-    const [data] = await Promise.all([attachment('navigation/mesh.bin').then((b) => b.arrayBuffer()), init()]);
+    const [packed] = await Promise.all([attachment('navigation/mesh.bin'), init()]);
+    const data = await new Response(packed.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     return new NavigationFacade(importNavMesh(new Uint8Array(data)).navMesh, world);
   }
 
@@ -103,7 +104,9 @@ export class NavigationFacade {
     const { y, alongX, alongZ } = this.footing(person, to);
     const [dx, dz] = [to.x - position.x, to.z - position.z];
     const near = Math.hypot(dx, dz) < 1;
-    position.set(to.x, near ? damp(position.y + dx * alongX + dz * alongZ, y, 14, dt) : y, to.z);
+    // Lift the feet promptly over a raised kerb, but ease down from it more slowly.
+    const from = position.y + dx * alongX + dz * alongZ;
+    position.set(to.x, near ? damp(from, y, y > from ? 35 : 14, dt) : y, to.z);
   }
   /** The closest place to stand however far off it is, for getting someone out of a hole. */
   rescue(p: Spot): Spot | null {

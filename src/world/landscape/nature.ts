@@ -35,8 +35,11 @@ import { rng } from '../../core/rng';
 import { FOOTPRINTS, isFree } from '../buildings/city';
 import { GALLERY, MAIN, MAIN_PLAN } from '../buildings/main-levels';
 import { posts } from '../colliders';
-import { BOUNDS, groundY, PADS, road, roadsNear, terrainY, verge } from '../layout';
+import { BOUNDS, coastZ, groundY, inBelcherBayPark, K_FARM, PADS, road, roadsNear, terrainY, verge } from '../layout';
+import { onPraya } from '../praya';
+import { atSmithfield } from '../smithfield';
 import { bonhamFig, roadsideBanks } from '../streets/roads';
+import { inSheungWanPark } from './sheung-wan-parks';
 
 type Part = (typeof trees)['banyan']['wood'];
 type Species = 'banyan' | 'street' | 'forest' | 'shrub' | 'palm';
@@ -171,7 +174,7 @@ function plant(density: number) {
   // wall trees: banyans gripping the masonry of Bonham and Pok Fu Lam Road
   const pfl = road('PFL');
   const uphill = roadsideBanks(pfl, -1);
-  for (let i = 40; i < pfl.n - 60; i += 11) {
+  for (let i = 43; i < pfl.n - 60; i += 11) {
     const o = verge(pfl) + 2.6;
     const x = pfl.x[i] - pfl.tz[i] * -o;
     const z = pfl.z[i] + pfl.tx[i] * -o;
@@ -179,6 +182,8 @@ function plant(density: number) {
       const edge = bonhamFig(pfl, i, uphill[i]);
       const bx = edge ? edge[0] : x;
       const bz = edge ? edge[2] : z;
+      if (bx > -82 && bx < -40) continue;
+      if (!edge && bx > 98 && bx < 201) continue;
       if (bx > 142 && bx < 196 && bz > -48 && bz < -18) continue;
       if (edge) put('banyan', edge[0], edge[2], 0.92, edge[1]);
       else put('banyan', x, z, 0.8);
@@ -215,6 +220,7 @@ function plant(density: number) {
   // Clear the paved approaches after planting, preserving the random sequence for the rest of the grove.
   plants.shrub = plants.shrub.filter(
     ({ x, z }) =>
+      !(x > -315 && x < -294 && z > -163 && z < -133) &&
       !(x > 220 && x < 234 && z > -271 && z < -242) &&
       !(x > 126 && x < 172 && z > -101 && z < -53) &&
       !(x > 141 && x < 169 && z > -30 && z < -3) &&
@@ -244,15 +250,95 @@ function plant(density: number) {
       const o = -(q.hw + 1.4);
       const x = q.x[i] - q.tz[i] * o;
       const z = q.z[i] + q.tx[i] * o;
-      if (id === 'CRW' && roadsNear(x, z, 20).every((n) => n.road === q || n.d > verge(n.road) + 4))
+      if (
+        id === 'CRW' &&
+        z > coastZ(x) + 3 &&
+        roadsNear(x, z, 20).every((n) => n.road === q || n.d > verge(n.road) + 4)
+      )
         put('street', x, z, 0.78);
     }
+  }
+  // Palms frame the central lawn. Shade trees stand beyond the jogging loop.
+  const plantAt = (kind: Species, u: number, v: number, size: number) => {
+    const { x, z } = onPraya(u, v - 29);
+    if (inBelcherBayPark(x, z)) put(kind, x, z, size);
+  };
+  for (const s of [-1, 1]) {
+    for (const x of [-14, -10.5, -5, 0, 8.5, 12]) plantAt('palm', x, 8.1 * s, 0.89);
+    for (const x of [-57, -42, -33, -24, -6, 2, 10, 24, 31, 44]) {
+      // Keep low branches clear of the illuminated name board beside the main gate.
+      if (s > 0 && x === -6) plantAt('street', -4, 12.9, 0.71);
+      else plantAt(x % 3 === 0 ? 'banyan' : 'street', x, s * (s > 0 ? 12.9 : 14.5), 0.83);
+      for (let j = -2; j <= 2; j++) {
+        const u = x + j * 1.28;
+        if (s < 0 || ([-50, -18, 15, 38].every((a) => Math.abs(a - u) > 4) && Math.abs(u + 11) > 5.2))
+          plantAt('shrub', u, 13.25 * s, 0.88);
+      }
+    }
+    for (const x of [-60, -48, 44, 51]) plantAt('street', x, s * 5.5, 0.83);
   }
   put('street', 223.3, -264.9, 0.72, 5.76);
   put('street', 230.7, -246.9, 0.64, 5.76);
   put('street', 139, -244, 0.77);
-  put('street', -306.95, -156.55, 0.65);
-  put('street', -313.9, -139.6, 0.79);
+  // Flank the two shop windows on the extended footway outside The Westwood.
+  put('street', -310, -160.6, 0.65, 4.76);
+  put('street', -316.35, -139.85, 0.79, 4.76);
+  const bel = road('BEL');
+  // Keep the wooded cutting continuous from the welfare hall to the sitting-out area.
+  for (let i = 63; i <= 95; i++) {
+    const plantBank = (kind: Species, offset: number, size: number) => {
+      const x = bel.x[i] + bel.tz[i] * offset,
+        z = bel.z[i] - bel.tx[i] * offset;
+      put(kind, x, z, size, terrainY(x, z));
+    };
+    plantBank('shrub', 9.2, 1.19);
+    plantBank('shrub', 10.55, 1.84);
+    if (i % 3 === 1) plantBank('banyan', 12.4, i === 94 ? 0.75 : 1.14);
+    if (i % 3 === 2) plantBank('street', 16.54, 1.27);
+    if (i % 2 === 0) plantBank('forest', 21.6, 1.54);
+    if (i >= 69 && i % 2 === 1) plantBank('forest', 27.4, 1.41);
+  }
+  for (const side of [-1, 1]) {
+    const x = -335.89 - 0.5885 * side * 6.83 + 0.8085 * 2.32;
+    const z = -92.68 + 0.8085 * side * 6.83 + 0.5885 * 2.32;
+    put('street', x, z, 0.78, 5.67);
+    for (const t of [-1.32, 1.32]) put('shrub', x + 0.8085 * t, z + 0.5885 * t, 0.73, 5.67);
+  }
+  // Trees behind the upper seats screen the estate podium at the bend.
+  for (let u = -7; u <= 7; u += 2) {
+    const x = -335.89 - 0.5885 * u + 0.8085 * 9.7;
+    const z = -92.68 + 0.8085 * u + 0.5885 * 9.7;
+    put('shrub', x, z, 1.31);
+    if ((u + 7) % 4 === 0) put('street', x + 1, z + 0.7, 1.12);
+  }
+  // The narrow public garden between La Maison du Nord and Sai On House.
+  for (const [u, v] of [
+    [38, 27.85],
+    [38, 32.89],
+    [45.8, 27.85],
+    [45.8, 32.89],
+  ]) {
+    const { x, z } = atSmithfield(u, v);
+    put('street', x, z, 0.72);
+    for (const dx of [-0.54, 0.54]) put('shrub', x + dx, z, 0.64);
+  }
+  // Curated trees inside the perimeter planters of the three Sheung Wan parks (kept clear of the KGV pitch and pond).
+  for (const px of [380, 389, 409, 418]) {
+    put(px === 380 || px === 418 ? 'banyan' : 'street', px, -124.2, 0.72, 28.55);
+    put('shrub', px + 0.9, -124.2, 0.65, 28.55);
+  }
+  for (const [hx, hz, kind, s] of [
+    [591.5, -182.5, 'banyan', 0.74],
+    [591.5, -165.5, 'palm', 0.78],
+    [616.5, -182.5, 'banyan', 0.72],
+    [616.5, -165.5, 'palm', 0.76],
+    [568.9, -227.1, 'street', 0.62],
+    [575.1, -220.9, 'street', 0.62],
+  ] as const) {
+    const py = hx < 588 ? 5.8 : 9.8;
+    put(kind, hx, hz, s, py);
+    put('shrub', hx + 0.7, hz - 0.5, 0.6, py);
+  }
   // Every trunk is solid. The later forest depends on quality and cannot enter the shared navigation map.
   for (const kind of ['palm', 'banyan', 'street'] as const) {
     const radius = { palm: 0.25, banyan: 0.55, street: 0.2 }[kind];
@@ -265,6 +351,7 @@ function plant(density: number) {
   for (let z = -120; z < BOUNDS.maxZ - 4; z += gap)
     for (let x = BOUNDS.minX + 6; x < BOUNDS.maxX - 6; x += gap) {
       const [px, pz] = [x + r.range(-0.45, 0.45) * gap, z + r.range(-0.45, 0.45) * gap];
+      if (pz < coastZ(px) + 3 || inBelcherBayPark(px, pz) || inSheungWanPark(px, pz)) continue;
       if (!isFree(px, pz) || PADS.some((p) => px > p.x0 - 3 && px < p.x1 + 3 && pz > p.z0 - 3 && pz < p.z1 + 3))
         continue;
       if (
@@ -298,6 +385,178 @@ function plant(density: number) {
       }
     }
   }
+  // Keep the entrance sight lines open, with shade on either side of the interchange.
+  for (const [u, v, scale] of [
+    [73.8, 96, 0.9],
+    [76.1, 102, 1.14],
+    [54.3, 109, 0.82],
+    [10.5, 147.5, 0.95],
+    [25, 145.4, 0.82],
+    [36.5, 145.4, 0.93],
+    [-17.7, 131, 0.89],
+    [-32, 143.5, 1.22],
+    [-132.9, 3, 0.94],
+    [-132.9, 9, 1.15],
+    [-133.1, 15, 0.86],
+    [-132.9, 22, 1.14],
+    [-133.1, 30, 0.96],
+    [-119.5, 9, 0.84],
+    [-119.5, 26, 0.94],
+    [-117, -18, 0.8],
+    [-119, -26, 1.05],
+  ]) {
+    const { x, z } = atSmithfield(u, v);
+    put('street', x, z, scale, terrainY(x, z));
+    put('shrub', x + 0.7, z + 0.7, 0.87, terrainY(x + 0.7, z + 0.7));
+  }
+  // Keep the banks green where the decks pass over the two hillside streets.
+  // The lowest branches stay behind the parapet and clear of both junctions.
+  for (const [x, z] of [
+    [-86, -117],
+    [-84, -112],
+    [-69, -116],
+    [-50, -108],
+    [-100, -100],
+    [-106, -100],
+    [-30, -113],
+    [-32, -105],
+    [30, -96],
+    [-96, -84],
+    // Plant below the retaining wall, clear of the paved Hung Hing Ying forecourt.
+    [-18.6, -72.3],
+    [-12.4, -72.6],
+    [17, -72.7],
+    [22.3, -71.8],
+    [-361, 15],
+    [-395, 17],
+    [-401, 8],
+    [-424, 24],
+    [-451, 74],
+    [-443, 84],
+    [-387, 86],
+    [-371, 66],
+    [-381, 91],
+    [-434, 100],
+    [-449, 103],
+    [-395, 106],
+  ]) {
+    put('street', x, z, 0.86, terrainY(x, z));
+    for (const t of [-1.5, 0.7, 1.82]) put('shrub', x + t, z + t * 0.61, 1.13, terrainY(x + t, z + t * 0.61));
+  }
+  for (const [x, z] of [
+    [-31, -117],
+    [-30, -110],
+    [-32, -101],
+    [-33, -99],
+    [32, -96],
+  ])
+    put('shrub', x, z, 1.36, terrainY(x, z));
+  // Shade on the two sides of the Cadogan Street garden. Keep the
+  // central path and both openings in the railings clear.
+  const lawn = atSmithfield(-126.2, 17.4);
+  const level = groundY(lawn.x, lawn.z) + 0.26;
+  for (const s of [-1, 1]) {
+    for (const t of [-1, 1]) {
+      const { x, z } = atSmithfield(-126.2 + 4.25 * s, 17.4 + 5.76 * t);
+      put('street', x, z, 0.77, level);
+    }
+    for (let i = -4; i <= 4; i++) {
+      const { x, z } = atSmithfield(-126.2 + i, 17.4 + 13.25 * s);
+      put('shrub', x, z, 0.56, level);
+    }
+  }
+  // Leafy crops sit on the soil of the raised beds, above the promenade.
+  const { angle, rows, inset } = K_FARM;
+  const cs = Math.cos(angle),
+    sn = Math.sin(angle);
+  for (const row of rows) {
+    if (row === -6 || row === 7) continue;
+    for (const u of [row - 3.22, row, row + 3.22])
+      for (let j = -3; j <= 3; j++) {
+        const v = inset + 0.88 * j;
+        put('shrub', K_FARM.x + u * cs + v * sn, coastZ(K_FARM.x) - u * sn + v * cs, 0.29, 4.33);
+      }
+  }
+  // Sun Yat Sen Memorial Park: shade along the edges and round the lawn, clear of the arch, the courts and the signs.
+  for (const [x, z] of [
+    ...[392, 402, 412, 422, 432, 443, 486, 496, 507].map((px) => [px, -337]),
+    ...[-347, -357, -367, -377].map((pz) => [390, pz]),
+    ...[-340, -351, -362, -373, -384, -395, -406].map((pz) => [575, pz]),
+    ...[405, 418].map((px) => [px, -350]),
+    [428, -357],
+    [429, -369],
+    [436, -397],
+    [440, -381],
+    [462, -366],
+    [493, -383],
+    [497, -397],
+    [492, -412],
+    [508, -390],
+    [507, -364],
+    [555, -347],
+    [565, -347],
+    [438, -426],
+    [494, -428],
+    [388, -431],
+  ]) {
+    put('street', x, z, 0.95, 3.6);
+    put('shrub', x + 0.9, z + 0.6, 0.8, 3.6);
+  }
+  // Below the ramps of the harbour crossing, on its verges and beside Fung Mat Road.
+  for (const [x, z, s] of [
+    [144, -384, 1.0],
+    [144, -354, 0.9],
+    [166, -334, 1.0],
+    [186, -334, 0.95],
+    [212, -344, 0.9],
+    [234, -344, 1.0],
+    [256, -344, 0.95],
+    [278, -342, 0.9],
+    [216, -388, 1.05],
+    [236, -386, 1.0],
+    [256, -384, 0.95],
+    [216, -398, 0.9],
+    [244, -402, 0.95],
+    [272, -398, 1.0],
+    [314, -394, 0.9],
+    [188, -406, 0.95],
+    [166, -424, 1.05],
+    [176, -432, 0.95],
+    [194, -434, 0.9],
+    [218, -434, 0.85],
+    [248, -432, 0.95],
+    [276, -432, 1.0],
+    [304, -432, 0.95],
+    [322, -432, 0.9],
+    [340, -384.4, 0.85],
+    [356, -383.6, 0.85],
+    [316, -336, 0.85],
+    [336, -336, 0.9],
+    [51.8, -343.8, 0.95],
+    [23.2, -349, 0.9],
+    [37.4, -353.4, 0.85],
+    [84, -331.5, 0.9],
+    [96, -331.5, 1.05],
+    [108, -332.5, 0.95],
+    [120, -332.5, 1.0],
+    [128, -337.5, 0.9],
+    [112, -341, 0.95],
+    [126, -347, 1.0],
+    [104, -336.5, 0.85],
+  ])
+    put('street', x, z, s * 0.75, x < 136 ? 3.24 : 3.6);
+  // The hillside behind Man Mo Temple, where the forest above stops short.
+  for (let z = -14; z < 90; z += 9)
+    for (let x = 690; x < 866; x += 9) {
+      const [px, pz] = [x + r.range(-3.5, 3.5), z + r.range(-3.5, 3.5)];
+      if (
+        roadsNear(px, pz, 16).some((n) => n.d < verge(n.road) + 3.4) ||
+        FOOTPRINTS.some((f) => Math.hypot(f.x - px, f.z - pz) < Math.max(f.w, f.d) * 0.72) ||
+        plants.forest.some((p) => Math.hypot(p.x - px, p.z - pz) < 7)
+      )
+        continue;
+      put('forest', px, pz, r.range(0.9, 1.4), terrainY(px, pz));
+    }
   for (const p of plants.forest.concat(plants.street.slice(planted)))
     posts.push({ x: p.x, y: p.y + 2 * p.s, z: p.z, radius: 0.22 * p.s, hy: 2 * p.s, soft: false, offMap: true });
   const bark = hex('#5b4a3a');

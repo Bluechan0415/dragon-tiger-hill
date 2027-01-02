@@ -26,6 +26,11 @@ const DIRTY: Record<string, number> = {
   THI: 4,
   SMI: 4,
   PKF: 4,
+  BEL: 4,
+  ROK: 4,
+  SAN: 4,
+  SCH: 4,
+  HOL: 4,
 };
 
 export interface SmokingSpot {

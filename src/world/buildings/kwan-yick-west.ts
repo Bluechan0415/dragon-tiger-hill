@@ -98,7 +98,7 @@ function market(k: GeometryBuilder, one: boolean) {
   // The upper glazing, condenser shelf and the shallow arches of Phase I.
   const high = cap - 5;
   const glass = fac(hex(one ? peach : buff), 0.27, 0.67, 1, 2, high, 1.76, high * 0.65);
-  k.box(glass, 0, 5, 13.035, 56, high, 0.1, 'tbnew');
+  k.box(glass, 0, 5, 13.035, 56, high, 0.1, 'tbn');
   for (let j = 0; j < 10; j++) {
     const x = 5.6 * j - 25.2;
     k.box(wall, x - 2.65, 4.97, 13.09, 0.3, cap - 4.97, 0.23, 'nb');

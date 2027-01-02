@@ -8,7 +8,7 @@ export interface Front {
   at: number;
 }
 
-const LADDER_STREETS = new Set(['CEN', 'WAT', 'WES', 'HIL']);
+const LADDER_STREETS = new Set(['CEN', 'WAT', 'WES', 'HIL', 'SAN']);
 /** Whether a street climbs the hill from the harbour, instead of following the shore. */
 export const isLadder = (road: string) => LADDER_STREETS.has(road);
 export const along = (road: string, x: number, z: number) => (isLadder(road) ? z : x);
@@ -154,12 +154,12 @@ const STORY: readonly Zone[] = [
   // the rings of the delivery round
   [72, -225, RING],
   [-144, -216, RING],
-  [-318, -250, RING],
-  [-430, -222, RING],
-  [-414, -50, RING],
+  [-385, -113, RING],
+  [-582, 64, RING],
+  [-517, 215, RING],
   [-300, 8, RING],
   [-100, -51, RING],
-  [160, -41, RING],
+  [79, -113, RING],
   [178, -143, RING],
   [273, -224, RING],
   [275, -284, RING],
@@ -177,11 +177,13 @@ export const clearOfStory = (x: number, z: number) =>
 
 /** Where the side streets cut each street into blocks, measured like `Front.at`. */
 const JUNCTIONS: Partial<Record<string, readonly number[]>> = {
-  DVR: [-144, 62, 184, 275, 362],
-  QRW: [-156, 82, 180, 273, 360],
+  DVR: [-591, -495, -434, -385, -358, -331, -144, 62, 184, 275, 362],
+  QRW: [-302, -156, 82, 180, 273, 360],
   THI: [73, 178, 270],
   BON: [174, 269, 352],
-  CRW: [45, 188, 276, 364],
+  CRW: [-599, -521, -426, 45, 188, 276, 364],
+  BEL: [-582, -465, -401, -355, -322],
+  SMI: [-599, -591, -582, -575, -517],
   HIL: [-216, -168],
   WES: [-282, -226, -201, -177, -143, -112, -45],
   WAT: [-252, -192, -145, -96],

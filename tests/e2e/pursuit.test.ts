@@ -3,15 +3,18 @@ import type { Page } from '@playwright/test';
 import { expect, type Play, test } from './play';
 
 /** Stands somewhere at signal 10 until it is over. @returns seconds until they first see you, and until they give up */
-async function wait(page: Page, play: Play, at: [number, number, number], most: number) {
+async function wait(page: Page, play: Play, at: [number, number, number] | { flyover: number }, most: number) {
   await play.open();
   await play.start();
   await play.skipScenes();
   return page.evaluate(
-    ([[x, y, z], limit]) => {
+    ([spot, limit]) => {
       const { game } = window;
       const { police, player } = game;
-      player.teleport(x, y, z);
+      if ('flyover' in spot) {
+        const deck = window.streets.onRoad('FLY', spot.flyover, 0);
+        player.teleport(deck.x, deck.y + 0.2, deck.z);
+      } else player.teleport(...spot);
       for (let i = 0; i < 20; i++) game.tick(1 / 30);
       for (let i = 0; i < 9; i++) {
         game.risen = 99;
@@ -48,13 +51,13 @@ test('the courtyard of King’s College is a safe place to hide, even at signal 
   expect(nearest).toBeGreaterThan(8);
 });
 
-for (const [name, at] of [
-  ['top', [-193, 40.2, -102]],
-  ['middle', [-150, 25.2, -191]],
-  ['foot', [-145, 17.2, -231]],
+for (const [name, flyover] of [
+  ['top', 42],
+  ['middle', 91],
+  ['foot', 111],
 ] as const)
   test(`the police find you on the flyover, at the ${name}`, async ({ page, play }) => {
-    const got = await wait(page, play, [...at], 70);
+    const got = await wait(page, play, { flyover }, 70);
     expect(got.seen).toBe(true);
   });
 

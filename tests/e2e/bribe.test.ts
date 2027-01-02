@@ -93,7 +93,17 @@ test('officers who are paid look away, and the signal drops a step', async ({ pl
   });
   expect(again.wait).toBeGreaterThan(0);
   expect(again.cash).toBe(4200);
-  // at No. 10 nobody takes it
+  // Even during cooldown, escalating to No. 10 cannot spend a second wad.
+  await play.page.evaluate(() => window.game['heat'](95));
+  await play.press('bribe');
+  expect((await play.run(0.1)).level).toBe(5);
+  expect(await saved(play)).toBe(4200);
+});
+
+test('at No. 10 nobody takes the money even with no cooldown', async ({ play }) => {
+  // Start at full health. Injuries from the earlier shootout can trigger an
+  // arrest fine during the count, which is a separate charge from the bribe.
+  await ready(play, 4200);
   const storm = await throwAt(play, 95, 0);
   expect(storm.level).toBe(5);
   expect(await saved(play)).toBe(4200);

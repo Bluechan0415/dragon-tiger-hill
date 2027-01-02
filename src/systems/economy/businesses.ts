@@ -47,7 +47,7 @@ export const BUSINESSES: readonly Business[] = [
     zh: '蝦叔後巷檔',
     en: 'UNCLE HA',
     x: -27.7,
-    y: 35.16,
+    y: groundY(-27.7, -106.7),
     z: -106.7,
     ry: RIGHT - 0.19,
   },

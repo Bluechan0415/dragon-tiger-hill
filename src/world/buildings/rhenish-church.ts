@@ -251,7 +251,7 @@ function naveAndRoof(k: GeometryBuilder) {
       // 5 window bays divided by vertical pilasters + circular roof medallions.
       for (let i = 0; i <= 5; i++) {
         const px = -(NAVE_D - 1.2) / 2 + i * baySpan;
-        k.box(TRIM, px, 0, 0.12, 0.44, EAVE_Y, 0.28);
+        block(k, TRIM, px, 0, 0.12, 0.44, EAVE_Y, 0.28);
       }
       for (let i = 0; i < 5; i++) {
         const wx = -(NAVE_D - 1.2) / 2 + (i + 0.5) * baySpan;

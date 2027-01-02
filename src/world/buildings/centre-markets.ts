@@ -55,7 +55,7 @@ function oldMarket(k: GeometryBuilder) {
   block(k, cream, 0, -1.1, 0, 13.6, 14.6, 13);
   // The enclosed stairhead rises above the old parapet at the bridge.
   block(k, tile, 4.92, 13.5, 4.96, 3.6, 2.4, 3.28);
-  k.box(steel, 4.92, 15.89, 4.96, 3.96, 0.15, 3.6, 'b');
+  block(k, steel, 4.92, 15.89, 4.96, 3.96, 0.15, 3.6);
   k.box(tile, 0, 12.92, 0, 13.92, 0.48, 13.32, 'b');
   for (const side of [-1, 1])
     k.at(0, 0, 0, (side * Math.PI) / 2, () => {

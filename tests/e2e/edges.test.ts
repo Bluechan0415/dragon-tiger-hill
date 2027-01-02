@@ -1,6 +1,7 @@
 /** Where the city ends and what stands in the way: the edge of the map, railings, and trams at the end of the line. */
 import type { Page } from '@playwright/test';
 
+import { EDGE as bounds } from '../../src/world/layout';
 import { TRAM_STOPS } from '../../src/world/streets/tram-stops';
 import { expect, type Play, test } from './play';
 
@@ -34,12 +35,13 @@ const charge = (page: Page, way: Way, from: [x: number, y: number, z: number, he
         game.rig.snap(player.position, heading);
       } else player.board(vehicleRegistry.spawn(how, x, y + 0.3, z, heading, true));
       if (player.vehicle) player.position.set(x, y, z);
-      const far = { x: 0, south: -Infinity, north: Infinity, jumps: 0 };
+      const far = { west: Infinity, east: -Infinity, south: -Infinity, north: Infinity, jumps: 0 };
       const last = player.position.clone();
       for (let t = 0; t < time * 30; t++) {
         game.tick(1 / 30);
         const p = player.position;
-        far.x = Math.max(far.x, Math.abs(p.x));
+        far.west = Math.min(far.west, p.x);
+        far.east = Math.max(far.east, p.x);
         far.south = Math.max(far.south, p.z);
         far.north = Math.min(far.north, p.z);
         if (p.distanceTo(last) > 6) far.jumps += 1;
@@ -54,29 +56,33 @@ const charge = (page: Page, way: Way, from: [x: number, y: number, z: number, he
 const WEST = -Math.PI / 2;
 const EAST = Math.PI / 2;
 for (const [name, way, from] of [
-  ['on foot over the hill', 'run', [40, 182, 425, 0]],
-  ['on foot to the east', 'run', [430, 101, 250, EAST]],
-  ['on foot to the west', 'run', [-420, 62, 300, WEST]],
-  ['by umbrella over a road closure', 'glide', [440, 36.5, -98, EAST]],
+  ['on foot over the hill', 'run', [40, 194.2, 425, 0]],
+  ['on foot to the east', 'run', [bounds.maxX - 34, 89, 250, EAST]],
+  ['on foot to the west', 'run', [bounds.minX + 40, 29, 200, WEST]],
+  ['by umbrella over a road closure', 'glide', [bounds.maxX - 24, 14, -90, EAST]],
   ['by umbrella over Pok Fu Lam Road', 'glide', [-377, 67, 425, 0]],
-  ['by umbrella over the harbour', 'glide', [445, 60, -330, EAST]],
-  ['by scooter down the hill', 'scooter', [430, 101, 250, EAST]],
+  ['by umbrella over the harbour', 'glide', [bounds.maxX - 19, 60, -330, EAST]],
+  ['by scooter down the hill', 'scooter', [bounds.maxX - 34, 89, 250, EAST]],
   ['by car around a road closure', 'coupe', [-377, 67, 425, -0.5]],
-  ['by bus through a road closure', 'bus', [420, 3.7, -308, EAST]],
+  ['by bus through a road closure', 'bus', [bounds.maxX - 44, 3.7, -281, 1.16]],
 ] as const)
   test(`nobody leaves the map ${name}`, async ({ page, play }) => {
     await begin(play);
     const far = await charge(page, way, [...from], 9);
     expect(far.phase).toBe('playing');
-    expect(far.x).toBeLessThan(464.5);
+    expect(far.west).toBeGreaterThan(bounds.minX - 0.5);
+    expect(far.east).toBeLessThan(bounds.maxX + 0.5);
     expect(far.south).toBeLessThan(444.5);
-    expect(far.north).toBeGreaterThan(-380.5);
+    expect(far.north).toBeGreaterThan(bounds.minZ - 0.5);
     expect(far.jumps).toBeLessThanOrEqual(1);
+    // a trip that never comes near the edge proves nothing
+    const left = [far.west - bounds.minX, bounds.maxX - far.east, 444 - far.south, far.north - bounds.minZ];
+    expect(Math.min(...left)).toBeLessThan(20);
   });
 
 test('whoever is outside or under the city is put back on a street once', async ({ page, play }) => {
   await begin(play);
-  const trips = await page.evaluate(() => {
+  const trips = await page.evaluate(({ minX: west, maxX: east }) => {
     const { game } = window;
     const { player, vehicleRegistry } = game;
     const settle = () => {
@@ -88,11 +94,11 @@ test('whoever is outside or under the city is put back on a street once', async 
         last.copy(player.position);
       }
       const { x, z } = player.position;
-      return { jumps, inside: Math.abs(x) < 464 && z < 444 };
+      return { jumps, inside: x > west && x < east && z < 444 };
     };
     const out = [];
     for (const [x, y, z] of [
-      [-600, 40, 300],
+      [west - 80, 40, 300],
       [0, 150, 700],
       [1.5, 20, -33],
     ]) {
@@ -106,7 +112,7 @@ test('whoever is outside or under the city is put back on a street once', async 
       vehicleRegistry.remove(v);
     }
     return out;
-  });
+  }, bounds);
   for (const t of trips) {
     expect(t.jumps).toBe(1);
     expect(t.inside).toBe(true);
@@ -125,7 +131,7 @@ test('the world stops only where something can be seen to stop it', async ({ pag
     const { player, traffic, input } = game;
     // the sides on land, each with the way out of it
     const sides = [
-      { axis: 0, at: EDGE.minX, out: -1, from: -342, to: EDGE.maxZ },
+      { axis: 0, at: EDGE.minX, out: -1, from: -27, to: EDGE.maxZ },
       { axis: 0, at: EDGE.maxX, out: 1, from: -342, to: EDGE.maxZ },
       { axis: 2, at: EDGE.maxZ, out: 1, from: EDGE.minX, to: EDGE.maxX },
     ];
@@ -235,15 +241,15 @@ const BARS: Record<
     breaks?: boolean;
   }
 > = {
-  'pavement railing': { at: [-350, 4.6, -240.7], way: 0, back: 7, cars: true, vault: true, breaks: true },
+  'pavement railing': { at: [0, 0, 0], way: 0, back: 7, cars: true, vault: true, breaks: true },
   'flyover parapet': { at: [0, 0, 0], way: 0, back: 5, cars: true },
   'hillside railing': { at: [0, 0, 0], way: 0, back: 5, cars: true, vault: true },
   'forecourt wall': { at: [-23, 55.1, -68.2], way: Math.PI, back: 6, cars: true },
   // Halfway up the 14 m flight to Sun Yat-sen Place. The west rail faces open ground, the east rail faces James Lee.
   'stair railing': { at: [-46.06, 58.1, 70.9], way: -Math.PI / 2, back: 4, vault: true },
   'roof balustrade': { at: [8.9, 60.1, -68.5], way: 0, back: 3, low: true },
-  'pavement beside a road closure': { at: [464, 3.8, -302.4], way: Math.PI / 2, back: 8, cars: true },
-  'fence on the hill': { at: [464, 91, 250], way: Math.PI / 2, back: 8, cars: true },
+  'pavement beside a road closure': { at: [bounds.maxX, 3.8, -250.4], way: Math.PI / 2, back: 8, cars: true },
+  'fence on the hill': { at: [bounds.maxX, 91, 250], way: Math.PI / 2, back: 8, cars: true },
 };
 for (const [name, bar] of Object.entries(BARS))
   test(`nobody gets through the ${name}`, async ({ page, play }) => {
@@ -255,6 +261,8 @@ for (const [name, bar] of Object.entries(BARS))
         traffic.update = () => undefined;
         let [spot, heading] = [{ x: at[0], y: at[1], z: at[2] }, way];
         for (const [on, road, i, off] of [
+          // Kerb segment just west of the Whitty Street Depot stop.
+          ['pavement railing', 'DVR', 283, 9.3],
           ['flyover parapet', 'FLY', 60, 4.35],
           ['hillside railing', 'HAT', 74, -4.95],
         ] as const)
@@ -330,22 +338,30 @@ test('a tram waits at the end of the line and never turns round in front of anyo
     game.rig.snap(player.position, Math.PI / 2);
     tram.s = stop - 14;
     const start = streets.onRoad('DVR', tram.s, tram.lane);
-    [tram.x, tram.z, tram.heading] = [start.x, start.z, Math.PI / 2];
+    const startHeading = Math.atan2(start.tx, start.tz);
+    [tram.x, tram.z, tram.heading] = [start.x, start.z, startHeading];
     let most = 0;
     for (let i = 0; i < 600; i++) {
       game.tick(1 / 30);
-      most = Math.max(most, Math.abs(streets.wrapPi(tram.car.heading - Math.PI / 2)));
+      const rail = streets.onRoad('DVR', tram.s, tram.lane);
+      most = Math.max(most, Math.abs(streets.wrapPi(tram.car.heading - Math.atan2(rail.tx, rail.tz))));
     }
     const speed = tram.v;
     player.teleport(1.5, 55.3, -61, 0);
     game.rig.snap(player.position, 0);
     for (let i = 0; i < 600; i++) game.tick(1 / 30);
-    return { turned: most, waited: speed, back: { dir: tram.dir, heading: tram.car.heading } };
+    const tangent = streets.onRoad('DVR', tram.s, tram.lane);
+    return {
+      turned: most,
+      waited: speed,
+      back: { dir: tram.dir, heading: tram.car.heading, westbound: Math.atan2(-tangent.tx, -tangent.tz) },
+    };
   }, terminus.s);
   expect(turned).toBeLessThan(0.3);
   expect(waited).toBeLessThan(0.5);
   expect(back.dir).toBe(-1);
-  expect(back.heading).toBeCloseTo(-Math.PI / 2, 1);
+  expect(Math.sin(back.heading)).toBeLessThan(0);
+  expect(back.heading).toBeCloseTo(back.westbound, 1);
 });
 
 test('the trees on Lung Fu Shan are solid', async ({ play }) => {
@@ -428,9 +444,9 @@ test('Space takes you over a pavement railing, however you come at it', async ({
       hold('Space', false);
     };
     const out: string[] = [];
-    for (const [road, edgeAt] of [
-      ['QRW', 5.8],
-      ['CRW', 8.3],
+    for (const [road, sample, edgeAt] of [
+      ['QRW', 69, 5.8],
+      ['CRW', 470, 8.3],
     ] as const)
       for (const side of [1, -1])
         for (const [how, back, keys, presses] of [
@@ -442,7 +458,7 @@ test('Space takes you over a pavement railing, however you come at it', async ({
           ['after a hop from too far off', 2, ['KeyW'], 2],
         ] as const) {
           // from the carriageway towards the pavement, or the other way about
-          const [mid, edge] = [streets.onRoad(road, 70, 0), streets.onRoad(road, 70, side * edgeAt)];
+          const [mid, edge] = [streets.onRoad(road, sample, 0), streets.onRoad(road, sample, side * edgeAt)];
           const heading = Math.atan2(edge.x - mid.x, edge.z - mid.z) + (side > 0 ? 0 : Math.PI);
           const [dx, dz] = [Math.sin(heading), Math.cos(heading)];
           player.teleport(edge.x - dx * back, edge.y + 0.4, edge.z - dz * back, heading);

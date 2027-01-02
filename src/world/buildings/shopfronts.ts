@@ -10,6 +10,7 @@ import { solid, triQuad } from '../colliders';
 import { groundY, type Road, roadsNear } from '../layout';
 import { driedGoods } from './dried-goods';
 import { con, fac, metal } from './facade';
+import { gameZone } from './sands-arcade';
 import { CAFE_SIGN, COPY_SHOP_SIGN, HORIZONTAL, signUV, NEIGHBOURS, TENANTS, VERTICAL, verticalIndex } from './signs';
 
 type Tenant = (typeof TENANTS)[number];
@@ -36,8 +37,14 @@ interface Bay extends Front {
   paint: string;
   awning?: string;
   blade?: Blade;
-  /** The sign of an invented shop, which keeps its place whatever the survey says. */
-  invented?: number;
+  /** A sign tied to this building, excluded from automatic address matching. */
+  fixed?: number;
+  /** Chain brand name for fixed convenience-store branches that expose a robbable till. */
+  brand?: string;
+  /** Opt a fixed convenience-store bay into exposing a robbable till in `fronts`. */
+  robbable?: boolean;
+  /** Leave an unmatched surveyed frontage shuttered. */
+  surveyOnly?: boolean;
 }
 export const bays: Bay[] = [];
 /** Where each branch ended up, for the map and pavement interactions. */
@@ -104,13 +111,13 @@ export function shopfront(k: GeometryBuilder, r: Rng, w: number, d: number, firs
       continue;
     }
     const id = shopDistrict(street.road, street.i);
-    const invented = i === 0 ? first : undefined;
-    bays.push({ road: id, side: street.side, at: along(id, x, z), x, y, z, ry, width, paint, awning, invented });
+    const fixed = i === 0 ? first : undefined;
+    bays.push({ road: id, side: street.side, at: along(id, x, z), x, y, z, ry, width, paint, awning, fixed });
   }
 }
 
 /** Hangs a sign on the nearest bay of the building that has just been recorded. */
-export function verticalSign(k: GeometryBuilder, r: Rng, x: number, low: number, z: number, invented?: number) {
+export function verticalSign(k: GeometryBuilder, r: Rng, x: number, low: number, z: number, fixed?: number) {
   const h = r.range(4.2, 6.6);
   const out = r.range(1, 1.5);
   const flick = r.chance(0.12) ? 0.3 : 0;
@@ -119,7 +126,7 @@ export function verticalSign(k: GeometryBuilder, r: Rng, x: number, low: number,
   const away = (b: Bay) => Math.hypot(b.x - px, b.z - pz);
   const [bay] = bays
     .slice(-4)
-    .filter((b) => b.invented === invented)
+    .filter((b) => b.fixed === fixed)
     .toSorted((a, b) => away(a) - away(b));
   if (!bay || away(bay) > 7) return;
   const depth = Math.max(0.9, (px - bay.x) * Math.sin(bay.ry) + (pz - bay.z) * Math.cos(bay.ry));
@@ -154,7 +161,7 @@ function hang(k: GeometryBuilder, ry: number, id: number, { opens, duration }: H
   addLight(p[0], p[2], 10, box ? bg : c, 0.44, { dx: Math.sin(ry), dz: Math.cos(ry), w: w / 2 });
 }
 
-const INVENTED = new Map([
+const FIXED_DISPLAYS = new Map([
   [CAFE_SIGN, displayIndex('teahouse')],
   [COPY_SHOP_SIGN, displayIndex('convenience')],
 ]);
@@ -219,7 +226,7 @@ function poster(k: GeometryBuilder, b: Bay, { en }: Tenant, { opens, duration }:
 }
 /** Draws one bay in its own frame, with the glass at z = 0. */
 function dress(k: GeometryBuilder, b: Bay, display: number, shop?: Tenant | Neighbour) {
-  const id = b.invented ?? shop?.id;
+  const id = b.fixed ?? shop?.id;
   const { width: w, ry } = b;
   const real = shop && 'osm' in shop;
   const [opens, duration] = real ? [shop.opens / 255, shop.duration / 255] : [0, 96 / 255];
@@ -233,7 +240,12 @@ function dress(k: GeometryBuilder, b: Bay, display: number, shop?: Tenant | Neig
     ...fac(hex(b.paint), opens, duration, 2, w, height, width, 3.12 - base),
     a: [opens, duration, 2, display],
   };
-  k.quad(wall, [-w / 2, base, 0], [w / 2, base, 0], [w / 2, STOREY, 0], [-w / 2, STOREY, 0], [0, 0, w, height]);
+  const arcade = real && shop.osm === 'licence/22261';
+  if (arcade) gameZone(k, w);
+  else {
+    k.quad(wall, [-w / 2, base, 0], [w / 2, base, 0], [w / 2, STOREY, 0], [-w / 2, STOREY, 0], [0, 0, w, height]);
+    k.quad(con, [w / 2, base, -0.002], [-w / 2, base, -0.002], [-w / 2, STOREY, -0.002], [w / 2, STOREY, -0.002]);
+  }
   k.box(metal('#555b59'), 0, 3.21, 0.088, w - 0.24, 0.13, 0.18, 'n');
   if (id === undefined) return;
 
@@ -267,7 +279,7 @@ function dress(k: GeometryBuilder, b: Bay, display: number, shop?: Tenant | Neig
     );
   }
   if (shop) stock(k, b, shop);
-  if (real && shop.category === 'amusement') poster(k, b, shop, hours);
+  if (!arcade && real && shop.category === 'amusement') poster(k, b, shop, hours);
   const blade =
     b.blade ?? (!branded && (!real || id % 2) ? undefined : { h: 4.4, out: 0.8, flick: 0, low: 5, depth: 1.4 });
   if (blade) hang(k, ry, id, hours, blade);
@@ -276,14 +288,95 @@ function dress(k: GeometryBuilder, b: Bay, display: number, shop?: Tenant | Neig
   addLight(b.x, b.z, 4, HORIZONTAL[id].bg, 0.33, { dx: Math.cos(ry), dz: -Math.sin(ry), w: edge - 0.15 });
 }
 
+/** A shop tied to a particular building, outside the automatic address matching pass. */
+export interface FixedShop {
+  name: string;
+  category: string;
+  brand?: string;
+  robbable?: boolean;
+  variant?: number;
+  awning?: string;
+  road?:
+    | 'HOL'
+    | 'BEL'
+    | 'PKT'
+    | 'SCH'
+    | 'SMI'
+    | 'CAT'
+    | 'NTH'
+    | 'NTS'
+    | 'ROK'
+    | 'FOR'
+    | 'SAN'
+    | 'NPK'
+    | 'PFN'
+    | 'HUP'
+    | 'DVS'
+    | 'DVN'
+    | 'DVT'
+    | 'CAD'
+    | 'DVR'
+    | 'QRW'
+    | 'QRC'
+    | 'QST'
+    | 'KOS'
+    | 'BSW'
+    | 'BSE'
+    | 'WILK'
+    | 'WLE'
+    | 'MOR'
+    | 'CLE'
+    | 'HOLLY'
+    | 'WIL'
+    | 'SUT'
+    | 'DVC';
+  side?: number;
+}
+export function fixedShop(
+  k: GeometryBuilder,
+  width: number,
+  { name, category, brand, robbable, variant, awning, road = 'PKT', side = 1 }: FixedShop,
+) {
+  // A chain may have a surveyed branch elsewhere with its own hours.
+  const id = HORIZONTAL.findIndex((s, i) => i >= 2 + TENANTS.length && s.zh === name);
+  if (id < 0) throw new Error('Missing fascia for ' + name);
+  const [x, y, z] = k.world(0, 0, 0);
+  const ry = Math.atan2(k.m.elements[8], k.m.elements[10]);
+  bays.push({
+    x,
+    y,
+    z,
+    ry,
+    width,
+    awning,
+    paint: '#d9d5c7',
+    fixed: id,
+    brand,
+    robbable,
+    road,
+    side,
+    at:
+      road === 'HOL'
+        ? -z
+        : ['SCH', 'SMI', 'NTH', 'NTS', 'SAN', 'DVS', 'DVN', 'DVT', 'CAD', 'HUP', 'WIL', 'SUT', 'MOR', 'CLE'].includes(
+              road,
+            )
+          ? z
+          : ['DVR', 'QRW', 'QRC', 'QST', 'KOS', 'BSW', 'BSE', 'WILK', 'WLE', 'HOLLY', 'DVC'].includes(road)
+            ? along(road, x, z)
+            : x,
+  });
+  FIXED_DISPLAYS.set(id, displayFor(category, brand ?? name, variant));
+}
+
 /** The copy shop of the story takes the first bay on Pok Fu Lam Road near the campus. */
 export function placeCopyShop() {
   const bay = bays.find((b) => b.road === 'PFL' && b.at > -120);
-  if (bay) bay.invented = COPY_SHOP_SIGN;
+  if (bay) bay.fixed = COPY_SHOP_SIGN;
 }
 const fit = (free: readonly Bay[], tenants = TENANTS) =>
   matchFronts(
-    free.filter((b) => clearOfStory(b.x, b.z)),
+    free.filter((b) => b.fixed === undefined && clearOfStory(b.x, b.z)),
     tenants,
   );
 /** The shops of the survey that no bay is left for. */
@@ -297,20 +390,22 @@ export function homeless() {
 export function dressShopfronts(k: GeometryBuilder) {
   bays.push(...corners);
   corners.length = 0;
-  const free = bays.filter((b) => b.invented === undefined);
-  const shops = new Map<Bay, Tenant | Neighbour>(fit(free));
+  const shops = new Map<Bay, Tenant | Neighbour>(fit(bays));
   const views = new Map<Bay, number>();
   const available = [...NEIGHBOURS];
-  for (const row of Map.groupBy(free, (b) => b.road + b.side).values()) {
+  for (const row of Map.groupBy(bays, (b) => b.road + b.side).values()) {
     row.sort((a, b) => a.at - b.at);
     for (const [i, b] of row.entries()) {
+      if (b.fixed !== undefined) continue;
       // a game centre stands where an invented shop was, so the shops after it stay the same
       if (shops.get(b)?.category === 'amusement') available.shift();
-      if (shops.has(b)) continue;
+      if (shops.has(b) || b.surveyOnly) continue;
       const next = shops.get(row[i + 1]),
         prev = shops.get(row[i - 1]);
-      const distinct = (s: Neighbour) =>
-        [prev, next].every((n) => !n || displayFor(n.category) !== displayFor(s.category));
+      const cardOf = (slot: Bay | undefined, tenant: Tenant | Neighbour | undefined) =>
+        slot?.fixed !== undefined ? FIXED_DISPLAYS.get(slot.fixed) : tenant ? displayFor(tenant.category) : undefined;
+      const [prevCard, nextCard] = [cardOf(row[i - 1], prev), cardOf(row[i + 1], next)];
+      const distinct = (s: Neighbour) => prevCard !== displayFor(s.category) && nextCard !== displayFor(s.category);
       const trade = i % 2 === 0 ? 'seafood' : 'chinese-medicine';
       const market =
         b.road === 'DVR' && b.x > 0 && i % 3 === 0
@@ -323,6 +418,10 @@ export function dressShopfronts(k: GeometryBuilder) {
     }
     let previous = -1;
     for (const b of row) {
+      if (b.fixed !== undefined) {
+        previous = FIXED_DISPLAYS.get(b.fixed) ?? SHUTTER;
+        continue;
+      }
       const tenant = shops.get(b);
       if (!tenant) continue;
       const name = tenant.en || tenant.zh;
@@ -340,8 +439,29 @@ export function dressShopfronts(k: GeometryBuilder) {
       const { osm, en, zh, opens, duration } = shop;
       const { x, y, z, ry } = b;
       fronts.push({ osm, x, y, z, ry, name: en || zh, zh: zh || en, opens, duration });
+    } else if (b.fixed !== undefined && b.robbable && (b.brand === '7-Eleven' || b.brand === 'Circle K')) {
+      const { x, y, z, ry } = b;
+      fronts.push({
+        osm: `fixed/${b.road}/${Math.round(x)}_${Math.round(z)}`,
+        x,
+        y,
+        z,
+        ry,
+        name: b.brand,
+        zh: HORIZONTAL[b.fixed].zh,
+        opens: 0,
+        duration: 96,
+      });
     }
-    k.at(b.x, b.y, b.z, b.ry, () => dress(k, b, views.get(b) ?? INVENTED.get(b.invented ?? -1) ?? SHUTTER, shop));
+    if (b.surveyOnly && b.fixed === undefined && !shop) {
+      k.at(b.x, b.y, b.z, b.ry, () => {
+        solid(k, 0, -0.41, 0, b.width - 0.14, 4.95, 0.15);
+        k.box(metal('#66736e'), 0, -0.41, 0, b.width - 0.14, 4.95, 0.15);
+        for (let j = 0; j < 15; j++)
+          k.box(metal('#8c928f'), 0, 0.16 + 0.21 * j, 0.09, b.width - 0.19, 0.064, 0.045, 'n');
+      });
+    } else
+      k.at(b.x, b.y, b.z, b.ry, () => dress(k, b, views.get(b) ?? FIXED_DISPLAYS.get(b.fixed ?? -1) ?? SHUTTER, shop));
   }
   bays.length = 0;
 }

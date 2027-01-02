@@ -110,9 +110,9 @@ function podium(k: GeometryBuilder) {
 
   // West retaining cheek wall bridging up to the Tang Chi Ngong terrace behind x ≈ 141,
   // and south retaining terrace wall cleanly retaining the hillside behind the podium.
-  k.box({ mat: 'rubble' }, -13.125, -6, 0.9, 6.15, 19.3, 18.8);
-  k.box(ROOF_CON, -13.125, 13.3, 0.9, 6.15, 0.2, 18.8);
-  solid(k, -13.125, -6, 0.9, 6.15, 19.5, 18.8);
+  k.box({ mat: 'rubble' }, -14.2, -6, -0.2, 8.3, 19.3, 21.0);
+  k.box(ROOF_CON, -14.2, 13.3, -0.2, 8.3, 0.2, 21.0);
+  solid(k, -14.2, -6, -0.2, 8.3, 19.5, 21.0);
   k.box({ mat: 'rubble' }, 4.0, -6, 13.9, 32.0, 18.6, 7.2);
   k.box(ROOF_CON, 4.0, 12.6, 13.9, 32.0, 0.2, 7.2);
   solid(k, 4.0, -6, 13.9, 32.0, 18.8, 7.2);

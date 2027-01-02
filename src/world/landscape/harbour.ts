@@ -90,25 +90,61 @@ function skylineTexture() {
         else g.fillRect(x + bw / 2 - 1.5, y, 3, bh * 0.7);
       }
     };
-    for (let x = -20; x < w; x += r.range(9, 24))
-      tower(x, r.range(14, 34), r.range(40, 130) * (0.7 + 0.5 * noise(x * 0.003, 3)), r.int(0, 26));
-    for (let i = 0; i < 46; i++) tower(r.range(900, 3300), r.range(16, 30), r.range(110, 215), r.int(4, 30));
-    // one fictional supertall for the eye to rest on
-    g.fillStyle = '#34434f';
-    g.beginPath();
-    g.moveTo(1846, h);
-    g.lineTo(1852, h - 372);
-    g.lineTo(1862, h - 398);
-    g.lineTo(1882, h - 398);
-    g.lineTo(1892, h - 372);
-    g.lineTo(1898, h);
-    g.fill();
-    for (let y = h - 366; y < h - 10; y += 5) {
-      g.fillStyle = `rgba(150,235,255,${0.25 + 0.6 * r()})`;
-      g.fillRect(1853, y, 38, 1.6);
+    // West Kowloon, viewed from Hong Kong Island. Keep a low foreground for
+    // the museum waterfront and a gap in the towers over the shipping channel.
+    for (let x = -20; x < w; x += r.range(15, 37)) {
+      const high = (x > 2070 && x < 2730) || x > 3350;
+      if (x < 970 || x > 1890) tower(x, r.range(16, 29), r.range(22, high ? 141 : 63), r.int(0, 26));
     }
-    g.fillStyle = '#7ff5ff';
-    g.fillRect(1854, h - 376, 36, 5);
+    // Stonecutters Bridge. Twin single pylons with fan stays across the fairway.
+    g.fillStyle = '#4d626b';
+    g.fillRect(700, h - 61, 1310, 5);
+    for (const x of [995, 1710]) {
+      g.fillRect(x - 5, h - 235, 10, 235);
+      g.fillStyle = '#84949c';
+      g.fillRect(x - 2, h - 235, 3, 199);
+      g.strokeStyle = '#87939b';
+      g.lineWidth = 1;
+      for (const s of [-1, 1])
+        for (let i = 1; i <= 18; i++) {
+          g.beginPath();
+          g.moveTo(x, h - 138 - i * 5.24);
+          g.lineTo(x + i * 18 * s, h - 61);
+          g.stroke();
+        }
+      g.fillStyle = '#f66e4c';
+      g.fillRect(x - 3, h - 237, 6, 3);
+      g.fillStyle = '#4d626b';
+    }
+    // Sorrento, The Harbourside, the two Cullinan towers, ICC and The Arch.
+    for (let i = 0; i < 5; i++) tower(2710 + i * 29, 26, 186 + i * 11, 19);
+    for (let i = 0; i < 3; i++) tower(2875 + i * 31, 30, 204, 11);
+    for (const x of [2987, 3021]) tower(x, 30, 242, 20);
+    const x = 3079;
+    g.fillStyle = '#314455';
+    g.beginPath();
+    g.moveTo(x - 7, h);
+    g.lineTo(x + 3, h - 373);
+    g.lineTo(x + 8, h - 391);
+    g.lineTo(x + 48, h - 391);
+    g.lineTo(x + 54, h - 378);
+    g.lineTo(x + 62, h);
+    g.fill();
+    for (let y = 0; y < 370; y += 3) {
+      g.fillStyle = y % 57 === 0 ? '#88b9c7' : 'rgba(168,209,225,' + r.range(0.14, 0.62) + ')';
+      g.fillRect(x + 5, h - 378 + y, 46, 1.34);
+    }
+    g.fillStyle = '#769aa9';
+    g.fillRect(x + 39, h - 388, 5, 388);
+    g.fillRect(x + 6, h - 384, 43, 4);
+    for (const s of [-1, 1]) tower(3207 + s * 33, 32, 202, 18);
+    g.fillStyle = '#52616b';
+    g.fillRect(3199, h - 189, 50, 36);
+    g.fillStyle = '#354453';
+    g.fillRect(2900, h - 26, 227, 26);
+    g.fillRect(2960, h - 75, 117, 58);
+    g.fillStyle = '#68939e';
+    for (let y = 0; y < 42; y += 3) g.fillRect(2960, h - 72 + y, 117, 1.4);
   });
 }
 
@@ -151,8 +187,7 @@ function waterMaterial(noise: Texture, sky: Texture) {
   const crest = smoothstep(0.3, 0.52, a.x.add(b.y).add(c.x.mul(0.5)))
     .mul(U.storm)
     .mul(calm);
-  const shore = smoothstep(-352, -343, positionWorld.z).mul(0.35);
-  const body = mix(waterDeep(), vec3(0.55, 0.6, 0.6).mul(oneMinus(U.night.mul(0.8))), crest.add(shore).mul(0.55));
+  const body = mix(waterDeep(), vec3(0.55, 0.6, 0.6).mul(oneMinus(U.night.mul(0.8))), crest.mul(0.55));
   return Object.assign(m, {
     colorNode: body.mul(0.6),
     roughnessNode: float(0.16),
@@ -165,38 +200,108 @@ function waterMaterial(noise: Texture, sky: Texture) {
 const paint = (c: string, glow = 0): Style => ({ mat: 'prop', c: hex(c), a: [0.5, 0.1, glow, 0] });
 
 function boat(k: GeometryBuilder, long: number, color: string, decks: number) {
-  k.box(paint('#1d2b2e'), 0, -0.6, 0, long, 1.6, 6.4);
-  k.box(paint(color), 0, 1, 0, long * 0.96, 0.9, 6.5);
-  for (let d = 0; d < decks; d++) {
-    k.box(
-      fac(hex('#e9e6da'), 0.4 + d, 0.98, 1, 1.8, 2.3, 1.5, 1.4),
-      0,
-      1.9 + d * 2.4,
-      0,
-      long * (0.78 - d * 0.16),
-      2.3,
-      5.4 - d * 0.6,
-      'tb',
-    );
-    k.box(paint('#dfe3da'), 0, 4.2 + d * 2.4, 0, long * (0.82 - d * 0.16), 0.14, 6);
+  const cargo = long > 45,
+    ferry = decks === 2;
+  const side = paint(color),
+    white = paint('#e3e6dd'),
+    black = paint('#182a31'),
+    green = paint('#184d42');
+  const beam = cargo ? 6.8 : ferry ? 4.13 : 2.61,
+    h = cargo ? 3.3 : ferry ? 1.79 : 1.2;
+  // A flared bow and counter stern. The harbour ferry is double ended.
+  const sections = [
+    [-0.5, ferry ? 0.12 : 0.74],
+    [-0.38, 1],
+    [0.33, 1],
+    [0.45, 0.59],
+    [0.5, 0.095],
+  ];
+  for (let i = 1; i < sections.length; i++) {
+    const [u, a] = sections[i - 1],
+      [v, b] = sections[i];
+    const x = u * long,
+      y = v * long;
+    for (const s of [-1, 1]) {
+      const z = a * beam * s,
+        w = b * beam * s;
+      k.sheet(black, [x * 0.91, -0.98, z * 0.78], [y * 0.91, -0.98, w * 0.78], [y, 0.55, w], [x, 0.55, z]);
+      k.sheet(side, [x, 0.55, z], [y, 0.55, w], [y, h, w], [x, h, z]);
+      k.sheet(
+        black,
+        [x, h - 0.35, z * 1.01],
+        [y, h - 0.35, w * 1.01],
+        [y, h - 0.17, w * 1.01],
+        [x, h - 0.17, z * 1.01],
+      );
+    }
+    k.sheet(white, [x, h, a * beam], [y, h, b * beam], [y, h, -b * beam], [x, h, -a * beam]);
   }
-  k.box(paint(color), 0, 2 + decks * 2.4, 0, 2.4, 2.6, 1.8);
-  k.box({ mat: 'neon', c: hex('#fff0c8'), a: [0, 0, 8, 0] }, long * 0.2, 5 + decks * 2.4, 0, 0.3, 0.3, 0.3);
+  for (const [u, a] of [sections[0], sections[4]]) k.box(side, u * long, -0.46, 0, 0.12, h + 0.46, 2 * a * beam);
+  const wheelhouse = cargo ? -long * 0.34 : 0;
+  if (cargo) {
+    const stack = ['#ab4433', '#346382', '#c48538', '#396450', '#879390'];
+    for (let i = 0; i < 6; i++)
+      for (let j = 0; j < 4; j++)
+        for (let n = 0; n < 2 + ((i + j) % 2); n++)
+          k.box(
+            paint(stack[(i * 3 + j + n) % stack.length]),
+            i * 6.3 - 11,
+            h + n * 2.52,
+            (j - 1.5) * 2.54,
+            6.12,
+            2.48,
+            2.45,
+          );
+    k.box(white, wheelhouse, h, 0, 8.23, 7.56, 10.4);
+  }
+  const base = h + (cargo ? 7.56 : 0);
+  for (let i = 0; i < decks; i++) {
+    const y = base + i * 2.29,
+      b = ferry ? beam * 1.58 : beam * 1.46,
+      len = cargo ? 8.64 : ferry ? long * 0.73 : long * 0.49;
+    k.box(ferry && i === 0 ? green : white, wheelhouse, y, 0, len, 2.28, b);
+    for (const s of [-1, 1]) {
+      k.box(black, wheelhouse, y + 0.73, s * (b / 2), len - 0.33, 1.24, 0.13);
+      const count = Math.floor(len / 1.06);
+      for (let q = 0; q <= count; q++)
+        k.box(
+          i ? white : side,
+          wheelhouse + (q / count - 0.5) * (len - 0.33),
+          y + 0.73,
+          s * (b / 2 + 0.06),
+          0.094,
+          1.24,
+          0.079,
+        );
+      k.box(black, wheelhouse + (s * len) / 2, y + 0.78, 0, 0.19, 1.15, b - 0.56);
+      if (ferry) {
+        for (let j = -8; j <= 8; j++) k.box(white, j * 1.28, y, s * (beam - 0.24), 0.048, 0.76, 0.052);
+        k.box(white, 0, y + 0.72, s * (beam - 0.24), 20.56, 0.064, 0.08);
+      }
+    }
+    k.box(white, wheelhouse, y + 2.26, 0, len + 1, 0.14, beam * 1.93);
+  }
+  const top = base + decks * 2.29;
+  k.box(side, wheelhouse, top, 0, 2.27, 2.31, 1.79);
+  k.box(black, wheelhouse, top + 2.08, 0, 2.32, 0.41, 1.85);
+  k.box(white, wheelhouse + 3, top, 0, 0.089, 3.14, 0.089);
+  k.box({ mat: 'neon', c: hex('#fff0c8'), a: [0, 0, 8, 0] }, wheelhouse + 3, top + 3.14, 0, 0.23, 0.23, 0.23);
 }
 
 /** Hills behind Lung Fu Shan and suburbs either side, so no view ever runs out of world. */
 function horizonLand(k: GeometryBuilder) {
   const n = createNoise2D(rng(552));
+  const midX = (BOUNDS.minX + BOUNDS.maxX) / 2;
   const height = (x: number, z: number) => {
     const edge = terrainY(
       Math.max(BOUNDS.minX, Math.min(BOUNDS.maxX, x)),
       Math.max(BOUNDS.minZ, Math.min(BOUNDS.maxZ, z)),
     );
-    const out = Math.max(Math.abs(x) - BOUNDS.maxX, z - BOUNDS.maxZ, 0);
+    const out = Math.max(BOUNDS.minX - x, x - BOUNDS.maxX, z - BOUNDS.maxZ, 0);
     const rise = Math.min(1, out / 420);
     const south = Math.max(0, Math.min(1, (z - 80) / 500));
     // coarse cells overlap the playable ground, so they dive under it the further in they reach
-    const within = Math.max(0, Math.min(BOUNDS.maxX - Math.abs(x), BOUNDS.maxZ - z));
+    const within = Math.max(0, Math.min(x - BOUNDS.minX, BOUNDS.maxX - x, BOUNDS.maxZ - z));
     return (
       edge -
       0.6 -
@@ -205,15 +310,15 @@ function horizonLand(k: GeometryBuilder) {
     );
   };
   const g = new Geo();
-  const [nx, nz, S] = [58, 40, 52];
+  const [nx, nz, S] = [62, 40, 52];
   for (let j = 0; j <= nz; j++)
     for (let i = 0; i <= nx; i++) {
-      const [x, z] = [(i - nx / 2) * S, -342 + j * S * 0.82];
+      const [x, z] = [midX + (i - nx / 2) * S, -342 + j * S * 0.82];
       const y = height(x, z);
       const [dx, dz] = [height(x + 8, z) - y, height(x, z + 8) - y];
       const l = Math.hypot(dx, 8, dz);
       g.vert(x, y, z, -dx / l, 8 / l, -dz / l, 0, 0, [1, 1, 1], [0, 0, 0, 0], [0, 0, 0, 0]);
-      const inside = Math.abs(x + S / 2) < BOUNDS.maxX - S && z + S < BOUNDS.maxZ - S;
+      const inside = x + S / 2 > BOUNDS.minX + S && x + S / 2 < BOUNDS.maxX - S && z + S < BOUNDS.maxZ - S;
       if (i < nx && j < nz && !inside) {
         const o = j * (nx + 1) + i;
         g.idx.push(o, o + nx + 1, o + 1, o + 1, o + nx + 1, o + nx + 2);
@@ -223,7 +328,10 @@ function horizonLand(k: GeometryBuilder) {
   const walls = ['#cdbfa8', '#bcc7bd', '#d3b29c', '#d9d4c6', '#a8b6b3'].map((c) => hex(c));
   for (let i = 0; i < 210; i++) {
     const side = r.pick([-1, 1]);
-    const [x, z] = [side * r.range(535, 1250), r.range(-330, 60)];
+    const [x, z] = [
+      side < 0 ? BOUNDS.minX - r.range(15, 730) : BOUNDS.maxX + r.range(15, 730),
+      r.range(side < 0 ? 10 : -330, side < 0 ? 220 : 60),
+    ];
     const tall = r.range(35, 120);
     k.box(
       fac(r.pick(walls), r(), 0.5, 0, 3.2, 3.1, 1.8, 1.5),
@@ -250,11 +358,11 @@ export class Harbour {
   ) {
     const sky = skylineTexture();
     const water = new Mesh(
-      new PlaneGeometry(5200, 2600, 1, 1).rotateX(-Math.PI / 2),
+      new PlaneGeometry(5400, 2900, 1, 1).rotateX(-Math.PI / 2),
       lite ? lite.water(sky, PLANE) : waterMaterial(noise, sky),
     );
     const how = { cast: () => false, ...(lite ? { packingStrategy: lite.packingStrategy } : {}) };
-    water.position.set(0, SEA_Y, -342 - 1300);
+    water.position.set(0, SEA_Y, BOUNDS.minZ - 1300 + 200);
     water.receiveShadow = false;
     const far = new Mesh(new PlaneGeometry(SPAN, TALL), farSkyline(sky));
     far.position.set(0, TALL / 2 - 2, FAR_Z);
@@ -265,10 +373,10 @@ export class Harbour {
     const land = new Mesh(horizonLand(builder), mats['terrain']);
     this.group.add(water, far, east, land, builder.finish(mats, how));
     const fleet: [number, string, number, number, number][] = [
-      [30, '#1c5f4a', 2, -430, 5],
-      [30, '#1c5f4a', 2, -520, -4.4],
+      [30, '#1c5f4a', 2, -560, 5],
+      [30, '#1c5f4a', 2, -530, -4.4],
       [64, '#7a2f24', 1, -760, 2.6],
-      [18, '#b8862b', 1, -388, -3],
+      [18, '#b8862b', 1, -545, -3],
     ];
     for (const [i, [long, color, decks, z, speed]] of fleet.entries()) {
       const bk = new GeometryBuilder(0);

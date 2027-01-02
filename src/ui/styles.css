@@ -596,6 +596,15 @@
   left: var(--gap, 6px);
 }
 
+.map-sheet > div:first-child {
+  display: grid;
+  place-items: center;
+  background: #12343d;
+}
+.map-sheet canvas {
+  height: auto;
+  max-height: 100%;
+}
 /* The large map: the key stands beside it on a wide screen and under it on a tall one. */
 .map-sheet {
   display: grid;
@@ -613,6 +622,11 @@
 .map-sheet .map-key ul {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+@media (min-width: 1024px) and (min-height: 700px) and (max-height: 899px) {
+  .map-sheet {
+    grid-template-columns: minmax(0, 1fr) 21rem;
+  }
+}
 @media (min-width: 1024px) and (min-height: 900px) {
   .map-sheet {
     grid-template-columns: minmax(0, 1fr) 19rem;
@@ -625,10 +639,6 @@
   .map-sheet {
     grid-template-rows: auto minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr);
-  }
-  .map-sheet canvas {
-    aspect-ratio: 1040 / 802;
-    height: auto;
   }
   .map-sheet .map-key {
     border-top: 3px solid var(--color-soot);

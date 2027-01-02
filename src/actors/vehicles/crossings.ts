@@ -88,10 +88,10 @@ export function met(a: Way, b: Way): number {
 
 const ways = new Map<string, Way>();
 /** The way of a vehicle in `lane` from one street into the next. */
-export function wayOver(car: Vehicle, edge: string, turn: string, lane: number): Way {
-  const id = `${car.kind} ${edge} ${turn} ${lane}`;
+export function wayOver(car: Vehicle, edge: string, turn: string, lane: number, backwards = false): Way {
+  const id = `${car.kind} ${edge} ${turn} ${lane} ${backwards}`;
   let way = ways.get(id);
-  if (!way) ways.set(id, (way = survey(id, car, edge, turn, lane)));
+  if (!way) ways.set(id, (way = survey(id, car, edge, turn, lane, backwards)));
   return way;
 }
 
@@ -100,8 +100,12 @@ const widen = (a: number, b: number, reach: number) =>
   // the smaller solution of (a - s)² + (b - s)² = reach²
   clamp((a + b - Math.sqrt(Math.max(0, 2 * reach ** 2 - (a - b) ** 2))) / 2, 0, 4);
 
-function survey(id: string, car: Vehicle, edge: string, turn: string, lane: number): Way {
-  const [a, b] = [NET.getEdgeAttributes(edge), NET.getEdgeAttributes(turn)];
+function survey(id: string, car: Vehicle, edge: string, turn: string, lane: number, backwards: boolean): Way {
+  const directed = (e: string) => {
+    const span = NET.getEdgeAttributes(e);
+    return backwards ? { ...span, from: span.to, to: span.from } : span;
+  };
+  const [a, b] = [directed(edge), directed(turn)];
   const [da, db] = [Math.sign(a.to - a.from), Math.sign(b.to - b.from)];
   const [hx, , hz] = car.model.half;
   const axles = car.wheelbase / 2;
@@ -112,8 +116,8 @@ function survey(id: string, car: Vehicle, edge: string, turn: string, lane: numb
     (u: number, o = lane) => onRoad(a.road, a.to + (da * u) / STEP, o),
     (u: number, o = onto) => onRoad(b.road, b.from + (db * u) / STEP, o),
   ];
-  let start = -LINES[edge].stop - hz;
-  let end = LINES[turn].clear + hz;
+  let start = -(backwards ? LINES[edge].clear + 5 : LINES[edge].stop) - hz;
+  let end = (backwards ? LINES[turn].stop - 5 : LINES[turn].clear) + hz;
   let corner = 0;
   const points: { x: number; z: number }[] = [];
   if (!straight) {
@@ -183,7 +187,7 @@ function survey(id: string, car: Vehicle, edge: string, turn: string, lane: numb
   return {
     id,
     half: car.model.half,
-    node: NET.target(edge),
+    node: backwards ? NET.source(edge) : NET.target(edge),
     from,
     to,
     length,

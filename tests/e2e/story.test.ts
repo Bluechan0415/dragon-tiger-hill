@@ -76,8 +76,8 @@ test('every vehicle climbs a kerb', async ({ page, play }) => {
   await play.skipScenes();
   const reached = await page.evaluate(() => {
     const { vehicleRegistry, physics } = window.game;
-    // Cross the south kerb of Des Voeux Road West at right angles.
-    const p = window.streets.onRoad('DVR', 102, 0);
+    // Cross the south kerb of Des Voeux Road West at right angles, at x=7 m.
+    const p = window.streets.onRoad('DVR', 422, 0);
     const kerb = window.streets.groundY(p.x - 11 * p.tz, p.z + 11 * p.tx) - p.y;
     return (['taxi', 'coupe', 'scooter', 'minibus', 'van'] as const).map((kind) => {
       const car = vehicleRegistry.spawn(kind, p.x, p.y + 0.6, p.z, Math.atan2(-p.tz, p.tx), true);
@@ -194,11 +194,8 @@ test('people have an up-to-date map of where they can walk', async ({ page, play
 
 test('the table of what can be seen from where is about this city', async ({ page, play }) => {
   await play.open();
-  const { made, stamp } = await page.evaluate(() => {
-    const { sight } = window.game.world;
-    return { made: sight.made, stamp: sight.stamp() };
-  });
-  expect(made, 'the scenery changed: run `bun run build && GPU=fast bun run sight && bun run build`').toBe(stamp);
+  const stale = await page.evaluate(() => window.game.world.sight.stale);
+  expect(stale, 'the scenery changed: run `bun run build && GPU=fast bun run sight && bun run build`').toBe(0);
 });
 
 test('every chapter starts on top of the ground', async ({ page, play }) => {

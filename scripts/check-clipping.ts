@@ -1,3 +1,4 @@
+import { parseArgs } from 'node:util';
 /**
  * Looks for ground that clips. It pulls the finished geometry out of a build and asks sixteen questions with
  * three-mesh-bvh, half a metre at a time:
@@ -22,7 +23,7 @@
  *   bun run clipping              report, and fail if anything is found
  *   bun run clipping --list 40    show more places
  */
-import { parseArgs } from 'node:util';
+import { gunzipSync } from 'node:zlib';
 
 import { importNavMesh, getNavMeshPositionsAndIndices, init } from 'recast-navigation';
 import { BufferAttribute, BufferGeometry, DoubleSide, Ray, Vector3 } from 'three';
@@ -169,7 +170,7 @@ for (const lane of lanes)
     b.set(...lane.points[i]);
     const length = a.distanceTo(b);
     // the barriers that close the map are supposed to be in the way
-    if (length < 0.01 || Math.abs(a.x) > 455 || a.z > 436) continue;
+    if (length < 0.01 || a.x < EDGE.minX + 9 || a.x > EDGE.maxX - 9 || a.z > EDGE.maxZ - 8) continue;
     ray.direction.subVectors(b, a).normalize();
     for (const height of lane.heights) {
       ray.origin.copy(a).setY(a.y + height);
@@ -187,7 +188,7 @@ for (const lane of lanes)
 for (const lane of lanes.filter((l) => l.name !== 'flight'))
   for (let i = 0; i < lane.points.length; i += 2) {
     a.set(...lane.points[i]);
-    if (Math.abs(a.x) > 450 || a.z > 430) continue;
+    if (a.x < EDGE.minX + 14 || a.x > EDGE.maxX - 14 || a.z > EDGE.maxZ - 14) continue;
     for (let turn = 0; turn < 12; turn++)
       for (const pitch of [-0.45, -0.2, -0.04]) {
         const angle = (turn / 12) * Math.PI * 2;
@@ -250,7 +251,7 @@ for (const m of meshes) {
   }
 }
 /** The barriers that close the map stand outside the city, and nobody gets there. */
-const closed = (x: number, z: number) => Math.abs(x) > 450 || z > 430;
+const closed = (x: number, z: number) => x < EDGE.minX + 14 || x > EDGE.maxX - 14 || z > EDGE.maxZ - 14;
 const report = (kind: Finding['kind'], what: string, p: Vector3, by: number) => {
   found.push({ kind, what, x: p.x, y: p.y, z: p.z, by });
 };
@@ -388,7 +389,7 @@ for (let t = 0; t < land.owner.length; t++) {
 }
 // from all over the walking map, look around at chest and eye height for something drawn that nothing solid backs up
 await init();
-const { navMesh } = importNavMesh(new Uint8Array(await Bun.file('src/assets/navigation/mesh.bin').arrayBuffer()));
+const { navMesh } = importNavMesh(gunzipSync(await Bun.file('src/assets/navigation/mesh.bin').arrayBuffer()));
 const [ground, triangles] = getNavMeshPositionsAndIndices(navMesh);
 const walkers = new Map<string, Vector3>();
 // roofs are islands in the walking map that only an umbrella reaches. Ground is in one of the big islands, or on the hill.

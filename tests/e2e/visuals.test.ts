@@ -446,6 +446,10 @@ test('the Main Building plate does not read backwards from inside its arcade', a
   await roam(page, play, 'medium');
   const black = await page.evaluate(async () => {
     const { game } = window;
+    // what is drawn depends on where you stand
+    game.player.teleport(1.5, 55.3, -53.4, 0);
+    game.rig.snap(game.player.position, 0);
+    game.tick(1 / 30);
     game.camera.position.set(1.5, 56.7, -53.4);
     game.camera.lookAt(1.5, 59.9, -55.24);
     game.camera.updateMatrixWorld();
@@ -491,14 +495,14 @@ for (const tier of TIERS)
     await roam(page, play, tier);
     const violet = await page.evaluate(async () => {
       const { game } = window;
-      // GAMEZONE, on the north pavement of Queen's Road West.
-      game.player.teleport(-415.9, 12.3, -200.6, 3.14);
+      // FAI WONG GAME CENTRE, Sai Wan New Apartments, 177 Belcher's Street.
+      game.player.teleport(-665.38, 5.76, 84.39, 0.19);
       for (let i = 0; i < 9; i++) {
         game.world.sky.minutes = 22 * 60;
         game.tick(1 / 30);
       }
-      game.camera.position.set(-417.74, 13.96, -201.1);
-      game.camera.lookAt(-417.68, 13.96, -203.5);
+      game.camera.position.set(-665.28, 7.5, 84.89);
+      game.camera.lookAt(-664.83, 7.5, 87.26);
       game.camera.updateMatrixWorld();
       const data = await window.snap();
       // the hair, in the middle of the poster, is the only violet on the street

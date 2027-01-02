@@ -8,22 +8,47 @@ import { rng, clamp } from '../../core/rng';
 import { along, clearOfStory, isLadder } from '../../logic/shops';
 import { roundPost, solid } from '../colliders';
 import type { Road } from '../layout';
-import { BOUNDS, KERB, PADS, ROADS, SIZE, groundY, road, roadsNear, terrainY, verge } from '../layout';
+import {
+  BOUNDS,
+  coastZ,
+  inBelcherBayPark,
+  KERB,
+  PADS,
+  ROADS,
+  SIZE,
+  groundY,
+  road,
+  roadsNear,
+  terrainY,
+  verge,
+} from '../layout';
+import { fromPraya } from '../praya';
+import { inKennedyTown } from '../smithfield';
 import { inDepotMouth } from '../streets/beside';
 import { standFence } from '../streets/fences';
 import { TRAM_PLATFORM_AHEAD, TRAM_STOPS } from '../streets/tram-stops';
 import { draw, fillBlocks } from './blocks';
 import { centreMarkets } from './centre-markets';
+import { collinsonStreet } from './collinson-street';
 import { con, fac, metal, roofHut } from './facade';
+import { kennedyStation } from './kennedy-station';
+import { kennedyTown } from './kennedy-town';
+import { inPoolSite, kennedyTownPool } from './kennedy-town-pool';
 import { kiLingLane } from './ki-ling-lane';
 import { kingsCollege } from './kings-college';
 import { kwanYick } from './kwan-yick';
 import { kwanYickOne, kwanYickTwo } from './kwan-yick-west';
+import { prayaBuildings } from './praya-buildings';
 import { rhenishChurch } from './rhenish-church';
 import { marketStation } from './sai-ying-pun';
+import { saiYingPunWaterfront } from './sai-ying-pun-waterfront';
+import { sheungWan } from './sheung-wan';
 import { bays, dressShopfronts, homeless, placeCopyShop, shopDistrict, shopfront, verticalSign } from './shopfronts';
 import { CAFE_SIGN } from './signs';
 import { westernBarracks } from './western-barracks';
+import { westernDistrict } from './western-district';
+import { westernFireStation } from './western-fire-station';
+import { westernMarket } from './western-market';
 import { westernPoliceStation } from './western-police-station';
 import { westwood } from './westwood';
 import { yipCheong } from './yip-cheong';
@@ -59,8 +84,61 @@ for (const r of ROADS) {
         }
 }
 for (const p of PADS) reserve(p.x0 - 3, p.x1 + 3, p.z0 - 3, p.z1 + 3);
-reserve(-520, 520, -342, -322);
-reserve(-72, -49, -80, -64);
+reserve(BOUNDS.minX, BOUNDS.maxX, BOUNDS.minZ, -322);
+reserve(-110, -49, -70, -29);
+// Reserve the whole station district, including its courts and narrow gaps.
+for (let x = BOUNDS.minX; x < -413; x += C)
+  for (let z = -80; z <= 192; z += C) {
+    if (inKennedyTown(x, z)) occupied[cell(x, z)] = 1;
+  }
+// Reserve Belcher Bay water, Belcher Bay Park, and Kennedy Town Swimming Pool.
+for (let x = BOUNDS.minX; x < -200; x += C)
+  for (let z = BOUNDS.minZ; z < coastZ(x) + 4; z += C) {
+    const c = cell(x, z);
+    if (c >= 0) occupied[c] = 1;
+  }
+// Reserve the full blocks, including the narrow strips beside the footways.
+for (let x = -530; x <= -299; x += C)
+  for (let z = -220; z <= 24; z += C) {
+    const { u, v } = fromPraya(x, z);
+    if (
+      (u >= -80 && u <= 64 && v >= -49 && v <= 41) ||
+      (u >= -36 && u <= 29 && v >= 39 && v <= 47) ||
+      (u >= -3 && u <= 9 && v >= 60 && v <= 76) ||
+      // No flats on the rocky bank from the welfare hall to the old fire station.
+      (u >= 8 && u <= 103 && v >= 41 && v <= 90) ||
+      (u >= 65 && u <= 114 && v >= -1 && v <= 37) ||
+      inPoolSite(x, z)
+    ) {
+      const c = cell(x, z);
+      if (c >= 0) occupied[c] = 1;
+    }
+  }
+// Paired shop rows between the tram and The Westwood, plus the lower mall frontage.
+for (let x = -366; x < -280; x += C)
+  for (let z = -202; z < -91; z += C) {
+    const u = (x + 358) * 0.458 - (z + 156) * 0.889,
+      v = (x + 358) * 0.889 + (z + 156) * 0.458;
+    if ((u >= -22 && u <= 54 && v >= 11 && v < 34) || (u >= -36 && u <= 51 && v >= 38 && v <= 60)) {
+      const c = cell(x, z);
+      if (c >= 0) occupied[c] = 1;
+    }
+  }
+/** Fast O(1) lookup for the north/harbour edge of Connaught Road West / Shing Sai Road. */
+const crwPts = road('CRW')
+  .pts.filter(([x]) => x <= 660)
+  .toSorted((a, b) => a[0] - b[0]);
+const crwNorthZ = (x: number) => {
+  if (x <= crwPts[0][0]) return crwPts[0][1];
+  for (let i = 0; i < crwPts.length - 1; i++) {
+    const [x0, z0] = crwPts[i];
+    const [x1, z1] = crwPts[i + 1];
+    if (x <= x1) return z0 + ((z1 - z0) * (x - x0)) / (x1 - x0);
+  }
+  return crwPts[crwPts.length - 1][1];
+};
+/** True for the open harbourfront north of Connaught Road West / Shing Sai Road. */
+const northOfCRW = (x: number, z: number) => x <= 660 && z < crwNorthZ(x);
 // Station A1, Western Police Station, King's College and the shopping podia.
 reserve(395, 415, -246, -228);
 reserve(139, 174, -248, -223);
@@ -80,7 +158,7 @@ reserve(126, 154, 109, 132);
 reserve(98, 142, 47, 92);
 reserve(124, 141, -20, 6);
 reserve(306, 324, -185, -164);
-reserve(-359, -242, -296, -261);
+reserve(-298, -202, -290, -258);
 // HKU Station C1 lift tower and stairs.
 reserve(-205, -187, -70, -50);
 // Clear the full gliding corridor, including the outer edges of the rings.
@@ -190,6 +268,9 @@ function shophouse(k: GeometryBuilder, r: Road, i: number, side: number) {
   const top = 4.55 + (3 + (i % 4)) * 3.15;
   // the middle of its front
   const [fx, fz] = [x + (Math.sin(ry) * d) / 2, z + (Math.cos(ry) * d) / 2];
+  // the middle first: skip the south Third Street retaining wall (x=82..121)
+  const id = shopDistrict(r, i);
+  if (id === 'THI' && side > 0 && fx >= 82 && fx <= 121) return false;
   if (!clearOfStory(fx, fz) || Math.abs(groundY(fx, fz) - y) > 0.75 || Math.abs(groundY(x, z) - y) > 2.4) return false;
   if (roadsNear(x, z, 12, true).length || !claim(x, z, ry, w + 0.8, d + 0.8)) return false;
   k.at(x, y, z, ry, () => {
@@ -201,7 +282,6 @@ function shophouse(k: GeometryBuilder, r: Road, i: number, side: number) {
     solid(k, 0, -3, 0, w, top + 3.15, d);
   });
   FOOTPRINTS.push({ x, z, w, d, h: top, ry });
-  const id = shopDistrict(r, i);
   bays.push({
     road: id,
     side,
@@ -423,8 +503,16 @@ function office(k: GeometryBuilder, r: Rng, w: number, d: number, floors: number
 
 export const CAFE = { x: 0, z: 0, ry: 0 };
 const low = () => 'low';
-export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlocks) {
+// Start each run of streets at its original position in the city's seeded sequence.
+// Otherwise replacing a single generated shop changes the width of later plots all the way up Pokfield Road.
+function citySequence(offset = 0) {
   const r = rng(1842);
+  for (let i = 0; i < offset; i++) r();
+  return r;
+}
+
+export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlocks) {
+  let r = citySequence();
   // windows and louvres stop where the pavement of a steep street climbs past them
   k.ground = groundY;
   const put = (x: number, z: number, ry: number, w: number, d: number, front: number, fn: () => number) => {
@@ -461,9 +549,29 @@ export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlock
       });
     Object.assign(CAFE, { x: X, z: Z + 8.6 });
   }
-  const front = (rd: Road, sides: number[], zone: (x: number, z: number) => string | null) => {
+  // Keep the story cafe in place. From the tram depot to Water Street
+  // the real lots, lanes and school grounds replace random infill.
+  reserve(-330, 66, -306, -50);
+  reserve(-350, -325, -260, -220);
+  // Zone 1 waterfront & Sai Ying Pun (Water Street to Eastern Street) and north of CRW.
+  reserve(66, 362, -306, -224);
+  for (let x = -360; x <= 660; x += C)
+    for (let z = BOUNDS.minZ; z <= crwNorthZ(x); z += C) {
+      const c = cell(x, z);
+      if (c >= 0) occupied[c] = 1;
+    }
+  // Zone 2 east of Water Street replaced by real Lands Dept lots.
+  reserve(66, 112, -224, -55);
+  reserve(-490, -348, -4, 141);
+  // The new lots come from the individual Sheung Wan building outlines.
+  reserve(362, BOUNDS.maxX, BOUNDS.minZ, 58);
+  westernDistrict(k, FOOTPRINTS);
+  saiYingPunWaterfront(k, FOOTPRINTS);
+  westernMarket(k, FOOTPRINTS);
+  sheungWan(k, FOOTPRINTS);
+  const front = (rd: Road, sides: number[], zone: (x: number, z: number) => string | null, start = 4) => {
     for (const side of sides)
-      for (let i = 4; i < rd.n - 4;) {
+      for (let i = start; i < rd.n - 4;) {
         const w = r.range(12, 25),
           half = Math.ceil(w / 4),
           m = Math.min(rd.n - 1, i + half),
@@ -478,7 +586,10 @@ export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlock
           z = rd.z[m] + rd.tx[m] * off,
           ry = Math.atan2(rd.tz[m] * side, -rd.tx[m] * side);
         const wx = Math.min(w, zo === 'slope' ? 19 : 25);
-        if (!claim(x, z, ry, wx + 0.2, d)) {
+        if (
+          ((zo === 'lux' || (rd.id === 'PKF' && z < 160)) && x < -300 && besideBank(x, z, ry, wx, d)) ||
+          !claim(x, z, ry, wx + 0.2, d)
+        ) {
           i += 2;
           continue;
         }
@@ -506,9 +617,13 @@ export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlock
         i += Math.ceil(wx / 2) + (r.chance(0.12) ? 2 : 0);
       }
   };
-  front(road('DVR'), [-1, 1], low);
+  front(road('DVR'), [-1, 1], (x, z) =>
+    z < coastZ(x) + 6 || inBelcherBayPark(x, z) || inPoolSite(x, z) ? null : low(),
+  );
   front(road('QRW'), [-1, 1], low);
-  front(road('CRW'), [1], (x) => (Math.sin(x * 0.02) > -0.1 ? 'office' : 'low'));
+  // The coast west of the pool is now fully modelled. Resume the original Connaught Road sites just east of it.
+  r = citySequence(4655);
+  front(road('CRW'), [1], (x, z) => (z < coastZ(x) + 6 ? null : Math.sin(x * 0.02) > -0.1 ? 'office' : 'low'), 222);
   // Bonham / Pok Fu Lam Road: keep the harbour side open in front of the Main Building so the view survives
   front(road('PFL'), [-1, 1], (x, z) =>
     x > 190 ? 'slope' : z > -20 && x < -300 ? 'slope' : x < 20 && x > -150 && z < -40 ? 'slope' : null,
@@ -567,6 +682,13 @@ export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlock
     FOOTPRINTS.push({ x, z, ry: 0.18, w: 23.8, d: 15.1, h: 22, surveyId: '3252016543T20050430' });
   });
   westwood(k, FOOTPRINTS);
+  kennedyTownPool(k, FOOTPRINTS);
+  kennedyStation(k, FOOTPRINTS);
+  reserve(-583, -559, 177, 199); // Smithfield Terrace, Block D and the podium.
+  kennedyTown(k, FOOTPRINTS);
+  prayaBuildings(k, FOOTPRINTS);
+  collinsonStreet(k, FOOTPRINTS);
+  westernFireStation(k, FOOTPRINTS);
   yipCheong(k, FOOTPRINTS);
   kiLingLane(k);
   // The two market sites meet the uphill crossing at Second Street.
@@ -578,13 +700,31 @@ export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlock
   reserve(235.4, 248.4, -193.1, -180.5);
   marketStation(k, FOOTPRINTS);
   expand(k, FOOTPRINTS, claim);
-  for (const id of ['HIL', 'WAT', 'WES', 'CEN', 'SMI', 'PKF'])
-    front(road(id), [-1, 1], (_x, z) => (z < -182 ? 'low' : 'slope'));
+  for (const id of ['HIL', 'WAT', 'WES', 'CEN', 'SMI', 'PKF', 'BEL', 'ROK', 'SAN', 'SCH', 'HOL']) {
+    if (id === 'PKF') r = citySequence(9025);
+    if (id === 'SCH') r = citySequence(10229);
+    front(road(id), [-1, 1], (x, z) =>
+      z < coastZ(x) + 6 || inBelcherBayPark(x, z)
+        ? null
+        : ['BEL', 'ROK', 'SAN', 'SCH', 'HOL'].includes(id)
+          ? 'lux'
+          : z < -182
+            ? 'low'
+            : 'slope',
+    );
+  }
+  // Third Street follows the three cross streets of Praya.
+  r = citySequence(10350);
   front(road('THI'), [-1, 1], () => 'slope');
   front(road('UD'), [-1], (x, z) => (x > 225 && z > -40 ? 'lux' : null));
-  // infill towers up the slope
-  for (let z = -172; z < -84; z += 8)
-    for (let x = -480; x < 480; x += 7) {
+  // The western hillside is filled by the survey and the Praya blocks. Start each of the remaining
+  // rows at its original first draw east of Kennedy Town so a change to one row cannot shift the others.
+  const rows = [11182, 11546, 11866, 12186, 12519, 12834, 13196, 13497, 13800, 14092, 14424];
+  for (const [j, offset] of rows.entries()) {
+    const z = -172 + 8 * j;
+    r = citySequence(offset);
+    for (let x = -297; x < 480; x += 7) {
+      if (z < coastZ(x) + 6 || northOfCRW(x, z)) continue;
       if (x > 30 && x < 142 && z > -128) continue;
       if (r.chance(0.25)) continue;
       const w = r.range(16, 21),
@@ -593,10 +733,12 @@ export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlock
       // Keep the block on its terrace, clear of the uphill pavement.
       const narrow = x === -81 && z === -172;
       const side = narrow ? 13 : d;
+      if (x > -20 && x < 20 && z > -120 && z < -95) continue;
       if (roadsNear(x, z, 16, true).length || !claim(x, z, 0, (narrow ? side : w) + 3, side + 3)) continue;
       const y = groundY(x, z);
       put(x, z, r.chance(0.5) ? 0 : Math.PI / 2, side, side, y, () => tower(k, r, side, side, r.int(12, 32), 0, true));
     }
+  }
   for (const [x, z, f] of [
     [330, 40, 30],
     [372, 70, 34],
@@ -624,7 +766,9 @@ export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlock
           for (const side of [-1, 1])
             for (let i = 4; i < q.n - 4; i++) {
               // the campus and the hill above it stay open
-              if (q.z[i] < -300 || q.z[i] > -50) continue;
+              const limitZ = q.x[i] < -360 ? 130 : -50;
+              if (q.z[i] < coastZ(q.x[i]) + 8 || q.z[i] > limitZ) continue;
+              if (q.id === 'CRW' && side < 0) continue;
               const off = side * (verge(q) + back + d / 2),
                 x = q.x[i] - q.tz[i] * off,
                 z = q.z[i] + q.tx[i] * off,
@@ -634,7 +778,7 @@ export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlock
               const open = [0, -0.5, 0.5].every((u) =>
                 [0, -0.5, 0.5].every((v) => {
                   const [px, pz] = [x + u * w * c + v * d * n, z - u * w * n + v * d * c];
-                  return isFree(px, pz) && clearOfStory(px, pz);
+                  return isFree(px, pz) && clearOfStory(px, pz) && !inPoolSite(px, pz) && !northOfCRW(px, pz);
                 }),
               );
               if (!open || besideBank(x, z, ry, w, d) || !claim(x, z, ry, w, d)) continue;

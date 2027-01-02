@@ -95,9 +95,15 @@ const LIMIT: Record<string, number> = {
   SEC: 6,
   HIG: 7,
   WHI: 6,
+  BEL: 9,
+  ROK: 8,
+  SAN: 7,
+  SCH: 7,
+  HOL: 6,
+  COL: 6,
 };
 /** Streets wide enough to leave a scooter at the kerb without holding anybody up, and how many stand around you. */
-const KERBS = new Set(['QRW', 'DVR', 'PFL', 'WAT', 'WES', 'CEN', 'SMI', 'PKF']);
+const KERBS = new Set(['QRW', 'DVR', 'PFL', 'WAT', 'WES', 'CEN', 'SMI', 'PKF', 'BEL', 'ROK']);
 const PARKED = 2;
 /** How far apart they stand, in metres, and the steepest street that anybody leaves one on, as metres up for each along. */
 const APART = 60;
@@ -107,7 +113,7 @@ const TRAM_BRAKE = 2;
 /** Seconds a tram rests at the end of the line in plain view. */
 const TRAM_REST = 20;
 // The restaurant faces the bend on Des Voeux Road West, just short of Western Street.
-const STAR = 342;
+const STAR = road('DVR').x.findIndex((x) => x >= 182);
 const kerb = onRoad('DVR', STAR, -road('DVR').hw);
 /** The pavement and near lane in front of the window, at street level below the flyover. */
 export function outsideStarSeafood(cloud: SmokeCloud) {
@@ -147,7 +153,9 @@ export class Traffic {
   /** Fires when a tram rings its bell near the player. */
   onBell: (at: Vector3) => void = () => undefined;
   private readonly r = rng(7);
-  private readonly edges = NET.edges().filter((e) => open(NET.getEdgeAttribute(e, 'road')) && !leadsOut(e));
+  private readonly edges = NET.edges().filter(
+    (e) => open(NET.getEdgeAttribute(e, 'road')) && !NET.getEdgeAttribute(e, 'tramsOnly') && !leadsOut(e),
+  );
   private readonly kerbs = this.edges.filter((e) => KERBS.has(NET.getEdgeAttribute(e, 'road')));
   private timer = 0;
 
@@ -157,10 +165,10 @@ export class Traffic {
     private readonly max: number,
   ) {
     for (const [s, dir] of [
-      [60, 1],
-      [250, 1],
-      [400, -1],
-      [170, -1],
+      [80, 1],
+      [340, 1],
+      [530, -1],
+      [210, -1],
     ] as const)
       this.addTram(s, dir);
   }
@@ -573,11 +581,20 @@ export class Traffic {
     const [hx, , hz] = d.car.model.half;
     const p = onRoad(id, d.s, 0);
     const along = (o: Vehicle) => ((o.position.x - p.x) * p.tx + (o.position.z - p.z) * p.tz) * d.dir;
-    const aside = (o: Vehicle) => (o.position.z - p.z) * p.tx - (o.position.x - p.x) * p.tz;
-    // half the width it takes up across the street, however it is parked
-    const wide = (o: Vehicle) =>
-      Math.abs(o.forward.x * p.tx + o.forward.z * p.tz) * o.model.half[0] +
-      Math.abs(o.forward.x * p.tz - o.forward.z * p.tx) * o.model.half[2];
+    // On a bend measure the parked vehicle against the tangent where
+    // it stands, rather than extending our own heading across the bend.
+    const laneAt = (o: Vehicle) => onRoad(id, d.s + (d.dir * along(o)) / STEP, 0);
+    const aside = (o: Vehicle) => {
+      const at = laneAt(o);
+      return (o.position.z - at.z) * at.tx - (o.position.x - at.x) * at.tz;
+    };
+    const wide = (o: Vehicle) => {
+      const at = laneAt(o);
+      return (
+        Math.abs(o.forward.x * at.tx + o.forward.z * at.tz) * o.model.half[0] +
+        Math.abs(o.forward.x * at.tz - o.forward.z * at.tx) * o.model.half[2]
+      );
+    };
     const empty = (lane: number, far: number, but?: Vehicle) =>
       this.vehicleRegistry.all.every(
         (o) =>
@@ -760,12 +777,17 @@ export class Traffic {
     if (d.tram) {
       const on = (e: string) => {
         const { from, to } = NET.getEdgeAttributes(e);
-        return (to - from) * d.dir > 0 && (d.s - from) * d.dir >= 0 && (to - d.s) * d.dir > 0;
+        // Both tram tracks remain in service on the eastbound carriageway.
+        return from < to && (d.dir > 0 ? d.s >= from && d.s < to : d.s > from && d.s <= to);
       };
       const edge = d.way ? undefined : TRAMWAY.find((e) => on(e));
       const next =
-        edge && TRAMWAY.find((e) => NET.source(e) === NET.target(edge) && NET.target(e) !== NET.source(edge));
-      if (edge && next) d.way = wayOver(d.car, edge, next, d.lane);
+        edge &&
+        TRAMWAY.find((e) => {
+          const { from, to } = NET.getEdgeAttributes(e);
+          return from < to && (d.dir > 0 ? NET.source(e) === NET.target(edge) : NET.target(e) === NET.source(edge));
+        });
+      if (edge && next) d.way = wayOver(d.car, edge, next, d.lane, d.dir < 0);
       if (d.way) d.gone = (d.s - d.way.from) * d.dir * STEP;
       if (d.way && (d.gone ?? 0) > d.way.length) {
         d.way = null;
@@ -832,7 +854,11 @@ export class Traffic {
     const own = d.pass?.lane ?? d.over ?? d.lane;
     const [aside, slant] = [d.aside ?? 0, d.slant ?? 0];
     const wanted = clamp(((d.dir * (d.lane - own) - aside) * 1.2) / tightest, -LOCK, LOCK);
-    d.slant = slant + clamp(wanted - slant, -far / tightest, far / tightest);
+    // A driver pulling round a parked vehicle mid-turn only has the lock
+    // left over from following the curve. Reserve room for the rear axle.
+    const bend = Math.abs(wrapPi(heading + Math.atan(slant) - d.heading));
+    const steering = Math.max(0, (far / tightest) * 0.95 - bend);
+    d.slant = slant + clamp(wanted - slant, -steering, steering);
     d.aside = aside + d.slant * far;
     const turned = wrapPi(heading + Math.atan(d.slant) - d.heading);
     d.heading += turned;

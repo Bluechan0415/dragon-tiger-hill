@@ -43,12 +43,14 @@ const SHOTS: readonly Shot[] = [
   { name: 'fung-ping-shan', eye: [66, 16, -48], at: [77, 7, -20], minutes: NOON },
   { name: 'hku-station', eye: [-88, 3, -50], at: [-52, 6, -72], minutes: NOON },
   { name: 'sai-ying-pun-station', eye: [405, 3, -215], at: [405, 3, -238], minutes: NOON },
+  { name: 'kennedy-town-pool', eye: [-433, 45, -176], at: [-379, 8, -166], minutes: 965 },
   // streets
   { name: 'centre-street', eye: [270, 3, -220], at: [270, 6, -140], minutes: NOON },
   { name: 'water-street', eye: [78, 3, -225], at: [80, 8, -170], minutes: NOON },
   { name: 'third-street', eye: [225, 2.5, -142], at: [150, 6, -143], minutes: NOON },
   { name: 'connaught-road-west', eye: [-120, 3, -312], at: [-60, 3, -312], minutes: NOON },
   { name: 'tram-depot', eye: [-297, 3, -245], at: [-340, 3, -251], minutes: NOON, ride: ['tram', -316, -249, -1.57] },
+  { name: 'sai-cheung-street', eye: [-349.6, 2.6, -76.2], at: [-364.6, 2.3, -91], minutes: 1240 },
   // shopfronts
   { name: 'des-voeux-road-west', eye: [30, 2.5, -250], at: [90, 6, -254], minutes: NOON },
   { name: 'queens-road-west', eye: [66, 2.2, -197], at: [20, 5, -191], minutes: 1260, storm: 0.4 },

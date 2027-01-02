@@ -48,7 +48,7 @@ function board(k: GeometryBuilder, exit: string, x: number, y: number, z: number
 }
 
 // The station roundel is drawn here with the same materials as the signs.
-function roundel(k: GeometryBuilder) {
+export function roundel(k: GeometryBuilder) {
   k.add(burgundy, new CircleGeometry(0.87, 28), move(0, 0, 0));
   k.box(lamp, 0, -0.62, 0.024, 0.12, 1.24, 0.023, 'tbnew');
   for (const side of [-1, 1])

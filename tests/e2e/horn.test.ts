@@ -4,7 +4,7 @@ import { JUNCTIONS } from '../../src/world/streets/junctions';
 import { expect, type Play, test } from './play';
 
 const PFL = road('PFL');
-const AT = PFL.n >> 1;
+const AT = PFL.x.findIndex((x) => x < -90);
 
 /** Metres outside the kerb of the nearest street. */
 const off = ([x, z]: number[]) => {

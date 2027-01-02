@@ -21,6 +21,7 @@ import type { GeometryBuilder, Style, V3 } from '../../core/geometry/geometry-bu
 import { hex } from '../../core/geometry/geometry-builder';
 import { barrier, railing, ramp, roundPost, solid, triFan, triQuad } from '../colliders';
 import { groundY, road } from '../layout';
+import { trafficSignal as signalHead } from '../streets/signals';
 import { arcade, BRICK, CONCRETE, IRON, move, paint, PLASTER, STONE } from './arch';
 import { HORIZONTAL, PLATES, signUV } from './signs';
 
@@ -57,11 +58,6 @@ const benchWood = paint('#a97b3f', 0.72, 0.04);
 const hkRail = paint('#a6adb0', 0.45, 0.62);
 const poleGrey = paint('#7a8084', 0.48, 0.45);
 const signalBlack = paint('#1e2226', 0.55, 0.35);
-const redLens = paint('#4a1a17', 0.3, 0.05);
-const amberLens = paint('#54400f', 0.3, 0.05);
-const greenLens = paint('#28a745', 0.3, 0.05, 0.6);
-const redMan = paint('#d93025', 0.3, 0.05, 1.8);
-const greenMan = paint('#173f20', 0.3, 0.05);
 const signRed = paint('#c72c24', 0.45, 0.15);
 const yellowBox = { mat: 'decal', c: hex('#e0a315'), a: [0, 0, 0, 0] as [number, number, number, number] };
 const bollardYellow = paint('#e4a821', 0.4, 0.1, 0.35);
@@ -1279,38 +1275,7 @@ function sportsCourt(k: GeometryBuilder) {
 
 /** Real-world HK traffic signal pole with 3-aspect vehicle head, pedestrian man box & push-button. */
 function trafficSignal(k: GeometryBuilder, wx: number, wz: number, yaw: number, lights: 'cars' | 'people') {
-  const lx = wx - OX;
-  const lz = wz - OZ;
-  const ly = groundY(wx, wz) - OY;
-  k.at(lx, ly, lz, yaw, () => {
-    k.add(poleGrey, new CylinderGeometry(0.065, 0.075, 4.1, 10), move(0, 2.05, 0));
-    k.add(PLASTER, new CylinderGeometry(0.078, 0.078, 0.38, 10), move(0, 1.2, 0));
-    roundPost(k, 0, 0, 0, 0.09, 4.1, true);
-    if (lights === 'people') {
-      k.box(signalBlack, 0.19, 2.15, 0.02, 0.22, 0.52, 0.22, 'tb');
-      k.box(redMan, 0.31, 2.45, 0.02, 0.02, 0.14, 0.14, 'tb');
-      k.box(greenMan, 0.31, 2.24, 0.02, 0.02, 0.14, 0.14, 'tb');
-      k.box(bollardYellow, 0.11, 1.05, 0.0, 0.1, 0.26, 0.14, 'tb');
-      return;
-    }
-    // 3-aspect black traffic head
-    k.box(signalBlack, 0, 3.15, 0.14, 0.32, 0.92, 0.2, 'tb');
-    k.add(
-      redLens,
-      new CylinderGeometry(0.1, 0.1, 0.04, 10),
-      new Matrix4().makeRotationX(Math.PI / 2).setPosition(0, 3.86, 0.25),
-    );
-    k.add(
-      amberLens,
-      new CylinderGeometry(0.1, 0.1, 0.04, 10),
-      new Matrix4().makeRotationX(Math.PI / 2).setPosition(0, 3.61, 0.25),
-    );
-    k.add(
-      greenLens,
-      new CylinderGeometry(0.1, 0.1, 0.04, 10),
-      new Matrix4().makeRotationX(Math.PI / 2).setPosition(0, 3.36, 0.25),
-    );
-  });
+  signalHead(k, wx - OX, groundY(wx, wz) - OY, wz - OZ, yaw, lights);
 }
 
 /** Red circular HK "No Entry" sign mounted on grey pole. */
@@ -1358,8 +1323,8 @@ function guardrailRun(k: GeometryBuilder, x0: number, z0: number, x1: number, z1
       k.box(hkRail, 0, 0, -bayLen / 2, 0.05, 0.98, 0.05, 'tb');
       if (i === bays - 1) k.box(hkRail, 0, 0, bayLen / 2, 0.05, 0.98, 0.05, 'tb');
       // Top & bottom horizontal rails
-      k.box(hkRail, 0, 0.93, 0, 0.05, 0.05, bayLen, 'tb');
-      k.box(hkRail, 0, 0.16, 0, 0.045, 0.04, bayLen, 'tb');
+      k.box(hkRail, 0, 0.93, 0, 0.05, 0.05, bayLen);
+      k.box(hkRail, 0, 0.16, 0, 0.045, 0.04, bayLen);
       // Vertical steel infill bars
       const bars = Math.max(4, Math.floor(bayLen / 0.22));
       for (let b = 1; b < bars; b++) {

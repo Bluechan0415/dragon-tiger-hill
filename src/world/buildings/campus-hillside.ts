@@ -355,6 +355,7 @@ function lodge(k: GeometryBuilder) {
     block(k, cream, side * 2.95, -6, 10.05, 0.58, 6.06, 0.63);
     k.box(IRON, side * 2.95, 0.06, 10.05, 0.2, 0.38, 0.23);
     k.box(brass, side * 2.95, 0.44, 10.05, 0.34, 0.31, 0.36);
+    solid(k, side * 2.95, 0.44, 10.05, 0.34, 0.31, 0.36);
     block(k, green, side * 6.54, -2.4, 9.51, 6.64, 2.31, 0.84);
   }
   for (let i = -5; i <= 5; i++) {

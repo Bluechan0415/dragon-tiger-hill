@@ -153,7 +153,8 @@ export async function buildWorld(
   sky.update(new Vector3(SPOTS.forecourt.x, SPOTS.forecourt.y, SPOTS.forecourt.z), true);
   const sight = new Sight([...town.children, ...land.children].filter((o) => o instanceof Mesh));
   const packed = await attachment(`src/world/sight/${lite ? 'coarse' : 'fine'}.bin`);
-  sight.use(await new Response(packed.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  const table = await new Response(packed.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  sight.use(table, new URLSearchParams(location.search).has('hurry'));
   const focus = (eye: Vector3) => {
     sight.update(eye);
     if (detail.update(eye, gfx.reach)) sky.shadows.expire();

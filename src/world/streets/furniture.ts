@@ -8,6 +8,7 @@ import { boxes, posts, roundPost, solid } from '../colliders';
 import { KERB, road, roadsNear, verge, type Road } from '../layout';
 import { beside, inDepotMouth } from './beside';
 import { standBin } from './bins';
+import { TRAM_STOPS } from './tram-stops';
 
 const orange = paint('#f06819');
 const green = paint('#227565', 0.45, 0.35);
@@ -130,11 +131,19 @@ const HYDRANT: Fitting = { draw: firePlug, spots: [0], reach: 0.44 };
 export const shelters: [number, number][] = [];
 /** Puts something at the kerb if it blocks no junction, crossing, flyover or depot track there. */
 function site(k: GeometryBuilder, r: Road, i: number, side: number, { draw, spots, reach }: Fitting) {
+  if (Math.abs(r.y[Math.min(r.n - 1, i + 2)] - r.y[Math.max(0, i - 2)]) > 0.04) return false;
+  if (r.tram && spots.length > 1 && TRAM_STOPS.some((s) => Math.abs(i - s.s) < 12)) return false;
   const [x, y, z] = beside(r, i, side * (r.hw + 0.92), KERB);
   if (r.tram && side < 0 && inDepotMouth(x, 3)) return false;
   // the forecourt of the cafe
   if (r.id === 'QRW' && Math.abs(x - 60) < 14) return false;
-  if (roadsNear(x, z, 22).some((n) => n.road !== r && n.d < verge(n.road) + 8)) return false;
+  // A narrow lane parallel to a dual carriageway can be nearer than the
+  // centre line we measured the footway from. Check the entire shelter.
+  for (const a of spots) {
+    const [near, ...others] = roadsNear(x + a * r.tx[i], z + a * r.tz[i], 22);
+    if (near?.road !== r || Math.abs(near.y + KERB - y) > 0.004 || others.some((n) => n.d < verge(n.road) + 8))
+      return false;
+  }
   if (roadsNear(x, z, 16, true).some((n) => n.d < n.road.hw + 4 && n.y < y + 4)) return false;
   if (!spots.every((a) => vacant(x + a * r.tx[i], y, z + a * r.tz[i], reach))) return false;
   k.at(x, y, z, Math.atan2(r.tz[i] * side, -r.tx[i] * side), () => {

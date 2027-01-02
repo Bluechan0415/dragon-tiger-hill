@@ -37,7 +37,7 @@ interface Place {
 }
 /** Public places to deliver to and to be driven to. Nobody's shop. */
 const ADDRESSES: readonly Place[] = [
-  { name: 'Sai Ying Pun station', zh: '西營盤站', x: 405, z: -230 },
+  { name: 'Sai Ying Pun station', zh: '西營盤站', x: 405, z: -237 },
   { name: 'Western Cargo Pier', zh: '西環貨運碼頭', x: 40, z: -318 },
   { name: 'Shek Tong Tsui', zh: '石塘咀', x: -230, z: -220 },
   { name: 'the University Museum', zh: '美術博物館', x: MUSEUM.x, z: MUSEUM.z - 13 },
@@ -47,12 +47,12 @@ const ADDRESSES: readonly Place[] = [
 /** Where the rings of the time trial hang: along the streets and up the hill. */
 const TRIAL: readonly (readonly [number, number, number])[] = [
   [-144, 4.4, -216],
-  [-318, 4.4, -250],
-  [-430, 6.5, -222],
-  [-414, 40, -50],
+  [-385, 4.4, -113],
+  [-582, 5.4, 64],
+  [-517, 26, 215],
   [-300, 50, 8],
   [-100, 47, -51],
-  [160, 41.6, -41],
+  [79, 34.4, -113],
 ];
 /** Where each job is found, for the maps. The taxi mark is the cab parked on the forecourt. */
 export const JOB_STARTS = {

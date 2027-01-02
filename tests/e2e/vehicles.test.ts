@@ -441,7 +441,7 @@ for (const kind of ['scooter', 'taxi'] as const)
       const { game, streets } = window;
       game.traffic.update = () => undefined;
       for (const c of game.vehicleRegistry.all.toReversed()) game.vehicleRegistry.remove(c);
-      const at = streets.onRoad('CRW', 60, 3);
+      const at = streets.onRoad('CRW', 400, 3);
       const v = game.vehicleRegistry.spawn(k, at.x, at.y + 0.3, at.z, Math.PI / 2, true);
       game.player.board(v);
       const read = game.input.read.bind(game.input);
@@ -474,31 +474,38 @@ test('a minibus stops at the upper floors that hang over a steep street, without
   const seen = await page.evaluate(() => {
     const { game, lab } = window;
     const { bus } = lab;
-    // Pokfield Road climbs to the first-floor bay of this tong lau. Measure both faces from the road.
-    const [x, z] = [-407.5, -80];
+    // Smithfield climbs to the projecting parking deck of Smithfield Terrace. Measure both faces from the road.
+    const [bx, bz, ry] = [-565.42, 180.02, 2.407];
+    const [axX, axZ] = [Math.cos(ry), -Math.sin(ry)];
+    const [azX, azZ] = [Math.sin(ry), Math.cos(ry)];
+    const [dirX, dirZ] = [-azX, -azZ];
+    // Uphill bay face (s = -1.5), starting 5.0 m out from the bay face along the roadward normal.
+    const x = bx + axX * -1.5 + azX * 5.0;
+    const z = bz + axZ * -1.5 + azZ * 5.0;
     const y = window.streets.groundY(x, z) + 0.4;
     const face = (height: number) => {
-      const hit = window.cast(game.physics, { x, y: height, z }, { x: -1, y: 0, z: 0 }, 12);
-      if (hit === null) throw new Error('Missing tong lau frontage');
-      return x - hit;
+      const hit = window.cast(game.physics, { x, y: height, z }, { x: dirX, y: 0, z: dirZ }, 12);
+      if (hit === null) throw new Error('Missing Smithfield Terrace frontage');
+      return hit;
     };
-    const wall = face(36.5);
-    const bay = face(37.5);
-    bus.place(x, y, z, -Math.PI / 2);
+    const wall = face(19.3);
+    const bay = face(20.5);
+    bus.place(x, y, z, ry + Math.PI);
     lab.run(20);
-    game.player.teleport(x + 2, y, z);
+    game.player.teleport(x + axX * 2, y, z + axZ * 2);
     game.player.board(bus);
-    bus.body.setLinvel({ x: -10, y: 0, z: 0 }, true);
+    bus.body.setLinvel({ x: dirX * 10, y: 0, z: dirZ * 10 }, true);
     lab.keys.gas = 1;
     let leap = 0;
     for (let i = 0; i < 150; i++) {
       lab.run(1);
       leap = Math.max(leap, bus.body.linvel().y);
     }
-    return { front: bus.position.x - bus.model.half[2], leap, wall, bay };
+    const front = (bus.position.x - x) * dirX + (bus.position.z - z) * dirZ + bus.model.half[2];
+    return { front, leap, wall, bay };
   });
-  expect(seen.bay - seen.wall).toBeCloseTo(1.2, 1);
-  expect(seen.front).toBeGreaterThan(seen.wall);
+  expect(seen.wall - seen.bay).toBeCloseTo(1.2, 1);
+  expect(seen.front).toBeLessThan(seen.wall);
   expect(seen.front).toBeCloseTo(seen.bay, 0);
   expect(seen.leap).toBeLessThan(1.2);
 });
@@ -527,7 +534,7 @@ test('a street lamp stops a slow minibus and is knocked flat by a fast one', asy
       lab.run(120);
       return { before, after: stands(x), past: bus.position.z + 303.45 };
     };
-    return { fast: ram(72, 16), slow: ram(16, 5) };
+    return { fast: ram(125.888, 16), slow: ram(237.914, 5) };
   });
   expect(seen.slow).toMatchObject({ before: true, after: true });
   expect(seen.slow.past).toBeLessThan(-3);
