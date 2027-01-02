@@ -18,7 +18,7 @@ jobs:
   check-windows:
     name: Windows checks and builds
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     permissions: { contents: read }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -40,7 +40,7 @@ jobs:
   check-macos:
     name: macOS checks and builds
     runs-on: macos-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     permissions: { contents: read }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -53,7 +53,7 @@ jobs:
       - run: bun run build:web
         if: '!cancelled()'
       # Safari's engine only: the desktop project draws with the same Chromium on the processor as Linux and Windows, and here
-      # it took 20 of this job's 25 minutes
+      # it took 20 minutes of this job
       - run: bunx playwright test --project webkit
         if: '!cancelled()'
         env: { SITE: web, WEBKIT: '1' }
