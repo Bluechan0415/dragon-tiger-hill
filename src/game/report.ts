@@ -121,7 +121,7 @@ function play({ gfx, player, director, world, veil, audio }: Game): string[] {
     `quality ${started} saved ${tier} ${gfx.backend} ratio ${ratio.toFixed(2)} reach ${gfx.reach}`,
     `fps ${fps} median ${median()} ms ${ms.toFixed(1)} worst ${worst.toFixed(0)} ever ${longest.toFixed(0)} last look ${(now() - seen).toFixed(1)}s ago`,
     `at ${phase()} chapter ${save.chapter} ${director.mission?.id ?? 'roam'} step ${director.run?.step ?? '-'} xyz ${[x, y, z].map(Math.round).join(',')} heading ${Math.round((player.heading * 180) / Math.PI)} ${player.vehicle?.kind ?? player.mode} ${Math.round(player.speed * 3.6)}km/h`,
-    `clock ${stamp(world.sky.minutes)} storm ${world.sky.storm.toFixed(2)} wet ${U.wet.value.toFixed(2)} hurt ${U.hurt.value.toFixed(2)} veil ${veil.toFixed(2)} signal ${signalFor(heat?.points ?? 0)} sound ${audio.state}`,
+    `clock ${stamp(world.sky.minutes)} storm ${world.sky.storm.toFixed(2)} wet ${U.wet.value.toFixed(2)} hurt ${U.hurt.value.toFixed(2)} veil ${veil.toFixed(2)} signal ${signalFor(heat?.points ?? 0)} sound ${audio.state} song ${audio.nowPlaying}`,
     `set music ${music} effects ${effects} look ${sensitivity} invert ${invert ? 1 : 0} shake ${shake ? 1 : 0} ${locale}`,
     'time fps textures geometries targets MB of-textures heap cars/people',
     ...samples,
@@ -212,6 +212,7 @@ export function follow(running: Game) {
     const ride = state.get(Ride);
     watch('ride', `${ride?.kind ?? ''}:${ride?.role ?? ''}:${ride?.at ?? ''}`);
     watch('sound', running.audio.state);
+    watch('song', running.audio.nowPlaying);
     // a new reading of the frame rate
     if (gfx.pace.ms !== ms) {
       ({ ms } = gfx.pace);

@@ -142,6 +142,10 @@ class Player {
     deck.gain.gain.rampTo(1, old ? fade : 0.4);
     await deck.element.play().catch(mute);
   }
+  /** The file on air, or the one that is on its way. */
+  get file() {
+    return this.wanted;
+  }
   /** Lets the page go quiet while the game is paused. */
   hold(paused: boolean) {
     const e = this.playing?.element;
@@ -293,6 +297,13 @@ export class AudioFacade {
   }
   private songs(): Song[] {
     return STATIONS[this.station].songs.filter((s) => this.has(s.file));
+  }
+
+  /** What is playing and why, for the problem report. */
+  get nowPlaying() {
+    const { file } = this.deck;
+    const name = STATIONS.flatMap(({ songs }): Song[] => songs).find((s) => s.file === file)?.name;
+    return name ? `${this.tuned ? 'radio' : this.mood}: ${name}` : '-';
   }
 
   /** Whether the car radio is what you hear. */
