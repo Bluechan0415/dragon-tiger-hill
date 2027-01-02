@@ -17,7 +17,7 @@ const label = (o: Offer) => {
   const what = { gun: gunName(o.gun), count: o.count };
   // Throwables are sold one at a time.
   if (isThrowable(o.gun)) return `${what.gun} × ${what.count}`;
-  return o.kind === 'gun' ? m.counter_gun(what) : m.counter_rounds(what);
+  return o.kind === 'gun' ? (o.count > 0 ? m.counter_gun(what) : what.gun) : m.counter_rounds(what);
 };
 
 const reveal = (row: HTMLElement | null) => {
@@ -55,7 +55,9 @@ export function CounterMenu() {
               className="flex min-h-12 w-full items-center justify-between gap-4 rounded-[3px] px-2 text-left font-bold aria-[current=true]:bg-sodium aria-disabled:text-soot/60 pointer-fine:min-h-[clamp(2rem,6.2dvh,3rem)]"
             >
               <span>{label(o)}</span>
-              <span>{'full' in o && o.full ? m.pockets_full() : money(o.price)}</span>
+              <span>
+                {'full' in o && o.full ? (o.kind === 'gun' ? m.counter_owned() : m.pockets_full()) : money(o.price)}
+              </span>
             </button>
           </li>
         ))}

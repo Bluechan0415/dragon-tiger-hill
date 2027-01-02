@@ -299,6 +299,10 @@ export class Game {
         this.combat.give(gun, count);
         this.keepGuns();
       },
+      resupply: (gun, count) => {
+        this.combat.resupply(gun, count);
+        this.keepGuns();
+      },
       heal: () => {
         state.set(Vitals, { health: 100 });
       },

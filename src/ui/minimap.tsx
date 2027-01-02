@@ -517,7 +517,7 @@ function drawMap(
   const put = (mark: Kind, x: number, z: number, colour?: string) => {
     stamp(g, MARKS[mark], { x, z }, view, { large, ...(colour && { colour }) });
   };
-  for (const b of game.businesses.places) put(b.trade, b.x, b.z);
+  for (const b of game.businesses.places) put(b.trade === 'niko' ? 'dealer' : b.trade, b.x, b.z);
   for (const kind of jobStarts(game)) put(kind, JOB_STARTS[kind].x, JOB_STARTS[kind].z);
   // jade tigers still to be found show once they are close
   const { tigers } = useStore.getState().save;

@@ -40,6 +40,19 @@ export const GUNS = {
     bloom: 0.3,
     climb: 0.017,
   },
+  // CS2 Desert Eagle: pinpoint when still, heavy penalty while moving or spamming
+  deagle: {
+    damage: 53,
+    pellets: 1,
+    interval: 60 / 267,
+    magazine: 7,
+    reload: 2.2,
+    spread: 0.0042,
+    range: 110,
+    auto: false,
+    bloom: 0.45,
+    climb: 0.048,
+  },
   smg: {
     damage: 16,
     pellets: 1,
@@ -111,6 +124,7 @@ export type Gun = keyof typeof GUNS;
 export const ORDER = [
   'pistol',
   'tec9',
+  'deagle',
   'smg',
   'shotgun',
   'rifle',
@@ -126,8 +140,8 @@ export type Throwable = (typeof THROWABLES)[number];
 export const isThrowable = (gun: Gun): gun is Throwable => THROWABLES.some((kind) => gun === kind);
 /** Kit's umbrella, folded. It is always there, needs no rounds and so is no gun. */
 export type Held = Gun | 'umbrella';
-/** The Tec-9 and pistol have separate magazines but draw from the same pocket. */
-export const ammoFor = (gun: Gun) => (gun === 'tec9' ? 'pistol' : gun);
+/** The Tec-9, Desert Eagle and pistol have separate magazines but draw from the same pocket. */
+export const ammoFor = (gun: Gun) => (gun === 'tec9' || gun === 'deagle' ? 'pistol' : gun);
 export type Ammo = ReturnType<typeof ammoFor>;
 /** Rounds you can carry outside the magazine. */
 const POCKETS: Record<Ammo, number> = {
@@ -188,6 +202,11 @@ export function take(a: Arms, gun: Gun, count: number): Arms {
     spare: { ...a.spare, [ammo]: Math.min(POCKETS[ammo], (a.spare[ammo] ?? 0) + count - intoGun) },
   };
 }
+/** Adds loose rounds directly to the spare pocket without granting a gun. */
+export function resupply(a: Arms, gun: Gun, count: number): Arms {
+  const ammo = ammoFor(gun);
+  return { ...a, spare: { ...a.spare, [ammo]: Math.min(POCKETS[ammo], (a.spare[ammo] ?? 0) + count) } };
+}
 /** Puts away what you hold and draws the next thing: each gun in turn, the umbrella, then empty hands. */
 export function swap(a: Arms): Arms {
   const own: (Held | null)[] = [...ORDER.filter((g) => a.loaded[g] !== undefined), 'umbrella', null];
@@ -203,7 +222,8 @@ export function reload(a: Arms): Arms {
 }
 /** Lets time pass, finishing a reload if it is due. */
 export function settle(a: Arms, dt: number): Arms {
-  const next = { ...a, wait: Math.max(0, a.wait - dt), kick: Math.max(0, a.kick - dt * 2.6) };
+  const decay = a.held === 'deagle' ? 1.25 : 2.6;
+  const next = { ...a, wait: Math.max(0, a.wait - dt), kick: Math.max(0, a.kick - dt * decay) };
   if (a.reloading <= 0 || !a.held || a.held === 'umbrella') return next;
   const reloading = Math.max(0, a.reloading - dt);
   if (reloading > 0) return { ...next, reloading };
@@ -237,8 +257,10 @@ export function pull(a: Arms, fresh: boolean): { arms: Arms; result: Trigger } {
   };
 }
 /** How wide a gun sprays when aimed and from the hip, and how much wider for every metre a second you move. */
-const USUAL = { aimed: 0.4, hip: 1.2, moving: 0.1 };
+const USUAL: { aimed: number; hip: number; moving: number; spam?: number } = { aimed: 0.4, hip: 1.2, moving: 0.1 };
 const HANDLING: Partial<Record<Gun, typeof USUAL>> = {
+  // CS2 Desert Eagle: accurate when standing still, wild when moving or spamming
+  deagle: { aimed: 0.5, hip: 1, moving: 2.8, spam: 16 },
   // made for spraying on the run, and less for a careful shot
   smg: { aimed: 0.46, hip: 1.1, moving: 0.07 },
   // close in there is no time to aim, and that is where it belongs
@@ -250,9 +272,9 @@ const HANDLING: Partial<Record<Gun, typeof USUAL>> = {
 /** Half-angle of the cone a shot may land in, in radians. */
 export function spread(gun: Gun, how: { aiming: boolean; speed: number; kick: number }): number {
   const { spread: base, auto } = GUNS[gun];
-  const { aimed, hip, moving } = HANDLING[gun] ?? USUAL;
+  const { aimed, hip, moving, spam } = HANDLING[gun] ?? USUAL;
   // automatic fire wanders far off when the trigger is held, so short bursts pay
-  return base * (how.aiming ? aimed : hip) * (1 + how.speed * moving) * (1 + how.kick * (auto ? 3.5 : 1.4));
+  return base * (how.aiming ? aimed : hip) * (1 + how.speed * moving) * (1 + how.kick * (spam ?? (auto ? 3.5 : 1.4)));
 }
 /** How far the view jumps after a shot, in radians: up, and to one side by `chance` from -1 to 1. */
 export function recoil(gun: Gun, how: { aiming: boolean; kick: number }, chance: number) {
@@ -275,6 +297,7 @@ export function damage(gun: Gun, distance: number, head: boolean): number {
 export const GRAZE: Record<Gun, number> = {
   pistol: 9,
   tec9: 3,
+  deagle: 18,
   smg: 6,
   shotgun: 17,
   rifle: 12,

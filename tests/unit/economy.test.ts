@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { rng } from '../../src/core/rng';
-import { ammoFor, type Arms, GUNS, room, rounds as ammo, take, UNARMED } from '../../src/logic/arms';
+import { ammoFor, type Arms, GUNS, resupply, room, rounds as ammo, take, UNARMED } from '../../src/logic/arms';
 import {
   CLAYPOT,
   expected,
@@ -393,4 +393,29 @@ it('pays half the dealer price for smoke grenades too', () => {
   expect(scrap('smoke', GUNS.smoke.magazine)).toBe(150);
   expect(scrap('smoke', 2)).toBe(300);
   expect(scrap('grenade', 1)).toBe(100);
+});
+
+describe("Niko's Devices", () => {
+  it('sells the Desert Eagle for $700 and loose pistol and sniper ammo without granting base guns', () => {
+    const list = offers('niko', { arms: UNARMED, health: 100, armour: 0, cash: 10_000 });
+    expect(list).toEqual([
+      { kind: 'gun', gun: 'deagle', count: 14, price: 700, full: false, ok: true },
+      { kind: 'rounds', gun: 'pistol', count: GUNS.pistol.magazine, price: 50, full: false, ok: true },
+      { kind: 'rounds', gun: 'sniper', count: GUNS.sniper.magazine, price: 280, full: false, ok: true },
+    ]);
+    expect(stock(UNARMED, 10_000).find((o) => 'gun' in o && o.gun === 'deagle')).toBeUndefined();
+    const owned = take(UNARMED, 'deagle', 14);
+    expect(offers('niko', { arms: owned, health: 100, armour: 0, cash: 10_000 })[0]).toMatchObject({
+      kind: 'gun',
+      gun: 'deagle',
+      count: 0,
+      price: 700,
+      full: true,
+      ok: false,
+    });
+    const supplied = resupply(resupply(UNARMED, 'pistol', 12), 'sniper', 5);
+    expect(supplied.loaded).toEqual({});
+    expect(supplied.spare).toEqual({ pistol: 12, sniper: 5 });
+    expect(ammoFor('deagle')).toBe('pistol');
+  });
 });

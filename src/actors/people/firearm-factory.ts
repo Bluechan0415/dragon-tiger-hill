@@ -89,6 +89,30 @@ function tec9(): BufferGeometry {
   }
   return k.geo('body', 0, 0).build();
 }
+/** The Desert Eagle .50 AE: chunky brushed-silver barrel shroud and slide, dark rubber grip and wide muzzle bore. */
+function deagle(): BufferGeometry {
+  const { k, block, tube } = gunParts();
+  const silver: Style = { mat: 'body', c: hex('#cfd6dc'), a: [0.24, 0.85, 0, 0] };
+  const slide: Style = { mat: 'body', c: hex('#b8c1c8'), a: [0.28, 0.78, 0, 0] };
+  const dark: Style = { mat: 'body', c: hex('#1d2024'), a: [0.72, 0.1, 0, 0] };
+  const iron: Style = { mat: 'body', c: hex('#22262b'), a: [0.45, 0.55, 0, 0] };
+  // Matte black grip, backstrap and trigger guard.
+  block(dark, [0.036, 0.132, 0.052], [0, -0.015, -0.022], 0.26);
+  block(dark, [0.039, 0.016, 0.056], [0, -0.082, -0.037]);
+  block(iron, [0.016, 0.01, 0.072], [0, -0.002, 0.042]);
+  block(iron, [0.016, 0.038, 0.01], [0, 0.016, 0.075]);
+  // Heavy brushed-silver frame, slide and triangular .50 AE barrel shroud.
+  block(slide, [0.038, 0.034, 0.215], [0, 0.042, 0.068]);
+  block(silver, [0.044, 0.046, 0.145], [0, 0.072, 0.028]);
+  block(silver, [0.042, 0.042, 0.15], [0, 0.072, 0.172]);
+  block(silver, [0.03, 0.014, 0.14], [0, 0.097, 0.165]);
+  // Black sights, hammer and wide muzzle bore.
+  block(iron, [0.024, 0.018, 0.016], [0, 0.1, -0.032]);
+  block(iron, [0.012, 0.02, 0.018], [0, 0.104, 0.232]);
+  block(iron, [0.014, 0.024, 0.022], [0, 0.068, -0.05], -0.35);
+  tube(iron, 0.013, 0.235, 0.255, 0.072);
+  return k.geo('body', 0, 0).build();
+}
 /** The sniper rifle has a wooden stock, a long barrel and a scope. */
 function sniper(): BufferGeometry {
   const { k, block, tube } = gunParts();
@@ -270,6 +294,17 @@ export const createFirearms = (): ReadonlyMap<Gun, Firearm> =>
         support: hold('L', [0, 0, 0.103], [0, 0, 1], [-1, 0, 0]),
         muzzle: new Vector3(0, 0.079, 0.3),
         ahead: new Vector3(0.15, -0.015, 0.46),
+        stance: 'photo',
+      },
+    ],
+    [
+      'deagle',
+      {
+        geometry: deagle(),
+        grip: handle([0, -0.005, -0.016], 0.26),
+        support: hold('L', [0.012, -0.012, 0.004], [0, -0.3, 0.95], [-1, 0, 0]),
+        muzzle: new Vector3(0, 0.072, 0.255),
+        ahead: new Vector3(0.15, 0.02, 0.44),
         stance: 'photo',
       },
     ],

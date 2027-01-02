@@ -75,6 +75,17 @@ const FIRST = {
     z: -208.32,
     ry: -2.76,
   },
+  niko: {
+    id: 'niko',
+    trade: 'niko',
+    name: m.biz_niko,
+    zh: 'Niko 裝備舖',
+    en: "NIKO'S DEVICES",
+    x: -320.71,
+    y: groundY(-320.71, -177.26),
+    z: -177.26,
+    ry: Math.atan2(32.5, 17),
+  },
   exchange: {
     id: 'exchange',
     trade: 'shop',
@@ -157,7 +168,13 @@ const REACH = 2.6;
 const NEAR = 60;
 
 const paint = (c: string): Style => ({ mat: 'body', c: hex(c), a: [0.7, 0, 0, 0] });
-const CANOPY: Record<Trade, string> = { dealer: '#3a3f2c', clinic: '#e8efe9', claypot: '#b85020', shop: '#8e2a1f' };
+const CANOPY: Record<Trade, string> = {
+  dealer: '#3a3f2c',
+  clinic: '#e8efe9',
+  claypot: '#b85020',
+  shop: '#8e2a1f',
+  niko: '#1f4e78',
+};
 
 function stall(b: Business, body: Material) {
   const k = new GeometryBuilder(0);
@@ -216,6 +233,7 @@ export interface Customer {
   armour(): number;
   cash(): number;
   give(gun: Gun, rounds: number): void;
+  resupply(gun: Gun, rounds: number): void;
   heal(): void;
   /** Puts on new body armour. */
   protect(): void;
@@ -301,6 +319,7 @@ export class Businesses {
     if (offer.kind === 'heal') this.customer.heal();
     else if (offer.kind === 'armour') this.customer.protect();
     else if (offer.kind === 'pill') this.customer.dose();
+    else if (offer.kind === 'rounds' && !isThrowable(offer.gun)) this.customer.resupply(offer.gun, offer.count);
     else this.customer.give(offer.gun, offer.count);
     state.set(Counter, { sold: (state.get(Counter)?.sold ?? 0) + 1 });
     const what =
@@ -379,7 +398,14 @@ export class Businesses {
     if (!b || state.get(Counter)?.id) return null;
     const { haul } = b;
     if (b.physio) return m.see_physio;
-    if (!haul) return b.trade === 'clinic' ? m.see_doctor : b.trade === 'claypot' ? m.order_claypot : m.deal;
+    if (!haul)
+      return b.trade === 'clinic'
+        ? m.see_doctor
+        : b.trade === 'claypot'
+          ? m.order_claypot
+          : b.trade === 'niko'
+            ? m.shop_niko
+            : m.deal;
     if (this.shut.has(b.id)) return null;
     if (this.meter <= 0) return () => m.rob({ sum: money(expected(haul, this.customer.level())) });
     const left = Math.ceil(HOLDUP - this.meter);

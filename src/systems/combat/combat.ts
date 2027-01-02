@@ -33,6 +33,7 @@ import {
   pull,
   recoil,
   reload,
+  resupply,
   rounds,
   RPG,
   settle,
@@ -68,6 +69,7 @@ import type { Guard, Police } from './police';
 const SOUNDS: Record<Gun, readonly Cue[]> = {
   pistol: ['pistol-1', 'pistol-2'],
   tec9: ['pistol-1', 'pistol-2'],
+  deagle: ['shotgun-1'],
   smg: ['smg-1', 'smg-2'],
   shotgun: ['shotgun-1'],
   rifle: ['rifle-1', 'rifle-2'],
@@ -180,6 +182,9 @@ export class Combat {
 
   give(gun: Gun, count: number) {
     this.arms = take(this.arms, gun, count);
+  }
+  resupply(gun: Gun, count: number) {
+    this.arms = resupply(this.arms, gun, count);
   }
   /** Brings out a gun you already own, or the umbrella. */
   draw(gun: Held) {
@@ -423,6 +428,7 @@ export class Combat {
     return best ? new Vector3(best.x, best.y, best.z) : from.addScaledVector(dir, wall);
   }
   private trigger(gun: Gun, from: Vector3, at: Vector3, fresh: boolean, late = 0) {
+    const prevKick = this.arms.kick;
     const { arms, result } = pull(this.arms, fresh);
     if (isThrowable(gun) && result === 'fire') {
       this.quiet = this.fired = 0;
@@ -464,12 +470,15 @@ export class Combat {
       }
       return;
     }
-    audio.cue(gunshot(gun));
-    rig.jolt(gun === 'shotgun' ? 0.5 : 0.16);
+    if (gun === 'deagle') audio.cue('shotgun-1', 0.9, 1.35);
+    else audio.cue(gunshot(gun));
+    rig.jolt(gun === 'shotgun' ? 0.5 : gun === 'deagle' ? 0.28 : 0.16);
     const { up, side } = recoil(gun, { aiming: this.aiming, kick: arms.kick }, Math.random() * 2 - 1);
     if (!player.vehicle) rig.recoil(up, side);
     const muzzle = player.vehicle ? from.clone() : player.person.muzzle(new Vector3());
-    const cone = spread(gun, { aiming: this.aiming, speed: player.vehicle ? 3 : player.speed, kick: arms.kick });
+    // CS2 Desert Eagle: first standing shot uses its steady pre-shot bloom; spamming stacks kick
+    const shotKick = gun === 'deagle' ? prevKick : arms.kick;
+    const cone = spread(gun, { aiming: this.aiming, speed: player.vehicle ? 3 : player.speed, kick: shotKick });
     let [hit, head] = [false, false];
     for (let i = 0; i < GUNS[gun].pellets; i++) {
       const dir = at.clone().sub(from).normalize();

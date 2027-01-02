@@ -3,7 +3,7 @@ import { type Ammo, ammoFor, type Arms, CARRIED, type Gun, GUNS, isThrowable, OR
 import { clamp } from './math';
 import { ARMOUR } from './vitals';
 
-export type Trade = 'dealer' | 'clinic' | 'shop' | 'claypot';
+export type Trade = 'dealer' | 'clinic' | 'shop' | 'claypot' | 'niko';
 /** One smoke grenade, sold over the gun dealer's counter. */
 export const SMOKE_GRENADE = 300;
 /** One takeaway clay pot rice, sold outside Fairwood at Whitty Street. */
@@ -24,6 +24,7 @@ const ROUNDS: Record<Ammo, number> = {
 const PIECE: Record<Gun, number> = {
   pistol: 400,
   tec9: 450,
+  deagle: 700,
   smg: 1500,
   shotgun: 1800,
   rifle: 3600,
@@ -34,6 +35,10 @@ const PIECE: Record<Gun, number> = {
   flashbang: ROUNDS.flashbang,
   claypot: ROUNDS.claypot,
 };
+const NIKO_ONLY = new Set<Gun>(['deagle']);
+const NIKO_WEAPONS: readonly Gun[] = ['deagle'];
+const NIKO_AMMO = ['pistol', 'sniper'] as const;
+
 export const HEAL = 120;
 export const VEST = 500;
 /** What a ride on a tram costs, however far. */
@@ -60,7 +65,23 @@ export function offers(trade: Trade, how: { arms: Arms; health: number; armour: 
     const full = room(arms, 'claypot') < 1;
     return [{ kind: 'rounds', gun: 'claypot', count: 1, price: CLAYPOT, full, ok: cash >= CLAYPOT && !full }];
   }
-  const guns = CARRIED.filter((gun) => gun !== 'claypot').map((gun): Offer => {
+  if (trade === 'niko') {
+    const weapons = NIKO_WEAPONS.map((gun): Offer => {
+      const owned = arms.loaded[gun] !== undefined;
+      const size = GUNS[gun].magazine;
+      const count = owned ? 0 : size + Math.min(size, room(arms, gun));
+      const price = PIECE[gun];
+      return { kind: 'gun', gun, count, price, full: owned, ok: !owned && cash >= price };
+    });
+    const ammo = NIKO_AMMO.map((gun): Offer => {
+      const count = GUNS[gun].magazine;
+      const price = ROUNDS[gun];
+      const full = room(arms, gun) < count;
+      return { kind: 'rounds', gun, count, price, full, ok: cash >= price && !full };
+    });
+    return [...weapons, ...ammo];
+  }
+  const guns = CARRIED.filter((gun) => gun !== 'claypot' && !NIKO_ONLY.has(gun)).map((gun): Offer => {
     // ordnance is sold one at a time, whether or not you have had one before
     const owned = isThrowable(gun) || arms.loaded[gun] !== undefined;
     const ammo = ammoFor(gun);

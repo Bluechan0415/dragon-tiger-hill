@@ -2,6 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import {
+  ammoFor,
   type Arms,
   blastHuman,
   blastVehicle,
@@ -18,6 +19,7 @@ import {
   pull,
   recoil,
   reload,
+  resupply,
   room,
   rocketDrop,
   rounds,
@@ -625,5 +627,32 @@ describe('rpg', () => {
     }
     expect(dropAt80).toBe(0);
     expect(dropped).toBeCloseTo(1);
+  });
+});
+
+describe('Desert Eagle (CS2 mechanics)', () => {
+  it('one-shots to the head, deals 53 base body damage, carries 7-round mags, and shares pistol ammo', () => {
+    expect(damage('deagle', 20, true)).toBe(Infinity);
+    expect(damage('deagle', 20, false)).toBe(53);
+    expect(GUNS.deagle.magazine).toBe(7);
+    expect(ammoFor('deagle')).toBe('pistol');
+    const bought = take(UNARMED, 'deagle', 14);
+    expect(bought).toMatchObject({ held: 'deagle', loaded: { deagle: 7 }, spare: { pistol: 7 } });
+    const loose = resupply(UNARMED, 'pistol', 12);
+    expect(loose.loaded).toEqual({});
+    expect(loose.spare).toEqual({ pistol: 12 });
+  });
+
+  it('is pinpoint standing still, wild while moving or spamming, and recovers slowly', () => {
+    const still = spread('deagle', { aiming: true, speed: 0, kick: 0 });
+    const moving = spread('deagle', { aiming: true, speed: 4, kick: 0 });
+    const spammed = spread('deagle', { aiming: true, speed: 0, kick: 0.45 });
+    expect(still).toBeLessThan(spread('pistol', { aiming: true, speed: 0, kick: 0 }));
+    expect(moving).toBeGreaterThan(still * 10);
+    expect(spammed).toBeGreaterThan(still * 7);
+    const afterShot = pull(take(UNARMED, 'deagle', 7), true).arms;
+    expect(afterShot.kick).toBeCloseTo(GUNS.deagle.bloom);
+    expect(settle(afterShot, 0.25).kick).toBeGreaterThan(0.1);
+    expect(settle(afterShot, 0.4).kick).toBe(0);
   });
 });

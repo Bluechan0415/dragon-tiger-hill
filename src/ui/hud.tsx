@@ -211,6 +211,7 @@ export function TramCard() {
 export const NAMES: Record<string, Text> = {
   pistol: m.gun_pistol,
   tec9: m.gun_tec9,
+  deagle: m.gun_deagle,
   smg: m.gun_smg,
   shotgun: m.gun_shotgun,
   rifle: m.gun_rifle,
