@@ -295,7 +295,7 @@ function bogieAndTrolley(k: GeometryBuilder) {
 function interior(k: GeometryBuilder) {
   // Lower deck wooden floor, upper deck floor slab & cream ceiling.
   k.box(WOOD, 0, 0.56, 0, 1.76, 0.06, 7.6, 'b');
-  k.box(LINING, 0, 2.22, 0, 1.82, 0.1, 7.7, 'tb');
+  k.box(LINING, 0, 2.22, 0, 1.82, 0.1, 7.7);
   k.box(CREAM, 0, 3.92, 0, 1.7, 0.05, 7.4, 't');
   for (const s of [-1, 1]) {
     k.box(CAB_LIGHT, s * 0.5, 2.15, 0, 0.08, 0.03, 6.2, 't');
