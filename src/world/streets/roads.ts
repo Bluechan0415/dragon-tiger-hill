@@ -537,6 +537,9 @@ function carriageway(r: Road, [x, y, z]: V3): V3 {
   return [x, Math.max(y, ease([x, own, z], street(r, x, z, own), 0)[1]), z];
 }
 
+/** Whether a flyover's edge lies on a street. It needs no closing there, and a wall's top would show through the road. */
+const onStreet = (p: V3) => roadsNear(p[0], p[2], 12).some((n) => Math.abs(n.y - p[1]) < 0.3 && n.d < n.road.hw - 0.1);
+
 /** Closes the side of a raised surface, seen from either direction. */
 function skirt(k: GeometryBuilder, a: V3, b: V3, deep: number, kerb: boolean) {
   const st: Style = kerb ? { mat: 'concrete', c: [0.82, 0.8, 0.77] } : { mat: 'concrete' };
@@ -882,7 +885,7 @@ export function buildRoads(k: GeometryBuilder) {
               (n) => Math.abs(n.y - r.y[i]) < 2.4 && n.d < n.road.hw + 1,
             )
           ) {
-            skirt(k, inP[0], inP[1], 1.3, false);
+            if (!inP.some(onStreet)) skirt(k, inP[0], inP[1], 1.3, false);
             continue;
           }
           // Open left parapet on Hill Road Flyover for the Y-fork diverge onto Route 3 / Route 4 EB.
