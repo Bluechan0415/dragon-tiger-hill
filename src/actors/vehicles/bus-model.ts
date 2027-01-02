@@ -123,9 +123,15 @@ function liveryAndPillars(k: GeometryBuilder, open: boolean) {
   for (const side of [-1, 1]) {
     const x = side * (HALF_W + 0.012);
     // Citybus corporate waist ribbons: royal blue lower, white pin, bright red upper.
-    k.box(CITY_BLUE, x, 0.62, 0, 0.022, 0.11, BUS.L - 0.34);
-    k.box(PIN_WHITE, x, 0.73, 0, 0.022, 0.032, BUS.L - 0.34);
-    k.box(CITY_RED, x, 0.762, 0, 0.022, 0.09, BUS.L - 0.34);
+    for (const [z, length] of [
+      [-4.39, 1.48],
+      [0.175, 5.25],
+      [4.565, 1.13],
+    ]) {
+      k.box(CITY_BLUE, x, 0.62, z, 0.022, 0.11, length);
+      k.box(PIN_WHITE, x, 0.73, z, 0.022, 0.032, length);
+      k.box(CITY_RED, x, 0.762, z, 0.022, 0.09, length);
+    }
     // Inter-deck corporate stripe band.
     k.box(CITY_BLUE, x, 2.18, 0, 0.022, 0.16, BUS.L - 0.34);
     k.box(PIN_WHITE, x, 2.34, 0, 0.022, 0.04, BUS.L - 0.34);
@@ -164,7 +170,7 @@ function doorsAndFittings(k: GeometryBuilder) {
       k.box(CHROME, HALF_W + 0.056, LOW + 0.32, z + s * 0.05, 0.016, 1.24, 0.02);
     }
   };
-  door(FRONT - 0.96, 0.94);
+  door(FRONT - 0.83, 0.94);
   door(0.45, 1.38);
 
   // Front Hanover orange LED destination display recess.
@@ -178,9 +184,9 @@ function doorsAndFittings(k: GeometryBuilder) {
 
   // Extended bus wing mirrors.
   for (const s of [-1, 1]) {
-    k.box(SEAL, s * (HALF_W + 0.14), 2.48, FRONT - 0.08, 0.32, 0.045, 0.06);
+    k.box(SEAL, s * (HALF_W + 0.1), 2.48, FRONT - 0.08, 0.4, 0.045, 0.06);
     k.box(SEAL, s * (HALF_W + 0.26), 2.16, FRONT - 0.04, 0.12, 0.38, 0.16);
-    k.box(CHROME, s * (HALF_W + 0.31), 2.19, FRONT - 0.12, 0.016, 0.32, 0.09);
+    k.box(CHROME, s * (HALF_W + 0.26), 2.19, FRONT - 0.12, 0.09, 0.32, 0.016);
   }
   // Front windscreen wipers.
   for (const x of [-0.55, 0.55]) beam(k, SEAL, [x, 1.12, FRONT + 0.02], [x + 0.38, 1.56, FRONT + 0.01], 0.022);
@@ -218,7 +224,7 @@ function faceAndRear(k: GeometryBuilder) {
 function interior(k: GeometryBuilder) {
   // Lower deck floor, driver cab enclosure & inter-deck slab.
   k.box(LINING, 0, 0.56, 0, 2.28, 0.08, 9.8, 'b');
-  k.box(LINING, 0, 2.22, 0, 2.34, 0.14, 9.9, 'tb');
+  k.box(LINING, 0, 2.22, 0, 2.34, 0.14, 9.9);
   k.box(LINING, 0, 3.96, 0, 2.24, 0.06, 9.7, 't');
   // Warm interior ceiling strip lights visible through glass.
   for (const s of [-1, 1]) {
