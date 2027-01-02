@@ -184,6 +184,7 @@ function interchange(k: GeometryBuilder) {
         for (const x of [-4, 0, 4]) {
           k.box(jade, x, 2.5, 0.3, 2.85, 0.42, 0.1);
           k.box(light, x, 3.08, 0.31, 2.85, 0.07, 0.11);
+          for (const s of [-1.2, 1.2]) k.box(mullion, x + s, 2.9, 0.3, 0.05, 1.55, 0.05);
         }
       });
   });

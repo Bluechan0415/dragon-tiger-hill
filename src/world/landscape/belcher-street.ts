@@ -28,7 +28,8 @@ export function sittingOutArea(k: GeometryBuilder) {
       box(block, side * 6.83, 0, -2.32, 1.94, 0.51, 3.9);
       box(slab, side * 6.83, 0.51, -2.32, 2.04, 0.095, 4.05);
       k.at(side * 4.5, 0.66, -5.9, 0, () => bench(k));
-      k.at(side * 4.35, 0, -2.4, side * (-Math.PI / 2), () => bench(k));
+      // the west one stands in front of the ramp
+      k.at(side * 4.35, 0, side < 0 ? -1.5 : -2.4, side * (-Math.PI / 2), () => bench(k));
     }
     // Four risers. The accessible approach runs across from the east end.
     for (let i = 0; i < 4; i++) {

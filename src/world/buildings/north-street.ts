@@ -853,8 +853,8 @@ export function northStreetLot(k: GeometryBuilder, plots: Footprint[], site: Sit
       const spec = faces[key];
       k.at(0, 0, 0, DIRECTION[key], () =>
         k.at(0, 0, half, 0, () => {
-          if (style) podiumDecoration(k, length, podium, style);
           if (spec) {
+            if (style) podiumDecoration(k, length, podium, style);
             buildFaceBays(
               k,
               length,

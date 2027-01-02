@@ -249,7 +249,7 @@ const shades: Partial<Record<string, string>> = {
   維記: '#36745b',
   'DOUGH BROS.': '#2a564b',
 };
-function frontage(k: GeometryBuilder, w: number, [side, road, ...names]: Elevation, tiles: Style) {
+function frontage(k: GeometryBuilder, w: number, [side, road, ...names]: Elevation, tiles: Style, podium: number) {
   const span = w / names.length;
   names.forEach((name, i) =>
     k.at((i + 0.5) * span - w / 2, 0, 0.06, 0, () => {
@@ -309,8 +309,12 @@ function frontage(k: GeometryBuilder, w: number, [side, road, ...names]: Elevati
         }
       }
       if (name === 'STARBUCKS' || name === "McDonald's" || category === 'bank') {
-        k.box(pane, 0, 4.82, 0.065, span - 0.16, 2.6, 0.19);
-        for (let j = -2; j <= 2; j++) k.box(grey, j * span * 0.194, 4.82, 0.18, 0.084, 2.64, 0.12);
+        // the tower above the podium stands further back, where the glass would hang in the air
+        const tall = Math.min(2.6, podium - 4.86);
+        if (tall > 0.6) {
+          k.box(pane, 0, 4.82, 0.065, span - 0.16, tall, 0.19);
+          for (let j = -2; j <= 2; j++) k.box(grey, j * span * 0.194, 4.82, 0.18, 0.084, tall + 0.04, 0.12);
+        }
       }
     }),
   );
@@ -365,7 +369,7 @@ function lot(k: GeometryBuilder, plots: Footprint[], site: Site) {
             const [px, , pz] = k.world(0, 0, 0.47);
             const floor = groundY(px, pz) - y;
             canopyTop = floor + 4.76;
-            k.at(0, floor, 0, 0, () => frontage(k, length, face, tiles));
+            k.at(0, floor, 0, 0, () => frontage(k, length, face, tiles, podium - floor));
           } else if (length > 6) {
             const n = Math.ceil(length / 4.8);
             for (let i = 0; i < n; i++) {
@@ -471,7 +475,10 @@ export function kennedyTown(k: GeometryBuilder, plots: Footprint[]) {
         }
       }
       block(k, steel, -5.91, -0.24, 0, 0.18, 1.23, 3.8);
-      k.at(5.09, 0, -2.19, Math.PI / 2, () => nameBoard(k, '公眾休憩用地', 0, 0.54, 0, 1.92, 0.71));
+      k.at(5.09, 0, -2.19, Math.PI / 2, () => {
+        for (const x of [-0.8, 0.8]) k.box(steel, x, -0.28, 0, 0.06, 1.4, 0.06);
+        nameBoard(k, '公眾休憩用地', 0, 0.54, 0, 1.92, 0.71);
+      });
     });
     cadoganGarden(k);
     civicBuildings(k, plots);

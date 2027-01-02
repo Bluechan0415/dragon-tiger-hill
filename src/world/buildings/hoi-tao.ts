@@ -77,8 +77,8 @@ export function hoiTao(k: GeometryBuilder, plots: Footprint[]) {
       solid(k, 0, -1.1, -d / 2, width, podium + 1.1, d);
       if (i === 2) k.at(width / 2, 0, -d / 2, Math.PI / 2, () => noodleCorner(k, d));
       for (let j = 0; j < 3; j++) k.at((j - 1) * span, 0, 0.045, 0, () => street(k, i * 3 + j, span));
-      k.box(sill, 0, 4.32, 0.45, width, 0.35, 1.18);
-      solid(k, 0, 4.32, 0.45, width, 0.35, 1.18);
+      k.box(sill, 0, 4.48, 0.45, width, 0.35, 1.18);
+      solid(k, 0, 4.48, 0.45, width, 0.35, 1.18);
       const windows = fac(hex(['#d4d6d2', '#c8cecc', '#dad9d1'][i]), 0.24 + i * 0.21, 0.61, 0, 1.78, floor, 1.43, 1.69);
       k.box(windows, 0, podium, -d / 2 - 0.14, width - 0.12, floor * 16, d - 0.28, 'tb');
       solid(k, 0, podium, -d / 2 - 0.14, width - 0.12, floor * 16, d - 0.28);

@@ -104,7 +104,7 @@ function shell(k: GeometryBuilder) {
       const roof = m === 5 || m === 6;
       const pane = (m === 3 || m === 8) && x >= 34 && x < 72;
       const light = roof && x >= 36 && x < 68;
-      const colour = pane ? windowTint : light ? skylight : m === 11 ? shade : zinc;
+      const colour = pane ? windowTint : light ? skylight : m === 12 ? shade : zinc;
       const a = p[m],
         b = p[next],
         c = q[next],
@@ -116,7 +116,7 @@ function shell(k: GeometryBuilder) {
         continue;
       }
       quad(a, b, c, d, colour, [surface[i][m], surface[i][next], surface[i + 1][next], surface[i + 1][m]]);
-      if (m === 11 || x < 4 || x > 74) continue;
+      if (m === 12 || x < 4 || x > 74) continue;
       // Offset along the outward normal to keep the ribs on the curved skin.
       const lift = (v: V3, j: number): V3 => vector(v).addScaledVector(vector(surface[i][j]), 0.045).toArray();
       const pa = lift(a, m),

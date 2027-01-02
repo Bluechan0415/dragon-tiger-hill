@@ -535,7 +535,7 @@ function development(k: GeometryBuilder, plots: Footprint[], lot: Lot, front: nu
   const u = (lot.east + lot.west) / 2;
   const w = lot.east - lot.west - 0.12;
   const d = rear - front;
-  if (lot.west < 0 && lot.name !== '南雄大廈') sandsBlock(k, lot, w, front, rear);
+  if (lot.west < 0 && lot.name !== '南雄大廈' && lot.name !== '寶翠閣') sandsBlock(k, lot, w, front, rear);
   k.at(u, 0, (front + rear) / 2, Math.PI, () => frontage(k, lot, w, d));
   if (lot.name === '寶翠閣')
     k.at(u - w / 2, 0, (front + rear) / 2, -Math.PI / 2, () => belcherCourt(k, d, lot.height, lot.podium));

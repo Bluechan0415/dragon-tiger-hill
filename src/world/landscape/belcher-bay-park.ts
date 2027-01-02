@@ -66,7 +66,9 @@ function paving(k: GeometryBuilder) {
   }
   for (const x of [-50, -18, 15, 38]) straight(stone, x, 13.85, 3.8, 3.5);
   for (const x of [-18, 15]) straight(stone, x, 0, 3.8, 18.8);
-  straight(stone, -39.9, 0, 39.8, 18.8);
+  // the track bends round its west end
+  straight(stone, -37, 0, 34, 18.8);
+  straight(stone, -58.7, 0, 9.4, 3.8);
   straight(stone, 28, 0, 22.2, 18.8);
   straight(stone, 47.8, 0, 17.6, 3.8, 0.039);
   straight(stone, -67.6, 0, 5.3, 3.8, 0.039);
