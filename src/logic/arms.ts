@@ -369,7 +369,7 @@ export function rocketDrop(flown: number, step: number, horiz: number): number {
   return horiz * (coast / step) * RPG.drop;
 }
 const BLAST_CURVE = Math.log(0.5) / Math.log((RPG.outer - RPG.half) / (RPG.outer - RPG.radius));
-/** Raw vehicle damage from an RPG blast at `distance` metres: 100 on a direct hit (half a bus, all of a car). */
+/** Raw vehicle damage from an RPG blast at `distance` metres: 100 on a direct hit, which ordinary vehicles do not survive anyway. */
 export const blastVehicle = (distance: number, direct: boolean) =>
   direct ? RPG.damage : Math.max(0, 1 - distance / RPG.radius) * RPG.damage;
 /** Human damage from an RPG blast at `distance` metres: instant kill to 7 m, 50% at 9 m, tapering smoothly to 0 at 12 m. */

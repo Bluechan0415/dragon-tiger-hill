@@ -158,9 +158,9 @@ export class Vehicle {
    * rocket, finishes any vehicle at once, except a reinforced one, which takes two.
    */
   shot(amount: number, heavy = false) {
-    const reinforced = this.model.health;
-    const pain = heavy ? (reinforced ? reinforced * 0.6 : Infinity) : this.kind === 'bus' ? amount / 2 : amount;
-    this.health = Math.max(0, this.health - pain);
+    const most = this.model.health ? this.model.health * 0.6 : Infinity;
+    const pain = heavy ? Infinity : this.kind === 'bus' ? amount / 2 : amount;
+    this.health = Math.max(0, this.health - Math.min(pain, most));
   }
 
   /** Leaves the rails and becomes a physical object, keeping its momentum. */
