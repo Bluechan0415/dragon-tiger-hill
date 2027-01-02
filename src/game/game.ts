@@ -1478,6 +1478,11 @@ export class Game {
             .setY(c.position.y + 1),
           1.5,
         );
+    // the spinning umbrella throws air off its edge on the way up
+    if (player.mode === 'glide' && player.velocity.y > 0 && Math.random() < dt * 24) {
+      const a = Math.random() * Math.PI * 2;
+      this.effects.puff(player.position.clone().add(new Vector3(Math.sin(a), 2.3, Math.cos(a))), 0.3);
+    }
     if (v && v.slip > 4.2 && Math.random() < dt * 26)
       this.effects.puff(
         new Vector3()

@@ -12,7 +12,7 @@ import { Group, Matrix4, Mesh, type Material, Vector3, CylinderGeometry, SphereG
 
 import { hex, GeometryBuilder, MOVING, type Style } from '../../core/geometry/geometry-builder';
 import { castWorld, EVERYTHING, GROUP, groups } from '../../core/physics';
-import { fallDamage, glide, type Flight, THROWN } from '../../logic/glide';
+import { fallDamage, glide, type Flight, spin, THROWN } from '../../logic/glide';
 import { damp, wrapPi } from '../../logic/math';
 import type { Mode } from '../../logic/mission-machine';
 import type { Intent } from '../../systems/input/input-adapter';
@@ -77,6 +77,9 @@ export class Player {
   private readonly body: Collider;
   private readonly kcc: KinematicCharacterController;
   private readonly canopy: Mesh;
+  /** How far the umbrella has turned round its stick, and how fast it does, in radians. */
+  private turn = 0;
+  private spinning = 0;
   private air = 0;
   /** The height above which each railing has nothing drawn. */
   private readonly undrawn = new Map(
@@ -365,7 +368,11 @@ export class Player {
       root.rotation.set(0, this.heading, 0);
       if (this.mode === 'glide') {
         this.person.play('hang', 1, 0.15);
+        this.spinning = damp(this.spinning, spin(this.velocity.y), 3, dt);
+        this.turn += this.spinning * dt;
+        // round its own stick, which leans
         this.canopy.rotation.set(0.22, this.heading, 0, 'YXZ');
+        this.canopy.rotateY(this.turn);
       } else if (this.thrown) {
         if (this.busy < RISE) this.person.play('rise', 1.25, 0.1);
       } else if (this.busy <= 0) {

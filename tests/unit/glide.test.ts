@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type Air, fallDamage, type Flight, glide, jumpDamage } from '../../src/logic/glide';
+import { type Air, fallDamage, type Flight, glide, jumpDamage, spin } from '../../src/logic/glide';
 
 const still: Air = { heading: 0, pull: 0, windX: 0, windZ: 0, storm: 0, lift: 0 };
 const settle = (air: Partial<Air>): Flight => {
@@ -31,6 +31,11 @@ describe('umbrella', () => {
     expect(f.vx).toBeCloseTo(5.5);
     expect(f.vz).toBeCloseTo(6);
     expect(f.vy).toBeCloseTo(-1.2);
+  });
+  it('spins fast one way while it climbs and slowly the other way while it sinks', () => {
+    expect(spin(1.5)).toBeGreaterThan(9);
+    expect(spin(-2.6)).toBeLessThan(-2);
+    expect(Math.abs(spin(-2.6))).toBeLessThan(spin(0.1));
   });
   it('catches a fall faster than it gives up a climb', () => {
     const caught = glide({ vx: 0, vy: -12.6, vz: 0 }, still, 0.1).vy + 12.6;

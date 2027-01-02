@@ -26,6 +26,8 @@ export function glide(f: Flight, a: Air, dt: number): Flight {
     vy: damp(f.vy, sink, f.vy < sink ? 5 : 2.4, dt),
   };
 }
+/** How fast the umbrella turns, in radians a second: a propeller on the way up, and slowly the other way round on the way down. */
+export const spin = (vy: number): number => (vy > 0 ? 9 + vy * 4 : vy * 1.2);
 /** Damage from hitting the ground at a given fall speed; below ~11 m/s you roll it off. */
 export const fallDamage = (speed: number): number => Math.max(0, Math.round((speed - 11) * 7.5));
 /** From this speed on, in m/s, nobody steps out of a vehicle: they are thrown clear of it. */
