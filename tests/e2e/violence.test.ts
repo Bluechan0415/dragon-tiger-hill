@@ -504,12 +504,13 @@ test('a grenade blows up where it lands, and the fire it leaves burns people', a
     // out of the fire: no rain comes in time to save anybody who stays in it
     player.teleport(x, y + 0.3, z);
     for (let i = 0; i < 300; i++) game.tick(1 / 30);
-    return { killed, fire, burnt, left: combat.fire.patches.length };
+    // a car that burnt in it may have gone up since, with a fire of its own
+    return { killed, fire, burnt, out: !combat.fire.patches.includes(patch) };
   });
   expect(got.killed).toBe(true);
   expect(got.fire).toBe(1);
   expect(got.burnt).toBeGreaterThan(10);
-  expect(got.left).toBe(0);
+  expect(got.out).toBe(true);
 });
 
 test('a car that goes up is left charred, short of a wheel, on a burnt patch of ground', async ({ page, play }) => {
