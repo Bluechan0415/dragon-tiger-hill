@@ -5,28 +5,33 @@ import { absorb, ARMOUR, mend, patch } from '../../src/logic/vitals';
 /** Health after so many seconds of rest from 20. */
 const after = (seconds: number) => {
   let health = 20;
-  for (let t = 0; t < seconds; t += 1 / 60) health = mend(health, 8, 1 / 60, false);
+  for (let t = 0; t < seconds; t += 1 / 60) health = mend(health, 10, 1 / 60, false);
   return health;
 };
 
 describe('health', () => {
   it('comes back by itself until it is full', () => {
-    expect(mend(40, 8, 1, false)).toBeCloseTo(44.7);
-    expect(mend(99.99, 8, 1, false)).toBe(100);
-    expect(mend(100, 8, 1, false)).toBe(100);
+    expect(mend(40, 10, 1, false)).toBeCloseTo(44.5, 1);
+    expect(mend(99.99, 10, 1, false)).toBe(100);
+    expect(mend(100, 10, 1, false)).toBe(100);
   });
   it('waits after a wound, and twice as long while the fight goes on', () => {
-    expect(mend(40, 7.5, 1, false)).toBe(40);
-    expect(mend(40, 15, 1, true)).toBe(40);
-    expect(mend(40, 15.1, 1, true)).toBeGreaterThan(40);
+    expect(mend(40, 5, 1, false)).toBe(40);
+    expect(mend(40, 10, 1, true)).toBe(40);
+    expect(mend(40, 7.5, 1, false) - 40).toBeCloseTo((mend(40, 10, 1, false) - 40) / 2);
+    expect(mend(40, 15, 1, true)).toBeCloseTo(mend(40, 7.5, 1, false));
+    expect(mend(40, 20, 1, true)).toBe(mend(40, 99, 1, false));
   });
-  it('comes ever more slowly from halfway up, but gets there', () => {
-    expect(mend(50, 8, 1, false)).toBeCloseTo(54.7);
-    expect(mend(70, 8, 1, false)).toBeCloseTo(70.81);
-    expect(after(36)).toBeCloseTo(80, 0);
-    expect(after(66)).toBeCloseTo(90, 0);
-    expect(after(105)).toBeLessThan(100);
-    expect(after(108)).toBe(100);
+  it('comes ever more slowly, without a step on the way, but gets there', () => {
+    const gains = Array.from({ length: 100 }, (_, health) => mend(health, 10, 0.01, false) - health);
+    for (const [i, gain] of gains.entries()) {
+      expect(gain).toBeLessThan(gains[i - 1] ?? Infinity);
+      expect((gains[i - 1] ?? gain) - gain, `step at ${i}`).toBeLessThan(0.002);
+    }
+    expect(after(6.4)).toBeCloseTo(50, 0);
+    expect(after(32)).toBeCloseTo(80, 0);
+    expect(after(92)).toBeLessThan(100);
+    expect(after(95)).toBe(100);
   });
 });
 

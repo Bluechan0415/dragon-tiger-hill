@@ -1,13 +1,16 @@
 /** What time gives back of your health, and what armour keeps. */
 
-/** Seconds without a wound before health comes back: once out of the fight, and while still in it. */
-const REST = { calm: 7.5, fighting: 15 };
-/** Health a second. Past this much it comes ever more slowly, so that a doctor is worth paying: the last fifth takes over a minute. */
-const QUICK = 50;
-const rate = (health: number) => 0.2 + 4.5 * Math.exp(-Math.max(0, health - QUICK) / 10);
+import { smooth } from './math';
+
+/** Seconds after the last wound in which healing sets in, from nothing to its full rate: out of the fight, and in it. */
+const REST = { calm: [5, 10], fighting: [10, 20] } as const;
+/** Health a second, on one smooth curve: over 5 when badly hurt, half of that at 52, and so little near the top that a doctor is worth paying. */
+const rate = (health: number) => 0.2 + 5.6 / (1 + Math.exp((health - 52) / 10));
 /** Health after resting for `dt` more seconds, when the last wound was `unhurt` seconds ago. */
-export const mend = (health: number, unhurt: number, dt: number, fighting: boolean) =>
-  unhurt > (fighting ? REST.fighting : REST.calm) && health < 100 ? Math.min(100, health + dt * rate(health)) : health;
+export function mend(health: number, unhurt: number, dt: number, fighting: boolean) {
+  const [from, full] = fighting ? REST.fighting : REST.calm;
+  return Math.min(100, health + dt * rate(health) * smooth(from, full, unhurt));
+}
 
 /** What new body armour stops before it is worn out. */
 export const ARMOUR = 100;
