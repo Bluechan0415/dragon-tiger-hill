@@ -96,13 +96,6 @@ function shell(k: GeometryBuilder, glass: GeometryBuilder | null) {
   }
   // Rear tailgate window stays dark-tinted cargo glazing.
   windowGrid(k, GLASS, sill[SEG_REAR], sill[SEG_REAR + 1], header[SEG_REAR + 1], header[SEG_REAR], 4, 2);
-  k.quad(
-    SEAL,
-    [0.76, SILL, -REAR - 0.004],
-    [-0.76, SILL, -REAR - 0.004],
-    [-0.73, HEADER, -REAR + 0.036],
-    [0.73, HEADER, -REAR + 0.036],
-  );
 
   // Side glazing split at the cab bulkhead (z = 0.22): open transparent front cab, dark cargo rear.
   const splitZ = 0.22;
@@ -179,7 +172,7 @@ function front(k: GeometryBuilder) {
 
 function rear(k: GeometryBuilder) {
   // Tailgate centre seam, chrome number-plate garnish & high-mount brake lamp.
-  k.box(SEAL, 0, 0.38, -REAR - 0.008, 0.022, 1.5, 0.02);
+  k.box(SEAL, 0, 0.38, -REAR - 0.008, 0.022, SILL - 0.38, 0.02);
   k.box(CHROME, 0, 0.89, -REAR - 0.012, 0.64, 0.045, 0.03);
   k.box(SEAL, 0, 0.78, -REAR - 0.006, 0.56, 0.14, 0.02);
   k.box(TAIL, 0, 1.93, -REAR + 0.03, 0.36, 0.045, 0.035);
@@ -208,12 +201,12 @@ function sides(k: GeometryBuilder) {
     }
     k.box(SEAL, x + side * 0.006, 1.15, -0.1, 0.02, 0.045, 4.18);
     // Boxy HiAce wing mirrors on cab door brackets.
-    k.box(SEAL, x + side * 0.06, 1.32, 1.9, 0.14, 0.04, 0.045);
+    k.box(SEAL, x + side * 0.02, 1.32, 1.9, 0.22, 0.04, 0.045);
     k.box(SEAL, x + side * 0.15, 1.26, 1.9, 0.11, 0.28, 0.14);
-    k.box(CHROME, x + side * 0.19, 1.28, 1.835, 0.014, 0.24, 0.08);
+    k.box(CHROME, x + side * 0.15, 1.28, 1.83, 0.08, 0.24, 0.014);
     // Front door vertical seam (stopping cleanly at SILL) & handle.
-    k.box(SEAL, x + side * 0.004, 0.36, 0.82, 0.012, 0.8, 0.014);
-    k.box(SEAL, x + side * 0.016, 0.94, 0.98, 0.026, 0.042, 0.17);
+    k.box(SEAL, x + side * 0.004, 0.36, 0.22, 0.012, 0.8, 0.014);
+    k.box(SEAL, x + side * 0.016, 0.94, 0.4, 0.026, 0.042, 0.17);
     if (side > 0) {
       // Nearside sliding cargo door seam (stopping cleanly at SILL) & horizontal runner groove.
       k.box(SEAL, x + 0.004, 0.36, -0.96, 0.012, 0.8, 0.014);
