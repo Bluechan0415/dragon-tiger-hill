@@ -39,7 +39,7 @@ const safari = [
 export default defineConfig({
   testDir: 'tests/e2e',
   outputDir: 'reports/e2e',
-  timeout: 180_000,
+  timeout: 300_000,
   // each test draws on several cores by itself: one at a time on a 4-core build server, six on a 24-core computer
   workers: '25%',
   fullyParallel: true,

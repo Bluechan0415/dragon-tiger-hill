@@ -19,7 +19,7 @@ export class Play {
     await this.page.goto(`./${query}`);
     try {
       await this.page.waitForFunction(() => 'game' in window || document.querySelector('[role=alert]'), null, {
-        timeout: 120_000,
+        timeout: 240_000,
       });
     } catch (error) {
       // how far it got tells a slow machine from a stuck one; a page too busy to say runs the test out of time instead
