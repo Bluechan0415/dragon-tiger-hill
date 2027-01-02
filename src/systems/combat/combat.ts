@@ -45,6 +45,7 @@ import {
   type Throwable,
   UMBRELLA,
   UNARMED,
+  WRECKER,
 } from '../../logic/arms';
 import { MOLOTOV, molotovDamage } from '../../logic/fire';
 import type { Crime } from '../../logic/heat';
@@ -531,6 +532,10 @@ export class Combat {
     if (this.wound(met, pain) && met.kind !== 'bystander') this.bled(met.who.person);
     return 'other';
   }
+  /** What a wound takes from a vehicle: more if it is your doing, except to the one you sit in. */
+  private dealt(v: Vehicle, pain: number, mine: boolean) {
+    return mine && v !== this.f.player.vehicle ? pain * WRECKER : pain;
+  }
   private land(gun: Gun, met: Meeting, at: Vector3) {
     const { effects, audio } = this.f;
     if (met.kind === 'wall') {
@@ -541,7 +546,7 @@ export class Combat {
       effects.puff(at, 0.22);
       audio.cue(Math.random() < 0.5 ? 'metal-1' : 'metal-2', 0.5);
       this.holed.add(met.who);
-      met.who.shot(damage(gun, met.distance, false) * 0.24);
+      met.who.shot(this.dealt(met.who, damage(gun, met.distance, false) * 0.24, true));
       this.f.struck(met.who, damage(gun, met.distance, false) * 0.3);
       return;
     }
@@ -696,7 +701,7 @@ export class Combat {
         const dmg = blastVehicle(v.position.distanceTo(at), hit);
         if (dmg <= 0 || (!hit && !reached(v.position, v.model.centre))) continue;
         if (mine) this.holed.add(v);
-        v.shot(dmg);
+        v.shot(this.dealt(v, dmg, mine));
         if (v.simulated) v.topple(at, hit ? 5 : dmg / 25);
         this.f.struck(v, dmg);
         continue;
@@ -704,7 +709,7 @@ export class Combat {
       const pain = force(v.position);
       if (pain <= 0 || !v.simulated || !reached(v.position, v.model.centre)) continue;
       if (mine) this.holed.add(v);
-      v.health = Math.max(0, v.health - pain * 0.4);
+      v.health = Math.max(0, v.health - this.dealt(v, pain * 0.4, mine));
       v.topple(at, pain / 25);
       this.f.struck(v, pain * 0.2);
     }
@@ -788,7 +793,7 @@ export class Combat {
       const pain = molotov ? molotovDamage(100, BEAT) : 2;
       if (v.simulated && inside(v.position, radius + v.model.half[2] * 0.5) && reached(v.position, v.model.centre)) {
         if (molotov && mine) this.holed.add(v);
-        v.health = Math.max(0, v.health - pain);
+        v.health = Math.max(0, v.health - this.dealt(v, pain, mine));
       }
     }
     const playerPain = molotov ? molotovDamage(100, BEAT) : 5;

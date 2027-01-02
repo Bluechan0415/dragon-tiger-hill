@@ -249,6 +249,8 @@ export function recoil(gun: Gun, how: { aiming: boolean; kick: number }, chance:
   const up = GUNS[gun].climb * (how.aiming ? 0.6 : 1) * (1 + how.kick);
   return { up, side: up * 0.6 * chance };
 }
+/** How much harder you are on vehicles, with guns, blasts, fire and bumpers, than anybody else. */
+export const WRECKER = 1.25;
 /** What a hit does, falling away over the last half of the gun's reach. A bullet in the head is always the end. */
 export function damage(gun: Gun, distance: number, head: boolean): number {
   if (head) return Infinity;

@@ -40,6 +40,7 @@ import {
   room,
   steady,
   UNARMED,
+  WRECKER,
 } from '../logic/arms';
 import { asking } from '../logic/bribe';
 import { bruise, DEADLY, meet } from '../logic/collision';
@@ -191,6 +192,9 @@ function placed(mesh: InstancedMesh) {
     }),
   );
 }
+
+/** Whether two vehicles are bumper to bumper. */
+const touch = (a: Vehicle, b: Vehicle) => a !== b && Math.abs(a.position.y - b.position.y) < 2 && gap(a, b) < 0.35;
 
 export class Game {
   readonly inputs = new Map<Vehicle, Controls>();
@@ -1420,7 +1424,8 @@ export class Game {
     const onQuarry = this.director.ram(dt);
     for (const c of this.vehicleRegistry.all) {
       if (c.impact < 2.4) continue;
-      c.health = Math.max(0, c.health - (c.impact - 2) * 1.7);
+      const rammed = player.driving && touch(c, player.driving);
+      c.health = Math.max(0, c.health - (c.impact - 2) * 1.7 * (rammed ? WRECKER : 1));
       if (c !== v) continue;
       this.rig.jolt(c.impact / 13);
       this.audio.crash(c.impact / 14);
@@ -1436,10 +1441,9 @@ export class Game {
       // running the van down is the job, so it brings no trouble
       if (onQuarry) continue;
       if (this.bolted > 0) continue;
-      const touches = (o: Vehicle) => o !== c && Math.abs(o.position.y - c.position.y) < 2 && gap(o, c) < 0.35;
-      if (this.police.units.some((u) => touches(u.car))) this.crime('ram');
+      if (this.police.units.some((u) => touch(u.car, c))) this.crime('ram');
       // a wall, a shop or a post is nobody's business, however hard you hit it
-      else if (c.impact > 5 && this.vehicleRegistry.all.some(touches)) this.crime('wreck');
+      else if (c.impact > 5 && this.vehicleRegistry.all.some((o) => touch(o, c))) this.crime('wreck');
       else continue;
       this.bolted = 2;
     }

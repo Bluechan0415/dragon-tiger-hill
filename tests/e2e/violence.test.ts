@@ -538,6 +538,22 @@ test('a car that goes up is left charred, short of a wheel, on a burnt patch of 
   expect(got.drawn).toBeGreaterThanOrEqual(3);
 });
 
+test('you do a quarter more to a vehicle than others do, but not to your own', async ({ page, play }) => {
+  await ready(play);
+  const lost = await page.evaluate(() => {
+    const { game } = window;
+    const { x, y, z } = game.player.position;
+    const [theirs, yours] = [11, 30].map((off) => game.vehicleRegistry.spawn('sedan', x + off, y + 0.3, z, 0, true));
+    game.player.board(yours);
+    return [theirs, yours].map((car) => {
+      game.combat['land']('pistol', { kind: 'car', who: car, distance: 1 }, car.position.clone());
+      return 100 - car.health;
+    });
+  });
+  expect(lost[1]).toBeGreaterThan(0);
+  expect(lost[0]).toBeCloseTo(lost[1] * 1.25);
+});
+
 test('whoever dies when the car you are in goes up was killed by you', async ({ page, play }) => {
   await ready(play);
   const got = await page.evaluate(() => {
