@@ -508,6 +508,7 @@ function sandsBlock(k: GeometryBuilder, lot: Lot, w: number, front: number, rear
             fixedShop(k, bay, {
               name: 'OK便利店 山市樓',
               brand: 'Circle K',
+              robbable: true,
               category: 'convenience',
               road: 'SAN',
               side: -1,

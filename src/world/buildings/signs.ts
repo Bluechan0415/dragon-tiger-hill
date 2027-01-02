@@ -353,7 +353,6 @@ export const HORIZONTAL: SignDef[] = [
   { zh: '言語及聽覺診所', en: 'SPEECH & HEARING CLINIC', bg: '#286950', c: '#ffffff' },
   { zh: '南海大廈', en: 'NAN HAI MANSION', bg: '#8b4734', c: '#eee3c9' },
   { zh: '海傍大廈 37A', en: 'SEA VIEW MANSION', bg: '#d8d4c2', c: '#567974' },
-  { zh: 'OK便利店 山市樓', en: 'CIRCLE K', bg: '#ef5130', c: '#ffffff' },
   { zh: '卑路乍灣海濱長廊', en: 'BELCHER BAY PROMENADE', bg: '#223f50', c: '#f5efe7' },
   { zh: '西區副食品批發市場', en: 'WESTERN WHOLESALE FOOD MARKET', bg: '#27758b', c: '#ffffff' },
   { zh: '嘉安大廈', en: 'KA ON BUILDING', bg: '#736457', c: '#ffe4bd' },
@@ -521,6 +520,7 @@ export const HORIZONTAL: SignDef[] = [
   // Keep the longest landmark names and branded shopfronts in the larger cells.
   { zh: 'IMPERIAL KENNEDY', bg: '#382c26', c: '#fff2cd' },
   branch('OK便利店', 'Circle K'),
+  branch('OK便利店 山市樓', 'Circle K'),
   branch('中國銀行(香港)', 'Bank of China (Hong Kong)'),
   { zh: '高先電影院', en: 'GOLDEN SCENE CINEMA', bg: '#211f24', c: '#ffe6a0' },
   branch('恒生銀行', 'Hang Seng Bank'),

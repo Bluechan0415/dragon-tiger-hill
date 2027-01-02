@@ -194,6 +194,15 @@ it('installs the right signs on the built streets and retains the two fictional 
   }
   expect(signs.size).toBeGreaterThan(120);
   expect(signs.has(0) && signs.has(1)).toBe(true);
+  const sandsOk = HORIZONTAL.find((s) => s.zh === 'OK便利店 山市樓');
+  expect(sandsOk?.mark).toBe(HORIZONTAL.find((s) => s.zh === 'OK便利店')?.mark);
+  expect(built).toContainEqual(
+    expect.objectContaining({
+      name: 'Circle K',
+      zh: 'OK便利店 山市樓',
+      osm: expect.stringMatching(/^fixed\/SAN\//u),
+    }),
+  );
   // Each profile covers a whole side of the road, often shared by dozens of shopfronts.
   const banks = new Map<string, ReturnType<typeof roadsideBanks>>();
   const walled = built.filter(({ x, z }) => {
