@@ -7,6 +7,13 @@ import { NET, onRoad } from './road-network';
 import type { Controls, Vehicle } from './vehicle';
 
 const open = (id: string) => !['HAT', 'EGD', 'THI', 'UD'].includes(id);
+const stays = (edge: string) => NET.getNodeAttribute(NET.target(edge), 'open');
+
+/** The streets to choose from at the end of one: none that leaves the map, nor one that leads only to such a street. */
+export function onward(edge: string): string[] {
+  const options = turns(NET, edge, open).filter((o) => stays(o) && NET.outEdges(NET.target(o)).some((e) => stays(e)));
+  return options.length ? options : NET.outEdges(NET.target(edge));
+}
 
 export class Runner {
   private edge: string;
@@ -40,9 +47,7 @@ export class Runner {
       if (d(b) >= d(a)) break;
       this.s += dir;
       if ((e.to - this.s) * dir <= 5) {
-        const options = turns(NET, this.edge, open).filter((o) => NET.getNodeAttribute(NET.target(o), 'open'));
-        const back = NET.outEdges(NET.target(this.edge));
-        this.edge = this.r.pick(options.length ? options : back);
+        this.edge = this.r.pick(onward(this.edge));
         e = NET.getEdgeAttributes(this.edge);
         this.s = e.from;
         dir = e.to > e.from ? 1 : -1;
