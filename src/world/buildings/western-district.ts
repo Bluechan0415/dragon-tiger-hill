@@ -244,15 +244,17 @@ function buildSite(k: GeometryBuilder, site: Plot, plots: Footprint[]) {
     const plinth = yukMing ? 8.62 : office ? 9.3 : hillShops[name] || (street && entryNames[name]) ? 7.2 : 4.83;
     // Keep the lowest window sill above the uphill shoulder, even across a corner.
     let lift = Math.max(0, terrainY(x, z) - base);
+    let deep = 16;
     for (const dx of [-w / 2, w / 2])
       for (const dz of [-d / 2, d / 2]) {
         const [a, , b] = k.world(dx, 0, dz);
         lift = Math.max(lift, terrainY(a, b) - base);
+        deep = Math.max(deep, base - terrainY(a, b) + 2);
       }
     const rise = Math.min(h - 4, Math.max(plinth, lift + 1));
     const floors = Math.max(1, levels - Math.round(rise / (h / levels)));
     const pitch = (h - rise) / floors;
-    mass(k, { mat: 'concrete', c: hex(wall) }, 0, -16, 0, w, rise + 16, d);
+    mass(k, { mat: 'concrete', c: hex(wall) }, 0, -deep, 0, w, rise + deep, d);
     k.at(0, 0, d / 2, 0, () => (yukMing ? yukMingPodium(k, name === '毓明閣第一座', w, d) : podium(k, site, rise)));
     const columns = Math.max(2, Math.round(w / (office ? 1.64 : old ? 2.33 : 2.76))),
       cell = w / columns;
