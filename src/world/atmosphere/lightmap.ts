@@ -44,8 +44,15 @@ import { context2d } from '../../core/rendering/canvas';
 import { U } from '../../core/rendering/shared-uniforms';
 import { cover, HEADROOM, lay } from '../../logic/shelter';
 import type { Footprint } from '../buildings/city';
-import { BOUNDS, HEIGHTS, HNX, HNZ, SEA_Y, SIZE } from '../layout';
+import { BOUNDS, coastZ, HEIGHTS, HNX, HNZ, SEA_Y, SIZE, terrainY } from '../layout';
 import { lampOutline, skyMask } from './occlusion';
+
+// The ground heights stop where the old coast was. The piers and the headland reach further out, and so do these maps.
+const STEP_Z = SIZE.z / (HNZ - 1),
+  OUT = 40,
+  DEEP = HNZ + OUT,
+  MIN_Z = BOUNDS.minZ - OUT * STEP_Z,
+  SIZE_Z = SIZE.z + OUT * STEP_Z;
 
 const G = 1024,
   S = 2048;
@@ -61,7 +68,7 @@ const mk = (n: number) => {
 const glow = mk(G),
   spark = mk(S);
 const px = (x: number, n: number) => ((x - BOUNDS.minX) / SIZE.x) * n,
-  pz = (z: number, n: number) => ((z - BOUNDS.minZ) / SIZE.z) * n;
+  pz = (z: number, n: number) => ((z - MIN_Z) / SIZE_Z) * n;
 
 // Deferred until commitRoofs has rasterised all the buildings. No extra texture or draw per frame.
 const lamps: (() => void)[] = [];
@@ -78,7 +85,7 @@ export function addLight(
     const X = px(x, n),
       Y = pz(z, n),
       rx = (r / SIZE.x) * n,
-      ry = (r / SIZE.z) * n;
+      ry = (r / SIZE_Z) * n;
     g.save();
     g.translate(X, Y);
     g.scale(1, ry / rx);
@@ -138,8 +145,8 @@ const tex = (g: CanvasRenderingContext2D, mips: boolean) => {
 export const glowTex = tex(glow, false),
   sparkTex = tex(spark, true);
 
-const heights = new Uint16Array(HNX * HNZ * 4);
-export const heightTex = new DataTexture(heights, HNX, HNZ, RGBAFormat, HalfFloatType);
+const heights = new Uint16Array(HNX * DEEP * 4);
+export const heightTex = new DataTexture(heights, HNX, DEEP, RGBAFormat, HalfFloatType);
 heightTex.minFilter = heightTex.magFilter = LinearFilter;
 
 /**
@@ -147,8 +154,8 @@ heightTex.minFilter = heightTex.magFilter = LinearFilter;
  * the story, and this is what still gives streets, doorways and corners their shade.
  */
 function hidden(houses: readonly Footprint[]) {
-  const out = new Float32Array(HNX * HNZ);
-  const [sx, sz] = [SIZE.x / (HNX - 1), SIZE.z / (HNZ - 1)];
+  const out = new Float32Array(HNX * DEEP);
+  const [sx, sz] = [SIZE.x / (HNX - 1), STEP_Z];
   const FAR = 30;
   for (const h of houses) {
     const [c, s] = [Math.cos(h.ry), Math.sin(h.ry)];
@@ -156,9 +163,9 @@ function hidden(houses: readonly Footprint[]) {
     const from = (v: number, min: number, step: number) => Math.max(0, Math.ceil((v - reach - min) / step));
     const to = (v: number, min: number, step: number, n: number) =>
       Math.min(n - 1, Math.floor((v + reach - min) / step));
-    for (let j = from(h.z, BOUNDS.minZ, sz); j <= to(h.z, BOUNDS.minZ, sz, HNZ); j++)
+    for (let j = from(h.z, MIN_Z, sz); j <= to(h.z, MIN_Z, sz, DEEP); j++)
       for (let i = from(h.x, BOUNDS.minX, sx); i <= to(h.x, BOUNDS.minX, sx, HNX); i++) {
-        const [dx, dz] = [BOUNDS.minX + i * sx - h.x, BOUNDS.minZ + j * sz - h.z];
+        const [dx, dz] = [BOUNDS.minX + i * sx - h.x, MIN_Z + j * sz - h.z];
         const [a, b] = [Math.abs(dx * c - dz * s) - h.w / 2, Math.abs(dx * s + dz * c) - h.d / 2];
         const gap = Math.hypot(Math.max(a, 0), Math.max(b, 0));
         // the taller and wider the wall seems from here, the more sky it takes away
@@ -175,10 +182,11 @@ export function commitLights(houses: readonly Footprint[]) {
   for (const paint of lamps) paint();
   lamps.length = 0;
   const shade = hidden(houses);
-  for (const [i, h] of HEIGHTS.entries()) {
-    heights[i * 4] = DataUtils.toHalfFloat(h);
+  for (let i = 0; i < HNX * DEEP; i++) {
     const x = BOUNDS.minX + ((i % HNX) * SIZE.x) / (HNX - 1);
-    const z = BOUNDS.minZ + (Math.floor(i / HNX) * SIZE.z) / (HNZ - 1);
+    const z = MIN_Z + Math.floor(i / HNX) * STEP_Z;
+    const h = HEIGHTS[i - OUT * HNX] ?? (z < coastZ(x) ? SEA_Y : terrainY(x, z));
+    heights[i * 4] = DataUtils.toHalfFloat(h);
     const blocked = skyMask(ROOFS, x, h, z);
     heights[i * 4 + 1] = DataUtils.toHalfFloat(Math.min(0.84, 0.45 * shade[i] + 0.64 * blocked));
     heights[i * 4 + 3] = DataUtils.toHalfFloat(1);
@@ -191,7 +199,7 @@ export function commitLights(houses: readonly Footprint[]) {
 /** What a street lamp may add to a surface. Where pools overlap they level off, well below daylight, and keep their hue. */
 export const levelled = (pool: Nd) => pool.mul(18).div(max(pool.r, pool.g, pool.b).mul(18).add(1));
 
-export const mapUV = (xz: Nd) => vec2(xz.x.sub(BOUNDS.minX).div(SIZE.x), xz.y.sub(BOUNDS.minZ).div(SIZE.z));
+export const mapUV = (xz: Nd) => vec2(xz.x.sub(BOUNDS.minX).div(SIZE.x), xz.y.sub(MIN_Z).div(SIZE_Z));
 /**
  * Share of the sky's light that reaches a surface between buildings. Looked up per vertex, a little way out along the
  * normal, and fading with height above the ground.
@@ -203,8 +211,8 @@ export const openness = (normal: Nd) => {
   return oneMinus(ground.g.mul(low.mul(low)).mul(0.75));
 };
 
-/** Everything that keeps the rain off, half a metre to a cell. */
-export const ROOFS = cover(BOUNDS.minX, BOUNDS.minZ, SIZE.x, SIZE.z, SIZE.x / 3200);
+/** Everything that keeps the rain off, a good half metre to a cell. */
+export const ROOFS = cover(BOUNDS.minX, MIN_Z, SIZE.x, SIZE_Z, SIZE.x / 2960);
 const tops = new Uint16Array(ROOFS.top.length);
 const roofTex = new DataTexture(tops, ROOFS.wide, ROOFS.deep, RedFormat, HalfFloatType);
 roofTex.minFilter = roofTex.magFilter = NearestFilter;
