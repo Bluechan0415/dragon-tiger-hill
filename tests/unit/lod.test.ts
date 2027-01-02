@@ -11,6 +11,14 @@ import { REACH } from '../../src/logic/governor';
 const triangles = (g: BufferGeometry) => (g.index?.count ?? 0) / 3;
 const corners = (g: BufferGeometry, name: 'position' | 'normal', t: number) =>
   [0, 1, 2].map((k) => new Vector3().fromBufferAttribute(g.getAttribute(name), g.index?.getX(t * 3 + k) ?? 0));
+/** The surface of the triangles that start at or after one vertex. */
+const areaFrom = (g: BufferGeometry, vertex: number) =>
+  Array.from({ length: triangles(g) }, (_, t) => t)
+    .filter((t) => (g.index?.getX(t * 3) ?? 0) >= vertex)
+    .reduce((sum, t) => {
+      const [p, q, r] = corners(g, 'position', t);
+      return sum + new Triangle(p, q, r).getArea();
+    }, 0);
 /** The value that `share` of the surface stays below. */
 const below = (seen: { value: number; area: number }[], share: number) => {
   let left = seen.reduce((sum, s) => sum + s.area, 0) * share;
@@ -75,11 +83,21 @@ describe('a car with fewer triangles', () => {
     },
   );
 
+  it.each(['minibus', 'bus', 'taxi', 'van', 'tram'] as const)(
+    'keeps every window of the %s dark from far away',
+    (kind) => {
+      const { geometry, glass = geometry, far } = near[kind];
+      // the painted windows follow the bodywork in the shared vertex buffer
+      const body = geometry.getAttribute('position').count;
+      expect(areaFrom(far, body) / areaFrom(glass, 0)).toBeGreaterThan(0.97);
+    },
+  );
+
   it.each(REACH)('is not swapped in nearer when only %f of the viewing distance is left', (share) => {
     const car = vehicleRegistry.spawn('coupe', 0, 0, 0, 0, false);
-    vehicleRegistry.sync(0, new Vector3(0, 0, 39), share);
+    vehicleRegistry.sync(0, new Vector3(0, 0, 79), share);
     expect(car.mesh.geometry === car.model.geometry).toBe(true);
-    vehicleRegistry.sync(0, new Vector3(0, 0, 41), share);
+    vehicleRegistry.sync(0, new Vector3(0, 0, 81), share);
     expect(car.mesh.geometry === car.model.far).toBe(true);
   });
 });

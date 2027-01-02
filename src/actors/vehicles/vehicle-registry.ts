@@ -11,7 +11,7 @@ import {
   Vector3,
 } from 'three/webgpu';
 
-import { fading } from '../../core/rendering/detail';
+import { clearGlass, fading } from '../../core/rendering/detail';
 import { PERSON_REACH } from '../people/person';
 import { nextPlate, PLATE_COUNT } from './registration';
 import { type Controls, Vehicle } from './vehicle';
@@ -53,7 +53,7 @@ export class VehicleRegistry {
   constructor(
     private readonly world: World,
     private readonly material: Material,
-    lite: boolean,
+    private readonly lite: boolean,
     private readonly glass = material,
   ) {
     this.models = createVehicleModels(lite);
@@ -171,9 +171,10 @@ export class VehicleRegistry {
       const away = v.position.distanceTo(eye);
       const from = away / share;
       // never nearer on a slow machine: the shape of a car is easy to see, and the processor gains nothing
-      v.mesh.geometry = away > 40 ? v.model.far : v.model.geometry;
+      const near = away <= clearGlass(this.lite);
+      v.mesh.geometry = near ? v.model.geometry : v.model.far;
       // the far one has its windows painted on
-      if (!v.cow) for (const pane of v.mesh.children) pane.visible = away <= 40;
+      if (!v.cow) for (const pane of v.mesh.children) pane.visible = near;
       // A passing double-decker can enclose the chase camera. Don't draw its inside walls over Kit.
       const inside = away < 12 && v.pierce(eye, v.forward) === 0;
       v.mesh.visible = from < Number(v.mesh.userData['reach']) && !inside;

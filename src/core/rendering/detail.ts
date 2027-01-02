@@ -9,6 +9,7 @@ import {
   positionWorld,
   saturate,
   screenCoordinate,
+  smoothstep,
   uniform,
 } from 'three/tsl';
 import { type Material, Mesh, type Object3D, type PerspectiveCamera, Vector3 } from 'three/webgpu';
@@ -37,6 +38,12 @@ export const speckle = () => interleavedGradientNoise(screenCoordinate.xy);
 const FOREVER = 1e6;
 /** Share of their reach that people and vehicles keep. On a slow machine they would otherwise come up right in front of a fast car. */
 export const livingShare = () => Math.max(0.7, U.reach.value);
+/** From here on, in metres, vehicles have their windows painted on. They darken over the second half of the way. */
+export const clearGlass = (lite: boolean) => (lite ? 40 : 80);
+/** How far windows have darkened, from 0 up to 1 when the nearest end of a bus is where the painted ones take over. */
+export const darkened = (lite: boolean) =>
+  smoothstep(clearGlass(lite) / 2, clearGlass(lite) - 6, positionWorld.sub(cameraPosition).length());
+
 /** Everything is cut by `U.reach` alike, so what lives gets a longer reach to make up for it. */
 const reachOf = uniform(FOREVER).onObjectUpdate(
   ({ object: { userData } }) =>

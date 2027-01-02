@@ -79,6 +79,13 @@ function darkGlass(glass: BufferGeometry) {
   return dark;
 }
 
+/** Marks the corners of those windows, which stay in place from far away: paint must not close over a single large pane. */
+function painted({ geometry, shut }: Pick<VehicleModel, 'geometry' | 'shut'>) {
+  if (!shut) return null;
+  const body = geometry.getAttribute('position').count;
+  return Uint8Array.from({ length: shut.getAttribute('position').count }, (_, i) => Number(i >= body));
+}
+
 /** Builds a body once, then merges dark painted windows for far away instead of running the builder twice. */
 function windowed(build: (k: GeometryBuilder, glass: GeometryBuilder | null) => void) {
   const [k, glass] = [new GeometryBuilder(0), new GeometryBuilder(0)];
@@ -115,7 +122,7 @@ export function createVehicleModels(lite: boolean): Record<Kind, VehicleModel & 
     return {
       ...m,
       geometry: lite && tris > 16_000 ? simplify(m.geometry, 16_000 / tris, 0.01) : m.geometry,
-      far: simplify(shut, Math.min(0.45, 3200 / all), 0.008),
+      far: simplify(shut, Math.min(0.45, 3200 / all), 0.008, painted(m)),
     };
   };
   const saloon = {

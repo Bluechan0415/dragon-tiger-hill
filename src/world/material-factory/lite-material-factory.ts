@@ -53,7 +53,7 @@ import {
 } from 'three/webgpu';
 
 import { type GeometryPackingStrategy, type Part, plainPackingStrategy } from '../../core/geometry/geometry-builder';
-import { presence, speckle } from '../../core/rendering/detail';
+import { darkened, presence, speckle } from '../../core/rendering/detail';
 import { dress, type Suit } from '../../core/rendering/dress';
 import { grade } from '../../core/rendering/grade';
 import { PANES, paneTexture } from '../../core/rendering/panes';
@@ -407,14 +407,15 @@ export async function createLiteMaterials(lamps: Lamps, size: number, soft: bool
       { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 },
     );
   };
-  const glass = () => {
+  /** `shut`: how far the glass has turned into the dark windows painted on distant vehicles. */
+  const glass = (shut: Nd = float(0)) => {
     const f = oneMinus(abs(dot(normalize(away), normalWorld))).toVar();
     const f4 = f.mul(f).mul(f).mul(f);
     const c = vc.rgb
       .mul(ambient(normalWorld).mul(0.35).add(tag.z.mul(12).mul(U.night)))
-      .add(skyLite(reflect(normalize(away), normalWorld)).mul(f4.add(0.12)));
+      .add(skyLite(reflect(normalize(away), normalWorld)).mul(mix(f4.add(0.12), f4.mul(0.6).add(0.05), shut)));
     return basic(
-      { fragmentNode: done(c, saturate(f4.mul(0.75).add(tag.x))) },
+      { fragmentNode: done(c, mix(saturate(f4.mul(0.75).add(tag.x)), 1, shut)) },
       { transparent: true, depthWrite: false },
     );
   };
@@ -539,6 +540,7 @@ export async function createLiteMaterials(lamps: Lamps, size: number, soft: bool
     sign: sign(),
     decal: decal(),
     glass: glass(),
+    window: glass(darkened(true)),
     body: body(),
   };
   return { mats, noise: N, leaves, person, impostor, water, packingStrategy: createLitePackingStrategy(S) };

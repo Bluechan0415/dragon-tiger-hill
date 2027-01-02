@@ -42,6 +42,7 @@ import {
 import type { Material, MeshStandardMaterialParameters, Texture } from 'three/webgpu';
 import { DoubleSide, MeshBasicNodeMaterial, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 
+import { darkened } from '../../core/rendering/detail';
 import { dress, type Suit } from '../../core/rendering/dress';
 import { shopTexture } from '../../core/rendering/panes';
 import { U } from '../../core/rendering/shared-uniforms';
@@ -538,7 +539,8 @@ export async function createStandardMaterials(o: MatOptions) {
     lit(slots);
     return Object.assign(m, slots);
   };
-  const glass = () => {
+  /** `shut`: how far the glass has turned into the dark windows painted on distant vehicles. */
+  const glass = (shut: Nd = float(0)) => {
     const slots: Slots = {};
     const m = new MeshPhysicalNodeMaterial({
       transparent: true,
@@ -548,8 +550,8 @@ export async function createStandardMaterials(o: MatOptions) {
     });
     const V = normalize(cameraPosition.sub(wp)),
       F = FRESNEL(abs(dot(V, normalWorld)));
-    slots.colorNode = vc.mul(0.35);
-    slots.opacityNode = F.mul(0.75).add(aux.x);
+    slots.colorNode = vc.mul(mix(0.35, 0.12, shut));
+    slots.opacityNode = mix(F.mul(0.75).add(aux.x), 1, shut);
     slots.emissiveNode = vc
       .mul(cityGlow(wp, normalWorld, 0.4))
       .mul(0.25)
@@ -596,6 +598,7 @@ export async function createStandardMaterials(o: MatOptions) {
     sign: sign(),
     decal: decal(),
     glass: glass(),
+    window: glass(darkened(false)),
     body: body(),
   };
   for (const m of Object.values(mats))
