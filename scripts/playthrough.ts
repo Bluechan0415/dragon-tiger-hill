@@ -104,7 +104,14 @@ const bot = await game.page.evaluateHandle(() => {
     const p = v.position;
     let [x, z] = [to.x, to.z];
     const gap = Math.hypot(x - p.x, z - p.z);
-    if (state.way.length && !(ram && gap < 22)) {
+    // a ring in plain sight needs no directions, which can lead down a slip road just before it
+    const eye = p.clone().setY(p.y + 1.5);
+    const plain =
+      g.director.step?.kind === 'rings' &&
+      gap < 45 &&
+      Math.abs(to.y - p.y) < 3 &&
+      g.police['ballistics'].open(eye, p.clone().set(to.x, to.y + 1.5, to.z));
+    if (state.way.length && !plain && !(ram && gap < 22)) {
       let near = 0;
       for (const [k, q] of state.way.entries())
         if (Math.hypot(q[0] - p.x, q[1] - p.z) < Math.hypot(state.way[near][0] - p.x, state.way[near][1] - p.z))
