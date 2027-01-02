@@ -24,6 +24,7 @@ const FROM: Record<Source, Text> = {
   loot: m.rec_from_loot,
   tiger: m.rec_from_tiger,
   photo: m.rec_from_photo,
+  escape: m.rec_from_escape,
 };
 const ON: Record<Expense, Text> = {
   arms: m.rec_on_arms,

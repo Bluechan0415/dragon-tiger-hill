@@ -30,7 +30,7 @@ export const VICTIMS = ['officer', 'wat', 'sung', 'crew', 'bystander'] as const 
 type Victim = (typeof VICTIMS)[number];
 export type Blow = 'kick' | 'umbrella';
 type Weapon = Gun | Blow | 'vehicle';
-export const SOURCES = ['mission', 'job', 'robbery', 'loot', 'tiger', 'photo'] as const;
+export const SOURCES = ['mission', 'job', 'robbery', 'loot', 'tiger', 'photo', 'escape'] as const;
 export type Source = (typeof SOURCES)[number];
 export const EXPENSES = ['arms', 'doctor', 'drugs', 'food', 'bribe', 'fine', 'claim', 'tram'] as const;
 export type Expense = (typeof EXPENSES)[number];
@@ -51,12 +51,20 @@ export type GameEvent =
   /** A stretch of play spent on one way of getting about, however little of it was spent moving. `top` is in m/s. */
   | { type: 'travelled'; by: Travel; metres: number; seconds: number; top: number }
   | { type: 'fell'; damage: number }
+  /** Everything but a fall that cost health or armour. */
+  | { type: 'hurt'; damage: number }
   | { type: 'earned'; from: Source; amount: number }
   | { type: 'spent'; on: Expense; amount: number }
   | { type: 'bought'; what: 'gun' | 'rounds' | 'heal' | 'armour' | 'pill' }
   | { type: 'robbed'; shop: string; haul: Haul }
   | { type: 'bribed'; taken: boolean }
   | { type: 'signalled'; signal: Signal }
+  /** The signal came down to nothing because the police lost you. */
+  | { type: 'escaped' }
+  /** The story took the signal down. */
+  | { type: 'calmed' }
+  /** Play began, with the signal that was in the save. */
+  | { type: 'resumed'; signal: Signal }
   | { type: 'arrested' }
   | { type: 'downed' }
   | { type: 'passed'; mission: string }
@@ -122,6 +130,12 @@ function counts(e: GameEvent): Records {
       return { [`signal.${e.signal}`]: 1 };
     case 'worked':
       return { [`job.${e.job}`]: 1 };
+    // for the rules of the game, and nothing to keep count of
+    case 'hurt':
+    case 'escaped':
+    case 'calmed':
+    case 'resumed':
+      return {};
     case 'threw':
     case 'knocked':
     case 'crashed':

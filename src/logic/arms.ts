@@ -162,6 +162,16 @@ export const room = (a: Arms, gun: Gun) => POCKETS[ammoFor(gun)] - (a.spare[ammo
 /** Rounds available to a gun you own, including its magazine. */
 export const rounds = (a: Arms, gun: Held) =>
   gun === 'umbrella' || a.loaded[gun] === undefined ? 0 : a.loaded[gun] + (a.spare[ammoFor(gun)] ?? 0);
+/** Leaves every gun you own with at least one magazine of rounds, in it or in the pockets. */
+export function topUp(a: Arms): Arms {
+  const spare = { ...a.spare };
+  for (const gun of ORDER) {
+    if (isThrowable(gun) || a.loaded[gun] === undefined) continue;
+    const ammo = ammoFor(gun);
+    spare[ammo] = Math.max(spare[ammo] ?? 0, GUNS[gun].magazine - a.loaded[gun]);
+  }
+  return { ...a, spare };
+}
 /** Picks a gun up, or just its ammunition if you already have one. */
 export function take(a: Arms, gun: Gun, count: number): Arms {
   const { magazine } = GUNS[gun];

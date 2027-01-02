@@ -145,6 +145,7 @@ import { Herd } from './herd';
 import { Jobs, JOB_STARTS } from './jobs';
 import { Odometer } from './odometer';
 import { COURSES, LANDMARKS, SCENES, syncTargets, TARGETS, TIGERS } from './story';
+import { umpire } from './umpire';
 import { Wat } from './wat';
 
 const FIXED = 1 / 60;
@@ -662,6 +663,7 @@ export class Game {
     state.set(HeatState, { points, unseen: 0 });
     this.police.alert();
     this.keepHeat(before, points);
+    if (before && !heatLevel(points)) announce({ type: 'calmed' });
     if (heatLevel(points) <= before) return;
     this.risen = 0;
     announce({ type: 'signalled', signal: SIGNALS[heatLevel(points)] });
@@ -684,6 +686,7 @@ export class Game {
   /** Leaves the title screen with what the save says you have. Returns the chapter you are on. */
   setOut() {
     keepRecords();
+    umpire(this.combat);
     const { settings, save } = useStore.getState();
     this.audio.levels(settings.music, settings.effects);
     state.set(Vitals, { health: 100, arrest: 0 });
@@ -694,6 +697,7 @@ export class Game {
     for (const gun of save.guns) this.combat.give(gun, restock(save, gun));
     for (const gun of CANISTERS) if (save[gun] > 0) this.combat.give(gun, restock(save, gun));
     state.set(HeatState, { points: save.heat, unseen: 0 });
+    announce({ type: 'resumed', signal: SIGNALS[heatLevel(save.heat)] });
     for (const [id, left] of Object.entries(save.shut)) this.businesses.shut.set(id, left);
     const start = Math.min(save.chapter, 5);
     if (start >= 1 && start < 5) {
@@ -1100,6 +1104,7 @@ export class Game {
     const { armour, health } = absorb(worn, vit.health, amount);
     if (armour !== worn) useStore.getState().record({ armour });
     state.set(Vitals, { health });
+    announce({ type: 'hurt', damage: amount });
     this.unhurt = 0;
     // whoever is being hurt needs to see what by
     closeAtlas();
@@ -1523,6 +1528,7 @@ export class Game {
     const nextHeat = { ...cooled, storm };
     if (!unchanged(now, nextHeat)) state.set(HeatState, nextHeat);
     this.keepHeat(heatLevel(now.points), nextHeat.points);
+    if (heatLevel(now.points) && !heatLevel(nextHeat.points)) announce({ type: 'escaped' });
     const held = arrest(vit.arrest, dt, {
       distance: now.points > 0 && (v || force.grabs) ? this.police.nearest : Infinity,
       speed: player.speed,

@@ -41,6 +41,8 @@ describe('records', () => {
     [{ type: 'bribed', taken: true }, { 'bribe.taken': 1 }],
     [{ type: 'bribed', taken: false }, { 'bribe.refused': 1 }],
     [{ type: 'signalled', signal: 8 }, { 'signal.8': 1 }],
+    [{ type: 'hurt', damage: 9 }, {}],
+    [{ type: 'escaped' }, {}],
     [{ type: 'arrested' }, { arrested: 1 }],
     [{ type: 'downed' }, { downed: 1 }],
     [{ type: 'passed', mission: 'm1' }, { passed: 1 }],

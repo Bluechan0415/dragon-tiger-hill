@@ -55,6 +55,8 @@ The skeleton has no finger bones, so the fingers are closed once in the geometry
 
 `src/logic/records.ts` lists the game events, in the past tense and as plain data. The game announces each one with `announce` in `src/state/events.ts`, at the place where it happens, and does not know who listens. One listener, `src/state/ledger.ts`, counts them with the pure function `tally` and keeps the counts in the save. Starting over leaves them alone. It writes every few seconds and whenever play stops, not at every shot. All money goes through `src/state/purse.ts`.
 
+The other listener, `src/game/umpire.ts`, applies the rules of the game. `src/logic/rules.ts` has one row for each: the event it waits for, and a pure function from the chase so far to what you are given, such as money for getting away from the police. To add a rule, add a row. Only something that no rule has given before needs a new `Effect`, and only something that no rule has asked about before needs a new field in `Chase`.
+
 An achievement is a pure function of the records, or one more `listen`. Sending play to others is one more `listen` as well.
 
 ## Text
