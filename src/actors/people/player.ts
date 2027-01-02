@@ -31,6 +31,8 @@ const DROP = 2.8;
 /** Seconds on the ground after jumping out at speed, and how many of them are getting up. */
 const TUMBLE = 2.5;
 const RISE = 1.25;
+/** Sideways speed below which someone who does not want to move is not sliding but creeping, in m/s. */
+const CREEP = 0.25;
 export interface Weather {
   windX: number;
   windZ: number;
@@ -229,6 +231,19 @@ export class Player {
       }
     }
     for (const v of railed) v.setBodyType(RigidBodyType.KinematicPositionBased, false);
+    // The downward push slides a capsule off any edge it overhangs, so slowly that you only see it once you fall. Steep
+    // ground is still slid down, far faster than this.
+    if (
+      this.grounded &&
+      this.kcc.computedGrounded() &&
+      Math.hypot(d.x, d.z) < 1e-4 &&
+      Math.hypot(m.x, m.z) < CREEP * dt
+    ) {
+      this.kcc.setSlideEnabled(false);
+      this.kcc.computeColliderMovement(this.body, d, undefined, mask, over);
+      this.kcc.setSlideEnabled(true);
+      m = this.kcc.computedMovement();
+    }
     this.made = damp(this.made, Math.hypot(m.x, m.z) / dt, 8, dt);
     const p = this.body.translation();
     this.body.setTranslation({ x: p.x + m.x, y: p.y + m.y, z: p.z + m.z });
