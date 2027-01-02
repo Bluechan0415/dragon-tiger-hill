@@ -187,8 +187,7 @@ function waterMaterial(noise: Texture, sky: Texture) {
   const crest = smoothstep(0.3, 0.52, a.x.add(b.y).add(c.x.mul(0.5)))
     .mul(U.storm)
     .mul(calm);
-  const shore = smoothstep(-352, -343, positionWorld.z).mul(0.35);
-  const body = mix(waterDeep(), vec3(0.55, 0.6, 0.6).mul(oneMinus(U.night.mul(0.8))), crest.add(shore).mul(0.55));
+  const body = mix(waterDeep(), vec3(0.55, 0.6, 0.6).mul(oneMinus(U.night.mul(0.8))), crest.mul(0.55));
   return Object.assign(m, {
     colorNode: body.mul(0.6),
     roughnessNode: float(0.16),
