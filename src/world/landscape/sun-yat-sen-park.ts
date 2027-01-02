@@ -549,7 +549,7 @@ function parkFootbridge(k: GeometryBuilder) {
   // Overhanging teal-and-silver pitched canopy with skylight spine (below Route 4 soffit).
   mass(k, tealCanopy, bx, deckY + 2.86, midZ, 4.85, 0.24, spanLen + 0.5);
   mass(k, white, bx, deckY + 3.1, midZ, 3.6, 0.14, spanLen + 0.3);
-  k.box(glassRail, bx, deckY + 3.24, midZ, 1.6, 0.16, spanLen - 0.8);
+  mass(k, glassRail, bx, deckY + 3.24, midZ, 1.6, 0.16, spanLen - 0.8);
   // Side parapets: solid concrete kerb, tinted glass screens, brushed-steel handrails & structural mullions.
   for (const s of [-1, 1]) {
     const wx = bx + s * 2.02;

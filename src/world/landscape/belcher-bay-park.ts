@@ -129,11 +129,10 @@ function beacon(k: GeometryBuilder) {
   post(k, green, 0, 0.44, 0, 1.9, 0.2);
   for (let i = 0; i < 18; i++) {
     const a = (TAU * i) / 18;
-    k.add(
-      i % 2 ? coral : yellow,
-      new CylinderGeometry(0.16, 0.21, 0.23, 6),
-      move(1.55 * Math.cos(a), 0.71, 1.55 * Math.sin(a)),
-    );
+    const pot = new CylinderGeometry(0.16, 0.21, 0.23, 6);
+    const offset = move(1.55 * Math.cos(a), 0.71, 1.55 * Math.sin(a));
+    k.add(i % 2 ? coral : yellow, pot, offset);
+    triShape(k, pot, offset);
   }
   k.add(cream, new CylinderGeometry(0.59, 1.18, 3.6, 12), move(0, 2.4, 0));
   roundPost(k, 0, 0.46, 0, 0.92, 3.75);
