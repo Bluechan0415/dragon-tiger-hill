@@ -2,6 +2,8 @@
  * Works out where people can walk. Recast turns the game's own collision shapes into a navigation mesh, which ships with
  * the build. Run it again whenever roads, buildings or terrain move: `bun run build && bun run navigation`.
  */
+import { gzipSync } from 'node:zlib';
+
 import { exportNavMesh, FloatArray, init, Raw } from 'recast-navigation';
 import { generateTiledNavMesh } from 'recast-navigation/generators';
 
@@ -80,7 +82,7 @@ for (let t = 0; t < navMesh.getMaxTiles(); t++) {
     if ((tile.polys(n).areaAndType() & 0x3f) === ROAD_AREA)
       navMesh.setPolyFlags(navMesh.getPolyRefBase(tile) + n, ROAD_FLAG);
 }
-const data = exportNavMesh(navMesh);
+const data = gzipSync(exportNavMesh(navMesh), { level: 9 });
 await Bun.write('src/assets/navigation/mesh.bin', data);
 await Bun.write('src/assets/navigation/stamp.json', `${JSON.stringify({ stamp })}\n`);
 process.stdout.write(`${(data.length / 1e6).toFixed(1)} MB of navigation mesh for collision ${stamp}\n`);

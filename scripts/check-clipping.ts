@@ -1,3 +1,4 @@
+import { parseArgs } from 'node:util';
 /**
  * Looks for ground that clips. It pulls the finished geometry out of a build and asks sixteen questions with
  * three-mesh-bvh, half a metre at a time:
@@ -22,7 +23,7 @@
  *   bun run clipping              report, and fail if anything is found
  *   bun run clipping --list 40    show more places
  */
-import { parseArgs } from 'node:util';
+import { gunzipSync } from 'node:zlib';
 
 import { importNavMesh, getNavMeshPositionsAndIndices, init } from 'recast-navigation';
 import { BufferAttribute, BufferGeometry, DoubleSide, Ray, Vector3 } from 'three';
@@ -388,7 +389,7 @@ for (let t = 0; t < land.owner.length; t++) {
 }
 // from all over the walking map, look around at chest and eye height for something drawn that nothing solid backs up
 await init();
-const { navMesh } = importNavMesh(new Uint8Array(await Bun.file('src/assets/navigation/mesh.bin').arrayBuffer()));
+const { navMesh } = importNavMesh(gunzipSync(await Bun.file('src/assets/navigation/mesh.bin').arrayBuffer()));
 const [ground, triangles] = getNavMeshPositionsAndIndices(navMesh);
 const walkers = new Map<string, Vector3>();
 // roofs are islands in the walking map that only an umbrella reaches. Ground is in one of the big islands, or on the hill.

@@ -47,7 +47,8 @@ export class NavigationFacade {
     this.crowd.getFilter(OFF_ROAD).excludeFlags = 2;
   }
   static async load(world: PhysicsWorld): Promise<NavigationFacade> {
-    const [data] = await Promise.all([attachment('navigation/mesh.bin').then((b) => b.arrayBuffer()), init()]);
+    const [packed] = await Promise.all([attachment('navigation/mesh.bin'), init()]);
+    const data = await new Response(packed.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     return new NavigationFacade(importNavMesh(new Uint8Array(data)).navMesh, world);
   }
 
