@@ -427,3 +427,13 @@ it('connects the one-way Kennedy Town loop through Davis and Cadogan streets', (
       id,
     ).toBe(true);
 });
+
+it('keeps the seaward side of the Des Voeux Road West bend clear beside Kennedy Town Swimming Pool', () => {
+  const removed = new Set(['3174916474T20120301', '3171716457T20050430']);
+  for (const f of FOOTPRINTS) {
+    expect(removed.has(f.surveyId ?? '')).toBe(false);
+    const onSeawardBend =
+      (f.x > -356 && f.x < -334 && f.z > -225 && f.z < -200) || (f.x > -330 && f.x < -290 && f.z > -275 && f.z < -245);
+    expect(onSeawardBend, `unexpected building at ${f.x}, ${f.z}`).toBe(false);
+  }
+});

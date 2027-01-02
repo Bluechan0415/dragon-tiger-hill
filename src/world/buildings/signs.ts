@@ -341,7 +341,6 @@ export const HORIZONTAL: SignDef[] = [
   { zh: '魯班先師廟', en: '', bg: '#591e16', c: '#ffcf55' },
   { zh: '香港商業中心', en: 'HONG KONG PLAZA', bg: '#dce9cf', c: '#14695d' },
   { zh: '太平洋廣場', en: 'PACIFIC PLAZA', bg: '#273434', c: '#f1cc93' },
-  { zh: '維壹', en: 'HARBOUR ONE', bg: '#202c36', c: '#d7cbaa' },
   { zh: '翰林峰', en: 'NOVUM WEST', bg: '#26383c', c: '#c7b693' },
   { zh: '山景園', en: 'HILLVIEW GARDEN', bg: '#564d3c', c: '#e6dfa8' },
   { zh: '學士臺', en: 'ACADEMIC TERRACE', bg: '#a08372', c: '#ffffff' },

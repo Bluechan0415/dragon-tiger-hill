@@ -552,7 +552,8 @@ export function buildCity(k: GeometryBuilder, detail: number, expand = fillBlock
   // Keep the story cafe in place. From the tram depot to Water Street
   // the real lots, lanes and school grounds replace random infill.
   reserve(-330, 66, -306, -50);
-  reserve(-350, -325, -260, -220);
+  reserve(-356, -325, -260, -220);
+  reserve(-356, -334, -220, -200);
   // Zone 1 waterfront & Sai Ying Pun (Water Street to Eastern Street) and north of CRW.
   reserve(66, 362, -306, -224);
   for (let x = -360; x <= 660; x += C)

@@ -36,7 +36,6 @@ const entryNames: Record<string, string> = {
   曉譽: '曉譽',
   景輝大廈第一座: '景輝大廈',
   太平洋廣場: '太平洋廣場',
-  維壹: '維壹',
   翰林峰: '翰林峰',
   '山景園第１－４座': '山景園',
   學士臺第２座: '學士臺',
@@ -346,8 +345,7 @@ function buildSite(k: GeometryBuilder, site: Plot, plots: Footprint[]) {
         mass(k, trim, s * w * 0.26, h + 1.78, 0, w * 0.31 + 0.17, 0.26, d * 0.76);
       }
     }
-    if (name === '維港峰' || name === '維壹')
-      for (const s of [-1, 1]) mass(k, trim, w * 0.37 * s, h + 0.44, 0, 0.38, 4.6, d * 0.82);
+    if (name === '維港峰') for (const s of [-1, 1]) mass(k, trim, w * 0.37 * s, h + 0.44, 0, 0.38, 4.6, d * 0.82);
   });
 }
 /** Compact MTR entrance pavilions for HKU Station Exits B1 (Whitty St) and B2 (Hill Rd).
