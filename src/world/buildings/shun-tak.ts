@@ -61,8 +61,10 @@ function ferryQuayAndPiers(k: GeometryBuilder) {
     const zn1 = northEdge(x1);
     const zs0 = crwNorth(x0);
     const zs1 = crwNorth(x1);
-    k.sheet(concreteMid, [x0, FLOOR, zs0], [x1, FLOOR, zs1], [x1, FLOOR, zn1], [x0, FLOOR, zn0]);
-    triQuad([x0, FLOOR, zs0], [x1, FLOOR, zs1], [x1, FLOOR, zn1], [x0, FLOOR, zn0]);
+    // just above the ground, which is as high as the quay here and would flicker through it
+    const top = FLOOR + 0.03;
+    k.sheet(concreteMid, [x0, top, zs0], [x1, top, zs1], [x1, top, zn1], [x0, top, zn0]);
+    triQuad([x0, top, zs0], [x1, top, zs1], [x1, top, zn1], [x0, top, zn0]);
     // Outer north & south seawall aprons.
     k.sheet(concreteDark, [x0, bot, zn0], [x1, bot, zn1], [x1, FLOOR, zn1], [x0, FLOOR, zn0]);
     triQuad([x0, bot, zn0], [x1, bot, zn1], [x1, FLOOR, zn1], [x0, FLOOR, zn0]);
@@ -113,8 +115,9 @@ function ferryQuayAndPiers(k: GeometryBuilder) {
   k.box(heliYellow, 810.8, padY + 0.01, -409, 1.1, 0.006, 8.0);
   k.box(heliYellow, 808.0, padY + 0.01, -409, 5.6, 0.006, 1.1);
   // Enclosed elevated transfer bridge linking Shun Tak podium north edge to Outer Pier.
-  mass(k, creamBand, 796, FLOOR + 5.6, -372, 10.0, 3.6, 26);
-  k.box(tealGlass, 796, FLOOR + 6.3, -372, 10.15, 2.2, 22);
+  mass(k, creamBand, 796, FLOOR + 5.6, -372.3, 10.0, 3.6, 35.6);
+  k.box(tealGlass, 796, FLOOR + 6.3, -373.6, 10.15, 2.2, 29);
+  for (const z of [-380, -366]) mass(k, concreteMid, 796, FLOOR - 0.5, z, 1.35, 6.2, 1.35);
 
   // Two berthed TurboJET red-and-white high-speed hydrofoil catamarans at water level.
   turboJet(k, 772, SEA_Y, -412, Math.PI * 0.5);
@@ -164,7 +167,7 @@ function shunTakTower(k: GeometryBuilder, cx: number, cz: number, ry: number, h:
     mass(k, concreteMid, 0, shaftH + 2.4, 0, 11.5, 4.8, 10.5);
     k.box(beacon, 0, shaftH + 7.2, 0, 0.45, 0.45, 0.45);
     // Illuminated tower identity board on podium-level upper facade facing Connaught Rd Central.
-    nameBoard(k, label, 0, -4.5, 10.4, 12.6, 2.1);
+    nameBoard(k, label, 0, -4.5, 17, 12.6, 2.1);
   });
 }
 
@@ -292,13 +295,7 @@ function bridgeStair(
 }
 
 /** Enclosed air-conditioned glass footbridge spanning Connaught Road Central below Route 4 soffit (13.4m). */
-function glassFootbridge(
-  k: GeometryBuilder,
-  x: number,
-  zNorth: number,
-  zSouth: number,
-  southStair: 'south' | 'east' = 'south',
-) {
+function glassFootbridge(k: GeometryBuilder, x: number, zNorth: number, zSouth: number) {
   const deckY = 9.1;
   const roofY = 11.65;
   const len = zSouth - zNorth;
@@ -313,27 +310,29 @@ function glassFootbridge(
   // Enclosed glazed walls & structural mullions.
   for (const s of [-1, 1]) {
     const wx = x + s * (hw - 0.08);
-    k.box(glassRail, wx, deckY, midZ, 0.08, roofY - deckY, len);
-    mass(k, darkSteel, wx, deckY, midZ, 0.16, 0.35, len);
+    // the east wall stops short of the south end, where the stair goes down
+    const end = s > 0 ? zSouth - 3.1 : zSouth;
+    const [wallZ, wall] = [(zNorth + end) / 2, end - zNorth];
+    k.box(glassRail, wx, deckY, wallZ, 0.08, roofY - deckY, wall);
+    mass(k, darkSteel, wx, deckY, wallZ, 0.16, 0.35, wall);
     mass(k, darkSteel, wx, roofY - 0.2, midZ, 0.16, 0.2, len);
-    railing([wx, deckY, zNorth], [wx, deckY, zSouth], 0.3);
-    for (let z = zNorth + 0.4; z <= zSouth - 0.3; z += 4.2) {
+    railing([wx, deckY, zNorth], [wx, deckY, end], 0.3);
+    for (let z = zNorth + 0.4; z <= end; z += 4.2) {
       k.box(silverSteel, wx, deckY, z, 0.16, roofY - deckY, 0.16);
     }
   }
+  k.box(glassRail, x, deckY, zSouth - 0.08, hw * 2, roofY - deckY, 0.08);
+  mass(k, darkSteel, x, deckY, zSouth - 0.08, hw * 2, 0.35, 0.16);
+  railing([x - hw, deckY, zSouth - 0.08], [x + hw, deckY, zSouth - 0.08], 0.3);
   // Support columns planted strictly outside ground CRW lanes (on north & south landings).
   for (const pz of [zNorth + 0.8, zSouth - 0.8]) {
     mass(k, concreteMid, x, FLOOR - 0.5, pz, 1.35, deckY - FLOOR + 0.1, 1.35);
     solid(k, x, FLOOR - 0.5, pz, 1.35, deckY - FLOOR + 0.1, 1.35);
   }
   // Solid stepped covered staircases descending off both landings clear of traffic.
-  // South 'east' stair lands on raised DVR/CRW pavement (3.76 m), avoiding a 7 mm tread flicker.
-  bridgeStair(k, x, deckY, zNorth, 0, -9.2, 2.8, FLOOR);
-  if (southStair === 'east') {
-    bridgeStair(k, x + hw, deckY, zSouth - 0.2, 9.2, 0, 2.8, FLOOR + 0.18);
-  } else {
-    bridgeStair(k, x, deckY, zSouth, 0, 9.2, 2.8, FLOOR);
-  }
+  // The south stair lands on raised DVR/CRW pavement (3.76 m), avoiding a 7 mm tread flicker.
+  bridgeStair(k, x, deckY, zNorth, 0, -6.4, 2.8, FLOOR);
+  bridgeStair(k, x + hw, deckY, zSouth - 1.6, 8, 0, 2.8, FLOOR + 0.18);
 }
 
 /** Infinitus Plaza (`無限極廣場`, 199 DVC) — reflective silver-blue stepped glass tower west of Cleverly St. */
@@ -373,7 +372,7 @@ export function shunTak(k: GeometryBuilder, plots: Footprint[]) {
   ferryQuayAndPiers(k);
   shunTakComplex(k, plots);
   // Two enclosed glass footbridges clearing ground CRW (below) and Route 4 soffit (above).
-  glassFootbridge(k, 764, -325, -286.0, 'east');
-  glassFootbridge(k, 816, -315, -267.0, 'south');
+  glassFootbridge(k, 764, -325, -286.0);
+  glassFootbridge(k, 816, -315, -267.0);
   infinitusPlaza(k, plots);
 }
