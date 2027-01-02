@@ -1,28 +1,32 @@
 import { describe, expect, it } from 'vitest';
 
-import { absorb, ARMOUR, mend, MENDS } from '../../src/logic/vitals';
+import { absorb, ARMOUR, mend } from '../../src/logic/vitals';
+
+/** Health after so many seconds of rest from 20. */
+const after = (seconds: number) => {
+  let health = 20;
+  for (let t = 0; t < seconds; t += 1 / 60) health = mend(health, 8, 1 / 60, false);
+  return health;
+};
 
 describe('health', () => {
-  it('comes back by itself up to the limit and no further', () => {
+  it('comes back by itself until it is full', () => {
     expect(mend(40, 8, 1, false)).toBeCloseTo(43.6);
-    expect(mend(MENDS - 0.1, 8, 1, false)).toBe(MENDS);
-    expect(mend(MENDS, 8, 1, false)).toBe(MENDS);
+    expect(mend(99.99, 8, 1, false)).toBe(100);
+    expect(mend(100, 8, 1, false)).toBe(100);
   });
   it('waits after a wound, and twice as long while the fight goes on', () => {
     expect(mend(40, 7.5, 1, false)).toBe(40);
     expect(mend(40, 15, 1, true)).toBe(40);
     expect(mend(40, 15.1, 1, true)).toBeGreaterThan(40);
   });
-  it('comes ever more slowly from halfway up, but gets to the limit', () => {
+  it('comes ever more slowly from halfway up, but gets there', () => {
     expect(mend(50, 8, 1, false)).toBeCloseTo(53.6);
     expect(mend(70, 8, 1, false)).toBeCloseTo(70.49);
-    let health = 20;
-    for (let t = 0; t < 63; t += 1 / 60) health = mend(health, 8, 1 / 60, false);
-    expect(health).toBe(MENDS);
-  });
-  it('is never taken away above the limit', () => {
-    expect(mend(93, 60, 1, false)).toBe(93);
-    expect(mend(100, 60, 1, false)).toBe(100);
+    expect(after(62)).toBeCloseTo(80, 0);
+    expect(after(158)).toBeCloseTo(90, 0);
+    expect(after(415)).toBeLessThan(100);
+    expect(after(422)).toBe(100);
   });
 });
 

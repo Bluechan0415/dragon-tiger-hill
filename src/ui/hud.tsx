@@ -9,7 +9,7 @@ import { clock } from '../logic/daylight';
 import { LEADERS } from '../logic/economy';
 import { heatLevel, signalFor } from '../logic/heat';
 import type { Text } from '../logic/mission-machine';
-import { ARMOUR, MENDS } from '../logic/vitals';
+import { ARMOUR } from '../logic/vitals';
 import {
   Atlas,
   Counter,
@@ -130,8 +130,7 @@ export function Compass({ size, children }: { readonly size: string; readonly ch
         <div
           className={`${size} relative rounded-full p-[5px]`}
           style={{
-            // the light notch is as far as health comes back by itself
-            background: `conic-gradient(transparent ${MENDS * 3.6 - 2}deg, var(--color-enamel) 0 ${MENDS * 3.6 + 2}deg, transparent 0), conic-gradient(${ring} ${health * 3.6}deg, var(--color-soot) 0)`,
+            background: `conic-gradient(${ring} ${health * 3.6}deg, var(--color-soot) 0)`,
           }}
         >
           <OpenMap />
