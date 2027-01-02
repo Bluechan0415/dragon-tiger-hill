@@ -11,6 +11,9 @@ export const mend = (health: number, unhurt: number, dt: number, fighting: boole
 
 /** What new body armour stops before it is worn out. */
 export const ARMOUR = 100;
+/** Seconds in which worn armour recovers by one point. Once it is worn out it is gone. */
+export const PATCH = 5;
+export const patch = (armour: number) => (armour > 0 ? Math.min(ARMOUR, armour + 1) : 0);
 /** The share of a wound that armour stops. The rest goes through. */
 const STOPS = 0.8;
 /** What a bullet or a blast leaves of the armour and of the health behind it. */

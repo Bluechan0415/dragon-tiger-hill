@@ -79,7 +79,7 @@ import { collect, restock, saveArms } from '../logic/save';
 import { exposure } from '../logic/shelter';
 import { blocks } from '../logic/smoke';
 import { COMEDOWN, TRIP } from '../logic/trip';
-import { absorb, ARMOUR, mend } from '../logic/vitals';
+import { absorb, ARMOUR, mend, PATCH, patch } from '../logic/vitals';
 import { announce } from '../state/events';
 import { flow, phase } from '../state/flow-machine';
 import { keepRecords } from '../state/ledger';
@@ -1108,6 +1108,8 @@ export class Game {
   }
   /** Seconds since the last wound. */
   unhurt = 99;
+  /** Seconds since armour last recovered a point. */
+  private sinceStitch = 0;
   /** Seconds left across all pills. Only play uses them up. */
   trip = 0;
   /** Play time when the first pill took effect. Buying another keeps the picture moving from there. */
@@ -1446,6 +1448,13 @@ export class Game {
       else if (c.impact > 5 && this.vehicleRegistry.all.some((o) => touch(o, c))) this.crime('wreck');
       else continue;
       this.bolted = 2;
+    }
+    this.sinceStitch += dt;
+    if (this.sinceStitch > PATCH) {
+      this.sinceStitch = 0;
+      const { record, save } = useStore.getState();
+      const armour = patch(save.armour);
+      if (armour !== save.armour) record({ armour });
     }
     this.bolted -= dt;
     this.risen += dt;

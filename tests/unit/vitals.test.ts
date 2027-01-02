@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { absorb, ARMOUR, mend } from '../../src/logic/vitals';
+import { absorb, ARMOUR, mend, patch } from '../../src/logic/vitals';
 
 /** Health after so many seconds of rest from 20. */
 const after = (seconds: number) => {
@@ -35,6 +35,9 @@ describe('armour', () => {
     expect(absorb(ARMOUR, 100, 10)).toEqual({ armour: 92, health: 98 });
     expect(absorb(ARMOUR, 100, 100)).toEqual({ armour: 20, health: 80 });
     expect(absorb(5, 80, 9)).toEqual({ armour: 0, health: 76 });
+  });
+  it('recovers a point at a time until it is whole, unless it is worn out', () => {
+    expect([0, 0.5, 40, ARMOUR - 0.5, ARMOUR].map(patch)).toEqual([0, 1.5, 41, ARMOUR, ARMOUR]);
   });
   it('leaves everything to health when there is none, which stops at nothing', () => {
     expect(absorb(0, 80, 9)).toEqual({ armour: 0, health: 71 });
