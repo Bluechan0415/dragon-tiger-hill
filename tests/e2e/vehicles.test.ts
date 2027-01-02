@@ -594,13 +594,12 @@ test('a minibus sounds its speed alarm above 80 km/h, stops when slowing down, a
   await forecourt(page, play);
   const got = await page.evaluate((limitKmh) => {
     const { game, lab } = window;
-    const prev = game.audio.speedAlarm;
     let beeps = 0;
     game.audio.speedAlarm = () => {
       beeps += 1;
     };
     const home = lab.bus.position.clone();
-    const drive = (car: typeof lab.bus, speedMs: number, frames: number) => {
+    const holdSpeed = (car: typeof lab.bus, speedMs: number, frames: number) => {
       const start = car.position.clone();
       beeps = 0;
       for (let i = 0; i < frames; i++) {
@@ -612,15 +611,15 @@ test('a minibus sounds its speed alarm above 80 km/h, stops when slowing down, a
     };
     try {
       game.board(lab.bus);
-      const below = drive(lab.bus, (limitKmh - 1) / 3.6, 60);
-      const above = drive(lab.bus, (limitKmh + 10) / 3.6, 60);
-      const slowed = drive(lab.bus, (limitKmh - 5) / 3.6, 60);
+      const below = holdSpeed(lab.bus, (limitKmh - 1) / 3.6, 60);
+      const above = holdSpeed(lab.bus, (limitKmh + 10) / 3.6, 60);
+      const slowed = holdSpeed(lab.bus, (limitKmh - 5) / 3.6, 60);
       const sedan = game.vehicleRegistry.spawn('sedan', home.x - 10, home.y, home.z, 0, true);
       game.board(sedan);
-      const sedanFast = drive(sedan, (limitKmh + 20) / 3.6, 60);
+      const sedanFast = holdSpeed(sedan, (limitKmh + 20) / 3.6, 60);
       return { below, above, slowed, sedanFast };
     } finally {
-      game.audio.speedAlarm = prev;
+      Reflect.deleteProperty(game.audio, 'speedAlarm');
     }
   }, MINIBUS_ALARM.limitKmh);
   expect(got.below).toBe(0);
