@@ -921,18 +921,19 @@ function depot(k: GeometryBuilder) {
   parkedTram(k, -272, deck, -272.2, '#285a8e');
   parkedTram(k, -260, deck, -274.8, '#c99722');
 
-  // Whitty Street Tram Terminus regulator kiosk & green shelter north of DVR (x=-194..-170, clear of DVR & HIN).
-  k.at(-184, 4.4, -242.0, 0, () => {
-    k.box(concreteLight, 0, 0, 0, 7.6, 3.1, 4.2);
-    solid(k, 0, 0, 0, 7.6, 3.1, 4.2);
-    k.box(turquoise, 0, 3.1, 0, 8.2, 0.35, 4.8);
-    k.box(glassDark, 0, 1.1, 2.12, 5.4, 1.3, 0.12);
+  // Whitty Street Tram Terminus regulator kiosk & green shelter along the north kerb of DVR.
+  k.at(-179.4, 4.4, -240.5, -0.447, () => {
+    k.box(concreteLight, 0, 0, 0, 4, 2.7, 1.7);
+    solid(k, 0, 0, 0, 4, 2.7, 1.7);
+    k.box(turquoise, 0, 2.7, 0, 4.4, 0.25, 2.1);
+    solid(k, 0, 2.7, 0, 4.4, 0.25, 2.1);
+    k.box(glassDark, 0, 1.1, 0.87, 2.8, 1.1, 0.12);
     // Adjacent green tramways waiting shelter.
-    k.box(turquoise, 9.2, 2.55, 0.6, 7.4, 0.22, 2.2);
-    solid(k, 9.2, 2.55, 0.6, 7.4, 0.22, 2.2);
-    for (const sx of [6.0, 9.2, 12.4]) {
-      k.box(turquoise, sx, 0, 0.6, 0.14, 2.55, 0.14);
-      solid(k, sx, 0, 0.6, 0.14, 2.55, 0.14);
+    k.box(turquoise, 6, 2.55, 0, 7, 0.22, 1.6);
+    solid(k, 6, 2.55, 0, 7, 0.22, 1.6);
+    for (const sx of [2.8, 6, 9.2]) {
+      k.box(turquoise, sx, 0, 0, 0.14, 2.55, 0.14);
+      solid(k, sx, 0, 0, 0.14, 2.55, 0.14);
     }
   });
 
