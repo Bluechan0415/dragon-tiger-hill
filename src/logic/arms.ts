@@ -102,6 +102,19 @@ export const GUNS = {
     bloom: 0.6,
     climb: 0.06,
   },
+  // CS2 AWP | Gungnir skin: identical stats to the standard sniper rifle
+  gungnir: {
+    damage: 160,
+    pellets: 1,
+    interval: 1.5,
+    magazine: 5,
+    reload: 3,
+    spread: 0.001,
+    range: 260,
+    auto: false,
+    bloom: 0.6,
+    climb: 0.06,
+  },
   // recoilless rocket launcher: one flat-flying warhead per tube
   rpg: {
     damage: 0,
@@ -143,6 +156,7 @@ export const ORDER = [
   'rifle',
   'sniper',
   'rpg',
+  'gungnir',
   'grenade',
   'ruby',
 ] as const satisfies readonly Gun[];
@@ -156,8 +170,11 @@ export const isThrowable = (gun: Gun): gun is Throwable => THROWABLES.some((kind
 export type Held = Gun | 'umbrella';
 /** Close-range weapons that never shoot, reload or run out of ammunition. */
 export const isMelee = (gun: Held | null): gun is 'umbrella' | 'ruby' => gun === 'umbrella' || gun === 'ruby';
-/** The Tec-9, Desert Eagle and pistol have separate magazines but draw from the same pocket. */
-export const ammoFor = (gun: Gun) => (gun === 'tec9' || gun === 'deagle' ? 'pistol' : gun);
+/** Both sniper rifles share scoping and anti-vehicle behaviour. */
+export const isSniper = (gun: Held | null): gun is 'sniper' | 'gungnir' => gun === 'sniper' || gun === 'gungnir';
+/** Sidearms share pistol rounds; the AWP | Gungnir shares sniper rounds. */
+export const ammoFor = (gun: Gun) =>
+  gun === 'tec9' || gun === 'deagle' ? 'pistol' : gun === 'gungnir' ? 'sniper' : gun;
 export type Ammo = ReturnType<typeof ammoFor>;
 /** Rounds you can carry outside the magazine. */
 const POCKETS: Record<Ammo, number> = {
@@ -288,6 +305,7 @@ const HANDLING: Partial<Record<Gun, typeof USUAL>> = {
   shotgun: { aimed: 0.4, hip: 0.75, moving: 0.07 },
   rifle: { ...USUAL, aimed: 0.34 },
   sniper: { ...USUAL, hip: 60 },
+  gungnir: { ...USUAL, hip: 60 },
   rpg: { aimed: 0.2, hip: 1, moving: 0.08 },
 };
 /** Half-angle of the cone a shot may land in, in radians. */
@@ -323,6 +341,7 @@ export const GRAZE: Record<Gun, number> = {
   shotgun: 17,
   rifle: 12,
   sniper: 40,
+  gungnir: 40,
   rpg: 0,
   ruby: 0,
   grenade: 0,

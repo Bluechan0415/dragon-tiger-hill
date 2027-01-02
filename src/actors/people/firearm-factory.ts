@@ -142,6 +142,33 @@ function warheadCone(
   const g = new CylinderGeometry(front, back, to - from, 10).rotateX(Math.PI / 2);
   k.add(style, g, new Matrix4().makeTranslation(0, y, (from + to) / 2));
 }
+/** The AWP | Gungnir: identical silhouette to the sniper rifle, finished in pearlescent ice-blue, Nordic silver inlays and Arctic navy steel. */
+function gungnir(): BufferGeometry {
+  const { k, block, tube } = gunParts();
+  const navy: Style = { mat: 'body', c: hex('#1d3557'), a: [0.32, 0.7, 0, 0] };
+  const ice: Style = { mat: 'body', c: hex('#5fb6e8'), a: [0.22, 0.55, 0.06, 0] };
+  const frost: Style = { mat: 'body', c: hex('#8dd6ff'), a: [0.2, 0.65, 0.1, 0] };
+  const silver: Style = { mat: 'body', c: hex('#e8f4fc'), a: [0.18, 0.85, 0.08, 0] };
+  block(navy, [0.04, 0.055, 0.24], [0, 0.092, 0.07]);
+  block(ice, [0.042, 0.048, 0.27], [0, 0.09, 0.32]);
+  block(ice, [0.036, 0.08, 0.17], [0, 0.065, -0.13]);
+  block(ice, [0.032, 0.095, 0.036], [0, 0.018, -0.016], 0.3);
+  block(navy, [0.028, 0.06, 0.055], [0, 0.045, 0.09]);
+  // Frost-cyan top trim and silver spear inlays along stock, receiver and forend.
+  block(frost, [0.044, 0.01, 0.26], [0, 0.114, 0.32]);
+  block(silver, [0.045, 0.01, 0.22], [0, 0.088, 0.32]);
+  block(silver, [0.043, 0.012, 0.18], [0, 0.095, 0.07]);
+  block(frost, [0.039, 0.014, 0.14], [0, 0.078, -0.13]);
+  block(silver, [0.038, 0.008, 0.12], [0, 0.055, -0.12]);
+  tube(navy, 0.011, 0.19, 0.82, 0.113);
+  tube(ice, 0.016, 0.8, 0.86, 0.113);
+  tube(navy, 0.02, -0.02, 0.2, 0.165);
+  tube(navy, 0.028, 0.18, 0.25, 0.165);
+  tube(navy, 0.025, -0.045, -0.01, 0.165);
+  tube(frost, 0.022, 0.07, 0.11, 0.165);
+  for (const z of [0.03, 0.15]) block(silver, [0.012, 0.03, 0.018], [0, 0.135, z]);
+  return k.geo('body', 0, 0).build();
+}
 /** The RPG-7 launcher: steel tube, flared exhaust bell, wooden heat shield, dual grips, top sight and PG-7V warhead. */
 function rpg(): BufferGeometry {
   const k = new GeometryBuilder(0);
@@ -376,6 +403,17 @@ export const createFirearms = (): ReadonlyMap<Gun, Firearm> =>
       'sniper',
       {
         geometry: sniper(),
+        grip: handle([0, -0.005, -0.012], 0.3),
+        support: under([0, 0.09, 0.33]),
+        muzzle: new Vector3(0, 0.113, 0.86),
+        ahead: new Vector3(0.02, -0.08, 0.32),
+        stance: 'rifle',
+      },
+    ],
+    [
+      'gungnir',
+      {
+        geometry: gungnir(),
         grip: handle([0, -0.005, -0.012], 0.3),
         support: under([0, 0.09, 0.33]),
         muzzle: new Vector3(0, 0.113, 0.86),

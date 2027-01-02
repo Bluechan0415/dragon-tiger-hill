@@ -396,22 +396,32 @@ it('pays half the dealer price for smoke grenades too', () => {
 });
 
 describe("Niko's Devices", () => {
-  it("sells the Desert Eagle, M9 Bayonet Ruby ($2000) and loose ammo at Niko's Devices", () => {
+  it("sells the Desert Eagle, M9 Bayonet Ruby ($2000), AWP | Gungnir ($4500) and loose ammo at Niko's Devices", () => {
     const list = offers('niko', { arms: UNARMED, health: 100, armour: 0, cash: 10_000 });
     expect(list).toEqual([
       { kind: 'gun', gun: 'deagle', count: 14, price: 700, full: false, ok: true },
       { kind: 'gun', gun: 'ruby', count: 0, price: 2000, full: false, ok: true },
+      { kind: 'gun', gun: 'gungnir', count: 10, price: 4500, full: false, ok: true },
       { kind: 'rounds', gun: 'pistol', count: GUNS.pistol.magazine, price: 50, full: false, ok: true },
       { kind: 'rounds', gun: 'sniper', count: GUNS.sniper.magazine, price: 280, full: false, ok: true },
     ]);
     expect(stock(UNARMED, 10_000).find((o) => 'gun' in o && o.gun === 'deagle')).toBeUndefined();
     expect(stock(UNARMED, 10_000).find((o) => 'gun' in o && o.gun === 'ruby')).toBeUndefined();
-    const owned = take(take(UNARMED, 'deagle', 14), 'ruby', 0);
+    expect(stock(UNARMED, 10_000).find((o) => 'gun' in o && o.gun === 'gungnir')).toBeUndefined();
+    const owned = take(take(take(UNARMED, 'deagle', 14), 'ruby', 0), 'gungnir', 10);
     expect(offers('niko', { arms: owned, health: 100, armour: 0, cash: 10_000 })[1]).toMatchObject({
       kind: 'gun',
       gun: 'ruby',
       count: 0,
       price: 2000,
+      full: true,
+      ok: false,
+    });
+    expect(offers('niko', { arms: owned, health: 100, armour: 0, cash: 10_000 })[2]).toMatchObject({
+      kind: 'gun',
+      gun: 'gungnir',
+      count: 0,
+      price: 4500,
       full: true,
       ok: false,
     });
@@ -421,5 +431,6 @@ describe("Niko's Devices", () => {
     expect(supplied.loaded).toEqual({});
     expect(supplied.spare).toEqual({ pistol: 12, sniper: 5 });
     expect(ammoFor('deagle')).toBe('pistol');
+    expect(ammoFor('gungnir')).toBe('sniper');
   });
 });

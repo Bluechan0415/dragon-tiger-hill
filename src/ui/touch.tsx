@@ -260,7 +260,8 @@ function Strip() {
   const smoke = useTrait(world, Weapon)?.smoke;
   const flashbang = useTrait(world, Weapon)?.flashbang;
   const claypot = useTrait(world, Weapon)?.claypot;
-  const sniping = useTrait(world, Weapon)?.gun === 'sniper';
+  const heldGun = useTrait(world, Weapon)?.gun;
+  const sniping = heldGun === 'sniper' || heldGun === 'gungnir';
   const hunted = heatLevel(useTrait(world, HeatState)?.points ?? 0) > 0;
   return (
     <div className="strip flex gap-2 max-[700px]:max-w-44 max-[700px]:flex-wrap">

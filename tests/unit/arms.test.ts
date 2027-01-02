@@ -12,6 +12,7 @@ import {
   GRAZE,
   GUNS,
   isMelee,
+  isSniper,
   isThrowable,
   KICK,
   lob,
@@ -673,5 +674,24 @@ describe('M9 Bayonet Ruby', () => {
     expect(dry(held)).toBe(false);
     const withEmptyPistol = { ...take(held, 'pistol', 0), held: 'ruby' as const };
     expect(fallBack(held, withEmptyPistol)).toEqual(withEmptyPistol);
+  });
+});
+
+describe('AWP | Gungnir', () => {
+  it('has identical stats to the normal sniper rifle and shares sniper ammo', () => {
+    expect(GUNS.gungnir).toEqual(GUNS.sniper);
+    expect(isSniper('sniper')).toBe(true);
+    expect(isSniper('gungnir')).toBe(true);
+    expect(isSniper('rifle')).toBe(false);
+    expect(ammoFor('gungnir')).toBe('sniper');
+    expect(GRAZE.gungnir).toBe(GRAZE.sniper);
+    expect(damage('gungnir', 80, false)).toBe(damage('sniper', 80, false));
+    expect(spread('gungnir', { aiming: true, speed: 0, kick: 0 })).toBe(
+      spread('sniper', { aiming: true, speed: 0, kick: 0 }),
+    );
+    expect(recoil('gungnir', { aiming: true, kick: 0.3 }, 0.5)).toEqual(
+      recoil('sniper', { aiming: true, kick: 0.3 }, 0.5),
+    );
+    expect(ORDER.indexOf('rpg')).toBe(ORDER.indexOf('sniper') + 1);
   });
 });

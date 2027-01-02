@@ -28,6 +28,7 @@ import {
   GUNS,
   type Held,
   isMelee,
+  isSniper,
   isThrowable,
   lean,
   lob,
@@ -77,6 +78,7 @@ const SOUNDS: Record<Gun, readonly Cue[]> = {
   shotgun: ['shotgun-1'],
   rifle: ['rifle-1', 'rifle-2'],
   sniper: ['shotgun-1'],
+  gungnir: ['shotgun-1'],
   rpg: ['shotgun-1'],
   ruby: ['rack'],
   grenade: ['rack'],
@@ -285,7 +287,7 @@ export class Combat {
     player.person.hold(riding ? null : this.windup > 0 ? this.throwable[this.kind] : inHand, this.f.material);
     this.sight.hit = Math.max(0, this.sight.hit - dt);
     this.sight.down = Math.max(0, this.sight.down - dt);
-    const scoped = gun === 'sniper' && !riding && intent.held.aim;
+    const scoped = isSniper(gun) && !riding && intent.held.aim;
     // the usual view looks down at the street, which through a scope is nothing but tarmac
     if (scoped && !this.scoped) this.f.rig.level();
     this.scoped = scoped;
@@ -302,7 +304,7 @@ export class Combat {
     }
     const firing = intent.held.fire || intent.pressed.fire;
     // a finger on the trigger steadies every gun but this one, which has to be put to the eye
-    this.aiming = intent.held.aim || (firing && !input.precise && gun !== 'sniper');
+    this.aiming = intent.held.aim || (firing && !input.precise && !isSniper(gun));
     this.raised = firing || this.aiming ? LOWER : this.raised - dt;
     const shoulder = player.position.clone().setY(player.position.y + (riding ? 1.3 : 1.5));
     // through the scope the player does the aiming
@@ -569,7 +571,7 @@ export class Combat {
       effects.puff(at, 0.22);
       audio.cue(Math.random() < 0.5 ? 'metal-1' : 'metal-2', 0.5);
       this.holed.add(met.who);
-      const heavy = gun === 'sniper';
+      const heavy = isSniper(gun);
       met.who.shot(this.dealt(met.who, damage(gun, met.distance, false) * 0.24, true), heavy);
       this.f.struck(met.who, heavy ? Infinity : damage(gun, met.distance, false) * 0.3);
       return;

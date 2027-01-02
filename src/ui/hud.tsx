@@ -216,6 +216,7 @@ export const NAMES: Record<string, Text> = {
   shotgun: m.gun_shotgun,
   rifle: m.gun_rifle,
   sniper: m.gun_sniper,
+  gungnir: m.gun_gungnir,
   rpg: m.gun_rpg,
   ruby: m.gun_ruby,
   grenade: m.gun_grenade,

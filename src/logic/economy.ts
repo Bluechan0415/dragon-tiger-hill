@@ -42,6 +42,7 @@ const PIECE: Record<Gun, number> = {
   shotgun: 1800,
   rifle: 3600,
   sniper: 5500,
+  gungnir: 4500,
   rpg: 4500,
   ruby: 2000,
   grenade: ROUNDS.grenade,
@@ -49,8 +50,8 @@ const PIECE: Record<Gun, number> = {
   flashbang: ROUNDS.flashbang,
   claypot: ROUNDS.claypot,
 };
-const NIKO_ONLY = new Set<Gun>(['deagle', 'ruby']);
-const NIKO_WEAPONS: readonly Gun[] = ['deagle', 'ruby'];
+const NIKO_ONLY = new Set<Gun>(['deagle', 'ruby', 'gungnir']);
+const NIKO_WEAPONS: readonly Gun[] = ['deagle', 'ruby', 'gungnir'];
 const NIKO_AMMO = ['pistol', 'sniper'] as const;
 
 export const HEAL = 120;
