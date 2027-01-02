@@ -1,6 +1,6 @@
 /** Owns every vehicle in the world, their shared wheels, and the moment ambient traffic becomes physical. */
 import type { World } from '@dimforge/rapier3d-compat';
-import { positionLocal, sin, vec3 } from 'three/tsl';
+import { mix, normalWorld, positionLocal, smoothstep, triNoise3D, vec3 } from 'three/tsl';
 import {
   BufferAttribute,
   BufferGeometry,
@@ -30,23 +30,29 @@ const WHEEL_REACH = 130;
 /** Beyond this, in metres, nobody can count the spokes. */
 const WHEEL_DETAIL = 22;
 
+/** Irregular patches over a body: the noise below `from` leaves it bare, above `to` covers it. */
+const patches = (scale: number, from: number, to: number) =>
+  smoothstep(from, to, triNoise3D(positionLocal.mul(scale), 0, 0));
+
 export class VehicleRegistry {
   readonly group = new Group();
   readonly all: Vehicle[] = [];
   readonly models: ReturnType<typeof createVehicleModels>;
   private readonly wheelPool: WheelInstancePool;
+  private readonly burntWheels: WheelInstancePool;
   private readonly lettering = typeof document === 'undefined' ? null : new VehicleLettering(this.group);
   private serial = 0;
-  /** Burnt paint: near black, with patches of grey ash. Unlit, so it reads the same on both renderers. */
+  /**
+   * Burnt paint: soot, with irregular patches of rust and pale ash. Unlit, so it reads the same on both renderers, only a
+   * little paler on top to keep the shape.
+   */
   private readonly charred = fading(
     Object.assign(new MeshBasicNodeMaterial(), {
-      colorNode: vec3(0.022, 0.018, 0.015).add(
-        sin(positionLocal.x.mul(7))
-          .mul(sin(positionLocal.z.mul(5)))
-          .mul(sin(positionLocal.y.mul(9)))
-          .max(0)
-          .mul(0.11),
-      ),
+      colorNode: mix(
+        mix(vec3(0.015, 0.013, 0.012), vec3(0.045, 0.024, 0.015), patches(0.31, 0.27, 0.4)),
+        vec3(0.07, 0.066, 0.062),
+        patches(0.47, 0.34, 0.46).mul(0.7),
+      ).mul(normalWorld.y.mul(0.35).add(0.8)),
     }),
   );
 
@@ -58,6 +64,7 @@ export class VehicleRegistry {
   ) {
     this.models = createVehicleModels(lite);
     this.wheelPool = new WheelInstancePool(this.group, material, WHEEL_REACH);
+    this.burntWheels = new WheelInstancePool(this.group, this.charred, WHEEL_REACH);
     // never seen: it is there so that the burnt material is compiled while loading, not when the first car blows up
     const primer = new Mesh(
       new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(9), 3)),
@@ -165,6 +172,7 @@ export class VehicleRegistry {
    */
   sync(dt: number, eye: Vector3, share = 1, part = 1) {
     this.wheelPool.clear();
+    this.burntWheels.clear();
     this.lettering?.clear();
     for (const v of this.all) {
       v.sync(dt, part);
@@ -180,9 +188,10 @@ export class VehicleRegistry {
       v.mesh.visible = from < Number(v.mesh.userData['reach']) && !inside;
       if (inside || v.cow) continue;
       if (from < 65 && !v.burnt) this.lettering?.add(v);
-      if (from < WHEEL_REACH + 3) v.writeWheels(this.wheelPool, away < WHEEL_DETAIL);
+      if (from < WHEEL_REACH + 3) v.writeWheels(v.burnt ? this.burntWheels : this.wheelPool, away < WHEEL_DETAIL);
     }
     this.wheelPool.commit();
+    this.burntWheels.commit();
     this.lettering?.commit();
   }
 }

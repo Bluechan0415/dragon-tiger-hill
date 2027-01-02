@@ -82,7 +82,7 @@ export const abs: F1,
   sqrt: F1,
   transformNormalToView: F1;
 export const cross: F2, dot: F2, pow: F2, reflect: F2, step: F2, atan: F2;
-export const clamp: F3, mix: F3, select: F3, smoothstep: F3;
+export const clamp: F3, mix: F3, select: F3, smoothstep: F3, triNoise3D: F3;
 export const max: FN, min: FN, vec2: FN, vec3: FN, vec4: FN, ivec2: FN, mat4: FN;
 /** Which of the objects in a `BatchedMesh` is being drawn, in the vertex stage. */
 export const batchIndirectIndex: Nd;
