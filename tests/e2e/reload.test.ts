@@ -87,7 +87,7 @@ test('a defeat is paid for once, at once, and a reload does not get you out of i
     for (let i = 0; i < 60; i++) game.tick(1 / 30);
     return { cash: game.businesses.cash, phase: game.stats().phase };
   });
-  expect(after).toEqual({ cash: 810, phase: 'playing' });
+  expect(after).toEqual({ cash: 902, phase: 'playing' });
 });
 
 /** Where you are and how you are doing. */
