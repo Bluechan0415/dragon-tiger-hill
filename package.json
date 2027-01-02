@@ -30,6 +30,7 @@
     "poses": "bun scripts/poses.ts",
     "crowd": "bun scripts/check-crowd.ts",
     "profile": "bun scripts/profile.ts",
+    "plot:access": "bun scripts/plots/access.ts",
     "plot:healing": "bun scripts/plots/healing.ts",
     "drive": "bun scripts/drive.ts",
     "playthrough": "bun scripts/playthrough.ts",

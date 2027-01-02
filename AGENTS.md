@@ -26,6 +26,7 @@ Use these before you write another one. All of them except `bun run references` 
 | Which material costs the most                                         | `bun run profile --spot campus`                                    |
 | How eight places look at once, at any hour and weather                | `bun run tour --tier medium --minutes 1200 --storm 0.5`            |
 | How fast health regenerates                                           | `bun run plot:healing`. Plots live in `scripts/plots/`             |
+| How far it is on foot to a dealer, a clinic or a place to rob         | `bun run plot:access`, or with `4 3 3` to suggest places for more  |
 | How one place or chapter looks                                        | `bun run shot`, see `.claude/skills/playtest`                      |
 | Whether hands hold their guns, clear of the face and aimed straight   | `bun run poses`                                                    |
 | Whether pedestrians jump, get lost or pace up and down                | `bun run crowd`                                                    |
