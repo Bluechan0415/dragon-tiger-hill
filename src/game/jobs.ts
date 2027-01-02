@@ -52,7 +52,7 @@ const TRIAL: readonly (readonly [number, number, number])[] = [
   [-517, 26, 215],
   [-300, 50, 8],
   [-100, 47, -51],
-  [160, 41.6, -41],
+  [79, 34.4, -113],
 ];
 /** Where each job is found, for the maps. The taxi mark is the cab parked on the forecourt. */
 export const JOB_STARTS = {
