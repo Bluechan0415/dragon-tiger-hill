@@ -151,7 +151,9 @@ export class Traffic {
   /** Fires when a tram rings its bell near the player. */
   onBell: (at: Vector3) => void = () => undefined;
   private readonly r = rng(7);
-  private readonly edges = NET.edges().filter((e) => open(NET.getEdgeAttribute(e, 'road')) && !leadsOut(e));
+  private readonly edges = NET.edges().filter(
+    (e) => open(NET.getEdgeAttribute(e, 'road')) && !NET.getEdgeAttribute(e, 'tramsOnly') && !leadsOut(e),
+  );
   private readonly kerbs = this.edges.filter((e) => KERBS.has(NET.getEdgeAttribute(e, 'road')));
   private timer = 0;
 

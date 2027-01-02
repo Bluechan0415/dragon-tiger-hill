@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest';
 import places from '../../references/places.json';
 import { toGame } from '../../scripts/lib/references';
 import { NET, directions } from '../../src/actors/vehicles/road-network';
+import { turns } from '../../src/logic/network';
 import { PLACES, placeAt, road, roadName, roadsNear, terrainY } from '../../src/world/layout';
 import { JUNCTIONS } from '../../src/world/streets/junctions';
 
@@ -202,4 +203,20 @@ it('keeps the Bonham ramp separate from the lower Hill Road bend and connects th
     for (const to of ['DVR', 'CRW'])
       expect(JUNCTIONS.some((j) => [id, to].every((code) => j.links.some((l) => l.road.id === code)))).toBe(true);
   }
+});
+
+it('sends cars only west along Morrison Street, and trams both ways', () => {
+  const r = road('DVR');
+  const corner = r.x.findIndex((x, i) => x > 774 && r.z[i] > -250);
+  const along = NET.edges().filter((e) => {
+    const { road: id, from, to } = NET.getEdgeAttributes(e);
+    return id === 'DVR' && (corner - from) * (corner - to) < 0;
+  });
+  const east = along.find((e) => NET.getEdgeAttribute(e, 'to') > corner) ?? '';
+  expect(along).toHaveLength(2);
+  expect(NET.inEdges(NET.source(east)).flatMap((e) => turns(NET, e, () => true))).not.toContain(east);
+  const spot = (i: number) => ({ x: r.x[i], y: r.y[i], z: r.z[i] });
+  const runs = (a: number, b: number) => directions(spot(a), spot(b)).filter((s) => s.road === 'DVR' && s.length > 0);
+  expect(runs(corner + 40, corner - 60).some((s) => s.from > corner && s.to < corner)).toBe(true);
+  expect(runs(corner - 60, corner + 40).some((s) => s.from < corner && s.to > corner)).toBe(false);
 });
