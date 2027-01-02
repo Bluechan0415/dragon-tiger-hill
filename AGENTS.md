@@ -34,7 +34,7 @@ To compare with an older version, build it in a `git worktree` and pass its page
 
 After changing streets, buildings or anything solid, rebuild the map that people walk on: `bun run build && bun run navigation && bun run build`. A browser test fails if you forget.
 
-After that, or after any change to the scenery, also run `GPU=fast bun run sight && bun run build`. It works out what can be seen from where, takes about five minutes on a fast graphics card, and has a test of its own. Without it every player gets a lower frame rate. [Changing the map](docs/map-changes.md) explains both.
+After that, or after any change to the scenery, also run `GPU=fast bun run sight && bun run build`. It works out what can be seen from where, takes about 22 minutes on a fast graphics card, goes on where it was if you stop it, and has a test of its own. Run it once, at the end: until then, `?hurry` in the address or `HURRY=1` in front of a tool makes do with the old result. Without it every player gets a lower frame rate. [Changing the map](docs/map-changes.md) explains both.
 
 ## Things the code will not tell you
 
