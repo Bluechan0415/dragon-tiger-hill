@@ -52,7 +52,12 @@ import {
   type Texture,
 } from 'three/webgpu';
 
-import { type GeometryPackingStrategy, type Part, plainPackingStrategy } from '../../core/geometry/geometry-builder';
+import {
+  type GeometryPackingStrategy,
+  hex,
+  type Part,
+  plainPackingStrategy,
+} from '../../core/geometry/geometry-builder';
 import { darkened, presence, speckle } from '../../core/rendering/detail';
 import { dress, type Suit } from '../../core/rendering/dress';
 import { grade } from '../../core/rendering/grade';
@@ -407,22 +412,8 @@ export async function createLiteMaterials(lamps: Lamps, size: number, soft: bool
       { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 },
     );
   };
-  /** `shut`: how far the glass has turned into the dark windows painted on distant vehicles. */
-  const glass = (shut: Nd = float(0)) => {
-    const f = oneMinus(abs(dot(normalize(away), normalWorld))).toVar();
-    const f4 = f.mul(f).mul(f).mul(f);
-    const c = vc.rgb
-      .mul(ambient(normalWorld).mul(0.35).add(tag.z.mul(12).mul(U.night)))
-      .add(skyLite(reflect(normalize(away), normalWorld)).mul(mix(f4.add(0.12), f4.mul(0.6).add(0.05), shut)));
-    return basic(
-      { fragmentNode: done(c, mix(saturate(f4.mul(0.75).add(tag.x)), 1, shut)) },
-      { transparent: true, depthWrite: false },
-    );
-  };
-
   /** Vehicles and hand props. Same lamp codes as the desktop material. */
-  const body = () => {
-    const [paint, aux] = [attribute('color', 'vec3'), attribute('aux', 'vec4')];
+  const coat = (paint: Nd, aux: Nd) => {
     const n = normalWorld;
     const shiny = saturate(aux.x.sub(0.5).mul(-3)).add(aux.y.mul(0.5));
     const light = lit(n, above(0.35), openness(vec3(0)), 0, n, 0.9);
@@ -431,15 +422,29 @@ export async function createLiteMaterials(lamps: Lamps, size: number, soft: bool
     // metal colours what it mirrors, and shows less of its own colour
     const mirror = mix(vec3(0.05), paint, aux.y.mul(0.8)).add(fresnel5(dot(V, n).negate()).mul(0.6));
     const seen = skyLite(R).mul(openSky(R)).add(streetlight(R).mul(5));
-    return basic({
-      fragmentNode: done(
-        paint
-          .mul(light)
-          .mul(oneMinus(aux.y.mul(0.45)))
-          .add(bodyGlow(paint, aux))
-          .add(seen.mul(mirror).mul(shiny)),
-      ),
-    });
+    return paint
+      .mul(light)
+      .mul(oneMinus(aux.y.mul(0.45)))
+      .add(bodyGlow(paint, aux))
+      .add(seen.mul(mirror).mul(shiny));
+  };
+  const body = () => basic({ fragmentNode: done(coat(attribute('color', 'vec3'), attribute('aux', 'vec4'))) });
+  /** `shut`: how far the glass has turned into the dark windows painted on distant vehicles. */
+  const glass = (shut?: Nd) => {
+    const f = oneMinus(abs(dot(normalize(away), normalWorld))).toVar();
+    const f4 = f.mul(f).mul(f).mul(f);
+    const c = vc.rgb
+      .mul(ambient(normalWorld).mul(0.35).add(tag.z.mul(12).mul(U.night)))
+      .add(skyLite(reflect(normalize(away), normalWorld)).mul(f4.add(0.12)));
+    const a = saturate(f4.mul(0.75).add(tag.x));
+    return basic(
+      {
+        fragmentNode: shut
+          ? done(mix(c, coat(vec3(...hex('#10181c')), vec4(0.08, 0.1, 0, 0)), shut), mix(a, 1, shut))
+          : done(c, a),
+      },
+      { transparent: true, depthWrite: false },
+    );
   };
   /** Tree trunks: the same light without lamps or shine. */
   const wood = () => basic({ fragmentNode: done(attribute('color', 'vec3').mul(lit(normalWorld, above(1)))) });

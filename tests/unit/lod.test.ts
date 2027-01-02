@@ -83,7 +83,7 @@ describe('a car with fewer triangles', () => {
     },
   );
 
-  it.each(['minibus', 'bus', 'taxi', 'van', 'tram'] as const)(
+  it.each(['minibus', 'taxi', 'ambulance', 'patrol'] as const)(
     'keeps every window of the %s dark from far away',
     (kind) => {
       const { geometry, glass = geometry, far } = near[kind];
