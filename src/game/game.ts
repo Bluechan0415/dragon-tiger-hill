@@ -151,7 +151,7 @@ const FIXED = 1 / 60;
 /** Seconds after a kick in which another one counts as fighting on. */
 const PATIENCE = 6;
 const UP = new Vector3(0, 1, 0);
-/** Metres from Max Hung, or from the gang you have to beat, within which nobody calls the police about shots. */
+/** Metres from Max Chung, or from the gang you have to beat, within which nobody calls the police about shots. */
 const TOWN = 100;
 /** Seconds a boss's bundle stays, and then for as long as you are within so many metres. */
 const STAY = 300;

@@ -1,5 +1,5 @@
 /**
- * Armed members of Max Hung's gang, most of them lent to Sung. They spread out, trade fire, back into cover to reload, and
+ * Armed members of Max Chung's gang, most of them lent to Sung. They spread out, trade fire, back into cover to reload, and
  * press in when you hide.
  */
 import type { CrowdAgent } from 'recast-navigation';

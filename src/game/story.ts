@@ -21,7 +21,7 @@ export const CAST = {
   lin: { name: 'Auntie Lin', zh: '蓮姐', color: '#f59ac0' },
   bing: { name: 'Uncle Bing', zh: '炳叔', color: '#7ad3ff' },
   sung: { name: 'Victor Sung', zh: '宋維克', color: '#d8a0ff' },
-  wat: { name: 'Max Hung', zh: 'Max Hung', color: '#e6d3a3' },
+  wat: { name: 'Max Chung', zh: 'Max Chung', color: '#e6d3a3' },
   ho: { name: 'Inspector Ho', zh: '何督察', color: '#ff7b6b' },
 } as const;
 

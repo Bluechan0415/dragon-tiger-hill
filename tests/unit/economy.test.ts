@@ -258,7 +258,7 @@ describe('the dead', () => {
 });
 
 describe('a fallen boss', () => {
-  it('leaves money, a quarter more or less, and arms, Max Hung more than Sung', () => {
+  it('leaves money, a quarter more or less, and arms, Max Chung more than Sung', () => {
     expect([0, 0.5, 1].map((c) => spoils('sung', false, c).cash)).toEqual([1500, 2000, 2500]);
     expect([0, 0.5, 1].map((c) => spoils('wat', false, c).cash)).toEqual([1130, 1500, 1880]);
     expect(spoils('sung', false, 0).arms).toEqual([['grenade', 2]]);

@@ -63,7 +63,7 @@ const PATH = '../../assets/people/';
 const CAST_NAMES = Object.keys(files).map((f) => f.slice(PATH.length, -5));
 export const CROWD = CAST_NAMES.filter((n) => /^p\d/.test(n));
 export const OFFICERS = ['guard1', 'guard2'];
-/** Whose body Max Hung has, in a suit of his own. */
+/** Whose body Max Chung has, in a suit of his own. */
 const OLDER = 'bing';
 const WOMEN = new Set(['dot', 'lin', 'guard2', 'p1', 'p3', 'p5', 'p7']);
 
