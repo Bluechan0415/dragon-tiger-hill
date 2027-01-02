@@ -5,6 +5,7 @@ import {
   createCanister,
   createClayPot,
   createGrenade,
+  createRuby,
   createUmbrella,
   type Firearm,
 } from '../../actors/people/firearm-factory';
@@ -26,6 +27,7 @@ import {
   GRAZE,
   GUNS,
   type Held,
+  isMelee,
   isThrowable,
   lean,
   lob,
@@ -36,6 +38,7 @@ import {
   resupply,
   rounds,
   RPG,
+  RUBY,
   settle,
   spread,
   strike,
@@ -75,6 +78,7 @@ const SOUNDS: Record<Gun, readonly Cue[]> = {
   rifle: ['rifle-1', 'rifle-2'],
   sniper: ['shotgun-1'],
   rpg: ['shotgun-1'],
+  ruby: ['rack'],
   grenade: ['rack'],
   smoke: ['rack'],
   flashbang: ['rack'],
@@ -192,9 +196,12 @@ export class Combat {
       this.arms = { ...this.arms, held: gun, reloading: 0 };
   }
   shape(held: Held) {
-    return held === 'umbrella' ? this.umbrella : this.f.guns.get(held);
+    if (held === 'umbrella') return this.umbrella;
+    if (held === 'ruby') return this.ruby;
+    return this.f.guns.get(held);
   }
   private readonly umbrella = createUmbrella();
+  private readonly ruby = createRuby();
   private readonly throwable = {
     grenade: createGrenade(),
     smoke: createCanister('smoke'),
@@ -272,7 +279,7 @@ export class Combat {
     this.fire.update(dt, U.storm.value, camera.quaternion, player.position, player.vehicle);
     if (free) for (const kind of THROWABLES) if (intent.pressed[kind]) this.pitch(kind);
     const held = busy || player.mode === 'glide' ? null : this.arms.held;
-    const gun = held === 'umbrella' ? null : held;
+    const gun = !held || isMelee(held) ? null : held;
     const shape = held ? (this.shape(held) ?? null) : null;
     const inHand = player.person.toss > 0 ? null : shape;
     player.person.hold(riding ? null : this.windup > 0 ? this.throwable[this.kind] : inHand, this.f.material);
@@ -288,7 +295,7 @@ export class Combat {
       this.sight.shown = false;
       this.raised = 0;
       player.person.aim = damp(player.person.aim, 0, 10, dt);
-      if (held && !riding) this.brandish(intent.pressed.fire, dt);
+      if (held && isMelee(held) && !riding) this.brandish(held, intent.pressed.fire, dt);
       else this.blow = 0;
       this.report();
       return;
@@ -322,24 +329,29 @@ export class Combat {
   }
   /** Seconds until the swing under way lands, or 0. */
   private blow = 0;
-  /** Swings the umbrella at whoever is in front, turning to them. */
-  private brandish(fresh: boolean, dt: number) {
+  /** Swings the umbrella or M9 Bayonet Ruby at whoever is in front, turning to them. */
+  private brandish(held: 'umbrella' | 'ruby', fresh: boolean, dt: number) {
     const { player, camera, audio, rig } = this.f;
+    const spec = held === 'ruby' ? RUBY : UMBRELLA;
     if (fresh && this.arms.wait <= 0 && player.busy <= 0) {
-      this.arms = { ...this.arms, wait: UMBRELLA.interval };
-      this.blow = UMBRELLA.lands;
-      player.person.swing = UMBRELLA.interval;
-      audio.cue('step-3', 0.5, 2.2);
+      this.arms = { ...this.arms, wait: spec.interval };
+      this.blow = spec.lands;
+      player.person.swing = spec.interval;
+      audio.cue('step-3', held === 'ruby' ? 0.55 : 0.5, held === 'ruby' ? 2.8 : 2.2);
     }
     if (this.blow <= 0) return;
     const view = camera.getWorldDirection(new Vector3()).setY(0).normalize();
-    const foe = this.facing(view, UMBRELLA.reach);
+    const foe = this.facing(view, spec.reach);
     const way = foe ? foe.who.person.root.position.clone().sub(player.position) : view;
     player.face(Math.atan2(way.x, way.z), dt);
     this.blow -= dt;
     if (this.blow > 0 || !foe) return;
-    rig.jolt(0.25);
-    this.batter(foe, UMBRELLA.pain, 'umbrella');
+    rig.jolt(held === 'ruby' ? 0.3 : 0.25);
+    if (held === 'ruby') {
+      const hitAt = foe.who.person.root.position.clone().setY(foe.who.person.root.position.y + 1.2);
+      this.f.gore.spray(hitAt, view, 10);
+    }
+    this.batter(foe, spec.pain, held);
   }
   /** Who is in reach on the side you look: whoever is after you first, then whoever is still standing, then the closest. */
   private facing(view: Vector3, reach: number): Foe | null {
@@ -588,8 +600,9 @@ export class Combat {
     weapon: Gun | Blow,
     lesser: Crime = foe.kind === 'guard' ? 'officer' : 'assault',
   ) {
-    const blow = weapon === 'kick' || weapon === 'umbrella';
-    const killed = this.wound(foe, pain, !blow);
+    const blunt = weapon === 'kick' || weapon === 'umbrella';
+    const blow = blunt || weapon === 'ruby';
+    const killed = this.wound(foe, pain, !blunt);
     if (killed) {
       announce({ type: 'killed', victim: victim(foe), weapon, cause: blow ? 'blow' : 'shot' });
       this.sight.down = 0.6;
@@ -826,14 +839,14 @@ export class Combat {
     const { loaded, spare, reloading } = this.arms;
     // there is no swinging it from a seat
     const stowed = this.f.player.vehicle !== null;
-    const held = stowed && this.arms.held === 'umbrella' ? null : this.arms.held;
+    const held = stowed && isMelee(this.arms.held) ? null : this.arms.held;
     // Count the same weapons that swap() cycles through. Canisters have their own buttons.
     const drawable = ORDER.filter((g) => loaded[g] !== undefined).length;
     const now = {
       gun: held ?? '',
       owned: drawable + (stowed ? 0 : 1),
       loaded: held ? (loaded[held] ?? 0) : 0,
-      spare: held && held !== 'umbrella' ? (spare[ammoFor(held)] ?? 0) : 0,
+      spare: held && !isMelee(held) ? (spare[ammoFor(held)] ?? 0) : 0,
       reloading: reloading > 0,
       grenades: rounds(this.arms, 'grenade'),
       smoke: rounds(this.arms, 'smoke'),

@@ -396,23 +396,27 @@ it('pays half the dealer price for smoke grenades too', () => {
 });
 
 describe("Niko's Devices", () => {
-  it('sells the Desert Eagle for $700 and loose pistol and sniper ammo without granting base guns', () => {
+  it("sells the Desert Eagle, M9 Bayonet Ruby ($2000) and loose ammo at Niko's Devices", () => {
     const list = offers('niko', { arms: UNARMED, health: 100, armour: 0, cash: 10_000 });
     expect(list).toEqual([
       { kind: 'gun', gun: 'deagle', count: 14, price: 700, full: false, ok: true },
+      { kind: 'gun', gun: 'ruby', count: 0, price: 2000, full: false, ok: true },
       { kind: 'rounds', gun: 'pistol', count: GUNS.pistol.magazine, price: 50, full: false, ok: true },
       { kind: 'rounds', gun: 'sniper', count: GUNS.sniper.magazine, price: 280, full: false, ok: true },
     ]);
     expect(stock(UNARMED, 10_000).find((o) => 'gun' in o && o.gun === 'deagle')).toBeUndefined();
-    const owned = take(UNARMED, 'deagle', 14);
-    expect(offers('niko', { arms: owned, health: 100, armour: 0, cash: 10_000 })[0]).toMatchObject({
+    expect(stock(UNARMED, 10_000).find((o) => 'gun' in o && o.gun === 'ruby')).toBeUndefined();
+    const owned = take(take(UNARMED, 'deagle', 14), 'ruby', 0);
+    expect(offers('niko', { arms: owned, health: 100, armour: 0, cash: 10_000 })[1]).toMatchObject({
       kind: 'gun',
-      gun: 'deagle',
+      gun: 'ruby',
       count: 0,
-      price: 700,
+      price: 2000,
       full: true,
       ok: false,
     });
+    expect(search(take(UNARMED, 'ruby', 0), 5, () => 0)).toBeNull();
+    expect(scrap('ruby', 5)).toBe(0);
     const supplied = resupply(resupply(UNARMED, 'pistol', 12), 'sniper', 5);
     expect(supplied.loaded).toEqual({});
     expect(supplied.spare).toEqual({ pistol: 12, sniper: 5 });

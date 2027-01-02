@@ -218,6 +218,40 @@ export function createUmbrella(): Club {
     stance: null,
   };
 }
+/** The M9 Bayonet | Doppler Ruby: dark ribbed grip, barrel-ring crossguard and metallic crimson Bowie blade. */
+export function createRuby(): Club {
+  const k = new GeometryBuilder(0);
+  const grip: Style = { mat: 'body', c: hex('#1b1d20'), a: [0.7, 0.12, 0, 0] };
+  const metal: Style = { mat: 'body', c: hex('#2e3338'), a: [0.35, 0.72, 0, 0] };
+  const ruby: Style = { mat: 'body', c: hex('#b80d2c'), a: [0.18, 0.85, 0.14, 0] };
+  const edge: Style = { mat: 'body', c: hex('#ea1c42'), a: [0.14, 0.9, 0.2, 0] };
+  const fuller: Style = { mat: 'body', c: hex('#6e061a'), a: [0.22, 0.78, 0.08, 0] };
+  const block = (style: Style, size: V, at: V, lean = 0) => {
+    k.add(style, new BoxGeometry(...size), new Matrix4().makeRotationX(lean).setPosition(...at));
+  };
+  // Steel pommel and ribbed polymer handle.
+  block(metal, [0.022, 0.032, 0.018], [0, 0, -0.074]);
+  block(grip, [0.024, 0.03, 0.13], [0, 0, 0]);
+  for (const z of [-0.04, -0.015, 0.01, 0.035]) block(metal, [0.026, 0.032, 0.004], [0, 0, z]);
+  // Gunmetal crossguard with iconic M9 circular barrel ring extending upward.
+  block(metal, [0.028, 0.078, 0.014], [0, 0.008, 0.072]);
+  k.add(metal, new TorusGeometry(0.014, 0.004, 6, 12), new Matrix4().makeTranslation(0, 0.042, 0.072));
+  // Deep crimson-ruby Bowie blade tapering toward the tip, with bright scarlet bevel and fuller groove.
+  block(ruby, [0.007, 0.036, 0.155], [0, 0.002, 0.156]);
+  block(fuller, [0.009, 0.008, 0.11], [0, 0.008, 0.148]);
+  block(edge, [0.004, 0.007, 0.158], [0, -0.017, 0.158]);
+  // Spine sawteeth and dark wire-cutter hole near the front.
+  for (const z of [0.105, 0.123, 0.141, 0.159, 0.177]) block(fuller, [0.006, 0.006, 0.008], [0, 0.022, z]);
+  block(metal, [0.0085, 0.012, 0.009], [0, 0.002, 0.215]);
+  // Clip-point tip tapering to z = 0.31.
+  block(ruby, [0.006, 0.028, 0.04], [0, 0.0, 0.252], -0.14);
+  block(edge, [0.004, 0.016, 0.042], [0, -0.006, 0.288], -0.22);
+  return {
+    geometry: k.geo('body', 0, 0).build(),
+    grip: hold('R', [0, 0, 0], [0, -0.85, 0.5], [1, 0, 0]),
+    stance: null,
+  };
+}
 /** The right hand around a ball: fingers forward and palm down. */
 export const PALM = hold('R', [0, 0, 0], [0, 0, 1], [0, -1, 0]);
 /** What is in the hand until a grenade is thrown. */

@@ -11,6 +11,7 @@ import {
   fallBack,
   GRAZE,
   GUNS,
+  isMelee,
   isThrowable,
   KICK,
   lob,
@@ -24,6 +25,7 @@ import {
   rocketDrop,
   rounds,
   RPG,
+  RUBY,
   settle,
   spread,
   steady,
@@ -654,5 +656,22 @@ describe('Desert Eagle (CS2 mechanics)', () => {
     expect(afterShot.kick).toBeCloseTo(GUNS.deagle.bloom);
     expect(settle(afterShot, 0.25).kick).toBeGreaterThan(0.1);
     expect(settle(afterShot, 0.4).kick).toBe(0);
+  });
+});
+
+describe('M9 Bayonet Ruby', () => {
+  it('acts as a melee weapon that never shoots, reloads, runs dry or drops ammo', () => {
+    expect(isMelee('ruby')).toBe(true);
+    expect(isMelee('umbrella')).toBe(true);
+    expect(isMelee('pistol')).toBe(false);
+    expect(RUBY.pain).toBeGreaterThan(UMBRELLA.pain);
+    const held = take(UNARMED, 'ruby', 0);
+    expect(held).toMatchObject({ held: 'ruby', loaded: { ruby: 0 }, spare: {} });
+    expect(rounds(held, 'ruby')).toBe(0);
+    expect(pull(held, true).result).toBe('wait');
+    expect(reload(held)).toBe(held);
+    expect(dry(held)).toBe(false);
+    const withEmptyPistol = { ...take(held, 'pistol', 0), held: 'ruby' as const };
+    expect(fallBack(held, withEmptyPistol)).toEqual(withEmptyPistol);
   });
 });

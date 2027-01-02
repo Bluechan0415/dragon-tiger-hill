@@ -28,7 +28,7 @@ export const VICTIMS = ['officer', 'wat', 'sung', 'crew', 'bystander'] as const 
   | Boss
 )[];
 type Victim = (typeof VICTIMS)[number];
-export type Blow = 'kick' | 'umbrella';
+export type Blow = 'kick' | 'umbrella' | 'ruby';
 type Weapon = Gun | Blow | 'vehicle';
 export const SOURCES = ['mission', 'job', 'robbery', 'loot', 'tiger', 'photo', 'escape'] as const;
 export type Source = (typeof SOURCES)[number];

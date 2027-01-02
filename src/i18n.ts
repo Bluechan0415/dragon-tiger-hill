@@ -34,6 +34,7 @@ export const gunName = (gun: Gun) =>
     rifle: m.gun_rifle,
     sniper: m.gun_sniper,
     rpg: m.gun_rpg,
+    ruby: m.gun_ruby,
     grenade: m.gun_grenade,
     smoke: m.gun_smoke,
     flashbang: m.gun_flashbang,

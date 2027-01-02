@@ -1,5 +1,17 @@
 /** Prices, what each invented counter will sell you, and how long a hold-up takes. No rendering. */
-import { type Ammo, ammoFor, type Arms, CARRIED, type Gun, GUNS, isThrowable, ORDER, room, rounds } from './arms';
+import {
+  type Ammo,
+  ammoFor,
+  type Arms,
+  CARRIED,
+  type Gun,
+  GUNS,
+  isMelee,
+  isThrowable,
+  ORDER,
+  room,
+  rounds,
+} from './arms';
 import { clamp } from './math';
 import { ARMOUR } from './vitals';
 
@@ -16,6 +28,7 @@ const ROUNDS: Record<Ammo, number> = {
   rifle: 220,
   sniper: 280,
   rpg: 400,
+  ruby: 0,
   grenade: 200,
   smoke: SMOKE_GRENADE,
   flashbang: 200,
@@ -30,13 +43,14 @@ const PIECE: Record<Gun, number> = {
   rifle: 3600,
   sniper: 5500,
   rpg: 4500,
+  ruby: 2000,
   grenade: ROUNDS.grenade,
   smoke: ROUNDS.smoke,
   flashbang: ROUNDS.flashbang,
   claypot: ROUNDS.claypot,
 };
-const NIKO_ONLY = new Set<Gun>(['deagle']);
-const NIKO_WEAPONS: readonly Gun[] = ['deagle'];
+const NIKO_ONLY = new Set<Gun>(['deagle', 'ruby']);
+const NIKO_WEAPONS: readonly Gun[] = ['deagle', 'ruby'];
 const NIKO_AMMO = ['pistol', 'sniper'] as const;
 
 export const HEAL = 120;
@@ -146,7 +160,7 @@ const LEFT = 0.5;
  */
 export function search(arms: Arms, level: number, random: () => number) {
   if (!level) return null;
-  const own = ORDER.filter((g) => !isThrowable(g) && arms.loaded[g] !== undefined);
+  const own = ORDER.filter((g) => !isThrowable(g) && !isMelee(g) && arms.loaded[g] !== undefined);
   const pick = (from: readonly Gun[]) => {
     let left = random() * from.reduce((sum, g) => sum + PIECE[g] ** -0.7, 0);
     return from.find((g) => (left -= PIECE[g] ** -0.7) < 0) ?? from[0];
@@ -179,6 +193,7 @@ export function search(arms: Arms, level: number, random: () => number) {
 /** What rounds are worth that you have no gun or no room for: half of what the dealer asks. */
 export const scrap = (gun: Gun, count: number) => {
   const ammo = ammoFor(gun);
+  if (GUNS[ammo].magazine === 0) return 0;
   return Math.round((ROUNDS[ammo] / GUNS[ammo].magazine) * count * 0.5);
 };
 /** What each kind of robbery is worth on a calm day. The names are also its crimes: more money, more trouble. */

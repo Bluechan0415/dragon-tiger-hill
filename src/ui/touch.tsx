@@ -152,7 +152,7 @@ function Trigger() {
 function WeaponKey() {
   const w = useTrait(world, Weapon);
   if (!w?.owned) return null;
-  const club = w.gun === 'umbrella';
+  const club = w.gun === 'umbrella' || w.gun === 'ruby';
   return (
     <button
       type="button"
@@ -169,7 +169,11 @@ function WeaponKey() {
         <span>
           <span className="block text-xs max-[640px]:sr-only">{w.reloading ? m.reloading() : NAMES[w.gun]()}</span>
           {club ? (
-            <Umbrella aria-hidden="true" size={20} strokeWidth={2.25} />
+            w.gun === 'ruby' ? (
+              <Swords aria-hidden="true" size={20} strokeWidth={2.25} />
+            ) : (
+              <Umbrella aria-hidden="true" size={20} strokeWidth={2.25} />
+            )
           ) : (
             <>
               <span className="sr-only">{m.ammo({ loaded: w.loaded, spare: w.spare })}</span>
@@ -302,6 +306,8 @@ function ThumbKeys() {
       )}
       {armed === 'umbrella' ? (
         <ThumbKey name="fire" label={m.do_swing()} tag={m.tag_swing()} icon={Swords} />
+      ) : armed === 'ruby' ? (
+        <ThumbKey name="fire" label={m.do_slash()} tag={m.tag_slash()} icon={Swords} />
       ) : armed ? (
         <Trigger />
       ) : (

@@ -217,6 +217,7 @@ export const NAMES: Record<string, Text> = {
   rifle: m.gun_rifle,
   sniper: m.gun_sniper,
   rpg: m.gun_rpg,
+  ruby: m.gun_ruby,
   grenade: m.gun_grenade,
   smoke: m.gun_smoke,
   flashbang: m.gun_flashbang,
@@ -228,7 +229,7 @@ function Ammunition() {
   const w = useTrait(world, Weapon);
   const riding = useTrait(world, Ride)?.kind;
   if (!w?.gun) return null;
-  if (w.gun === 'umbrella') return <p className="over text-lg font-bold">{NAMES[w.gun]()}</p>;
+  if (w.gun === 'umbrella' || w.gun === 'ruby') return <p className="over text-lg font-bold">{NAMES[w.gun]()}</p>;
   // the reload key tunes the radio in a vehicle, including the tram
   const low = !riding && !w.reloading && w.loaded <= 3 && w.spare > 0;
   return (
@@ -531,7 +532,8 @@ function Guide() {
   // empty hands need the key too, to get something back out
   const armed: readonly (readonly [string, Text])[] = [
     ...(weapon?.gun === 'umbrella' ? ([[m.key_click(), m.do_swing]] as const) : []),
-    ...(weapon?.gun && weapon.gun !== 'umbrella'
+    ...(weapon?.gun === 'ruby' ? ([[m.key_click(), m.do_slash]] as const) : []),
+    ...(weapon?.gun && weapon.gun !== 'umbrella' && weapon.gun !== 'ruby'
       ? ([
           [m.key_click(), m.do_fire],
           [m.key_rclick(), m.do_aim],

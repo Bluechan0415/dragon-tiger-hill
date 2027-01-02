@@ -115,6 +115,19 @@ export const GUNS = {
     bloom: 0.5,
     climb: 0.045,
   },
+  // CS2 M9 Bayonet | Ruby: melee knife, no ammunition
+  ruby: {
+    damage: 55,
+    pellets: 0,
+    interval: 0.42,
+    magazine: 0,
+    reload: 0,
+    spread: 0,
+    range: 2.8,
+    auto: false,
+    bloom: 0,
+    climb: 0,
+  },
   grenade: thrown,
   smoke: thrown,
   flashbang: thrown,
@@ -131,6 +144,7 @@ export const ORDER = [
   'sniper',
   'rpg',
   'grenade',
+  'ruby',
 ] as const satisfies readonly Gun[];
 /** These canisters have dedicated throw buttons and stay out of the weapon cycle. */
 export const CANISTERS = ['smoke', 'flashbang', 'claypot'] as const satisfies readonly Gun[];
@@ -140,6 +154,8 @@ export type Throwable = (typeof THROWABLES)[number];
 export const isThrowable = (gun: Gun): gun is Throwable => THROWABLES.some((kind) => gun === kind);
 /** Kit's umbrella, folded. It is always there, needs no rounds and so is no gun. */
 export type Held = Gun | 'umbrella';
+/** Close-range weapons that never shoot, reload or run out of ammunition. */
+export const isMelee = (gun: Held | null): gun is 'umbrella' | 'ruby' => gun === 'umbrella' || gun === 'ruby';
 /** The Tec-9, Desert Eagle and pistol have separate magazines but draw from the same pocket. */
 export const ammoFor = (gun: Gun) => (gun === 'tec9' || gun === 'deagle' ? 'pistol' : gun);
 export type Ammo = ReturnType<typeof ammoFor>;
@@ -151,6 +167,7 @@ const POCKETS: Record<Ammo, number> = {
   rifle: 144,
   sniper: 30,
   rpg: 4,
+  ruby: 0,
   grenade: 8,
   smoke: 8,
   flashbang: 8,
@@ -175,12 +192,12 @@ export const UNARMED: Arms = { held: null, loaded: {}, spare: {}, wait: 0, reloa
 export const room = (a: Arms, gun: Gun) => POCKETS[ammoFor(gun)] - (a.spare[ammoFor(gun)] ?? 0);
 /** Rounds available to a gun you own, including its magazine. */
 export const rounds = (a: Arms, gun: Held) =>
-  gun === 'umbrella' || a.loaded[gun] === undefined ? 0 : a.loaded[gun] + (a.spare[ammoFor(gun)] ?? 0);
+  isMelee(gun) || a.loaded[gun] === undefined ? 0 : a.loaded[gun] + (a.spare[ammoFor(gun)] ?? 0);
 /** Leaves every gun you own with at least one magazine of rounds, in it or in the pockets. */
 export function topUp(a: Arms): Arms {
   const spare = { ...a.spare };
   for (const gun of ORDER) {
-    if (isThrowable(gun) || a.loaded[gun] === undefined) continue;
+    if (isThrowable(gun) || isMelee(gun) || a.loaded[gun] === undefined) continue;
     const ammo = ammoFor(gun);
     spare[ammo] = Math.max(spare[ammo] ?? 0, GUNS[gun].magazine - a.loaded[gun]);
   }
@@ -188,13 +205,17 @@ export function topUp(a: Arms): Arms {
 }
 /** Picks a gun up, or just its ammunition if you already have one. */
 export function take(a: Arms, gun: Gun, count: number): Arms {
+  if (isMelee(gun)) {
+    const spent = a.held === null || (isMelee(a.held) ? dry(a) : rounds(a, a.held) === 0);
+    return { ...a, held: spent ? gun : a.held, loaded: { ...a.loaded, [gun]: 0 } };
+  }
   const { magazine } = GUNS[gun];
   const ammo = ammoFor(gun);
   const throwable = isThrowable(gun);
   const owned = throwable ? !!a.loaded[gun] : a.loaded[gun] !== undefined;
   const intoGun = owned ? 0 : Math.min(magazine, count);
   // rounds for another gun bring it out when the one in your hand is empty, but never a throwable
-  const spent = a.held === 'umbrella' ? dry(a) : a.held !== null && rounds(a, a.held) === 0;
+  const spent = isMelee(a.held) ? dry(a) : a.held !== null && rounds(a, a.held) === 0;
   return {
     ...a,
     held: throwable ? a.held : spent ? gun : (a.held ?? gun),
@@ -215,7 +236,7 @@ export function swap(a: Arms): Arms {
 }
 export function reload(a: Arms): Arms {
   const { held } = a;
-  if (!held || held === 'umbrella' || a.reloading > 0) return a;
+  if (!held || isMelee(held) || a.reloading > 0) return a;
   const { magazine, reload: seconds } = GUNS[held];
   if ((a.loaded[held] ?? 0) >= magazine || (a.spare[ammoFor(held)] ?? 0) <= 0) return a;
   return { ...a, reloading: seconds };
@@ -224,7 +245,7 @@ export function reload(a: Arms): Arms {
 export function settle(a: Arms, dt: number): Arms {
   const decay = a.held === 'deagle' ? 1.25 : 2.6;
   const next = { ...a, wait: Math.max(0, a.wait - dt), kick: Math.max(0, a.kick - dt * decay) };
-  if (a.reloading <= 0 || !a.held || a.held === 'umbrella') return next;
+  if (a.reloading <= 0 || !a.held || isMelee(a.held)) return next;
   const reloading = Math.max(0, a.reloading - dt);
   if (reloading > 0) return { ...next, reloading };
   const have = a.loaded[a.held] ?? 0;
@@ -242,7 +263,7 @@ export type Trigger = 'fire' | 'empty' | 'wait';
 /** Pulls the trigger. `fresh` is false while it is being held down. */
 export function pull(a: Arms, fresh: boolean): { arms: Arms; result: Trigger } {
   const { held } = a;
-  if (!held || held === 'umbrella' || a.wait > 0 || a.reloading > 0 || (!fresh && !GUNS[held].auto))
+  if (!held || isMelee(held) || a.wait > 0 || a.reloading > 0 || (!fresh && !GUNS[held].auto))
     return { arms: a, result: 'wait' };
   const have = a.loaded[held] ?? 0;
   if (have <= 0) return { arms: { ...a, wait: 0.25 }, result: 'empty' };
@@ -303,6 +324,7 @@ export const GRAZE: Record<Gun, number> = {
   rifle: 12,
   sniper: 40,
   rpg: 0,
+  ruby: 0,
   grenade: 0,
   smoke: 0,
   flashbang: 0,
@@ -391,6 +413,8 @@ export const steady = (aiming: boolean, onTarget: boolean) => (aiming ? 0.65 : 1
 export const KICK = { reach: 2.4, pain: 15, seconds: 5 };
 /** The folded umbrella: `lands` is how many seconds into the swing it hits, and `interval` how long a swing takes. */
 export const UMBRELLA = { reach: 2.9, pain: 34, interval: 0.5, lands: 0.16 };
+/** The M9 Bayonet Ruby: faster and sharper than the umbrella. */
+export const RUBY = { reach: 2.8, pain: 55, interval: 0.42, lands: 0.14 };
 /** An overhand throw: `lands` is how many seconds into it the throwable leaves the hand, and `interval` how long it takes. */
 export const THROW = { interval: 0.5, lands: 0.22 };
 /** RPG blast distances (metres), raw vehicle damage (half of a bus, all of any other vehicle), flat burn and coast drop. */
@@ -414,8 +438,8 @@ export function blastHuman(distance: number, maxHealth: number): number {
 }
 /** Whether there is nothing left to shoot with. Someone who never had a gun is not out of bullets. */
 export const dry = (a: Arms) =>
-  ORDER.some((g) => !isThrowable(g) && a.loaded[g] !== undefined) &&
-  ORDER.every((g) => isThrowable(g) || rounds(a, g) === 0);
+  ORDER.some((g) => !isThrowable(g) && !isMelee(g) && a.loaded[g] !== undefined) &&
+  ORDER.every((g) => isThrowable(g) || isMelee(g) || rounds(a, g) === 0);
 /** Takes one throwable out of the pocket to throw without drawing it, or null if there is none or the hand is busy. */
 export function lob(a: Arms, gun: Throwable = 'grenade'): Arms | null {
   if (a.wait > 0 || rounds(a, gun) <= 0) return null;
@@ -425,10 +449,12 @@ export function lob(a: Arms, gun: Throwable = 'grenade'): Arms | null {
 /** Draws the next gun that has rounds, or else the umbrella, when the one in your hand has just run out. One you picked up empty stays. */
 export function fallBack(was: Arms, a: Arms): Arms {
   const held = a.held;
-  if (!held || held === 'umbrella' || rounds(a, held) > 0 || rounds(was, held) === 0) return a;
+  if (!held || isMelee(held) || rounds(a, held) > 0 || rounds(was, held) === 0) return a;
   const at = ORDER.findIndex((gun) => gun === held);
   if (at < 0) return a;
   // never a throwable: nobody should find one in their hand without asking for it
-  const next = [...ORDER.slice(at), ...ORDER.slice(0, at)].find((g) => !isThrowable(g) && rounds(a, g) > 0);
+  const next = [...ORDER.slice(at), ...ORDER.slice(0, at)].find(
+    (g) => !isThrowable(g) && !isMelee(g) && rounds(a, g) > 0,
+  );
   return { ...a, held: next ?? 'umbrella', reloading: 0, wait: 0.25 };
 }
